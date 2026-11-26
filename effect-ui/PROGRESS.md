@@ -18,9 +18,16 @@ Recent slices added selection and editing controls, charts and data views, calen
 
 ## Documentation
 
-The local docs preserve component paths and aliases and provide a searchable catalog. Button, Accordion, Code Block, Markdown, Overflow List, Lightbox, and Thumbnail have live Effect UI examples. Other component routes show their current documentation status. Getting Started and Theming cover all three renderer setups. The Behavior reference has migrated entries and indicates where a Foldkit entry still awaits an Effect UI reference.
+The local docs preserve component paths and aliases and provide a searchable catalog. Button, Accordion, Code Block, Markdown, Overflow List, Lightbox, and Thumbnail have provisional Effect UI examples. The current shell, pages, and examples still need to be brought into one-to-one parity with the Foldkit docs. That includes the seven pages already running.
 
-Remaining work includes the other component examples, all legacy example variants, accurate component API and keyboard reference sections, the remaining Behavior guides, and the tutorial, chart gallery, blocks, and lint documentation. Compare each migrated example with the Foldkit reference at desktop and mobile widths and in both color schemes.
+### One-to-one docs migration plan
+
+Use the existing Foldkit docs and their [authored component pages](../src/docs/components/pages) as the reference for layout, content, and behavior. Implement the pages and examples with the Effect UI runtime and the ported components.
+
+1. Reproduce the docs shell and page templates, including typography, spacing, responsive navigation, sidebar, page outline, and next and previous links. Preserve component URLs, aliases, section anchors, section order, and preview and code layout.
+2. Port every original example in its original order, including the hero and all variants. Match the sample content, dimensions, default state, and interactions. Update the implementation and displayed snippets to use the actual Effect UI APIs for Tailwind, StyleX, and Pleat.
+3. Apply the same standard to Getting Started, Theming, Behavior guides, the tutorial, chart gallery, blocks, and lint documentation. Preserve authored explanations and examples, updating framework-specific instructions and API references where the port requires it.
+4. Compare each page against the corresponding Foldkit page at desktop and mobile widths, in light and dark mode, for the same renderer. Check the layout and every example's default and interactive states, including keyboard and pointer behavior. Mark a page complete when the full page and all its examples match.
 
 Open the [local Effect UI docs](http://127.0.0.1:5181/docs/components/button) or [component preview](http://127.0.0.1:5181/) after starting the local server from the [setup instructions](README.md).
 
