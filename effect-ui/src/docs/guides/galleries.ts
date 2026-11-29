@@ -531,6 +531,130 @@ const customizeGalleryOption = (
   if (
     slug === 'radial' &&
     theme !== undefined &&
+    (example === 'Shape' || example === 'Text' || example === 'Stacked')
+  ) {
+    const stacked = example === 'Stacked'
+    const shape = example === 'Shape'
+    const total = 1830
+    const centerLabel = (value: string, size: number): any => ({
+      type: 'pie',
+      ...(stacked ? { center: ['50%', '58%'] } : {}),
+      radius: ['0%', '0%'],
+      silent: true,
+      tooltip: { show: false },
+      labelLine: { show: false },
+      label: {
+        show: true,
+        position: 'center',
+        formatter: `{value|${value}}\n{label|Visitors}`,
+        rich: {
+          value: {
+            color: theme.foreground,
+            fontFamily: theme.fontFamily,
+            fontSize: size,
+            fontWeight: 'bold',
+            lineHeight: size + 6,
+          },
+          label: {
+            color: theme.mutedForeground,
+            fontFamily: theme.fontFamily,
+            fontSize: 14,
+            lineHeight: stacked ? 20 : 22,
+          },
+        },
+      },
+      data: [1],
+    })
+    if (stacked)
+      return {
+        polar: { center: ['50%', '58%'], radius: ['64%', '88%'] },
+        angleAxis: {
+          type: 'value',
+          min: 0,
+          max: total,
+          startAngle: 180,
+          endAngle: 0,
+          show: false,
+        },
+        radiusAxis: {
+          type: 'category',
+          data: ['January'],
+          axisLine: { show: false },
+          axisTick: { show: false },
+          axisLabel: { show: false },
+        },
+        tooltip: tooltipOptions(theme, { trigger: 'item' }),
+        series: [
+          {
+            name: 'Mobile',
+            type: 'bar',
+            coordinateSystem: 'polar',
+            stack: 'total',
+            roundCap: true,
+            barWidth: '100%',
+            itemStyle: {
+              color: theme.chart2,
+              borderColor: theme.background,
+              borderWidth: 2,
+            },
+            data: [570],
+          },
+          {
+            name: 'Desktop',
+            type: 'bar',
+            coordinateSystem: 'polar',
+            stack: 'total',
+            roundCap: true,
+            barWidth: '100%',
+            itemStyle: {
+              color: theme.chart1,
+              borderColor: theme.background,
+              borderWidth: 2,
+            },
+            data: [1260],
+          },
+          centerLabel(total.toLocaleString('en-US'), 24),
+        ],
+      }
+    const max = shape ? 1260 : 200
+    return {
+      polar: { radius: shape ? ['56%', '84%'] : ['64%', '76%'] },
+      angleAxis: {
+        type: 'value',
+        min: 0,
+        max,
+        startAngle: shape ? 90 : 0,
+        endAngle: shape ? -260 : 250,
+        show: false,
+      },
+      radiusAxis: {
+        type: 'category',
+        data: ['Safari'],
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { show: false },
+      },
+      series: [
+        {
+          name: 'Visitors',
+          type: 'bar',
+          coordinateSystem: 'polar',
+          ...(shape ? {} : { roundCap: true }),
+          barWidth: '100%',
+          showBackground: true,
+          backgroundStyle: {
+            color: colorWithOpacity(theme.mutedForeground, 0.14),
+          },
+          itemStyle: { color: theme.chart2 },
+          data: [max],
+        },
+        centerLabel(max.toLocaleString('en-US'), 36),
+      ],
+    }
+  }
+  if (
+    slug === 'radial' &&
+    theme !== undefined &&
     (example === 'Simple' || example === 'Grid' || example === 'Label')
   ) {
     const data = [
