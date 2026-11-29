@@ -1,4 +1,6 @@
+import { Command, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
+import { Effect, Schema } from 'effect'
 
 import { Icon, InputGroup, Kbd, Spinner } from '#components'
 import {
@@ -60,6 +62,128 @@ const buttonIcon = (h: H, name: string, label: string) =>
     )
     .attrs({ type: 'button', 'aria-label': label })
     .children(icon(h, name))
+const InputGroupActionMessage = UiSchema.TaggedEnum({
+  ClickedCopy: { inputId: Schema.String },
+  CopiedValue: { copied: Schema.Boolean },
+  ResetCopy: {},
+  ToggledFavorite: {},
+  ToggledPassword: {},
+})
+const CopyInputGroupValue = Command.make(
+  'CopyInputGroupValue',
+  { args: { inputId: Schema.String }, mode: 'switch' },
+  ({ inputId }) =>
+    Effect.tryPromise(() => {
+      const field = document.getElementById(inputId) as
+        | HTMLInputElement
+        | HTMLTextAreaElement
+        | null
+      return navigator.clipboard.writeText(field?.value ?? '')
+    }).pipe(
+      Effect.match({
+        onSuccess: () => InputGroupActionMessage.CopiedValue({ copied: true }),
+        onFailure: () => InputGroupActionMessage.CopiedValue({ copied: false }),
+      }),
+    ),
+)
+const ResetInputGroupCopy = Command.make(
+  'ResetInputGroupCopy',
+  { args: {}, mode: 'switch' },
+  () =>
+    Effect.as(Effect.sleep('2 seconds'), InputGroupActionMessage.ResetCopy()),
+)
+const InputGroupCopyButton = Html.component({
+  name: 'DocsInputGroupCopyButton',
+  props: Schema.Struct({ inputId: Schema.String }),
+  model: Schema.Struct({ copied: Schema.Boolean }),
+  message: InputGroupActionMessage,
+}).make({
+  init: () => ({ copied: false }),
+  update: {
+    ClickedCopy: ($, { inputId }) =>
+      $.run(CopyInputGroupValue.make({ inputId })),
+    CopiedValue: ($, { copied }) =>
+      copied
+        ? $.evolve({ copied: true }).run(ResetInputGroupCopy.make({}))
+        : $.evolve({ copied: false }),
+    ResetCopy: $ => $.evolve({ copied: false }),
+    ToggledFavorite: $ => $,
+    ToggledPassword: $ => $,
+  },
+  view: (h, model) =>
+    h.button
+      .class(
+        'flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent/50',
+      )
+      .attrs({ type: 'button', 'aria-label': 'Copy' })
+      .on('click', () =>
+        InputGroupActionMessage.ClickedCopy({ inputId: h.props.inputId }),
+      )
+      .children(Icon(h, { name: model.copied ? 'check' : 'copy' })),
+})
+const InputGroupFavoriteButton = Html.component({
+  name: 'DocsInputGroupFavoriteButton',
+  props: Schema.Struct({}),
+  model: Schema.Struct({ favorite: Schema.Boolean }),
+  message: InputGroupActionMessage,
+}).make({
+  init: () => ({ favorite: false }),
+  update: {
+    ClickedCopy: $ => $,
+    CopiedValue: $ => $,
+    ResetCopy: $ => $,
+    ToggledFavorite: $ => $.evolve({ favorite: favorite => !favorite }),
+    ToggledPassword: $ => $,
+  },
+  view: (h, model) =>
+    h.button
+      .class(
+        `flex size-6 items-center justify-center rounded-sm hover:bg-accent/50 ${model.favorite ? 'text-primary' : 'text-muted-foreground'}`,
+      )
+      .attrs({ type: 'button', 'aria-label': 'Favorite' })
+      .on('click', () => InputGroupActionMessage.ToggledFavorite())
+      .children(Icon(h, { name: 'star' })),
+})
+const PasswordInputGroup = Html.component({
+  name: 'DocsPasswordInputGroup',
+  props: Schema.Struct({}),
+  model: Schema.Struct({ shown: Schema.Boolean }),
+  message: InputGroupActionMessage,
+}).make({
+  init: () => ({ shown: false }),
+  update: {
+    ClickedCopy: $ => $,
+    CopiedValue: $ => $,
+    ResetCopy: $ => $,
+    ToggledFavorite: $ => $,
+    ToggledPassword: $ => $.evolve({ shown: shown => !shown }),
+  },
+  view: (h, model) =>
+    InputGroup(h, {
+      focusControlId: 'align-end',
+      addOns: {
+        'inline-end': h.button
+          .class(
+            'flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent/50',
+          )
+          .attrs({
+            type: 'button',
+            'aria-label': model.shown ? 'Hide password' : 'Show password',
+          })
+          .on('click', () => InputGroupActionMessage.ToggledPassword())
+          .children(Icon(h, { name: model.shown ? 'eye' : 'eye-off' })),
+      },
+      control: group =>
+        group.input(
+          h.input.attrs({
+            id: 'align-end',
+            placeholder: 'Enter password',
+            type: model.shown ? 'text' : 'password',
+          }),
+        ),
+    }),
+})
+
 const fixture = (h: H, kind: string) => {
   switch (kind) {
     case 'demo':
@@ -82,10 +206,9 @@ const fixture = (h: H, kind: string) => {
         )(h),
         field(
           'Input',
-          inputGroup(h, 'align-end', {
-            placeholder: 'Enter password',
-            type: 'password',
-            end: buttonIcon(h, 'eye-off', 'Show password'),
+          PasswordInputGroup(h, {
+            key: 'align-password-input',
+            props: {},
           }),
           'Icon positioned at the end.',
         )(h),
@@ -106,7 +229,12 @@ const fixture = (h: H, kind: string) => {
               blockStart: [
                 icon(h, 'file-code'),
                 h.span.class('font-mono').children('script.js'),
-                h.span.class('ms-auto').children(buttonIcon(h, 'copy', 'Copy')),
+                h.span.class('ms-auto').children(
+                  InputGroupCopyButton(h, {
+                    key: 'textarea-copy-action',
+                    props: { inputId: 'align-block-area' },
+                  }),
+                ),
               ],
             }),
             'Header positioned above the textarea.',
@@ -188,12 +316,18 @@ const fixture = (h: H, kind: string) => {
       return h.div.class('grid w-full max-w-sm gap-6').children(
         inputGroup(h, 'button-copy', {
           placeholder: 'https://creaseui.com',
-          end: buttonIcon(h, 'copy', 'Copy'),
+          end: InputGroupCopyButton(h, {
+            key: 'button-copy-action',
+            props: { inputId: 'button-copy' },
+          }),
         }),
         inputGroup(h, 'button-secure', {
           radius: 'full',
           start: [buttonIcon(h, 'info', 'Info'), 'https://'],
-          end: buttonIcon(h, 'star', 'Favorite'),
+          end: InputGroupFavoriteButton(h, {
+            key: 'button-favorite-action',
+            props: {},
+          }),
         }),
         inputGroup(h, 'button-search', {
           placeholder: 'Type to search...',
