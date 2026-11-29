@@ -70,7 +70,7 @@ Effect `Calendar` accepts an Intl locale, so `fa-IR-u-ca-persian` localizes labe
 
 ## Input Group addon composition is presentational only
 
-Effect `InputGroup` exposes addon slots and control parts, but it has no built-in input-group button or menu composition beyond class helpers. The docs reproduce the Dropdown, Button, copy, password-toggle, favorite, and info-popover examples visually with static buttons; those controls do not yet have the Foldkit examples' working menu, popover, copy, favorite, and password state interactions.
+Effect `InputGroup` exposes addon slots and control parts, but it has no built-in input-group button or menu composition beyond class helpers. The docs reproduce the Dropdown, Button, copy, password-toggle, favorite, and info-popover examples visually with static buttons; copy, favorite, and password toggle state now work; the remaining menu and popover compositions are still static.
 
 ## Combobox styled API lacks several documented composition hooks
 
