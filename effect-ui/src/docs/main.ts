@@ -371,6 +371,20 @@ const transformCreateColorPopover = (
     attrs.value = hex
     attrs['data-create-color-target'] = target
   }
+  if (
+    attrs['data-slot'] === 'color-picker-area' ||
+    attrs['data-slot'] === 'color-picker-hue'
+  ) {
+    attrs['data-create-color-target'] = target
+    attrs['data-create-color-channel'] =
+      attrs['data-slot'] === 'color-picker-area' ? 'area' : 'hue'
+    attrs['data-create-picker-left'] = '290'
+    attrs['data-create-picker-top'] = String(
+      { accent: 254, surfaceLight: 340, surfaceDark: 426, chart: 424 }[
+        target
+      ] ?? 254,
+    )
+  }
   if (attrs['data-slot'] === 'color-picker-alpha')
     attrs.style = `background: linear-gradient(to right, transparent, ${token});`
   return {
@@ -395,6 +409,16 @@ const transformCreateTokenPopover = (
     attrs.value = hex
     attrs['data-create-token-input'] = token
   }
+  if (
+    attrs['data-slot'] === 'color-picker-area' ||
+    attrs['data-slot'] === 'color-picker-hue'
+  ) {
+    attrs['data-create-color-target'] = `token:${token}`
+    attrs['data-create-color-channel'] =
+      attrs['data-slot'] === 'color-picker-area' ? 'area' : 'hue'
+    attrs['data-create-picker-left'] = '83'
+    attrs['data-create-picker-top'] = String(Math.max(8, Math.round(top)))
+  }
   if (attrs['data-slot'] === 'color-picker-alpha')
     attrs.style = `background: linear-gradient(to right, transparent, ${value});`
   if (attrs['data-slot'] === 'popover-content' && attrs.style !== undefined)
@@ -410,6 +434,55 @@ const transformCreateTokenPopover = (
     ),
   }
 }
+const hexToRgbValues = (hex: string): readonly [number, number, number] => [
+  parseInt(hex.slice(1, 3), 16),
+  parseInt(hex.slice(3, 5), 16),
+  parseInt(hex.slice(5, 7), 16),
+]
+const rgbToHsvValues = (
+  r: number,
+  g: number,
+  b: number,
+): readonly [number, number, number] => {
+  const rn = r / 255
+  const gn = g / 255
+  const bn = b / 255
+  const max = Math.max(rn, gn, bn)
+  const min = Math.min(rn, gn, bn)
+  const delta = max - min
+  const hue =
+    delta === 0
+      ? 0
+      : max === rn
+        ? 60 * (((gn - bn) / delta) % 6)
+        : max === gn
+          ? 60 * ((bn - rn) / delta + 2)
+          : 60 * ((rn - gn) / delta + 4)
+  return [(hue + 360) % 360, max === 0 ? 0 : delta / max, max]
+}
+const hsvToHex = (hue: number, saturation: number, value: number): string => {
+  const c = value * saturation
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1))
+  const m = value - c
+  const [r, g, b] =
+    hue < 60
+      ? [c, x, 0]
+      : hue < 120
+        ? [x, c, 0]
+        : hue < 180
+          ? [0, c, x]
+          : hue < 240
+            ? [0, x, c]
+            : hue < 300
+              ? [x, 0, c]
+              : [c, 0, x]
+  const channel = (part: number) =>
+    Math.round((part + m) * 255)
+      .toString(16)
+      .padStart(2, '0')
+  return `#${channel(r)}${channel(g)}${channel(b)}`
+}
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
 const fitCreate = (knob: CreateKnob, value: number) => fit(rangeOf(knob), value)
 const applyCreateColor = (
   config: CreateConfig,
@@ -2079,6 +2152,74 @@ const Docs = Html.component({
         createPresetCopied: false,
         createPresetError: '',
       }),
+    PickedCreateColorChannel: ($, { target, channel, x, y, left, top }) => {
+      if (channel !== 'area' && channel !== 'hue') return $
+      const isToken = target.startsWith('token:')
+      const token = isToken ? target.slice('token:'.length) : ''
+      const config = createConfig($.model.createPresetCode)
+      const currentHex = isToken
+        ? (optionValue(
+            tokenToHex(
+              presetTokens(
+                config,
+                $.model.createTokenScheme === 'dark' ? 'dark' : 'light',
+              )[token] ?? '',
+            ) as unknown as Option.Option<string>,
+          ) ?? '#000000')
+        : createColorHex(config, target)
+      const [red, green, blue] = hexToRgbValues(currentHex)
+      const [hue, saturation, value] = rgbToHsvValues(red, green, blue)
+      const nextHex =
+        channel === 'area'
+          ? hsvToHex(
+              hue,
+              clamp01((x - left - 17) / 256),
+              1 - clamp01((y - top - 17) / 176),
+            )
+          : hsvToHex(clamp01((x - left - 57) / 216) * 360, saturation, value)
+      if (isToken) {
+        const parsed = optionValue(
+          hexToToken(nextHex) as unknown as Option.Option<string>,
+        )
+        if (parsed === undefined) return $
+        const key =
+          $.model.createTokenScheme === 'dark' ? `dark:${token}` : token
+        const patch = (code: string) => {
+          const current = createConfig(code)
+          return encodePreset({
+            ...current,
+            overrides: { ...current.overrides, [key]: parsed },
+          })
+        }
+        return $.evolve({
+          createPresetCode: patch,
+          createPresetInput: patch,
+          createPresetError: '',
+        })
+      }
+      const parsedToken = optionValue(
+        hexToToken(nextHex) as unknown as Option.Option<string>,
+      )
+      const parsedColor =
+        parsedToken === undefined
+          ? undefined
+          : optionValue(
+              tokenOklch(parsedToken) as unknown as Option.Option<
+                readonly [number, number, number]
+              >,
+            )
+      if (parsedColor === undefined) return $
+      const [l, c, pickedHue] = parsedColor
+      const patch = (code: string) =>
+        encodePreset(
+          applyCreateColor(createConfig(code), target, l, c, pickedHue),
+        )
+      return $.evolve({
+        createPresetCode: patch,
+        createPresetInput: patch,
+        createPresetError: '',
+      })
+    },
     ToggledCreateTokenPicker: ($, { token, y }) =>
       $.evolve({
         createOpenPicker: current =>

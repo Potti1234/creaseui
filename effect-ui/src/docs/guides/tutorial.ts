@@ -228,6 +228,17 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.SelectedCreateSection({ section: createSection }),
     )
+  if (node.attrs?.['data-create-color-channel'] !== undefined)
+    element = element.on('click', ({ x, y }: { x: number; y: number }) =>
+      DocsMessage.PickedCreateColorChannel({
+        target: node.attrs?.['data-create-color-target'] ?? '',
+        channel: node.attrs?.['data-create-color-channel'] ?? '',
+        x,
+        y,
+        left: Number(node.attrs?.['data-create-picker-left'] ?? 0),
+        top: Number(node.attrs?.['data-create-picker-top'] ?? 0),
+      }),
+    )
   const createTokenPicker = node.attrs?.id?.match(
     /^create-token-(.+)-picker-popover-button$/,
   )?.[1]
