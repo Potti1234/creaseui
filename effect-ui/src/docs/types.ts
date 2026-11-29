@@ -37,6 +37,7 @@ export const DocsMessage = UiSchema.TaggedEnum({
   SelectedCreateFaqTab: { index: Schema.Number },
   ClickedCreateFaqItem: { index: Schema.Number },
   PressedCreateSliderKey: { id: Schema.String, key: Schema.String },
+  DraggedCreateSlider: { id: Schema.String, value: Schema.Number },
   ToggledCreateCardSelect: {
     id: Schema.String,
     x: Schema.Number,
@@ -49,10 +50,8 @@ export const DocsMessage = UiSchema.TaggedEnum({
   PickedCreateColorChannel: {
     target: Schema.String,
     channel: Schema.String,
-    x: Schema.Number,
-    y: Schema.Number,
-    left: Schema.Number,
-    top: Schema.Number,
+    xRatio: Schema.Number,
+    yRatio: Schema.Number,
   },
   ClickedCreateShuffle: {},
   ClickedCreateReset: {},

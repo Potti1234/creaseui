@@ -1,3 +1,6 @@
+import { Mount } from '@effect/ui'
+import { Effect, Queue, Stream } from 'effect'
+
 import { TUTORIAL_CHAPTERS } from '../../../../src/docs/tutorial/chapter-meta'
 import { DocsMessage, type DocsGuide } from '../types'
 import { section } from './setup'
@@ -106,6 +109,132 @@ const createIconNames = new Set([
   'Phosphor',
   'Remixicon',
 ])
+const ratio = (value: number) => Math.min(1, Math.max(0, value))
+
+const TrackCreateSliderPointer = Mount.makeStream(
+  'TrackCreateSliderPointer',
+  { args: {} },
+  (target: HTMLElement) =>
+    Stream.callback<DocsMessage>(queue =>
+      Effect.gen(function* () {
+        let pointer: number | undefined
+        const pick = (event: PointerEvent) => {
+          const root = target.closest('[data-slot="slider"]')
+          const track =
+            root?.querySelector<HTMLElement>('[data-slot="slider-track"]') ??
+            (target.parentElement instanceof HTMLElement
+              ? target.parentElement
+              : target)
+          const rect = track.getBoundingClientRect()
+          if (rect.width <= 0) return
+          Queue.offerUnsafe(
+            queue,
+            DocsMessage.DraggedCreateSlider({
+              id: target.id,
+              value: Math.round(
+                ratio((event.clientX - rect.left) / rect.width) * 100,
+              ),
+            }),
+          )
+        }
+        const down = (event: PointerEvent) => {
+          if (event.button !== 0 || pointer !== undefined) return
+          target.focus()
+          target.setPointerCapture(event.pointerId)
+          pointer = event.pointerId
+          pick(event)
+          event.preventDefault()
+        }
+        const move = (event: PointerEvent) => {
+          if (pointer === event.pointerId) pick(event)
+        }
+        const stop = (event: PointerEvent) => {
+          if (pointer !== event.pointerId) return
+          pointer = undefined
+          if (target.hasPointerCapture(event.pointerId))
+            target.releasePointerCapture(event.pointerId)
+        }
+        const controller = new AbortController()
+        const { signal } = controller
+        yield* Effect.acquireRelease(
+          Effect.sync(() => {
+            target.addEventListener('pointerdown', down, { signal })
+            target.addEventListener('pointermove', move, { signal })
+            target.addEventListener('pointerup', stop, { signal })
+            target.addEventListener('pointercancel', stop, { signal })
+            target.addEventListener('lostpointercapture', stop, { signal })
+          }),
+          () =>
+            Effect.sync(() => {
+              controller.abort()
+              if (pointer !== undefined && target.hasPointerCapture(pointer))
+                target.releasePointerCapture(pointer)
+            }),
+        )
+        return yield* Effect.never
+      }),
+    ),
+)
+
+const TrackCreateColorChannelPointer = Mount.makeStream(
+  'TrackCreateColorChannelPointer',
+  { args: {} },
+  (target: HTMLElement) =>
+    Stream.callback<DocsMessage>(queue =>
+      Effect.gen(function* () {
+        let pointer: number | undefined
+        const pick = (event: PointerEvent) => {
+          const rect = target.getBoundingClientRect()
+          if (rect.width <= 0 || rect.height <= 0) return
+          Queue.offerUnsafe(
+            queue,
+            DocsMessage.PickedCreateColorChannel({
+              target: target.dataset.createColorTarget ?? '',
+              channel: target.dataset.createColorChannel ?? '',
+              xRatio: ratio((event.clientX - rect.left) / rect.width),
+              yRatio: ratio((event.clientY - rect.top) / rect.height),
+            }),
+          )
+        }
+        const down = (event: PointerEvent) => {
+          if (event.button !== 0 || pointer !== undefined) return
+          target.focus()
+          target.setPointerCapture(event.pointerId)
+          pointer = event.pointerId
+          pick(event)
+          event.preventDefault()
+        }
+        const move = (event: PointerEvent) => {
+          if (pointer === event.pointerId) pick(event)
+        }
+        const stop = (event: PointerEvent) => {
+          if (pointer !== event.pointerId) return
+          pointer = undefined
+          if (target.hasPointerCapture(event.pointerId))
+            target.releasePointerCapture(event.pointerId)
+        }
+        const controller = new AbortController()
+        const { signal } = controller
+        yield* Effect.acquireRelease(
+          Effect.sync(() => {
+            target.addEventListener('pointerdown', down, { signal })
+            target.addEventListener('pointermove', move, { signal })
+            target.addEventListener('pointerup', stop, { signal })
+            target.addEventListener('pointercancel', stop, { signal })
+            target.addEventListener('lostpointercapture', stop, { signal })
+          }),
+          () =>
+            Effect.sync(() => {
+              controller.abort()
+              if (pointer !== undefined && target.hasPointerCapture(pointer))
+                target.releasePointerCapture(pointer)
+            }),
+        )
+        return yield* Effect.never
+      }),
+    ),
+)
+
 export const renderSerialized = (
   h: Parameters<DocsGuide['view']>[0],
   node: SerializedNode,
@@ -229,16 +358,7 @@ export const renderSerialized = (
       DocsMessage.SelectedCreateSection({ section: createSection }),
     )
   if (node.attrs?.['data-create-color-channel'] !== undefined)
-    element = element.on('click', ({ x, y }: { x: number; y: number }) =>
-      DocsMessage.PickedCreateColorChannel({
-        target: node.attrs?.['data-create-color-target'] ?? '',
-        channel: node.attrs?.['data-create-color-channel'] ?? '',
-        x,
-        y,
-        left: Number(node.attrs?.['data-create-picker-left'] ?? 0),
-        top: Number(node.attrs?.['data-create-picker-top'] ?? 0),
-      }),
-    )
+    element = element.onMount(TrackCreateColorChannelPointer())
   if (node.attrs?.['data-create-card-select'] !== undefined) {
     element = element.on('click', ({ x, y }: { x: number; y: number }) =>
       DocsMessage.ToggledCreateCardSelect({
@@ -272,13 +392,15 @@ export const renderSerialized = (
     )
   if (node.attrs?.['data-create-card-select-close'] !== undefined)
     element = element.on('click', () => DocsMessage.ClosedCreateCardSelect())
-  if (node.attrs?.['data-create-slider'] !== undefined)
+  if (node.attrs?.['data-create-slider'] !== undefined) {
+    element = element.onMount(TrackCreateSliderPointer())
     element = element.on('keydown', ({ key }: { key: string }) =>
       DocsMessage.PressedCreateSliderKey({
         id: node.attrs?.['data-create-slider'] ?? '',
         key,
       }),
     )
+  }
   if (node.attrs?.['data-create-faq-item'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.ClickedCreateFaqItem({

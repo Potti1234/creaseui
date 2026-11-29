@@ -613,6 +613,33 @@ const updateCreateColorTriggerChildren = (
     attrs.style = `background: ${token};`
   return { ...node, attrs, children }
 }
+const colorPercentage = (value: number) =>
+  String(Number((value * 100).toFixed(2)))
+const applyCreateColorChannelState = (
+  attrs: Record<string, any>,
+  hex: string,
+) => {
+  const [red, green, blue] = hexToRgbValues(hex)
+  const [hue, saturation, value] = rgbToHsvValues(red, green, blue)
+  if (attrs['data-slot'] === 'color-picker-area') {
+    attrs['aria-valuenow'] = String(Math.round(saturation * 100))
+    if (typeof attrs.style === 'string')
+      attrs.style = attrs.style.replace(
+        /background-color: [^;]+;/,
+        `background-color: ${hsvToHex(hue, 1, 1)};`,
+      )
+  }
+  if (attrs['data-slot'] === 'color-picker-hue')
+    attrs['aria-valuenow'] = String(Math.round(hue))
+  if (attrs['data-slot'] === 'color-picker-area-thumb') {
+    attrs['aria-valuenow'] = String(Math.round(saturation * 100))
+    attrs['aria-valuetext'] =
+      `saturation ${Math.round(saturation * 100)}%, value ${Math.round(value * 100)}%`
+    attrs.style = `position: absolute; inset-inline-start: ${colorPercentage(saturation)}%; top: ${colorPercentage(1 - value)}%; --area-x: ${String(saturation)}; --area-y: ${String(1 - value)}; background-color: ${hex}; box-shadow: 0 0 0 2px hsl(var(--background)), 0 1px 3px rgb(0 0 0 / 0.4);`
+  }
+  if (attrs['data-slot'] === 'color-picker-hue-thumb')
+    attrs.style = `left: ${colorPercentage(hue / 360)}%;`
+}
 const transformCreateColorPopover = (
   node: any,
   target: string,
@@ -624,6 +651,7 @@ const transformCreateColorPopover = (
   const token = createColorToken(config, target)
   const hex = createColorHex(config, target)
   const format = createColorFormatValue(fieldValues, target)
+  applyCreateColorChannelState(attrs, hex)
   if (attrs['data-slot'] === 'color-picker-format-select') {
     attrs['data-create-color-format'] = target
   }
@@ -669,6 +697,7 @@ const transformCreateTokenPopover = (
   const attrs = { ...(node.attrs ?? {}) }
   const hex =
     optionValue(tokenToHex(value) as unknown as Option.Option<string>) ?? value
+  applyCreateColorChannelState(attrs, hex)
   if (attrs['data-slot'] === 'color-picker-input') {
     attrs.value = hex
     attrs['data-create-token-input'] = token
@@ -871,6 +900,40 @@ const applyCreateColor = (
       base: snapBase(hue, c),
     }
   return { ...config, chartColor: snapChartColor(hue, c) }
+}
+const patchCreateColorHex = (
+  code: string,
+  target: string,
+  tokenScheme: string,
+  nextHex: string,
+): string | undefined => {
+  if (target.startsWith('token:')) {
+    const token = target.slice('token:'.length)
+    const parsed = optionValue(
+      hexToToken(nextHex) as unknown as Option.Option<string>,
+    )
+    if (parsed === undefined) return undefined
+    const key = tokenScheme === 'dark' ? `dark:${token}` : token
+    const current = createConfig(code)
+    return encodePreset({
+      ...current,
+      overrides: { ...current.overrides, [key]: parsed },
+    })
+  }
+  const parsedToken = optionValue(
+    hexToToken(nextHex) as unknown as Option.Option<string>,
+  )
+  const parsedColor =
+    parsedToken === undefined
+      ? undefined
+      : optionValue(
+          tokenOklch(parsedToken) as unknown as Option.Option<
+            readonly [number, number, number]
+          >,
+        )
+  if (parsedColor === undefined) return undefined
+  const [l, c, hue] = parsedColor
+  return encodePreset(applyCreateColor(createConfig(code), target, l, c, hue))
 }
 const transformCreatePickerPopover = (
   node: any,
@@ -1231,7 +1294,11 @@ const transformCreateNode = (
     const controlIndex = ['brightness', 'color-temp', 'volume', 'fade'].indexOf(
       kitchenTrack,
     )
-    const value = kitchenValues[controlIndex] ?? 0
+    const value = Number(
+      createFieldValue(sliderValues, `kitchen-island-${kitchenTrack}-thumb`) ??
+        kitchenValues[controlIndex] ??
+        0,
+    )
     const firstChild = node.children?.[0]
     if (
       firstChild !== undefined &&
@@ -2996,6 +3063,13 @@ const Docs = Html.component({
         ],
       })
     },
+    DraggedCreateSlider: ($, { id, value }) =>
+      $.evolve({
+        createSliderValues: entries => [
+          ...entries.filter(entry => !entry.startsWith(`${id}\0`)),
+          `${id}\0${String(Math.max(0, Math.min(100, Math.round(value))))}`,
+        ],
+      }),
     ClickedCreateFaqItem: ($, { index }) =>
       $.evolve({ createFaqOpen: $.model.createFaqOpen === index ? -1 : index }),
     SelectedCreateFaqTab: ($, { index }) =>
@@ -3072,7 +3146,7 @@ const Docs = Html.component({
           `${id}\0${value}`,
         ],
       }),
-    PickedCreateColorChannel: ($, { target, channel, x, y, left, top }) => {
+    PickedCreateColorChannel: ($, { target, channel, xRatio, yRatio }) => {
       if (channel !== 'area' && channel !== 'hue') return $
       const isToken = target.startsWith('token:')
       const token = isToken ? target.slice('token:'.length) : ''
@@ -3089,56 +3163,24 @@ const Docs = Html.component({
         : createColorHex(config, target)
       const [red, green, blue] = hexToRgbValues(currentHex)
       const [hue, saturation, value] = rgbToHsvValues(red, green, blue)
-      const nextHex =
-        channel === 'area'
-          ? hsvToHex(
-              hue,
-              clamp01((x - left - 17) / 256),
-              1 - clamp01((y - top - 17) / 176),
-            )
-          : hsvToHex(clamp01((x - left - 57) / 216) * 360, saturation, value)
-      if (isToken) {
-        const parsed = optionValue(
-          hexToToken(nextHex) as unknown as Option.Option<string>,
-        )
-        if (parsed === undefined) return $
-        const key =
-          $.model.createTokenScheme === 'dark' ? `dark:${token}` : token
-        const patch = (code: string) => {
-          const current = createConfig(code)
-          return encodePreset({
-            ...current,
-            overrides: { ...current.overrides, [key]: parsed },
-          })
-        }
-        return $.evolve({
-          createPresetCode: patch,
-          createPresetInput: patch,
-          createPresetError: '',
-        })
-      }
-      const parsedToken = optionValue(
-        hexToToken(nextHex) as unknown as Option.Option<string>,
+      const nextHex = hsvToHex(
+        channel === 'hue' ? clamp01(xRatio) * 360 : hue,
+        channel === 'area' ? clamp01(xRatio) : saturation,
+        channel === 'area' ? 1 - clamp01(yRatio) : value,
       )
-      const parsedColor =
-        parsedToken === undefined
-          ? undefined
-          : optionValue(
-              tokenOklch(parsedToken) as unknown as Option.Option<
-                readonly [number, number, number]
-              >,
-            )
-      if (parsedColor === undefined) return $
-      const [l, c, pickedHue] = parsedColor
-      const patch = (code: string) =>
-        encodePreset(
-          applyCreateColor(createConfig(code), target, l, c, pickedHue),
-        )
-      return $.evolve({
-        createPresetCode: patch,
-        createPresetInput: patch,
-        createPresetError: '',
-      })
+      const patched = patchCreateColorHex(
+        $.model.createPresetCode,
+        target,
+        $.model.createTokenScheme,
+        nextHex,
+      )
+      return patched === undefined
+        ? $
+        : $.evolve({
+            createPresetCode: patched,
+            createPresetInput: patched,
+            createPresetError: '',
+          })
     },
     ChangedCreateColorFormat: ($, { target, value }) =>
       $.evolve({
