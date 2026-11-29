@@ -161,6 +161,20 @@ describe('data grid keyboard navigation', () => {
     )
   })
 
+  it('keeps the full row width when extending a Shift+Space range', () => {
+    const key = (key: string, shift = false, ctrl = false) =>
+      Grid.Message.GridKey({ key, shift, ctrl, meta: false })
+    const ranged = step(
+      Grid.init(config, rows),
+      Grid.Message.FocusedCell({ row: 0, column: 'name' }),
+      key(' ', true),
+      key('ArrowDown', true),
+    )
+    const selection = Grid.selection(ranged, ['name', 'done'])
+    assert.equal(selection.text, '2 rows by 2 columns selected')
+    assert.equal(selection.explicitContains(1, 'done'), true)
+  })
+
   it('copies every cell after Ctrl+A before a cell receives focus', () => {
     const selected = step(
       sortedByName(),

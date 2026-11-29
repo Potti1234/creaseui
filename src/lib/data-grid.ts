@@ -1157,11 +1157,21 @@ const navigateSelection = <Row>(
   const active = gridCell(model.focusedCell, columns)
   const end = gridCell(next.focusedCell, columns)
   const behavior = rangeBehavior(model, config)
+  const extendedEnd = Option.match(model.cellRange.maybeRange, {
+    onNone: () => end,
+    onSome: range =>
+      Option.flatMap(end, nextEnd =>
+        Option.map(active, activeCell => ({
+          row: range.end.row + nextEnd.row - activeCell.row,
+          column: range.end.column + nextEnd.column - activeCell.column,
+        })),
+      ),
+  })
   return {
     ...next,
     cellRange:
-      extend && Option.isSome(active) && Option.isSome(end)
-        ? behavior.extend(model.cellRange, active.value, end.value)
+      extend && Option.isSome(active) && Option.isSome(extendedEnd)
+        ? behavior.extend(model.cellRange, active.value, extendedEnd.value)
         : behavior.clear(model.cellRange),
   }
 }
