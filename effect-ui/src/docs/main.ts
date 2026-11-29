@@ -17,6 +17,7 @@ import { blockPreviewDom } from './guides/block-previews-static'
 import { blocksDom } from './guides/blocks-static'
 import { createCanvasDom } from './guides/create-canvas-static'
 import { createDom } from './guides/create-static'
+import { createSectionDom } from './guides/create-sections-static'
 import { guideDom } from './guides/guide-static'
 import { landingDom } from './guides/landing-static'
 import { renderSerialized } from './guides/tutorial'
@@ -152,20 +153,44 @@ const createButtonKind = (text: string | undefined) =>
               : text === 'Dark'
                 ? 'dark'
                 : undefined
+const createSectionKind = (text: string | undefined) =>
+  text === 'Tokens'
+    ? 'tokens'
+    : text === 'Themes'
+      ? 'themes'
+      : text === 'Color'
+        ? 'color'
+        : text === 'Shape'
+          ? 'shape'
+          : text === 'Type'
+            ? 'type'
+            : text === 'Motion'
+              ? 'motion'
+              : undefined
 const transformCreateNode = (
   node: any,
   canvas: string,
   scheme: string,
+  section: string,
 ): any => {
   if (typeof node === 'string') return node
   const onlyText =
     node.children?.length === 1 && typeof node.children[0] === 'string'
       ? node.children[0]
       : undefined
-  const kind = node.tag === 'button' ? createButtonKind(onlyText) : undefined
+  const weightedKind =
+    node.tag === 'button'
+      ? (node.className?.includes('font-medium') ?? false)
+        ? createButtonKind(onlyText)
+        : (node.className?.includes('font-semibold') ?? false)
+          ? createSectionKind(onlyText)
+          : undefined
+      : undefined
+  const kind = weightedKind
   const selected =
     kind !== undefined &&
     (kind === canvas ||
+      kind === section ||
       (kind === scheme && ['auto', 'light', 'dark'].includes(kind)))
   let className = node.className ?? ''
   if (kind !== undefined) {
@@ -187,14 +212,20 @@ const transformCreateNode = (
     ...node,
     className,
     children: (node.children ?? []).map((child: any) =>
-      transformCreateNode(child, canvas, scheme),
+      transformCreateNode(child, canvas, scheme, section),
     ),
   }
 }
-const createPageDom = (canvas: string, scheme: string) =>
-  [createDom[0], createCanvasDom[canvas] ?? createDom[1], createDom[2]].map(
-    node => transformCreateNode(node, canvas, scheme),
-  )
+const createPageDom = (canvas: string, scheme: string, section: string) =>
+  [
+    createDom[0],
+    canvas === 'board'
+      ? createDom[1]
+      : (createCanvasDom[canvas] ?? createDom[1]),
+    section === 'tokens'
+      ? createDom[2]
+      : (createSectionDom[section] ?? createDom[2]),
+  ].map(node => transformCreateNode(node, canvas, scheme, section))
 
 const blockCategoryCount = (category: string) =>
   category === 'dashboards'
@@ -1146,6 +1177,7 @@ const Docs = Html.component({
     blockCategory: Schema.String,
     createCanvas: Schema.String,
     createScheme: Schema.String,
+    createSection: Schema.String,
   }),
   message: DocsMessage,
 }).make({
@@ -1162,6 +1194,7 @@ const Docs = Html.component({
           : 'all',
     createCanvas: 'board',
     createScheme: 'auto',
+    createSection: 'tokens',
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -1170,6 +1203,8 @@ const Docs = Html.component({
       $.evolve({ blockCategory: category }),
     SelectedCreateCanvas: ($, { canvas }) => $.evolve({ createCanvas: canvas }),
     SelectedCreateScheme: ($, { scheme }) => $.evolve({ createScheme: scheme }),
+    SelectedCreateSection: ($, { section }) =>
+      $.evolve({ createSection: section }),
     ToggledTheme: $ => $.evolve({ dark: value => !value }),
     SelectedTheme: ($, { dark }) => $.evolve({ dark }),
     OpenedSearch: $ => $.evolve({ searchOpen: true }),
@@ -1201,6 +1236,7 @@ const Docs = Html.component({
       blockCategory,
       createCanvas,
       createScheme,
+      createSection,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -1250,9 +1286,11 @@ const Docs = Html.component({
                         node => renderSerialized(h, node) as never,
                       )
                     : guidePath === '/create'
-                      ? createPageDom(createCanvas, createScheme).map(
-                          node => renderSerialized(h, node) as never,
-                        )
+                      ? createPageDom(
+                          createCanvas,
+                          createScheme,
+                          createSection,
+                        ).map(node => renderSerialized(h, node) as never)
                       : [guide.view(h, { blockCategory })]),
                 )
             : h.div.class('docs-layout').children(

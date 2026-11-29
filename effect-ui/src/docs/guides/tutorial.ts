@@ -109,8 +109,9 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.SelectedBlockCategory({ category: blockCategory }),
     )
+  const controlWeight = node.className?.includes('font-medium') ?? false
   const createCanvas =
-    onlyText === 'Board'
+    controlWeight && onlyText === 'Board'
       ? 'board'
       : onlyText === 'Blocks'
         ? 'blocks'
@@ -124,7 +125,7 @@ export const renderSerialized = (
       DocsMessage.SelectedCreateCanvas({ canvas: createCanvas }),
     )
   const createScheme =
-    onlyText === 'Auto'
+    controlWeight && onlyText === 'Auto'
       ? 'auto'
       : onlyText === 'Light'
         ? 'light'
@@ -134,6 +135,25 @@ export const renderSerialized = (
   if (node.tag === 'button' && createScheme !== undefined)
     element = element.on('click', () =>
       DocsMessage.SelectedCreateScheme({ scheme: createScheme }),
+    )
+  const sectionWeight = node.className?.includes('font-semibold') ?? false
+  const createSection =
+    sectionWeight && onlyText === 'Tokens'
+      ? 'tokens'
+      : sectionWeight && onlyText === 'Themes'
+        ? 'themes'
+        : sectionWeight && onlyText === 'Color'
+          ? 'color'
+          : sectionWeight && onlyText === 'Shape'
+            ? 'shape'
+            : sectionWeight && onlyText === 'Type'
+              ? 'type'
+              : sectionWeight && onlyText === 'Motion'
+                ? 'motion'
+                : undefined
+  if (node.tag === 'button' && createSection !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.SelectedCreateSection({ section: createSection }),
     )
   if (voidTags.has(node.tag)) return element
   return element.children(

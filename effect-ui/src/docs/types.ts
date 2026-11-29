@@ -9,6 +9,7 @@ export const DocsMessage = UiSchema.TaggedEnum({
   SelectedBlockCategory: { category: Schema.String },
   SelectedCreateCanvas: { canvas: Schema.String },
   SelectedCreateScheme: { scheme: Schema.String },
+  SelectedCreateSection: { section: Schema.String },
   ToggledTheme: {},
   SelectedTheme: { dark: Schema.Boolean },
   OpenedSearch: {},
