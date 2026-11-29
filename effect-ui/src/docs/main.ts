@@ -1305,63 +1305,70 @@ const Docs = Html.component({
                           ? []
                           : [guide.view(h, { blockCategory })]),
                 )
-            : h.div.class('docs-layout').children(
-                h.aside.class('docs-sidebar').children(
-                  guidePath.startsWith('/docs/tutorial')
-                    ? h.nav.class('docs-component-nav').children(
-                        h.div.children(
-                          h.p
-                            .class('docs-nav-group-title')
-                            .children('Tutorial'),
-                          h.ul.children(
-                            Object.entries(guides)
-                              .filter(([path]) =>
-                                path.startsWith('/docs/tutorial'),
-                              )
-                              .map(([path, entry]) =>
-                                h.li.key(path).children(
-                                  h.a
-                                    .class('docs-nav-link')
-                                    .attrs({
-                                      href: path,
-                                      'aria-current':
-                                        guidePath === path ? 'page' : undefined,
-                                    })
-                                    .children(
-                                      path === '/docs/tutorial'
-                                        ? 'Overview: the short version'
-                                        : entry.title,
-                                    ),
+            : route.tag === 'not-found'
+              ? h.main
+                  .class('mx-auto max-w-xl px-8 py-16 text-muted-foreground')
+                  .attrs({ id: 'docs-main', tabindex: '-1' })
+                  .children(`No page at ${guidePath}.`)
+              : h.div.class('docs-layout').children(
+                  h.aside.class('docs-sidebar').children(
+                    guidePath.startsWith('/docs/tutorial')
+                      ? h.nav.class('docs-component-nav').children(
+                          h.div.children(
+                            h.p
+                              .class('docs-nav-group-title')
+                              .children('Tutorial'),
+                            h.ul.children(
+                              Object.entries(guides)
+                                .filter(([path]) =>
+                                  path.startsWith('/docs/tutorial'),
+                                )
+                                .map(([path, entry]) =>
+                                  h.li.key(path).children(
+                                    h.a
+                                      .class('docs-nav-link')
+                                      .attrs({
+                                        href: path,
+                                        'aria-current':
+                                          guidePath === path
+                                            ? 'page'
+                                            : undefined,
+                                      })
+                                      .children(
+                                        path === '/docs/tutorial'
+                                          ? 'Overview: the short version'
+                                          : entry.title,
+                                      ),
+                                  ),
                                 ),
-                              ),
+                            ),
                           ),
-                        ),
-                      )
-                    : sidebar(h, query, groups),
-                ),
-                guide !== undefined
-                  ? guidePath === '/docs/tutorial'
-                    ? tutorialPage(h, guide)
-                    : guidePath.startsWith('/docs/tutorial/')
-                      ? docsMain(h, 'guide-main tutorial-main').children(
-                          guide.view(h),
                         )
-                      : (guideDom[guidePath] ?? behaviorDom[guidePath]) !==
-                          undefined
-                        ? docsMain(h, 'guide-main').children(
-                            ...(
-                              guideDom[guidePath] ??
-                              behaviorDom[guidePath] ??
-                              []
-                            ).map(node => renderSerialized(h, node) as never),
+                      : sidebar(h, query, groups),
+                  ),
+                  guide !== undefined
+                    ? guidePath === '/docs/tutorial'
+                      ? tutorialPage(h, guide)
+                      : guidePath.startsWith('/docs/tutorial/')
+                        ? docsMain(h, 'guide-main tutorial-main').children(
+                            guide.view(h),
                           )
-                        : guidePage(h, guide)
-                  : route.tag === 'catalog'
-                    ? catalog(h, groups)
-                    : route.tag === 'component'
-                      ? component(h, route.slug, route.title)
-                      : notFound(h),
-              ),
+                        : (guideDom[guidePath] ?? behaviorDom[guidePath]) !==
+                            undefined
+                          ? docsMain(h, 'guide-main').children(
+                              ...(
+                                guideDom[guidePath] ??
+                                behaviorDom[guidePath] ??
+                                []
+                              ).map(node => renderSerialized(h, node) as never),
+                            )
+                          : guidePage(h, guide)
+                    : route.tag === 'catalog'
+                      ? catalog(h, groups)
+                      : route.tag === 'component'
+                        ? component(h, route.slug, route.title)
+                        : notFound(h),
+                ),
     )
   },
 })
