@@ -2968,7 +2968,6 @@ export const tutorialChapterDom: Readonly<
                       className:
                         'w-full rounded-lg shadow-[0_0_0_1px_var(--border)]',
                       attrs: {
-                        loading: 'lazy',
                         src: '/shots/12/bugs-a.png',
                         alt: 'The Bugs page built by agent A',
                       },
@@ -3006,7 +3005,6 @@ export const tutorialChapterDom: Readonly<
                       className:
                         'w-full rounded-lg shadow-[0_0_0_1px_var(--border)]',
                       attrs: {
-                        loading: 'lazy',
                         src: '/shots/12/bugs-b.png',
                         alt: 'The Bugs page built by agent B',
                       },
@@ -3044,7 +3042,6 @@ export const tutorialChapterDom: Readonly<
                       className:
                         'w-full rounded-lg shadow-[0_0_0_1px_var(--border)]',
                       attrs: {
-                        loading: 'lazy',
                         src: '/shots/12/bugs-c.png',
                         alt: 'The Bugs page built by agent C',
                       },
@@ -4122,7 +4119,6 @@ export const tutorialChapterDom: Readonly<
           tag: 'img',
           className: 'w-full rounded-xl shadow-[0_0_0_1px_var(--border)]',
           attrs: {
-            loading: 'lazy',
             src: '/shots/12/board.png',
             alt: 'The board the fourth agent built',
           },
@@ -4865,7 +4861,6 @@ export const tutorialChapterDom: Readonly<
                   className:
                     'w-full rounded-lg shadow-[0_0_0_1px_var(--border)]',
                   attrs: {
-                    loading: 'lazy',
                     src: '/shots/12/board.png',
                     alt: 'The proposed board at 1280 pixels, with two columns cut off',
                   },
@@ -5812,7 +5807,6 @@ export const tutorialChapterDom: Readonly<
                       className:
                         'w-full rounded-lg bg-background shadow-[0_0_0_1px_var(--border)]',
                       attrs: {
-                        loading: 'lazy',
                         src: '/shots/14/before-all.png',
                         alt: 'The All issues bar at chapter-13',
                       },
@@ -5851,7 +5845,6 @@ export const tutorialChapterDom: Readonly<
                       className:
                         'w-full rounded-lg bg-background shadow-[0_0_0_1px_var(--border)]',
                       attrs: {
-                        loading: 'lazy',
                         src: '/shots/14/after-all.png',
                         alt: 'The All issues bar at chapter-14',
                       },
@@ -9190,7 +9183,6 @@ export const tutorialChapterDom: Readonly<
                           className:
                             'w-full max-w-[256px] rounded-lg shadow-[0_0_0_1px_var(--border)]',
                           attrs: {
-                            loading: 'lazy',
                             src: '/shots/15/before-light.png',
                             alt: 'The sidebar at chapter-14, light theme',
                             width: '256',
@@ -9231,7 +9223,6 @@ export const tutorialChapterDom: Readonly<
                           className:
                             'w-full max-w-[256px] rounded-lg shadow-[0_0_0_1px_var(--border)]',
                           attrs: {
-                            loading: 'lazy',
                             src: '/shots/15/after-light.png',
                             alt: 'The sidebar at chapter-15, light theme',
                             width: '256',
