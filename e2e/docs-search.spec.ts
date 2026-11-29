@@ -1,12 +1,42 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
+import { coreBehaviors } from '../src/docs/behavior-metadata'
 import { authoredPages } from '../src/docs/components/pages'
 import { LINT_RULE_GROUPS } from '../src/docs/lint/rules'
 import { TUTORIAL_CHAPTERS } from '../src/docs/tutorial/chapter-meta'
 
+const SECTION_PAGES = [
+  {
+    query: 'Get Started',
+    option: /^Get Started/,
+    path: '/docs/getting-started',
+    heading: 'Get Started',
+  },
+  {
+    query: 'Theming',
+    option: /^Theming/,
+    path: '/docs/theming',
+    heading: 'Theming',
+  },
+  {
+    query: 'Behaviors',
+    option: /^Behaviors/,
+    path: '/docs/behaviors',
+    heading: 'Behaviors',
+  },
+  {
+    query: 'Lint rules',
+    option: /^Lint rules/,
+    path: '/docs/lint',
+    heading: 'Lint rules',
+  },
+] as const
+
 const SEARCH_ENTRIES =
   Object.keys(authoredPages).length +
+  SECTION_PAGES.length +
+  coreBehaviors.length +
   LINT_RULE_GROUPS.reduce((total, group) => total + group.rules.length, 0) +
   TUTORIAL_CHAPTERS.length
 
@@ -33,9 +63,12 @@ for (const renderer of ['tailwind', 'stylex'] as const) {
     })
     await expect(query).toBeFocused()
     await expect(page.getByRole('option')).toHaveCount(SEARCH_ENTRIES)
-    await expect(page.getByRole('option', { name: /^Connect\b/ })).toHaveCount(
-      1,
-    )
+    await expect(
+      page.getByRole('option', { name: /^Connect(?! \(behavior\))/ }),
+    ).toHaveCount(1)
+    await expect(
+      page.getByRole('option', { name: /^Connect \(behavior\)/ }),
+    ).toHaveCount(1)
     const list = dialog.getByRole('listbox')
     await expect
       .poll(() => list.evaluate(node => getComputedStyle(node).position))
@@ -64,6 +97,26 @@ for (const renderer of ['tailwind', 'stylex'] as const) {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Date Range Input' }),
     ).toBeVisible()
+
+    for (const target of [
+      ...SECTION_PAGES,
+      {
+        query: 'Roving Focus',
+        option: /^Roving Focus \(behavior\)/,
+        path: '/docs/behaviors/roving-focus',
+        heading: 'Roving Focus',
+      },
+    ]) {
+      await page.keyboard.press('Control+k')
+      await expect(query).toBeFocused()
+      await query.fill(target.query)
+      await page.getByRole('option', { name: target.option }).click()
+      await expect(page).toHaveURL(`${origin}${target.path}`)
+      await expect(dialog).not.toBeVisible()
+      await expect(
+        page.getByRole('heading', { level: 1, name: target.heading }),
+      ).toBeVisible()
+    }
 
     await page.keyboard.press('Control+k')
     await expect(query).toBeFocused()
