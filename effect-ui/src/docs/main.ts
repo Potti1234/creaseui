@@ -678,6 +678,7 @@ const transformCreateNode = (
   checks: readonly string[],
   faqTab: number,
   faqOpen: number,
+  shade: number,
 ): any => {
   if (typeof node === 'string') {
     const replacement = createFaqContent[
@@ -772,6 +773,29 @@ const transformCreateNode = (
       : ' bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground'
   }
   const attrs = { ...(node.attrs ?? {}) }
+  if (
+    node.tag === 'div' &&
+    className === 'bg-muted-foreground transition-all duration-300' &&
+    attrs.style === 'height: 50%;'
+  )
+    attrs.style = `height: ${String(shade)}%;`
+  if (
+    attrs['data-slot'] === 'slider-range' &&
+    typeof attrs.style === 'string' &&
+    attrs.style.includes('width: 50%;')
+  )
+    attrs.style = attrs.style.replace(
+      'width: 50%;',
+      `width: ${String(shade)}%;`,
+    )
+  if (attrs.id === 'roller-shades-position-thumb') {
+    attrs['aria-valuenow'] = String(shade)
+    if (typeof attrs.style === 'string')
+      attrs.style = attrs.style.replace(
+        'left: 50%;',
+        `left: ${String(shade)}%;`,
+      )
+  }
   const faqPrefix = ['general', 'billing', 'goals'][faqTab] ?? 'general'
   const faqItemId = attrs.id?.match(/^faq-general-item-item-(\d+)-button$/)?.[1]
   if (faqItemId !== undefined) {
@@ -868,9 +892,20 @@ const transformCreateNode = (
       ? 'scene'
       : ['Stocks', 'ETFs', 'REITs'].includes(onlyText)
         ? 'assetType'
-        : undefined
+        : ['Open', 'Half', 'Closed'].includes(onlyText)
+          ? 'shade'
+          : undefined
     if (toggleGroup !== undefined) {
-      const current = toggleGroup === 'scene' ? scene : assetType
+      const current =
+        toggleGroup === 'scene'
+          ? scene
+          : toggleGroup === 'assetType'
+            ? assetType
+            : shade === 0
+              ? 'Open'
+              : shade === 100
+                ? 'Closed'
+                : 'Half'
       attrs['data-create-toggle-group'] = toggleGroup
       attrs['data-create-toggle-value'] = onlyText
       attrs['aria-pressed'] = current === onlyText ? 'true' : 'false'
@@ -956,6 +991,7 @@ const transformCreateNode = (
       checks,
       faqTab,
       faqOpen,
+      shade,
     ),
   )
   if (
@@ -1105,6 +1141,7 @@ const createPageDom = (
   checks: readonly string[],
   faqTab: number,
   faqOpen: number,
+  shade: number,
 ) => {
   const config = createConfig(presetCode)
   return [
@@ -1134,6 +1171,7 @@ const createPageDom = (
       checks,
       faqTab,
       faqOpen,
+      shade,
     ),
   )
 }
@@ -2251,6 +2289,7 @@ const Docs = Html.component({
     createChecks: Schema.Array(Schema.String),
     createFaqTab: Schema.Number,
     createFaqOpen: Schema.Number,
+    createShade: Schema.Number,
   }),
   message: DocsMessage,
 }).make({
@@ -2279,6 +2318,7 @@ const Docs = Html.component({
     createChecks: [],
     createFaqTab: 0,
     createFaqOpen: 0,
+    createShade: 50,
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -2415,7 +2455,14 @@ const Docs = Html.component({
     },
     SelectedCreateToggle: ($, { group, value }) =>
       $.evolve(
-        group === 'scene' ? { createScene: value } : { createAssetType: value },
+        group === 'scene'
+          ? { createScene: value }
+          : group === 'assetType'
+            ? { createAssetType: value }
+            : {
+                createShade:
+                  value === 'Open' ? 0 : value === 'Closed' ? 100 : 50,
+              },
       ),
     ChangedCreateField: ($, { id, value }) =>
       $.evolve({
@@ -2641,6 +2688,7 @@ const Docs = Html.component({
       createChecks,
       createFaqTab,
       createFaqOpen,
+      createShade,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -2715,6 +2763,7 @@ const Docs = Html.component({
                             createChecks,
                             createFaqTab,
                             createFaqOpen,
+                            createShade,
                           ).map(node => renderSerialized(h, node) as never),
                           ...(createOpenPicker === ''
                             ? []
