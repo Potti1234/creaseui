@@ -18,6 +18,7 @@ import { blocksDom } from './guides/blocks-static'
 import { createCanvasDom } from './guides/create-canvas-static'
 import { createDom } from './guides/create-static'
 import { createSectionDom } from './guides/create-sections-static'
+import { tablePlaygroundDom } from './guides/table-playground-static'
 import { guideDom } from './guides/guide-static'
 import { landingDom } from './guides/landing-static'
 import { renderSerialized } from './guides/tutorial'
@@ -39,6 +40,7 @@ import {
 } from './routes'
 import '#theme'
 import './create-board-generated.css'
+import './table-playground-generated.css'
 import './styles.css'
 
 const location = new URL(window.location.href)
@@ -46,6 +48,11 @@ const route = docsRoute(location.pathname)
 const guidePath = location.pathname.replace(/\/+$/, '')
 const guide = guides[guidePath]
 const isBlockPreview = guidePath.startsWith('/blocks/preview/')
+const isBlocksGallery =
+  guidePath === '/blocks' ||
+  guidePath === '/blocks/sidebar' ||
+  guidePath === '/blocks-stylex'
+const isTablePlayground = guidePath === '/blocks-stylex/table'
 const isHome = guidePath === '' || guidePath === '/'
 const renderer = docsRenderer(import.meta.env.MODE)
 const rendererIndex = rendererChoices.findIndex(
@@ -1186,12 +1193,7 @@ const Docs = Html.component({
     dark: initialDark,
     searchOpen: false,
     search: '',
-    blockCategory:
-      guidePath === '/blocks/sidebar'
-        ? 'sidebar'
-        : guidePath === '/blocks-stylex/table'
-          ? 'table'
-          : 'all',
+    blockCategory: 'all',
     createCanvas: 'board',
     createScheme: 'auto',
     createSection: 'tokens',
@@ -1267,21 +1269,25 @@ const Docs = Html.component({
               .children(
                 ...landingDom.map(node => renderSerialized(h, node) as never),
               )
-          : guide !== undefined &&
-              (guidePath === '/create' ||
-                guidePath.startsWith('/charts') ||
-                guidePath.startsWith('/blocks'))
+          : (guide !== undefined &&
+                (guidePath === '/create' ||
+                  guidePath.startsWith('/charts') ||
+                  guidePath.startsWith('/blocks'))) ||
+              isBlocksGallery ||
+              isTablePlayground
             ? h.main
                 .class(
                   guidePath === '/create'
                     ? 'relative min-h-[calc(100vh-3.5rem)]'
-                    : guidePath === '/blocks'
-                      ? 'mx-auto flex w-full max-w-[1400px] flex-col gap-8 px-4 py-8 md:px-8'
-                      : 'site-page',
+                    : isTablePlayground
+                      ? 'style__base.sizing x9f619 box__styles.surfacePage xks7y9e x1hvrl0v space__styles.paddingXl x1xzs1ae box__styles.minHeightCreatePage x1r8btfv'
+                      : isBlocksGallery
+                        ? 'mx-auto flex w-full max-w-[1400px] flex-col gap-8 px-4 py-8 md:px-8'
+                        : 'site-page',
                 )
                 .attrs({ id: 'docs-main', tabindex: '-1' })
                 .children(
-                  ...(guidePath === '/blocks'
+                  ...(isBlocksGallery
                     ? visibleBlocksDom(blockCategory).map(
                         node => renderSerialized(h, node) as never,
                       )
@@ -1291,7 +1297,13 @@ const Docs = Html.component({
                           createScheme,
                           createSection,
                         ).map(node => renderSerialized(h, node) as never)
-                      : [guide.view(h, { blockCategory })]),
+                      : isTablePlayground
+                        ? tablePlaygroundDom.map(
+                            node => renderSerialized(h, node) as never,
+                          )
+                        : guide === undefined
+                          ? []
+                          : [guide.view(h, { blockCategory })]),
                 )
             : h.div.class('docs-layout').children(
                 h.aside.class('docs-sidebar').children(

@@ -16,7 +16,9 @@ const docsRouting = (): Plugin => {
     const pathname = request.url?.split('?')[0] ?? ''
     if (
       pathname === '/' ||
-      /^(?:\/docs|\/charts|\/blocks|\/create)(?:\/[^.?]*)?$/.test(pathname)
+      /^(?:\/docs|\/charts|\/blocks|\/blocks-stylex|\/blocks-pleat|\/create)(?:\/[^.?]*)?$/.test(
+        pathname,
+      )
     )
       request.url = '/docs/index.html'
     next()
