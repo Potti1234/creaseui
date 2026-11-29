@@ -141,7 +141,17 @@ test('tablecn data-table keeps the row Labels submenu clickable', async ({
       element => element.closest('#foldkit-portal-root') !== null,
     ),
   ).toBe(true)
-  await submenu.getByRole('menuitemradio').first().click()
+  const options = submenu.getByRole('menuitemradio')
+  await page.getByRole('menuitem', { name: 'Labels', exact: true }).focus()
+  await page.keyboard.press('Tab')
+  await expect(options.first()).toBeFocused()
+  for (let index = 0; index < 4; index += 1) await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('menuitem', { name: 'Delete', exact: true }),
+  ).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(options.last()).toBeFocused()
+  await options.first().click()
   await expect(submenu).toBeHidden()
 })
 

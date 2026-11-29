@@ -963,6 +963,12 @@ const facetedRowMenuCell = <Row, Msg>(
   const valueOpen = model.valueMenuKey === key
   const currentValue = valueColumn?.get?.(row) ?? ''
   const valueTriggerId = `${props.id ?? 'data-table'}-row-${key}-value-menu`
+  const deleteItemId = `${props.id ?? 'data-table'}-row-${key}-delete`
+  const valueOptionId = (index: number) => `${valueTriggerId}-option-${index}`
+  const lastValueOptionId = valueOptionId(
+    Math.max((valueColumn?.options?.length ?? 1) - 1, 0),
+  )
+  const valueFocusMessage = emit(DataTableStateMessages.MovedRowMenuFocus({}))
   const valuePlacement =
     model.direction === 'rtl' ? 'right-start' : 'left-start'
   const anchoredPanel = emit(DataTableStateMessages.CompletedAnchoredPanel({}))
@@ -1000,9 +1006,10 @@ const facetedRowMenuCell = <Row, Msg>(
                   'bg-popover text-popover-foreground z-50 w-40 rounded-md border p-1 shadow-md outline-none crease-action-bar-in',
                 ),
               ],
-              valueColumn.options.map(option =>
+              valueColumn.options.map((option, optionIndex) =>
                 h.button(
                   [
+                    h.Id(valueOptionId(optionIndex)),
                     h.Type('button'),
                     h.Role('menuitemradio'),
                     h.AriaChecked(option.value === currentValue),
@@ -1015,6 +1022,23 @@ const facetedRowMenuCell = <Row, Msg>(
                         }),
                       ),
                     ),
+                    h.OnKeyDownFocus((pressedKey, modifiers) => {
+                      if (pressedKey !== 'Tab') return Option.none()
+                      if (modifiers.shiftKey && optionIndex === 0)
+                        return Option.some({
+                          focusSelector: `#${valueTriggerId}`,
+                          message: valueFocusMessage,
+                        })
+                      if (
+                        !modifiers.shiftKey &&
+                        optionIndex === valueColumn.options.length - 1
+                      )
+                        return Option.some({
+                          focusSelector: `#${deleteItemId}`,
+                          message: valueFocusMessage,
+                        })
+                      return Option.none()
+                    }),
                     h.Class(FACETED_MENU_ITEM_CLASS),
                   ],
                   [
@@ -1098,6 +1122,14 @@ const facetedRowMenuCell = <Row, Msg>(
                           DataTableStateMessages.SetValueMenu({ rowKey: key }),
                         ),
                       ),
+                      h.OnKeyDownFocus((pressedKey, modifiers) =>
+                        pressedKey === 'Tab' && !modifiers.shiftKey && valueOpen
+                          ? Option.some({
+                              focusSelector: `#${valueOptionId(0)}`,
+                              message: valueFocusMessage,
+                            })
+                          : Option.none(),
+                      ),
                       h.Class(cn(FACETED_MENU_ITEM_CLASS, 'pl-8')),
                     ],
                     [
@@ -1114,6 +1146,7 @@ const facetedRowMenuCell = <Row, Msg>(
             h.div([h.Class(FACETED_MENU_SEPARATOR_CLASS)], []),
             h.button(
               [
+                h.Id(deleteItemId),
                 h.Type('button'),
                 h.Role('menuitem'),
                 h.DataAttribute('variant', 'destructive'),
@@ -1121,6 +1154,14 @@ const facetedRowMenuCell = <Row, Msg>(
                   emit(
                     DataTableStateMessages.OpenedDeleteDialog({ ids: [key] }),
                   ),
+                ),
+                h.OnKeyDownFocus((pressedKey, modifiers) =>
+                  pressedKey === 'Tab' && modifiers.shiftKey && valueOpen
+                    ? Option.some({
+                        focusSelector: `#${lastValueOptionId}`,
+                        message: valueFocusMessage,
+                      })
+                    : Option.none(),
                 ),
                 h.Class(cn(FACETED_MENU_ITEM_CLASS, 'pl-8')),
               ],
