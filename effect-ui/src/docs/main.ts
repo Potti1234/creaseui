@@ -15,6 +15,7 @@ import { guides } from './guides'
 import { behaviorDom } from './guides/behavior-static'
 import { blockPreviewDom } from './guides/block-previews-static'
 import { blocksDom } from './guides/blocks-static'
+import { createCanvasDom } from './guides/create-canvas-static'
 import { createDom } from './guides/create-static'
 import { guideDom } from './guides/guide-static'
 import { landingDom } from './guides/landing-static'
@@ -134,6 +135,66 @@ const searchEntries = catalogOrder
   .sort((left, right) => left.title.localeCompare(right.title, 'en'))
 const effectText = (value: string): string =>
   value.replaceAll('Foldkit', 'Effect UI').replaceAll('foldkit', 'effect-ui')
+
+const createButtonKind = (text: string | undefined) =>
+  text === 'Board'
+    ? 'board'
+    : text === 'Blocks'
+      ? 'blocks'
+      : text === 'Type'
+        ? 'type'
+        : text === 'Palette'
+          ? 'palette'
+          : text === 'Auto'
+            ? 'auto'
+            : text === 'Light'
+              ? 'light'
+              : text === 'Dark'
+                ? 'dark'
+                : undefined
+const transformCreateNode = (
+  node: any,
+  canvas: string,
+  scheme: string,
+): any => {
+  if (typeof node === 'string') return node
+  const onlyText =
+    node.children?.length === 1 && typeof node.children[0] === 'string'
+      ? node.children[0]
+      : undefined
+  const kind = node.tag === 'button' ? createButtonKind(onlyText) : undefined
+  const selected =
+    kind !== undefined &&
+    (kind === canvas ||
+      (kind === scheme && ['auto', 'light', 'dark'].includes(kind)))
+  let className = node.className ?? ''
+  if (kind !== undefined) {
+    className = className
+      .replace(' bg-foreground text-background', '')
+      .replace(' text-muted-foreground hover:text-foreground', '')
+    className += selected
+      ? ' bg-foreground text-background'
+      : ' text-muted-foreground hover:text-foreground'
+  }
+  if (className.includes('create-board-theme')) {
+    className = className
+      .split(' ')
+      .filter((part: string) => part !== 'light' && part !== 'dark')
+      .join(' ')
+    if (scheme !== 'auto') className += ` ${scheme}`
+  }
+  return {
+    ...node,
+    className,
+    children: (node.children ?? []).map((child: any) =>
+      transformCreateNode(child, canvas, scheme),
+    ),
+  }
+}
+const createPageDom = (canvas: string, scheme: string) =>
+  [createDom[0], createCanvasDom[canvas] ?? createDom[1], createDom[2]].map(
+    node => transformCreateNode(node, canvas, scheme),
+  )
 
 const blockCategoryCount = (category: string) =>
   category === 'dashboards'
@@ -1083,6 +1144,8 @@ const Docs = Html.component({
     searchOpen: Schema.Boolean,
     search: Schema.String,
     blockCategory: Schema.String,
+    createCanvas: Schema.String,
+    createScheme: Schema.String,
   }),
   message: DocsMessage,
 }).make({
@@ -1097,12 +1160,16 @@ const Docs = Html.component({
         : guidePath === '/blocks-stylex/table'
           ? 'table'
           : 'all',
+    createCanvas: 'board',
+    createScheme: 'auto',
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
     SearchFiltered: ($, { query }) => $.evolve({ search: query }),
     SelectedBlockCategory: ($, { category }) =>
       $.evolve({ blockCategory: category }),
+    SelectedCreateCanvas: ($, { canvas }) => $.evolve({ createCanvas: canvas }),
+    SelectedCreateScheme: ($, { scheme }) => $.evolve({ createScheme: scheme }),
     ToggledTheme: $ => $.evolve({ dark: value => !value }),
     SelectedTheme: ($, { dark }) => $.evolve({ dark }),
     OpenedSearch: $ => $.evolve({ searchOpen: true }),
@@ -1124,7 +1191,18 @@ const Docs = Html.component({
       },
     ]),
   ],
-  view: (h, { query, dark, searchOpen, search, blockCategory }) => {
+  view: (
+    h,
+    {
+      query,
+      dark,
+      searchOpen,
+      search,
+      blockCategory,
+      createCanvas,
+      createScheme,
+    },
+  ) => {
     const groups = groupedEntries(query)
     return h.div.class('effect-docs', dark ? 'dark' : 'light').children(
       isBlockPreview
@@ -1172,7 +1250,7 @@ const Docs = Html.component({
                         node => renderSerialized(h, node) as never,
                       )
                     : guidePath === '/create'
-                      ? createDom.map(
+                      ? createPageDom(createCanvas, createScheme).map(
                           node => renderSerialized(h, node) as never,
                         )
                       : [guide.view(h, { blockCategory })]),

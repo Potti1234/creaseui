@@ -109,6 +109,32 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.SelectedBlockCategory({ category: blockCategory }),
     )
+  const createCanvas =
+    onlyText === 'Board'
+      ? 'board'
+      : onlyText === 'Blocks'
+        ? 'blocks'
+        : onlyText === 'Type'
+          ? 'type'
+          : onlyText === 'Palette'
+            ? 'palette'
+            : undefined
+  if (node.tag === 'button' && createCanvas !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.SelectedCreateCanvas({ canvas: createCanvas }),
+    )
+  const createScheme =
+    onlyText === 'Auto'
+      ? 'auto'
+      : onlyText === 'Light'
+        ? 'light'
+        : onlyText === 'Dark'
+          ? 'dark'
+          : undefined
+  if (node.tag === 'button' && createScheme !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.SelectedCreateScheme({ scheme: createScheme }),
+    )
   if (voidTags.has(node.tag)) return element
   return element.children(
     ...(node.children ?? []).map(child => renderSerialized(h, child)),
