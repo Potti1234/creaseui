@@ -239,6 +239,20 @@ export const renderSerialized = (
         top: Number(node.attrs?.['data-create-picker-top'] ?? 0),
       }),
     )
+  if (node.attrs?.['data-create-field'] !== undefined) {
+    element = element.on('input', ({ value }: { value: string }) =>
+      DocsMessage.ChangedCreateField({
+        id: node.attrs?.['data-create-field'] ?? '',
+        value,
+      }),
+    )
+    element = element.on('change', ({ value }: { value: string }) =>
+      DocsMessage.ChangedCreateField({
+        id: node.attrs?.['data-create-field'] ?? '',
+        value,
+      }),
+    )
+  }
   const createTokenPicker = node.attrs?.id?.match(
     /^create-token-(.+)-picker-popover-button$/,
   )?.[1]

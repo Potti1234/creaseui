@@ -186,6 +186,11 @@ const updateCreateConfig = (
 ): string => encodePreset({ ...createConfig(code), ...patch })
 const createPresetName = (code: string): string | undefined =>
   presets.find(preset => encodePreset(preset.config) === code)?.name
+const createFieldValue = (
+  entries: readonly string[],
+  id: string,
+): string | undefined =>
+  entries.find(entry => entry.startsWith(`${id}\0`))?.slice(id.length + 1)
 const createSlug = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 const createNodeText = (node: any): string => {
@@ -604,6 +609,7 @@ const transformCreateNode = (
   presetError: string,
   tokenScheme: string,
   openPicker: string,
+  fieldValues: readonly string[],
 ): any => {
   if (typeof node === 'string') return node
   const onlyText =
@@ -713,6 +719,15 @@ const transformCreateNode = (
     attrs['data-icon-library'] = config.iconLibrary
     node = { ...node, children: [`--preset ${presetCode}`] }
   }
+  if (
+    ['input', 'textarea', 'select'].includes(node.tag) &&
+    typeof attrs.id === 'string' &&
+    attrs.id !== 'create-preset-input'
+  ) {
+    attrs['data-create-field'] = attrs.id
+    const fieldValue = createFieldValue(fieldValues, attrs.id)
+    if (fieldValue !== undefined) attrs.value = fieldValue
+  }
   const createActionText = node.tag === 'button' ? createNodeText(node) : ''
   if (
     createActionText === 'Apply Preset' ||
@@ -764,6 +779,7 @@ const transformCreateNode = (
       presetError,
       tokenScheme,
       openPicker,
+      fieldValues,
     ),
   )
   if (
@@ -907,6 +923,7 @@ const createPageDom = (
   presetError: string,
   tokenScheme: string,
   openPicker: string,
+  fieldValues: readonly string[],
 ) => {
   const config = createConfig(presetCode)
   return [
@@ -930,6 +947,7 @@ const createPageDom = (
       presetError,
       tokenScheme,
       openPicker,
+      fieldValues,
     ),
   )
 }
@@ -2041,6 +2059,7 @@ const Docs = Html.component({
     createTokenScheme: Schema.String,
     createOpenPicker: Schema.String,
     createTokenPickerY: Schema.Number,
+    createFieldValues: Schema.Array(Schema.String),
   }),
   message: DocsMessage,
 }).make({
@@ -2063,6 +2082,7 @@ const Docs = Html.component({
     createTokenScheme: 'light',
     createOpenPicker: '',
     createTokenPickerY: 337,
+    createFieldValues: [],
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -2151,6 +2171,13 @@ const Docs = Html.component({
         createPresetInput: encodePreset(DEFAULT_CONFIG),
         createPresetCopied: false,
         createPresetError: '',
+      }),
+    ChangedCreateField: ($, { id, value }) =>
+      $.evolve({
+        createFieldValues: entries => [
+          ...entries.filter(entry => !entry.startsWith(`${id}\0`)),
+          `${id}\0${value}`,
+        ],
       }),
     PickedCreateColorChannel: ($, { target, channel, x, y, left, top }) => {
       if (channel !== 'area' && channel !== 'hue') return $
@@ -2363,6 +2390,7 @@ const Docs = Html.component({
       createTokenScheme,
       createOpenPicker,
       createTokenPickerY,
+      createFieldValues,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -2431,6 +2459,7 @@ const Docs = Html.component({
                             createPresetError,
                             createTokenScheme,
                             createOpenPicker,
+                            createFieldValues,
                           ).map(node => renderSerialized(h, node) as never),
                           ...(createOpenPicker === ''
                             ? []
