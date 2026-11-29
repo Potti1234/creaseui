@@ -14,9 +14,9 @@ import { componentDocsPages } from './component-pages'
 import { guides } from './guides'
 import { behaviorDom } from './guides/behavior-static'
 import { guideDom } from './guides/guide-static'
+import { landingDom } from './guides/landing-static'
 import { renderSerialized } from './guides/tutorial'
 import { pageMetadata } from './page-metadata'
-import { LandingPage } from './pages/landing'
 import {
   DocsMessage,
   type DocsExampleImplementation,
@@ -1061,7 +1061,9 @@ const Docs = Html.component({
           ? h.main
               .class('site-page')
               .attrs({ id: 'docs-main', tabindex: '-1' })
-              .children(LandingPage(h, { key: 'landing' }) as never)
+              .children(
+                ...landingDom.map(node => renderSerialized(h, node) as never),
+              )
           : guide !== undefined &&
               (guidePath === '/create' ||
                 guidePath.startsWith('/charts') ||
