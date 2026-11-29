@@ -1,5 +1,5 @@
 import { TUTORIAL_CHAPTERS } from '../../../../src/docs/tutorial/chapter-meta'
-import type { DocsGuide } from '../types'
+import { DocsMessage, type DocsGuide } from '../types'
 import { section } from './setup'
 import { tutorialChapterDom, type SerializedNode } from './tutorial-static'
 
@@ -89,6 +89,26 @@ export const renderSerialized = (
     element = element.class(node.className)
   if (node.attrs !== undefined && Object.keys(node.attrs).length > 0)
     element = element.attrs(node.attrs)
+  const onlyText =
+    node.children?.length === 1 && typeof node.children[0] === 'string'
+      ? node.children[0]
+      : undefined
+  const blockCategory =
+    onlyText === 'All blocks'
+      ? 'all'
+      : onlyText === 'Dashboards'
+        ? 'dashboards'
+        : onlyText === 'Sidebars'
+          ? 'sidebars'
+          : onlyText === 'Authentication'
+            ? 'authentication'
+            : onlyText === 'Tables'
+              ? 'tables'
+              : undefined
+  if (node.tag === 'button' && blockCategory !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.SelectedBlockCategory({ category: blockCategory }),
+    )
   if (voidTags.has(node.tag)) return element
   return element.children(
     ...(node.children ?? []).map(child => renderSerialized(h, child)),

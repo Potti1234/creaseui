@@ -135,6 +135,85 @@ const searchEntries = catalogOrder
 const effectText = (value: string): string =>
   value.replaceAll('Foldkit', 'Effect UI').replaceAll('foldkit', 'effect-ui')
 
+const blockCategoryCount = (category: string) =>
+  category === 'dashboards'
+    ? 13
+    : category === 'sidebars'
+      ? 17
+      : category === 'authentication'
+        ? 2
+        : category === 'tables'
+          ? 2
+          : 34
+const blockCategoryMatches = (category: string, id: string) => {
+  if (category === 'all') return true
+  if (category === 'dashboards')
+    return (
+      id === 'dashboard-01' ||
+      id === 'chart-analytics-dashboard' ||
+      id.startsWith('creaseui-')
+    )
+  if (category === 'sidebars')
+    return id.startsWith('sidebar-') || id === 'app-shell-01'
+  if (category === 'authentication') return id.startsWith('login-')
+  if (category === 'tables') return id.startsWith('tablecn')
+  return true
+}
+const transformBlocksNode = (node: any, category: string): any => {
+  if (typeof node === 'string')
+    return node.endsWith(' blocks · Tailwind')
+      ? `${String(blockCategoryCount(category))} blocks · Tailwind`
+      : node
+  const onlyText =
+    node.children?.length === 1 && typeof node.children[0] === 'string'
+      ? node.children[0]
+      : undefined
+  const buttonCategory =
+    onlyText === 'All blocks'
+      ? 'all'
+      : onlyText === 'Dashboards'
+        ? 'dashboards'
+        : onlyText === 'Sidebars'
+          ? 'sidebars'
+          : onlyText === 'Authentication'
+            ? 'authentication'
+            : onlyText === 'Tables'
+              ? 'tables'
+              : undefined
+  const selected = buttonCategory === category
+  return {
+    ...node,
+    ...(buttonCategory === undefined
+      ? {}
+      : {
+          className:
+            node.className
+              .replace(' bg-foreground text-background', '')
+              .replace(' text-muted-foreground hover:text-foreground', '')
+              .replace(' bg-muted text-foreground', '') +
+            (selected
+              ? ' bg-muted text-foreground'
+              : ' text-muted-foreground hover:text-foreground'),
+          attrs: {
+            ...node.attrs,
+            'aria-pressed': selected ? 'true' : 'false',
+          },
+        }),
+    children: (node.children ?? []).map((child: any) =>
+      transformBlocksNode(child, category),
+    ),
+  }
+}
+const visibleBlocksDom = (category: string) =>
+  blocksDom
+    .map(node => transformBlocksNode(node, category))
+    .filter(
+      node =>
+        typeof node === 'string' ||
+        node.tag !== 'section' ||
+        blockCategoryMatches(category, node.attrs?.id ?? ''),
+    )
+
 const slugify = (value: string) => value.toLowerCase().replaceAll(' ', '-')
 
 const docsMain = (h: DocHtml, className = '') =>
@@ -1089,7 +1168,9 @@ const Docs = Html.component({
                 .attrs({ id: 'docs-main', tabindex: '-1' })
                 .children(
                   ...(guidePath === '/blocks'
-                    ? blocksDom.map(node => renderSerialized(h, node) as never)
+                    ? visibleBlocksDom(blockCategory).map(
+                        node => renderSerialized(h, node) as never,
+                      )
                     : guidePath === '/create'
                       ? createDom.map(
                           node => renderSerialized(h, node) as never,
