@@ -1018,6 +1018,9 @@ const bindInput = (surface: Element, send: (message: InputMessage) => void) => {
       : undefined
     return bindDrag(item, down, {
       threshold: dragThreshold,
+      // Capture retargets even a click that never becomes a drag to the outer
+      // treeitem, bypassing the row content's own activation handlers.
+      capture: false,
       cancelOnEscape: true,
       onMove: sample => {
         at = { x: sample.x, y: sample.y }

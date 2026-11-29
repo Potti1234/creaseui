@@ -165,3 +165,37 @@ test('Tree List keeps a sibling drop ordered after further mouse movement', asyn
     )
   expect(labels.indexOf('index.ts')).toBeLessThan(labels.indexOf('App.ts'))
 })
+
+test('Tree List keeps plain clicks targeted inside reorderable rows', async ({
+  page,
+}) => {
+  await page.goto('/docs/components/tree-list')
+  const tree = page
+    .getByRole('tree', { name: 'Project files', exact: true })
+    .first()
+  const row = tree
+    .getByRole('treeitem', { name: 'index.ts', exact: true })
+    .locator('[data-slot="tree-list-item"]')
+    .first()
+
+  await page.evaluate(() => {
+    ;(window as Window & { clickTargetTag?: string }).clickTargetTag = 'LI'
+    document.addEventListener(
+      'click',
+      event => {
+        ;(window as Window & { clickTargetTag?: string }).clickTargetTag =
+          event.target instanceof Element ? event.target.tagName : ''
+      },
+      { capture: true, once: true },
+    )
+  })
+  const box = (await row.boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as Window & { clickTargetTag?: string }).clickTargetTag,
+      ),
+    )
+    .not.toBe('LI')
+})
