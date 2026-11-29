@@ -6,6 +6,7 @@ import * as PopoverPrimitive from '@/lib/behaviors/popover'
 import * as stylex from '@stylexjs/stylex'
 import type { StaticStyles } from '@stylexjs/stylex'
 import { overlayStyles } from './overlay-tokens.stylex'
+import { themedAnchor } from './overlay-boundary'
 import type {
   ButtonSize,
   ButtonVariant,
@@ -153,7 +154,7 @@ export const popover = <Msg>(
     model: props.model,
     view: PopoverPrimitive.view,
     viewInputs: {
-      anchor: { placement, gap: 4, portal: false },
+      anchor: themedAnchor({ placement, gap: 4 }),
       themedPortal: props.portal === 'themed',
       ...(props.focusSelector === undefined
         ? {}
