@@ -71,6 +71,41 @@ const voidTags = new Set([
   'track',
   'wbr',
 ])
+const serializedText = (node: SerializedNode): string => {
+  if (typeof node === 'string') return node
+  return (node.children ?? []).map(child => serializedText(child)).join('')
+}
+const createPresetNames = new Set([
+  'Nova',
+  'Shadcn',
+  'Material',
+  'Windows 95',
+  'Brutalist',
+  'Solarized',
+  'Nord',
+  'Ocean',
+  'Forest',
+  'Ember',
+  'Orchid',
+  'Terminal',
+])
+const createStyleNames = new Set([
+  'Nova',
+  'Vega',
+  'Maia',
+  'Lyra',
+  'Mira',
+  'Luma',
+  'Sera',
+  'Rhea',
+])
+const createIconNames = new Set([
+  'Lucide',
+  'Hugeicons',
+  'Tabler',
+  'Phosphor',
+  'Remixicon',
+])
 export const renderSerialized = (
   h: Parameters<DocsGuide['view']>[0],
   node: SerializedNode,
@@ -184,6 +219,36 @@ export const renderSerialized = (
   if (node.tag === 'button' && createSection !== undefined)
     element = element.on('click', () =>
       DocsMessage.SelectedCreateSection({ section: createSection }),
+    )
+  if (
+    node.tag === 'button' &&
+    (node.className?.includes('flex-col gap-2 rounded-lg border') ?? false) &&
+    createPresetNames.has(serializedText(node))
+  )
+    element = element.on('click', () =>
+      DocsMessage.SelectedCreatePreset({ name: serializedText(node) }),
+    )
+  if (
+    node.tag === 'button' &&
+    (node.className?.includes('rounded-md px-2 py-1 text-xs font-medium') ??
+      false) &&
+    onlyText !== undefined &&
+    createStyleNames.has(onlyText)
+  )
+    element = element.on('click', () =>
+      DocsMessage.SelectedCreateStyle({ style: onlyText.toLowerCase() }),
+    )
+  if (
+    node.tag === 'button' &&
+    (node.className?.includes('rounded-md px-2 py-1 text-xs font-medium') ??
+      false) &&
+    onlyText !== undefined &&
+    createIconNames.has(onlyText)
+  )
+    element = element.on('click', () =>
+      DocsMessage.SelectedCreateIconLibrary({
+        iconLibrary: onlyText.toLowerCase(),
+      }),
     )
   if (voidTags.has(node.tag)) return element
   return element.children(

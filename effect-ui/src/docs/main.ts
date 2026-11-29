@@ -1,7 +1,8 @@
 import { Command } from '@effect/ui'
 import type { Html as HtmlTypes } from '@effect/ui/html'
 import { BrowserHost, Html, HtmlSubscription } from '@effect/ui/html'
-import { Effect, Layer, Schema } from 'effect'
+import { Element as HtmlElement } from '@effect/ui/html/Html'
+import { Effect, Layer, Option, Schema } from 'effect'
 
 import { CodeBlock, Icon } from '#components'
 import {
@@ -11,6 +12,14 @@ import {
 } from '../../../src/docs/generated-behavior-docs'
 import { LINT_RULE_GROUPS } from '../../../src/docs/lint/rules'
 import { TUTORIAL_CHAPTERS } from '../../../src/docs/tutorial/chapter-meta'
+import {
+  DEFAULT_CONFIG,
+  decodePreset,
+  encodePreset,
+  presetCss,
+  presets,
+  type Config as CreateConfig,
+} from '../../../src/demo/create-preset'
 import { componentDocsPages } from './component-pages'
 import { guides } from './guides'
 import { behaviorDom } from './guides/behavior-static'
@@ -148,6 +157,44 @@ const searchEntries = catalogOrder
 const effectText = (value: string): string =>
   value.replaceAll('Foldkit', 'Effect UI').replaceAll('foldkit', 'effect-ui')
 
+const createConfig = (code: string): CreateConfig =>
+  Option.getOrElse(
+    decodePreset(code) as unknown as Option.Option<CreateConfig>,
+    () => DEFAULT_CONFIG,
+  )
+const updateCreateConfig = (
+  code: string,
+  patch: Partial<CreateConfig>,
+): string => encodePreset({ ...createConfig(code), ...patch })
+const createPresetName = (code: string): string | undefined =>
+  presets.find(preset => encodePreset(preset.config) === code)?.name
+const createSlug = (value: string) =>
+  value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+const createNodeText = (node: any): string => {
+  if (typeof node === 'string') return node
+  return (node.children ?? [])
+    .map((child: any) => createNodeText(child))
+    .join('')
+}
+const createStyleValues = new Set([
+  'nova',
+  'vega',
+  'maia',
+  'lyra',
+  'mira',
+  'luma',
+  'sera',
+  'rhea',
+])
+const createIconValues = new Set([
+  'lucide',
+  'hugeicons',
+  'tabler',
+  'phosphor',
+  'remixicon',
+])
+const createPresetValues = new Set(presets.map(preset => preset.name))
+
 const createButtonKind = (text: string | undefined) =>
   text === 'Board'
     ? 'board'
@@ -183,6 +230,8 @@ const transformCreateNode = (
   canvas: string,
   scheme: string,
   section: string,
+  config: CreateConfig,
+  presetCode: string,
 ): any => {
   if (typeof node === 'string') return node
   const onlyText =
@@ -219,16 +268,72 @@ const transformCreateNode = (
       .join(' ')
     if (scheme !== 'auto') className += ` ${scheme}`
   }
+  const selectedPreset = createPresetName(presetCode)
+  const presetCard =
+    node.tag === 'button' &&
+    className.includes('flex-col gap-2 rounded-lg border') &&
+    createPresetValues.has(createNodeText(node))
+      ? createNodeText(node)
+      : undefined
+  if (presetCard !== undefined) {
+    className = className
+      .replace(' border-foreground/40 bg-accent', '')
+      .replace(' border-border bg-muted/40 hover:bg-muted', '')
+    className +=
+      presetCard === selectedPreset
+        ? ' border-foreground/40 bg-accent'
+        : ' border-border bg-muted/40 hover:bg-muted'
+  }
+  const compactChoice =
+    node.tag === 'button' &&
+    className.includes('rounded-md px-2 py-1 text-xs font-medium') &&
+    onlyText !== undefined
+      ? onlyText.toLowerCase()
+      : undefined
+  if (
+    compactChoice !== undefined &&
+    (createStyleValues.has(compactChoice) ||
+      createIconValues.has(compactChoice))
+  ) {
+    const choiceSelected =
+      compactChoice === config.style || compactChoice === config.iconLibrary
+    className = className
+      .replace(' bg-foreground text-background', '')
+      .replace(
+        ' bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+        '',
+      )
+    className += choiceSelected
+      ? ' bg-foreground text-background'
+      : ' bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+  }
+  const attrs = { ...(node.attrs ?? {}) }
+  if (className.includes('create-board-theme')) {
+    attrs['data-crease-style'] = config.style
+    attrs['data-icon-library'] = config.iconLibrary
+  }
+  if (
+    node.tag === 'input' &&
+    attrs.placeholder === 'Paste code or CreaseUI URL'
+  )
+    attrs.value = presetCode
   return {
     ...node,
     className,
+    attrs,
     children: (node.children ?? []).map((child: any) =>
-      transformCreateNode(child, canvas, scheme, section),
+      transformCreateNode(child, canvas, scheme, section, config, presetCode),
     ),
   }
 }
-const createPageDom = (canvas: string, scheme: string, section: string) =>
-  [
+const createPageDom = (
+  canvas: string,
+  scheme: string,
+  section: string,
+  presetCode: string,
+) => {
+  const config = createConfig(presetCode)
+  return [
     createDom[0],
     canvas === 'board'
       ? createDom[1]
@@ -236,7 +341,12 @@ const createPageDom = (canvas: string, scheme: string, section: string) =>
     section === 'tokens'
       ? createDom[2]
       : (createSectionDom[section] ?? createDom[2]),
-  ].map(node => transformCreateNode(node, canvas, scheme, section))
+  ].map(node =>
+    transformCreateNode(node, canvas, scheme, section, config, presetCode),
+  )
+}
+const createThemeStyle = (presetCode: string) =>
+  new HtmlElement('style').children(presetCss(createConfig(presetCode)))
 
 const blockCategoryCount = (category: string) =>
   category === 'dashboards'
@@ -1317,6 +1427,7 @@ const Docs = Html.component({
     createCanvas: Schema.String,
     createScheme: Schema.String,
     createSection: Schema.String,
+    createPresetCode: Schema.String,
   }),
   message: DocsMessage,
 }).make({
@@ -1332,6 +1443,7 @@ const Docs = Html.component({
     createCanvas: 'board',
     createScheme: 'auto',
     createSection: 'tokens',
+    createPresetCode: encodePreset(DEFAULT_CONFIG),
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -1363,6 +1475,23 @@ const Docs = Html.component({
     SelectedCreateScheme: ($, { scheme }) => $.evolve({ createScheme: scheme }),
     SelectedCreateSection: ($, { section }) =>
       $.evolve({ createSection: section }),
+    SelectedCreatePreset: ($, { name }) => {
+      const preset = presets.find(entry => entry.name === name)
+      return preset === undefined
+        ? $
+        : $.evolve({
+            createPresetCode: encodePreset(preset.config),
+            createScheme: current => preset.scheme ?? current,
+          })
+    },
+    SelectedCreateStyle: ($, { style }) =>
+      $.evolve({
+        createPresetCode: code => updateCreateConfig(code, { style }),
+      }),
+    SelectedCreateIconLibrary: ($, { iconLibrary }) =>
+      $.evolve({
+        createPresetCode: code => updateCreateConfig(code, { iconLibrary }),
+      }),
     ToggledTheme: $ => $.evolve({ dark: value => !value }),
     SelectedTheme: ($, { dark }) => $.evolve({ dark }),
     OpenedSearch: $ => $.evolve({ searchOpen: true }),
@@ -1398,6 +1527,7 @@ const Docs = Html.component({
       createCanvas,
       createScheme,
       createSection,
+      createPresetCode,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -1454,11 +1584,15 @@ const Docs = Html.component({
                         copiedBlockCode,
                       ).map(node => renderSerialized(h, node) as never)
                     : guidePath === '/create'
-                      ? createPageDom(
-                          createCanvas,
-                          createScheme,
-                          createSection,
-                        ).map(node => renderSerialized(h, node) as never)
+                      ? [
+                          createThemeStyle(createPresetCode) as never,
+                          ...createPageDom(
+                            createCanvas,
+                            createScheme,
+                            createSection,
+                            createPresetCode,
+                          ).map(node => renderSerialized(h, node) as never),
+                        ]
                       : isTablePlayground
                         ? tablePlaygroundDom.map(
                             node => renderSerialized(h, node) as never,
