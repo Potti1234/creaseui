@@ -1432,12 +1432,12 @@ const interactiveControl = (
             .children(month),
         ),
       )
-  return h.div.class('ml-auto flex').children(
+  return h.div.class('flex').children(
     (['desktop', 'mobile'] as const).map(series =>
       h.button
         .key(series)
         .class(
-          `flex flex-col justify-center gap-1 border-l px-4 py-2 text-left first:border-l-0 ${active === series ? 'bg-muted/50' : ''}`,
+          `relative z-30 flex flex-1 flex-col justify-center gap-1 border-t px-6 py-4 text-left even:border-l data-[active=true]:bg-muted/50 sm:border-t-0 sm:border-l sm:px-8 sm:py-6 ${active === series ? 'bg-muted/50' : ''}`,
         )
         .attrs({
           type: 'button',
@@ -1451,7 +1451,7 @@ const interactiveControl = (
             .class('text-xs text-muted-foreground')
             .children(series === 'desktop' ? 'Desktop' : 'Mobile'),
           h.span
-            .class('text-lg leading-none font-bold sm:text-2xl')
+            .class('text-lg leading-none font-bold sm:text-3xl')
             .children(interactiveTotals[series].toLocaleString('en-US')),
         ),
     ),
@@ -1500,10 +1500,23 @@ const chartDetail = (
             .children(
               example === 'Interactive'
                 ? h.header
-                    .class('flex items-center gap-2 border-b py-5 sm:flex-row')
+                    .class(
+                      slug === 'bar' || slug === 'line'
+                        ? 'flex flex-col items-stretch border-b sm:flex-row'
+                        : 'flex items-center gap-2 border-b py-5 sm:flex-row',
+                    )
+                    .attrs(
+                      slug === 'bar' || slug === 'line'
+                        ? { style: 'padding: 0;' }
+                        : {},
+                    )
                     .children(
                       h.div
-                        .class('grid flex-1 gap-1')
+                        .class(
+                          slug === 'bar' || slug === 'line'
+                            ? 'flex flex-1 flex-col justify-center gap-1 px-6 pb-3 sm:pb-0'
+                            : 'grid flex-1 gap-1',
+                        )
                         .children(
                           h.h3.children(chartExampleTitle(title, example)),
                           h.p.children(
