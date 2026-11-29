@@ -489,11 +489,16 @@ test('component docs explain the Foldkit integration model', async ({
   await expect(
     page.getByText('Stateful submodel', { exact: true }),
   ).toBeVisible()
-  await expect(page.locator('#architecture')).toContainText(
-    'canonical Foldkit interaction Submodel',
-  )
+  const dialogArchitecture = page.locator('#architecture')
+  for (const contractPart of [
+    'owns visibility and animation state',
+    'Commands returned by open, close, and update',
+    'stable, unique id and a child Model',
+  ]) {
+    await expect(dialogArchitecture).toContainText(contractPart)
+  }
   await expect(page.locator('#accessibility')).toContainText(
-    'focus restoration',
+    'restores focus on close',
   )
 
   await page.goto('/docs/components/breadcrumb')
