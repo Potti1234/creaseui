@@ -2791,6 +2791,7 @@
           "area",
           "drag",
           "layer",
+          "overlay-boundary",
           "popup",
           "portal",
           "position",
@@ -3510,6 +3511,7 @@
         "stylex": [
           "animation",
           "layer",
+          "overlay-boundary",
           "popup",
           "portal",
           "position",
@@ -3805,6 +3807,7 @@
         "stylex": [
           "animation",
           "layer",
+          "overlay-boundary",
           "popup",
           "portal",
           "position",
@@ -3943,6 +3946,7 @@
         "stylex": [
           "animation",
           "layer",
+          "overlay-boundary",
           "popup",
           "portal",
           "position",
@@ -5180,6 +5184,8 @@
         ],
         "stylex": [
           "hover-intent",
+          "overlay-boundary",
+          "portal",
           "position",
           "text-dom"
         ],
@@ -7754,6 +7760,7 @@
         "stylex": [
           "animation",
           "layer",
+          "overlay-boundary",
           "popup",
           "portal",
           "position",
@@ -8158,6 +8165,7 @@
         "stylex": [
           "animation",
           "layer",
+          "overlay-boundary",
           "popup",
           "portal",
           "position",
@@ -10537,6 +10545,8 @@
         ],
         "stylex": [
           "hover-intent",
+          "overlay-boundary",
+          "portal",
           "position",
           "text-dom"
         ],
