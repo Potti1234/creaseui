@@ -167,27 +167,19 @@ export const TopNav = <Msg, R = never>(
                   entry.items.map(megaItem),
                   featured === undefined
                     ? undefined
-                    : h.div
-                        .class(styles.featured)
-                        .children(
-                          featured.image === undefined
-                            ? undefined
-                            : h.img
-                                .class(styles.image)
-                                .attrs({
-                                  src: featured.image,
-                                  alt: featured.imageAlt ?? '',
-                                  loading: 'lazy',
-                                }),
-                          h.strong.children(featured.title),
-                          featured.description,
-                          text(
-                            featured.linkLabel,
-                            featured.href,
-                            styles.heading,
-                          ),
-                          featured.content,
-                        ),
+                    : h.div.class(styles.featured).children(
+                        featured.image === undefined
+                          ? undefined
+                          : h.img.class(styles.image).attrs({
+                              src: featured.image,
+                              alt: featured.imageAlt ?? '',
+                              loading: 'lazy',
+                            }),
+                        h.strong.children(featured.title),
+                        featured.description,
+                        text(featured.linkLabel, featured.href, styles.heading),
+                        featured.content,
+                      ),
                 ),
             })
           }
@@ -283,13 +275,11 @@ export const TopNav = <Msg, R = never>(
               )
       return nav
         .root(
-          h.nav
-            .class(styles.root, className)
-            .attrs({
-              'data-slot': 'top-nav',
-              'aria-label': label,
-              dir: direction,
-            }),
+          h.nav.class(styles.root, className).attrs({
+            'data-slot': 'top-nav',
+            'aria-label': label,
+            dir: direction,
+          }),
         )
         .children(
           h.div.class(styles.start).children(

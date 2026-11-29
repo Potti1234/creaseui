@@ -99,12 +99,10 @@ export const SelectableCard = <Msg, R = never>(
         })
         .children(
           checkbox.root(
-            h.button
-              .class(styles.control)
-              .attrs({
-                'data-slot': 'selectable-card-control',
-                'aria-label': label,
-              }),
+            h.button.class(styles.control).attrs({
+              'data-slot': 'selectable-card-control',
+              'aria-label': label,
+            }),
           ),
           h.div
             .class(styles.content)

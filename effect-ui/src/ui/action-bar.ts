@@ -135,12 +135,10 @@ export const ActionBar = <Msg, R = never>(
                       .class(styles.group)
                       .children(
                         separatorBefore
-                          ? h.div
-                              .class(styles.separator)
-                              .attrs({
-                                'data-slot': 'action-bar-separator',
-                                'aria-hidden': 'true',
-                              })
+                          ? h.div.class(styles.separator).attrs({
+                              'data-slot': 'action-bar-separator',
+                              'aria-hidden': 'true',
+                            })
                           : undefined,
                         bar
                           .button({

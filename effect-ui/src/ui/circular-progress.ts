@@ -104,14 +104,12 @@ export const CircularProgress = <Msg, R = never>(
                 'data-indeterminate': bounded === null ? '' : undefined,
               })
               .children(
-                h
-                  .el('circle')
-                  .attrs({
-                    ...circleAttrs,
-                    'data-slot': 'circular-progress-track',
-                    stroke: color,
-                    opacity: '0.2',
-                  }),
+                h.el('circle').attrs({
+                  ...circleAttrs,
+                  'data-slot': 'circular-progress-track',
+                  stroke: color,
+                  opacity: '0.2',
+                }),
                 h.el('circle').attrs({
                   ...circleAttrs,
                   class: styles.fill,

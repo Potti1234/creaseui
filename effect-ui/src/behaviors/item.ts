@@ -134,14 +134,11 @@ export const ItemGroupBehavior = <Msg, R = never>(
     .children(
       entries.flatMap(({ key, children, separatorBefore }, index) => [
         separatorBefore && index > 0
-          ? h.div
-              .key(`${key}-separator`)
-              .class(styles.separator)
-              .attrs({
-                'data-slot': 'item-separator',
-                role: 'none',
-                'aria-hidden': 'true',
-              })
+          ? h.div.key(`${key}-separator`).class(styles.separator).attrs({
+              'data-slot': 'item-separator',
+              role: 'none',
+              'aria-hidden': 'true',
+            })
           : undefined,
         h.div
           .key(key)

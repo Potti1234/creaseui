@@ -38,16 +38,14 @@ const thinkingIcon = <Msg>(h: Html.H<Msg>) =>
       'aria-hidden': 'true',
     })
     .children(
-      h
-        .el('circle')
-        .attrs({
-          cx: '7',
-          cy: '7',
-          r: '5.5',
-          stroke: 'currentColor',
-          'stroke-width': '1.5',
-          'stroke-dasharray': '3 2',
-        }),
+      h.el('circle').attrs({
+        cx: '7',
+        cy: '7',
+        r: '5.5',
+        stroke: 'currentColor',
+        'stroke-width': '1.5',
+        'stroke-dasharray': '3 2',
+      }),
       h
         .el('circle')
         .attrs({ cx: '5.5', cy: '7', r: '0.75', fill: 'currentColor' }),
