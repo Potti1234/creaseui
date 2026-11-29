@@ -200,6 +200,8 @@ const createDefaultChecks: Readonly<Record<string, string>> = {
   'notification-settings-goals': 'false',
   'notification-settings-market': 'false',
   'notification-settings-all': 'mixed',
+  'receiving-method-choice-option-0': 'true',
+  'receiving-method-choice-option-1': 'false',
 }
 const createFaqContent: Readonly<
   Record<string, readonly (readonly [string, string])[]>
@@ -969,7 +971,9 @@ const transformCreateNode = (
   }
   if (
     node.tag === 'button' &&
-    (attrs.role === 'switch' || attrs.role === 'checkbox') &&
+    (attrs.role === 'switch' ||
+      attrs.role === 'checkbox' ||
+      attrs.role === 'radio') &&
     typeof attrs.id === 'string'
   ) {
     attrs['data-create-check'] = attrs.id
@@ -2478,6 +2482,15 @@ const Docs = Html.component({
       const currentOf = (entries: readonly string[], key: string) =>
         createFieldValue(entries, key) ?? createDefaultChecks[key] ?? 'false'
       const currentEntries = $.model.createChecks
+      if (id.startsWith('receiving-method-choice-option-')) {
+        const selected = id.endsWith('-0') ? '0' : '1'
+        return $.evolve({
+          createChecks: [
+            `receiving-method-choice-option-0\0${selected === '0' ? 'true' : 'false'}`,
+            `receiving-method-choice-option-1\0${selected === '1' ? 'true' : 'false'}`,
+          ],
+        })
+      }
       const values = Object.fromEntries(
         notificationIds.map(key => [key, currentOf(currentEntries, key)]),
       )
