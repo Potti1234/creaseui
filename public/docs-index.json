@@ -11532,7 +11532,7 @@
         {
           "name": "ViewInputs",
           "kind": "type",
-          "signature": "ViewInputs = Readonly<{ reorderable?: boolean; items: ReadonlyArray<TreeListBehavior.TreeListItemData>; density?: TreeListBehavior.TreeListDensity; variant?: TreeListBehavior.TreeListVariant; header?: Html; ariaLabel?: string; direction?: 'ltr' | 'rtl'; class…"
+          "signature": "ViewInputs = Readonly<{ reorderable?: boolean; reorderControlled?: boolean; items: ReadonlyArray<TreeListBehavior.TreeListItemData>; density?: TreeListBehavior.TreeListDensity; variant?: TreeListBehavior.TreeListVariant; header?: Html; ariaLabel?: string; dir…"
         },
         {
           "name": "view",
@@ -11552,22 +11552,28 @@
       ],
       "behaviors": {
         "tailwind": [
+          "announce",
           "drag",
           "parts",
+          "reorder",
           "tree-collection",
           "tree-reorder",
           "typeahead"
         ],
         "stylex": [
+          "announce",
           "drag",
           "parts",
+          "reorder",
           "tree-collection",
           "tree-reorder",
           "typeahead"
         ],
         "pleat": [
+          "announce",
           "drag",
           "parts",
+          "reorder",
           "tree-collection",
           "tree-reorder",
           "typeahead"

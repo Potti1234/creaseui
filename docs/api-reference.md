@@ -2169,7 +2169,7 @@ Source: [`src/ui/tree-list.ts`](../src/ui/tree-list.ts)
 | `UpdateReturn` | re-export | `export { UpdateReturn } from '@/lib/tree-list'` |
 | `TreeListVariant` | re-export | `export { TreeListVariant } from '@/lib/tree-list'` |
 | `VisibleItem` | re-export | `export { VisibleItem } from '@/lib/tree-list'` |
-| `ViewInputs` | type | `ViewInputs = Readonly<{ reorderable?: boolean; items: ReadonlyArray<TreeListBehavior.TreeListItemData>; density?: TreeListBehavior.TreeListDensity; variant?: TreeListBehavior.TreeListVariant; header?: Html; ariaLabel?: string; direction?: 'ltr' \| 'rtl'; class…` |
+| `ViewInputs` | type | `ViewInputs = Readonly<{ reorderable?: boolean; reorderControlled?: boolean; items: ReadonlyArray<TreeListBehavior.TreeListItemData>; density?: TreeListBehavior.TreeListDensity; variant?: TreeListBehavior.TreeListVariant; header?: Html; ariaLabel?: string; dir…` |
 | `view` | value | `view: value` |
 | `TreeListProps` | type | `TreeListProps<Msg> = ViewInputs & Readonly<{ model: TreeListBehavior.Model; toParentMessage: (message: TreeListBehavior.Message) => Msg; }>` |
 | `treeList` | function | `treeList<Msg>(props: TreeListProps<Msg>, h: HtmlBuilder<Msg>): Html` |

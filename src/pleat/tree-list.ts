@@ -220,6 +220,7 @@ type RenderContext<Msg> = Readonly<{
   toMessage: (message: TreeListBehavior.Message) => Msg
   density: TreeListBehavior.TreeListDensity
   variant: TreeListBehavior.TreeListVariant
+  reorderable: boolean
   hasExpandableItems: boolean
   tabbable: string | undefined
   h: HtmlBuilder<Msg>
@@ -291,7 +292,10 @@ const renderItem = <Msg>(
 ): Html => {
   const { h, model } = ctx
   const children = TreeListBehavior.hasChildren(item)
-  const expanded = children && TreeListBehavior.isItemExpanded(item, model)
+  const expanded =
+    children &&
+    (TreeListBehavior.isItemExpanded(item, model) ||
+      TreeListBehavior.hasReorderingDescendant(model, item))
   const disabled = item.isDisabled === true
   const actionable = TreeListBehavior.isItemActionable(item)
   const interactive = actionable || children
@@ -418,6 +422,19 @@ const renderItem = <Msg>(
       h.DataAttribute('tree-id', item.id),
       h.DataAttribute('tree-level', String(level + 1)),
       ...(disabled ? [h.DataAttribute('tree-disabled', '')] : []),
+      ...(ctx.reorderable
+        ? [
+            h.DataAttribute('tree-reorder-key', item.id),
+            h.DataAttribute('tree-reorder-depth', String(level)),
+            ...(disabled ? [h.DataAttribute('tree-reorder-disabled', '')] : []),
+            ...(TreeListBehavior.isItemReordering(model, item.id)
+              ? [h.DataAttribute('tree-reorder-moving', '')]
+              : []),
+            ...(TreeListBehavior.isItemReorderDragging(model, item.id)
+              ? [h.DataAttribute('tree-reorder-dragging', '')]
+              : []),
+          ]
+        : []),
       h.OnFocus(
         ctx.toMessage(
           TreeListBehavior.Message.FocusedTreeListItem({ id: item.id }),
@@ -438,11 +455,19 @@ const renderItem = <Msg>(
           h.div(
             [
               h.DataAttribute('slot', 'tree-list-item'),
+              ...(ctx.reorderable
+                ? [h.DataAttribute('tree-reorder-row', '')]
+                : []),
               ...(item.isSelected === true
                 ? [h.DataAttribute('selected', '')]
                 : []),
               ...(disabled ? [h.DataAttribute('disabled', '')] : []),
-              h.Style(indentStyle(level, reservesChevronColumn)),
+              h.Style({
+                ...indentStyle(level, reservesChevronColumn),
+                ...(ctx.reorderable
+                  ? { touchAction: 'none', userSelect: 'none' }
+                  : {}),
+              }),
               ...handleRowClick,
               h.Class(
                 className(
@@ -501,6 +526,7 @@ const renderItem = <Msg>(
 
 export type ViewInputs = Readonly<{
   reorderable?: boolean
+  reorderControlled?: boolean
   items: ReadonlyArray<TreeListBehavior.TreeListItemData>
   density?: TreeListBehavior.TreeListDensity
   variant?: TreeListBehavior.TreeListVariant
@@ -522,6 +548,8 @@ const render = <Msg>(
   const variant = viewInputs.variant ?? 'lineGuides'
   const density = viewInputs.density ?? 'balanced'
   const direction = viewInputs.direction ?? 'ltr'
+  const reorderable = viewInputs.reorderable === true
+  const reorderControlled = viewInputs.reorderControlled === true
   const headerId = `${model.id}-header`
   const hasExpandableItems = items.some(
     item => item.children !== undefined && item.children.length > 0,
@@ -531,6 +559,7 @@ const render = <Msg>(
     toMessage,
     density,
     variant,
+    reorderable,
     hasExpandableItems,
     tabbable: TreeListBehavior.tabbableId(items, model),
     h,
@@ -555,12 +584,41 @@ const render = <Msg>(
   return h.div(
     [
       h.DataAttribute('slot', 'tree-list'),
-      ...(viewInputs.reorderable
+      ...(reorderable
         ? [
+            h.DataAttribute('tree-reorder-surface', ''),
+            h.DataAttribute('tree-reorder-auto-scroll', ''),
+            h.DataAttribute(
+              'tree-reorder-facts',
+              JSON.stringify(
+                TreeListBehavior.reorderFacts(
+                  viewInputs.items,
+                  model,
+                  reorderControlled,
+                ),
+              ),
+            ),
             h.OnMount(
               Mount.mapMessage(
-                TreeListBehavior.ObserveTreeReorder(),
-                toMessage,
+                TreeListBehavior.TrackTreeReorderInput(),
+                message =>
+                  toMessage(
+                    TreeListBehavior.wrapTreeReorderMessage(
+                      viewInputs.items,
+                      model,
+                      reorderControlled,
+                      message,
+                    ),
+                  ),
+              ),
+            ),
+            h.OnUnmount(
+              toMessage(
+                TreeListBehavior.cancelTreeReorderMessage(
+                  viewInputs.items,
+                  model,
+                  reorderControlled,
+                ),
               ),
             ),
           ]
@@ -573,14 +631,30 @@ const render = <Msg>(
       ...(viewInputs.direction === undefined
         ? []
         : [h.Dir(viewInputs.direction)]),
+      ...(reorderable && TreeListBehavior.isReorderActive(model)
+        ? [
+            h.OnKeyDown(key =>
+              key === 'Tab'
+                ? toMessage(
+                    TreeListBehavior.reorderTabMessage(
+                      viewInputs.items,
+                      model,
+                      reorderControlled,
+                    ),
+                  )
+                : toMessage(TreeListBehavior.Message.Ignored()),
+            ),
+          ]
+        : []),
       h.OnKeyDownPreventDefault((key, modifiers) => {
-        if (viewInputs.reorderable) {
+        if (reorderable) {
           const reorder = TreeListBehavior.reorderKey(
-            items,
+            viewInputs.items,
             model,
             key,
             modifiers,
             direction,
+            reorderControlled,
           )
           if (Option.isSome(reorder))
             return Option.some(toMessage(reorder.value))
@@ -670,6 +744,7 @@ const render = <Msg>(
           ),
         ),
       ),
+      ...TreeListBehavior.prepareAnnouncements(model.announcer, h),
     ],
   )
 }
