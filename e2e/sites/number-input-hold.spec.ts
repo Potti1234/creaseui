@@ -15,8 +15,24 @@ test('number-input steppers repeat while held and stop on release', async ({
   await page.waitForTimeout(1000)
   const during = Number.parseFloat(await input.inputValue())
   await page.mouse.up()
-  const released = Number.parseFloat(await input.inputValue())
-  await page.waitForTimeout(150)
+  const values = await input.evaluate(async element => {
+    const nextFrame = () =>
+      new Promise<number>(resolve => requestAnimationFrame(resolve))
+    // Let Foldkit's queued render commit before sampling the released value.
+    await nextFrame()
+    await nextFrame()
+    const read = () => Number.parseFloat((element as HTMLInputElement).value)
+    const values = [read()]
+    const repeatInterval = 60
+    const start = performance.now()
+    do {
+      await nextFrame()
+      values.push(read())
+    } while (performance.now() - start < 2 * repeatInterval)
+    return values
+  })
+  const released = values[0]
+  expect(values).toEqual(values.map(() => released))
   const after = Number.parseFloat(await input.inputValue())
   console.log(
     `${testInfo.project.name}: before=${before} held=${during} after=${after}`,
