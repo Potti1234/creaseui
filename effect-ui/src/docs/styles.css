@@ -1215,6 +1215,16 @@ body:has(.effect-docs) {
 .chart-gallery-card.interactive {
   min-height: 461px;
 }
+.chart-gallery-card.pie,
+.chart-gallery-card.radial {
+  min-height: 434px;
+}
+.chart-gallery-card.radar {
+  min-height: 450px;
+}
+.chart-gallery-card.tooltip {
+  min-height: 307px;
+}
 
 .chart-gallery-card > header,
 .chart-gallery-card > footer {

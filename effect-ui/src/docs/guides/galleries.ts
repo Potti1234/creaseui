@@ -1098,8 +1098,8 @@ const chartDetail = (
             .key(example)
             .class(
               example === 'Interactive'
-                ? 'chart-gallery-card interactive'
-                : 'chart-gallery-card',
+                ? `chart-gallery-card interactive ${slug}`
+                : `chart-gallery-card ${slug}`,
             )
             .children(
               h.header.children(
