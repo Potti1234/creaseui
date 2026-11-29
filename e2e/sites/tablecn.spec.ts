@@ -102,6 +102,50 @@ for (const block of ['tablecn', 'tablecn-grid']) {
   })
 }
 
+test('tablecn data-table applies a row Labels selection only to that row', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto(`/blocks/preview/${info.project.name}--tablecn`)
+  await expect(page.locator('table').first()).toBeVisible()
+
+  const rows = page.locator('tbody tr')
+  const labelBadge = (index: number) =>
+    rows.nth(index).locator('td').nth(2).locator('span').first()
+  const beforeLabels = await Promise.all(
+    [0, 1, 2].map(index => labelBadge(index).textContent()),
+  )
+
+  await rows
+    .nth(1)
+    .getByRole('button', { name: /Open actions for/ })
+    .click()
+  await page.getByRole('menuitem', { name: 'Labels', exact: true }).click()
+  const submenu = page.locator('[data-slot="dropdown-menu-sub-content"]')
+  await expect(submenu).toBeVisible()
+
+  const options = submenu.getByRole('menuitemradio')
+  const count = await options.count()
+  const choices = await Promise.all(
+    Array.from({ length: count }, async (_, index) => ({
+      index,
+      checked: await options.nth(index).getAttribute('aria-checked'),
+      label: (await options.nth(index).textContent())?.trim() ?? '',
+    })),
+  )
+  const choice = choices.find(
+    option => option.checked !== 'true' && option.label.length > 0,
+  )
+  expect(choice).toBeDefined()
+  expect(choice!.label.toLowerCase()).not.toBe(beforeLabels[1]?.trim())
+
+  await options.nth(choice!.index).click()
+  await expect(submenu).toBeHidden()
+  await expect(labelBadge(1)).toHaveText(choice!.label.toLowerCase())
+  expect(await labelBadge(0).textContent()).toBe(beforeLabels[0])
+  expect(await labelBadge(2).textContent()).toBe(beforeLabels[2])
+})
+
 for (const theme of ['light', 'dark'] as const) {
   for (const width of [390, 768, 1440]) {
     test(`tablecn columns remain readable at ${width}px in ${theme}`, async ({
