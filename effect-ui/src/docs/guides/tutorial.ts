@@ -114,6 +114,19 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.ToggledBlockCode({ id: blockCodeToggle }),
     )
+  const blockCodeFile = node.attrs?.['data-code-file']
+  const blockCodeOwner = node.attrs?.['data-block-owner']
+  if (
+    node.tag === 'button' &&
+    blockCodeFile !== undefined &&
+    blockCodeOwner !== undefined
+  )
+    element = element.on('click', () =>
+      DocsMessage.SelectedBlockCodeFile({
+        id: blockCodeOwner,
+        path: blockCodeFile,
+      }),
+    )
   const controlWeight = node.className?.includes('font-medium') ?? false
   const createCanvas =
     controlWeight && onlyText === 'Board'

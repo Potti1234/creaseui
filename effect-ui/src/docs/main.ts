@@ -14,6 +14,7 @@ import { componentDocsPages } from './component-pages'
 import { guides } from './guides'
 import { behaviorDom } from './guides/behavior-static'
 import { blockPreviewDom } from './guides/block-previews-static'
+import { blockCodeFileDom } from './guides/blocks-code-files-static'
 import { blockCodeDom } from './guides/blocks-code-static'
 import { blocksDom } from './guides/blocks-static'
 import { createCanvasDom } from './guides/create-canvas-static'
@@ -259,7 +260,11 @@ const blockCategoryMatches = (category: string, id: string) => {
   if (category === 'tables') return id.startsWith('tablecn')
   return true
 }
-const transformBlocksNode = (node: any, category: string): any => {
+const transformBlocksNode = (
+  node: any,
+  category: string,
+  owner?: string,
+): any => {
   if (typeof node === 'string')
     return node.endsWith(' blocks · Tailwind')
       ? `${String(blockCategoryCount(category))} blocks · Tailwind`
@@ -281,8 +286,17 @@ const transformBlocksNode = (node: any, category: string): any => {
               ? 'tables'
               : undefined
   const selected = buttonCategory === category
+  const hasCodeFile = node.attrs?.['data-code-file'] !== undefined
   return {
     ...node,
+    ...(hasCodeFile && owner !== undefined
+      ? {
+          attrs: {
+            ...node.attrs,
+            'data-block-owner': owner,
+          },
+        }
+      : {}),
     ...(buttonCategory === undefined
       ? {}
       : {
@@ -296,27 +310,58 @@ const transformBlocksNode = (node: any, category: string): any => {
               : ' text-muted-foreground hover:text-foreground'),
           attrs: {
             ...node.attrs,
+            ...(hasCodeFile && owner !== undefined
+              ? { 'data-block-owner': owner }
+              : {}),
             'aria-pressed': selected ? 'true' : 'false',
           },
         }),
     children: (node.children ?? []).map((child: any) =>
-      transformBlocksNode(child, category),
+      transformBlocksNode(child, category, owner),
     ),
   }
 }
+const primaryBlockCodeFile = (node: any): string | undefined => {
+  if (typeof node !== 'string') {
+    const direct = node.attrs?.['data-code-file']
+    if (direct !== undefined) return direct
+    for (const child of node.children ?? []) {
+      const found = primaryBlockCodeFile(child)
+      if (found !== undefined) return found
+    }
+  }
+  return undefined
+}
+const selectedBlockCodeFile = (
+  entries: readonly string[],
+  id: string,
+): string | undefined =>
+  entries.find(entry => entry.startsWith(`${id}\0`))?.slice(id.length + 1)
 const visibleBlocksDom = (
   category: string,
   openBlockCodes: readonly string[],
+  blockCodeFiles: readonly string[],
 ) =>
   blocksDom
     .map(node => {
       const id =
         typeof node === 'string' ? undefined : node.attrs?.['data-block']
+      const base = id === undefined ? node : (blockCodeDom[id] ?? node)
+      const selected =
+        id === undefined ? undefined : selectedBlockCodeFile(blockCodeFiles, id)
+      const primary = primaryBlockCodeFile(base)
+      const variant =
+        id !== undefined &&
+        selected !== undefined &&
+        selected !== primary &&
+        blockCodeFileDom[id]?.[selected] !== undefined
+          ? blockCodeFileDom[id]?.[selected]
+          : undefined
       const source =
         id !== undefined && openBlockCodes.includes(id)
-          ? (blockCodeDom[id] ?? node)
+          ? (variant ?? base)
           : node
-      return transformBlocksNode(source, category)
+      return transformBlocksNode(source, category, id)
     })
     .filter(
       node =>
@@ -1195,6 +1240,7 @@ const Docs = Html.component({
     search: Schema.String,
     blockCategory: Schema.String,
     openBlockCodes: Schema.Array(Schema.String),
+    blockCodeFiles: Schema.Array(Schema.String),
     createCanvas: Schema.String,
     createScheme: Schema.String,
     createSection: Schema.String,
@@ -1208,6 +1254,7 @@ const Docs = Html.component({
     search: '',
     blockCategory: 'all',
     openBlockCodes: [],
+    blockCodeFiles: [],
     createCanvas: 'board',
     createScheme: 'auto',
     createSection: 'tokens',
@@ -1221,6 +1268,13 @@ const Docs = Html.component({
       $.evolve({
         openBlockCodes: ids =>
           ids.includes(id) ? ids.filter(open => open !== id) : [...ids, id],
+      }),
+    SelectedBlockCodeFile: ($, { id, path }) =>
+      $.evolve({
+        blockCodeFiles: entries => [
+          ...entries.filter(entry => !entry.startsWith(`${id}\0`)),
+          `${id}\0${path}`,
+        ],
       }),
     SelectedCreateCanvas: ($, { canvas }) => $.evolve({ createCanvas: canvas }),
     SelectedCreateScheme: ($, { scheme }) => $.evolve({ createScheme: scheme }),
@@ -1256,6 +1310,7 @@ const Docs = Html.component({
       search,
       blockCategory,
       openBlockCodes,
+      blockCodeFiles,
       createCanvas,
       createScheme,
       createSection,
@@ -1308,9 +1363,11 @@ const Docs = Html.component({
                 .attrs({ id: 'docs-main', tabindex: '-1' })
                 .children(
                   ...(isBlocksGallery
-                    ? visibleBlocksDom(blockCategory, openBlockCodes).map(
-                        node => renderSerialized(h, node) as never,
-                      )
+                    ? visibleBlocksDom(
+                        blockCategory,
+                        openBlockCodes,
+                        blockCodeFiles,
+                      ).map(node => renderSerialized(h, node) as never)
                     : guidePath === '/create'
                       ? createPageDom(
                           createCanvas,
