@@ -743,6 +743,22 @@ const transformCreateNode = (
         ).children
     }
   }
+  const customTokenCount = Object.keys(config.overrides).length
+  if (
+    node.tag === 'div' &&
+    className === 'flex items-center justify-between gap-2' &&
+    customTokenCount > 0
+  )
+    children = [
+      ...children,
+      {
+        tag: 'button',
+        className:
+          'rounded-md border border-border px-2 py-1 text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+        attrs: { type: 'button', 'data-create-tokens-clear': 'true' },
+        children: [`Clear ${customTokenCount} custom`],
+      },
+    ]
   const segmentField = createSegmentFields[node.attrs?.['data-seg'] ?? '']
   if (segmentField !== undefined)
     children = annotateCreateOptions(
@@ -2082,6 +2098,17 @@ const Docs = Html.component({
           ...config,
           overrides: { ...config.overrides, [key]: parsed },
         })
+      }
+      return $.evolve({
+        createPresetCode: patch,
+        createPresetInput: patch,
+        createPresetError: '',
+      })
+    },
+    ClearedCreateTokens: $ => {
+      const patch = (code: string) => {
+        const config = createConfig(code)
+        return encodePreset({ ...config, overrides: {} })
       }
       return $.evolve({
         createPresetCode: patch,

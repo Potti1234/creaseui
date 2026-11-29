@@ -242,6 +242,8 @@ export const renderSerialized = (
         value,
       }),
     )
+  if (node.attrs?.['data-create-tokens-clear'] === 'true')
+    element = element.on('click', () => DocsMessage.ClearedCreateTokens())
   if (node.attrs?.['data-create-token-reset'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.ClearedCreateToken({
