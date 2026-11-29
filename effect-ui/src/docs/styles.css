@@ -1225,6 +1225,19 @@ body:has(.effect-docs) {
 .chart-gallery-card.tooltip {
   min-height: 307px;
 }
+.chart-gallery-card.bar.interactive {
+  min-height: 423px;
+}
+.chart-gallery-card.line.interactive {
+  min-height: 481px;
+}
+.chart-gallery-card.pie.interactive {
+  min-height: 454px;
+}
+.chart-gallery-card.radar.chart-custom-label,
+.chart-gallery-card.radar.chart-radius {
+  min-height: 466px;
+}
 
 .chart-gallery-card > header,
 .chart-gallery-card > footer {
@@ -6458,4 +6471,8 @@ body:has(.effect-docs) {
   justify-self: end;
   width: auto;
   margin-right: 0.3125rem;
+}
+
+.chart-gallery-bar {
+  padding-bottom: 113px;
 }

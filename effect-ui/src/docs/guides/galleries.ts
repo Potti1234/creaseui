@@ -44,8 +44,8 @@ const chartGroups = [
       'Label',
       'Custom Label',
       'Mixed',
-      'Negative',
       'Active',
+      'Negative',
       'Interactive',
     ],
   ],
@@ -70,15 +70,15 @@ const chartGroups = [
     'Pie Charts',
     [
       'Simple',
-      'Donut',
-      'Donut Active',
-      'Donut Text',
+      'No Separator',
       'Label',
       'Custom Label',
       'Label List',
       'Legend',
+      'Donut',
+      'Donut Active',
+      'Donut Text',
       'Stacked',
-      'No Separator',
       'Interactive',
     ],
   ],
@@ -87,19 +87,19 @@ const chartGroups = [
     'Radar Charts',
     [
       'Default',
+      'Multiple',
       'Dots',
       'Lines Only',
-      'Multiple',
-      'Legend',
-      'Icons',
-      'Grid Circle',
-      'Grid Circle Fill',
-      'Grid Circle No Lines',
-      'Grid Fill',
-      'Grid Custom',
-      'Grid None',
       'Custom Label',
       'Radius',
+      'Grid Custom',
+      'Grid None',
+      'Grid Circle',
+      'Grid Circle No Lines',
+      'Grid Circle Fill',
+      'Grid Fill',
+      'Legend',
+      'Icons',
     ],
   ],
   [
@@ -112,14 +112,14 @@ const chartGroups = [
     'Tooltip',
     [
       'Default',
-      'Advanced',
+      'Custom Label',
+      'Label Formatter',
+      'No Label',
       'Formatter',
       'Icons',
       'Line Indicator',
       'No Indicator',
-      'Custom Label',
-      'Label Formatter',
-      'No Label',
+      'Advanced',
     ],
   ],
 ] as const
@@ -1048,20 +1048,45 @@ const singularChartTitle = (title: string) =>
   title === 'Chart Tooltips'
     ? 'Chart Tooltip'
     : title.replace(/ Charts$/, ' Chart')
-const chartDescription = (slug: string) => {
-  if (slug === 'area' || slug === 'line')
+const chartDescription = (slug: string, example: string) => {
+  if (slug === 'tooltip') {
+    const descriptions: Record<string, string> = {
+      Default: 'Default tooltip with ChartTooltipContent.',
+      'Custom Label': 'Tooltip with custom label from chartConfig.',
+      'Label Formatter': 'Tooltip with label formatter.',
+      'No Label': 'Tooltip with no label.',
+      Formatter: 'Tooltip with custom formatter .',
+      Icons: 'Tooltip with icons.',
+      'Line Indicator': 'Tooltip with line indicator.',
+      'No Indicator': 'Tooltip with no indicator.',
+      Advanced: 'Tooltip with custom formatter and total.',
+    }
+    return descriptions[example] ?? ''
+  }
+  if (example === 'Interactive')
+    return 'Showing total visitors for the last 3 months'
+  if (slug === 'area' || slug === 'radar')
     return 'Showing total visitors for the last 6 months'
-  if (slug === 'pie') return 'Total visitors by browser'
-  if (slug === 'radar') return 'Performance across five dimensions'
-  if (slug === 'radial') return 'Visitors by acquisition source'
   return 'January - June 2024'
 }
 const chartExampleTitle = (title: string, example: string) => {
   const base = singularChartTitle(title)
-  return example === 'Default' || example === 'Simple'
-    ? base
-    : `${base} - ${example}`
+  if (example === 'Default' || example === 'Simple') return base
+  const labels: Record<string, string> = {
+    'No Separator': 'Separator None',
+    'Donut Text': 'Donut with Text',
+    'Grid Circle Fill': 'Grid Circle Filled',
+    'Grid Circle No Lines': 'Grid Circle - No lines',
+    'Grid Fill': 'Grid Filled',
+    Radius: 'Radius Axis',
+    Stacked: base === 'Bar Chart' ? 'Stacked + Legend' : 'Stacked',
+  }
+  return `${base} - ${labels[example] ?? example}`
 }
+const chartHasFooter = (slug: string, example: string) =>
+  slug !== 'tooltip' &&
+  example !== 'Interactive' &&
+  !(slug === 'pie' && example === 'Legend')
 const chartDetail = (
   slug: string,
   title: string,
@@ -1070,7 +1095,7 @@ const chartDetail = (
   title,
   description: `${title} gallery`,
   view: h =>
-    h.div.class('chart-gallery').children(
+    h.div.class(`chart-gallery chart-gallery-${slug}`).children(
       h.header
         .class('chart-gallery-header')
         .children(
@@ -1098,27 +1123,29 @@ const chartDetail = (
             .key(example)
             .class(
               example === 'Interactive'
-                ? `chart-gallery-card interactive ${slug}`
-                : `chart-gallery-card ${slug}`,
+                ? `chart-gallery-card interactive ${slug} chart-${example.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+                : `chart-gallery-card ${slug} chart-${example.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
             )
             .children(
               h.header.children(
                 h.h3.children(chartExampleTitle(title, example)),
-                h.p.children(chartDescription(slug)),
+                h.p.children(chartDescription(slug, example)),
               ),
               h.div
                 .class('chart-gallery-chart')
                 .children(galleryChart(h, slug, example)),
-              h.footer.children(
-                h.p
-                  .class('chart-trend')
-                  .children('Trending up by 5.2% this month'),
-                h.p.children(
-                  slug === 'area' || slug === 'radar'
-                    ? 'January - June 2024'
-                    : 'Showing total visitors for the last 6 months',
-                ),
-              ),
+              chartHasFooter(slug, example)
+                ? h.footer.children(
+                    h.p
+                      .class('chart-trend')
+                      .children('Trending up by 5.2% this month'),
+                    h.p.children(
+                      slug === 'area' || slug === 'radar'
+                        ? 'January - June 2024'
+                        : 'Showing total visitors for the last 6 months',
+                    ),
+                  )
+                : undefined,
             ),
         ),
       ),
