@@ -1,3 +1,4 @@
+import { Command } from '@effect/ui'
 import type { Html as HtmlTypes } from '@effect/ui/html'
 import { BrowserHost, Html, HtmlSubscription } from '@effect/ui/html'
 import { Effect, Layer, Schema } from 'effect'
@@ -14,6 +15,7 @@ import { componentDocsPages } from './component-pages'
 import { guides } from './guides'
 import { behaviorDom } from './guides/behavior-static'
 import { blockPreviewDom } from './guides/block-previews-static'
+import { blockSourceText } from './guides/block-source-text'
 import { blockCodeFileDom } from './guides/blocks-code-files-static'
 import { blockCodeDom } from './guides/blocks-code-static'
 import { blocksDom } from './guides/blocks-static'
@@ -264,6 +266,8 @@ const transformBlocksNode = (
   node: any,
   category: string,
   owner?: string,
+  copyPath?: string,
+  copied = false,
 ): any => {
   if (typeof node === 'string')
     return node.endsWith(' blocks · Tailwind')
@@ -287,8 +291,46 @@ const transformBlocksNode = (
               : undefined
   const selected = buttonCategory === category
   const hasCodeFile = node.attrs?.['data-code-file'] !== undefined
+  const isCopyButton =
+    node.tag === 'button' && node.attrs?.title === 'Copy code'
+  const copyAttrs =
+    isCopyButton && owner !== undefined && copyPath !== undefined
+      ? {
+          'data-block-owner': owner,
+          'data-copy-path': copyPath,
+          ...(copied
+            ? { title: 'Copied', 'aria-label': `${owner} source copied` }
+            : {}),
+        }
+      : {}
+  const copyChildren =
+    isCopyButton && copied
+      ? [
+          {
+            tag: 'img',
+            className: 'lucide size-4 lucide-check',
+            attrs: {
+              src: 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20width%3D%221em%22%20height%3D%221em%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20display%3D%22block%22%20aria-hidden%3D%22true%22%20class%3D%22lucide%20size-4%20lucide-check%22%20style%3D%22box-sizing%3A%20border-box%3B%20vertical-align%3A%20middle%3B%20flex-shrink%3A%200%3B%22%3E%3Cpath%20d%3D%22M20%206%209%2017l-5-5%22%3E%3C%2Fpath%3E%3C%2Fsvg%3E',
+              alt: '',
+              width: '16',
+              height: '16',
+              'aria-hidden': 'true',
+            },
+            children: [],
+          },
+        ]
+      : undefined
   return {
     ...node,
+    ...(isCopyButton
+      ? {
+          attrs: {
+            ...node.attrs,
+            ...copyAttrs,
+          },
+          ...(copyChildren === undefined ? {} : { children: copyChildren }),
+        }
+      : {}),
     ...(hasCodeFile && owner !== undefined
       ? {
           attrs: {
@@ -316,8 +358,8 @@ const transformBlocksNode = (
             'aria-pressed': selected ? 'true' : 'false',
           },
         }),
-    children: (node.children ?? []).map((child: any) =>
-      transformBlocksNode(child, category, owner),
+    children: (copyChildren ?? node.children ?? []).map((child: any) =>
+      transformBlocksNode(child, category, owner, copyPath, copied),
     ),
   }
 }
@@ -341,6 +383,7 @@ const visibleBlocksDom = (
   category: string,
   openBlockCodes: readonly string[],
   blockCodeFiles: readonly string[],
+  copiedBlockCode: string,
 ) =>
   blocksDom
     .map(node => {
@@ -361,7 +404,12 @@ const visibleBlocksDom = (
         id !== undefined && openBlockCodes.includes(id)
           ? (variant ?? base)
           : node
-      return transformBlocksNode(source, category, id)
+      const currentPath = variant === undefined ? primary : selected
+      const copied =
+        id !== undefined &&
+        currentPath !== undefined &&
+        copiedBlockCode === `${id}\0${currentPath}`
+      return transformBlocksNode(source, category, id, currentPath, copied)
     })
     .filter(
       node =>
@@ -1231,6 +1279,30 @@ const initialDark = (() => {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
 })()
 
+const CopyBlockCode = Command.make(
+  'CopyBlockCode',
+  {
+    args: { id: Schema.String, path: Schema.String },
+    mode: 'switch',
+  },
+  ({ id, path }) =>
+    Effect.tryPromise(() =>
+      navigator.clipboard.writeText(blockSourceText[path] ?? ''),
+    ).pipe(
+      Effect.match({
+        onSuccess: () =>
+          DocsMessage.CopiedBlockCode({ id, path, copied: true }),
+        onFailure: () =>
+          DocsMessage.CopiedBlockCode({ id, path, copied: false }),
+      }),
+    ),
+)
+const ResetCopiedBlockCode = Command.make(
+  'ResetCopiedBlockCode',
+  { args: {}, mode: 'switch' },
+  () => Effect.as(Effect.sleep('2 seconds'), DocsMessage.ResetBlockCodeCopy()),
+)
+
 const Docs = Html.component({
   name: 'CreaseEffectDocs',
   model: Schema.Struct({
@@ -1241,6 +1313,7 @@ const Docs = Html.component({
     blockCategory: Schema.String,
     openBlockCodes: Schema.Array(Schema.String),
     blockCodeFiles: Schema.Array(Schema.String),
+    copiedBlockCode: Schema.String,
     createCanvas: Schema.String,
     createScheme: Schema.String,
     createSection: Schema.String,
@@ -1255,6 +1328,7 @@ const Docs = Html.component({
     blockCategory: 'all',
     openBlockCodes: [],
     blockCodeFiles: [],
+    copiedBlockCode: '',
     createCanvas: 'board',
     createScheme: 'auto',
     createSection: 'tokens',
@@ -1276,6 +1350,15 @@ const Docs = Html.component({
           `${id}\0${path}`,
         ],
       }),
+    RequestedBlockCodeCopy: ($, { id, path }) =>
+      $.run(CopyBlockCode.make({ id, path })),
+    CopiedBlockCode: ($, { id, path, copied }) =>
+      copied
+        ? $.evolve({ copiedBlockCode: `${id}\0${path}` }).run(
+            ResetCopiedBlockCode.make({}),
+          )
+        : $,
+    ResetBlockCodeCopy: $ => $.evolve({ copiedBlockCode: '' }),
     SelectedCreateCanvas: ($, { canvas }) => $.evolve({ createCanvas: canvas }),
     SelectedCreateScheme: ($, { scheme }) => $.evolve({ createScheme: scheme }),
     SelectedCreateSection: ($, { section }) =>
@@ -1311,6 +1394,7 @@ const Docs = Html.component({
       blockCategory,
       openBlockCodes,
       blockCodeFiles,
+      copiedBlockCode,
       createCanvas,
       createScheme,
       createSection,
@@ -1367,6 +1451,7 @@ const Docs = Html.component({
                         blockCategory,
                         openBlockCodes,
                         blockCodeFiles,
+                        copiedBlockCode,
                       ).map(node => renderSerialized(h, node) as never)
                     : guidePath === '/create'
                       ? createPageDom(

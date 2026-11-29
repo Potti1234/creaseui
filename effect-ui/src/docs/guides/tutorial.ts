@@ -127,6 +127,18 @@ export const renderSerialized = (
         path: blockCodeFile,
       }),
     )
+  const blockCopyPath = node.attrs?.['data-copy-path']
+  if (
+    node.tag === 'button' &&
+    blockCodeOwner !== undefined &&
+    blockCopyPath !== undefined
+  )
+    element = element.on('click', () =>
+      DocsMessage.RequestedBlockCodeCopy({
+        id: blockCodeOwner,
+        path: blockCopyPath,
+      }),
+    )
   const controlWeight = node.className?.includes('font-medium') ?? false
   const createCanvas =
     controlWeight && onlyText === 'Board'

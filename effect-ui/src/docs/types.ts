@@ -9,6 +9,13 @@ export const DocsMessage = UiSchema.TaggedEnum({
   SelectedBlockCategory: { category: Schema.String },
   ToggledBlockCode: { id: Schema.String },
   SelectedBlockCodeFile: { id: Schema.String, path: Schema.String },
+  RequestedBlockCodeCopy: { id: Schema.String, path: Schema.String },
+  CopiedBlockCode: {
+    id: Schema.String,
+    path: Schema.String,
+    copied: Schema.Boolean,
+  },
+  ResetBlockCodeCopy: {},
   SelectedCreateCanvas: { canvas: Schema.String },
   SelectedCreateScheme: { scheme: Schema.String },
   SelectedCreateSection: { section: Schema.String },
