@@ -22,6 +22,7 @@ import type { DataTableConfig, SortEntry } from '@/lib/data-table-state'
 import { projectDataTable, type DataTableMode } from '@/lib/data-table-adapter'
 import * as Icon from '@/lib/icon'
 import { cn } from '@/lib/utils'
+import { themedPopoverPanel } from '@/lib/overlay-boundary'
 import { button, buttonVariants } from '@/ui/button'
 import { checkbox } from '@/ui/checkbox'
 import * as Calendar from '@/ui/calendar'
@@ -661,7 +662,7 @@ export const dataTable = <Row, Msg>(
 /* ---------- faceted variant (tablecn-style chrome) ---------- */
 
 const FACETED_PANEL_CLASS =
-  'bg-popover text-popover-foreground absolute top-full z-50 mt-1 w-48 rounded-md border p-1 shadow-md outline-none crease-action-bar-in'
+  'bg-popover text-popover-foreground z-50 w-48 rounded-md border p-1 shadow-md outline-none crease-action-bar-in'
 
 const FACETED_MENU_ITEM_CLASS =
   'focus:bg-accent focus:text-accent-foreground data-[variant=destructive]:text-destructive relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm outline-none select-none hover:bg-accent hover:text-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground'
@@ -708,11 +709,15 @@ const TRIGGER_PANEL = <Msg>(
   onClose: Msg,
   panel: Html,
   h: HtmlBuilder<Msg>,
-): Html =>
-  h.div(
+  triggerId: string,
+  onPositioned: Msg,
+  align: 'start' | 'end' = 'start',
+): Html => {
+  const placement = align === 'end' ? 'bottom-end' : 'bottom-start'
+  return h.div(
     [h.Class('relative')],
     [
-      trigger,
+      h.div([h.Id(triggerId), h.Style({ display: 'inline-block' })], [trigger]),
       ...(isOpen
         ? [
             h.button([
@@ -724,6 +729,19 @@ const TRIGGER_PANEL = <Msg>(
             ]),
             h.div(
               [
+                h.Tabindex(-1),
+                h.Style({
+                  position: 'absolute',
+                  visibility: 'hidden',
+                  zIndex: '50',
+                }),
+                h.OnMount(
+                  themedPopoverPanel(
+                    triggerId,
+                    { placement, gap: 4, padding: 8 },
+                    () => onPositioned,
+                  ),
+                ),
                 h.OnKeyDownPreventDefault(key =>
                   key === 'Escape' ? Option.some(onClose) : Option.none(),
                 ),
@@ -734,6 +752,7 @@ const TRIGGER_PANEL = <Msg>(
         : []),
     ],
   )
+}
 
 const facetedCheckItem = <Msg>(
   label: string,
@@ -883,6 +902,9 @@ const facetedHeaderCell = <Row, Msg>(
           ],
         ),
         h,
+        `${props.id ?? 'data-table'}-header-${column.key}`,
+        emit(DataTableStateMessages.CompletedAnchoredPanel({})),
+        'start',
       ),
     ],
   )
@@ -1080,6 +1102,9 @@ const facetedRowMenuCell = <Row, Msg>(
           ],
         ),
         h,
+        `${props.id ?? 'data-table'}-row-${key}`,
+        emit(DataTableStateMessages.CompletedAnchoredPanel({})),
+        'end',
       ),
     ],
   )
@@ -1238,6 +1263,9 @@ const facetedOptionFilter = <Row, Msg>(
       ],
     ),
     h,
+    `${props.id ?? 'data-table'}-${panelId}`,
+    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
+    'start',
   )
 }
 
@@ -1405,6 +1433,9 @@ const facetedRangeFilter = <Row, Msg>(
       ],
     ),
     h,
+    `${props.id ?? 'data-table'}-${panelId}`,
+    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
+    'start',
   )
 }
 
@@ -1528,6 +1559,9 @@ const facetedDateFilter = <Row, Msg>(
       ],
     ),
     h,
+    `${props.id ?? 'data-table'}-${panelId}`,
+    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
+    'start',
   )
 }
 
@@ -1584,6 +1618,9 @@ const facetedViewOptions = <Row, Msg>(
       ],
     ),
     h,
+    `${props.id ?? 'data-table'}-view-options`,
+    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
+    'end',
   )
 }
 
@@ -1795,6 +1832,9 @@ const facetedSortMenu = <Row, Msg>(
       ],
     ),
     h,
+    `${props.id ?? 'data-table'}-sort-menu`,
+    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
+    'end',
   )
 }
 

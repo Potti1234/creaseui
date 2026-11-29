@@ -35,6 +35,7 @@ import type { ComponentLayoutStyle } from './contracts'
 import { input } from './input'
 import * as Pagination from './pagination'
 import { className } from './style'
+import { themedPopoverPanel } from './overlay-boundary'
 import { complexTokens } from './complex-tokens.stylex'
 import { foundationTokens } from './foundations-tokens.stylex'
 import { tokens } from './tokens.stylex'
@@ -984,10 +985,7 @@ const fst = stylex.create({
     boxShadow: foundationTokens.shadowMd,
     color: foundationTokens.popoverForeground,
     outlineStyle: 'none',
-    position: 'absolute',
     zIndex: 50,
-    marginTop: '0.25rem',
-    top: '100%',
     width: '12rem',
   },
   c1: {
@@ -1679,11 +1677,15 @@ const facetedTriggerPanel = <Msg>(
   onClose: Msg,
   panel: Html,
   h: HtmlBuilder<Msg>,
-): Html =>
-  h.div(
+  triggerId: string,
+  onPositioned: Msg,
+  align: 'start' | 'end' = 'start',
+): Html => {
+  const placement = align === 'end' ? 'bottom-end' : 'bottom-start'
+  return h.div(
     [h.Class(className(fst.c6))],
     [
-      trigger,
+      h.div([h.Id(triggerId), h.Style({ display: 'inline-block' })], [trigger]),
       ...(isOpen
         ? [
             h.button([
@@ -1695,6 +1697,19 @@ const facetedTriggerPanel = <Msg>(
             ]),
             h.div(
               [
+                h.Tabindex(-1),
+                h.Style({
+                  position: 'absolute',
+                  visibility: 'hidden',
+                  zIndex: '50',
+                }),
+                h.OnMount(
+                  themedPopoverPanel(
+                    triggerId,
+                    { placement, gap: 4, padding: 8 },
+                    () => onPositioned,
+                  ),
+                ),
                 h.OnKeyDownPreventDefault(key =>
                   key === 'Escape' ? Option.some(onClose) : Option.none(),
                 ),
@@ -1705,6 +1720,7 @@ const facetedTriggerPanel = <Msg>(
         : []),
     ],
   )
+}
 
 const facetedCheckItem = <Msg>(
   label: string,
@@ -1906,6 +1922,9 @@ const facetedHeaderCell = <Row, Msg>(
           ],
         ),
         h,
+        `${props.id ?? 'data-table'}-header-${column.key}`,
+        emit(DataTableStateMessages.CompletedAnchoredPanel({})),
+        'start',
       ),
     ],
   )
@@ -2101,6 +2120,9 @@ const facetedRowMenuCell = <Row, Msg>(
           ],
         ),
         h,
+        `${props.id ?? 'data-table'}-row-${key}`,
+        emit(DataTableStateMessages.CompletedAnchoredPanel({})),
+        'end',
       ),
     ],
   )
@@ -2247,6 +2269,9 @@ const facetedOptionFilter = <Row, Msg>(
       ],
     ),
     h,
+    `${props.id ?? 'data-table'}-${panelId}`,
+    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
+    'start',
   )
 }
 
@@ -2403,6 +2428,9 @@ const facetedRangeFilter = <Row, Msg>(
       ],
     ),
     h,
+    `${props.id ?? 'data-table'}-${panelId}`,
+    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
+    'start',
   )
 }
 
@@ -2515,6 +2543,9 @@ const facetedDateFilter = <Row, Msg>(
       ],
     ),
     h,
+    `${props.id ?? 'data-table'}-${panelId}`,
+    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
+    'start',
   )
 }
 
@@ -2582,6 +2613,9 @@ const facetedViewOptions = <Row, Msg>(
       ],
     ),
     h,
+    `${props.id ?? 'data-table'}-view-options`,
+    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
+    'end',
   )
 }
 
@@ -2787,6 +2821,9 @@ const facetedSortMenu = <Row, Msg>(
       ],
     ),
     h,
+    `${props.id ?? 'data-table'}-sort-menu`,
+    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
+    'end',
   )
 }
 

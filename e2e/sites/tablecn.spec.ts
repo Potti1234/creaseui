@@ -102,6 +102,28 @@ for (const block of ['tablecn', 'tablecn-grid']) {
   })
 }
 
+test('tablecn data-table portals header menus outside the scrolling table', async ({
+  page,
+}, info) => {
+  await page.goto(`/blocks/preview/${info.project.name}--tablecn`)
+  await expect(page.locator('table').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Task', exact: true }).first().click()
+  const menu = page.getByRole('menu').first()
+  await expect(menu).toBeVisible()
+  await expect(
+    menu.getByRole('menuitemcheckbox', { name: 'Asc' }),
+  ).toBeVisible()
+  expect(
+    await menu.evaluate(
+      element => element.closest('#foldkit-portal-root') !== null,
+    ),
+  ).toBe(true)
+  await menu.getByRole('menuitemcheckbox', { name: 'Asc' }).click()
+  await expect(
+    menu.getByRole('menuitemcheckbox', { name: 'Asc' }),
+  ).toHaveAttribute('aria-checked', 'true')
+})
+
 test('tablecn data-table selects and clears a visible row range with Shift-click', async ({
   page,
 }, info) => {
