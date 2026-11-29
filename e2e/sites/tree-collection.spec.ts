@@ -134,3 +134,34 @@ test('Tree List accepts a sideways mouse drop into another branch', async ({
   await expect(app).toHaveAttribute('aria-level', '2')
   await expect(app).toBeFocused()
 })
+
+test('Tree List keeps a sibling drop ordered after further mouse movement', async ({
+  page,
+}) => {
+  await page.goto('/docs/components/tree-list')
+  const tree = page
+    .getByRole('tree', { name: 'Project files', exact: true })
+    .first()
+  const row = (name: string) =>
+    tree
+      .getByRole('treeitem', { name, exact: true })
+      .locator('[data-slot="tree-list-item"]')
+      .first()
+
+  const source = (await row('App.ts').boundingBox())!
+  const sibling = (await row('index.ts').boundingBox())!
+  const x = source.x + source.width / 2
+  await page.mouse.move(x, source.y + source.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(x, sibling.y + sibling.height + 4, { steps: 8 })
+  await page.mouse.move(x, sibling.y + sibling.height + 5, { steps: 2 })
+  await page.mouse.up()
+  const labels = await tree
+    .getByRole('treeitem')
+    .evaluateAll(rows =>
+      rows
+        .map(row => row.textContent?.trim())
+        .filter((label): label is string => label !== undefined),
+    )
+  expect(labels.indexOf('index.ts')).toBeLessThan(labels.indexOf('App.ts'))
+})

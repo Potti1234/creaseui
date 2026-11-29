@@ -945,9 +945,10 @@ const isRtl = (element: Element): boolean =>
 
 const slotAt = (surface: Element, source: Element, at: Point): number => {
   const sourceKey = source.getAttribute('data-tree-reorder-key')
+  // Compare current keys rather than the pressed element identity: an unkeyed
+  // row node can be reused for a sibling while the draft reorders rows.
   const others = itemsIn(surface).filter(
     item =>
-      item !== source &&
       item.getAttribute('data-tree-reorder-key') !== sourceKey &&
       !source.contains(item) &&
       !item.hasAttribute('data-tree-reorder-moving'),
