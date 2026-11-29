@@ -258,6 +258,18 @@ export const renderSerialized = (
         value: node.attrs?.['data-create-card-value'] ?? '',
       }),
     )
+  if (node.attrs?.['data-create-calendar-nav'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.ClickedCreateCalendarNavigation({
+        direction: node.attrs?.['data-create-calendar-nav'] ?? '',
+      }),
+    )
+  if (node.attrs?.['data-create-calendar-day'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.SelectedCreateCalendarDay({
+        date: node.attrs?.['data-create-calendar-day'] ?? '',
+      }),
+    )
   if (node.attrs?.['data-create-card-select-close'] !== undefined)
     element = element.on('click', () => DocsMessage.ClosedCreateCardSelect())
   if (node.attrs?.['data-create-slider'] !== undefined)

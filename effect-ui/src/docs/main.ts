@@ -847,6 +847,115 @@ const createSectionKind = (text: string | undefined) =>
             : text === 'Motion'
               ? 'motion'
               : undefined
+const createCalendarDateKey = (date: Date): string =>
+  `${String(date.getFullYear())}-${String(date.getMonth() + 1)}-${String(date.getDate())}`
+const createCalendarMonthName = (date: Date): string =>
+  date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+const createCalendarDayName = (date: Date): string =>
+  date.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  })
+const createCalendarParse = (key: string): Date => {
+  const [year = 2026, month = 11, day = 29] = key.split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+const createCalendarTodayKey = () => createCalendarDateKey(new Date())
+const createCalendarShiftedKey = (key: string, offset: number): string => {
+  const date = createCalendarParse(key)
+  const day = date.getDate()
+  date.setDate(1)
+  date.setMonth(date.getMonth() + offset)
+  const last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+  date.setDate(Math.min(day, last))
+  return createCalendarDateKey(date)
+}
+const createCalendarWalk = (node: any, visit: (node: any) => void): void => {
+  if (typeof node === 'string') return
+  visit(node)
+  for (const child of node.children ?? []) createCalendarWalk(child, visit)
+}
+const createCalendarChildren = (
+  children: readonly any[],
+  monthOffset: number,
+  selectedDate: string,
+  focusDate: string,
+): readonly any[] => {
+  const root = { children: [...children] }
+  let heading: any
+  let grid: any
+  createCalendarWalk(root, node => {
+    if (node.attrs?.id === 'upcoming-payments-calendar-heading') heading = node
+    if (node.attrs?.id === 'upcoming-payments-calendar-grid') grid = node
+    if (node.attrs?.['aria-label'] === 'Previous month')
+      node.attrs = { ...node.attrs, 'data-create-calendar-nav': 'previous' }
+    if (node.attrs?.['aria-label'] === 'Next month')
+      node.attrs = { ...node.attrs, 'data-create-calendar-nav': 'next' }
+  })
+  if (heading === undefined || grid === undefined) return children
+  const focus = createCalendarParse(focusDate)
+  const visible = new Date(focus.getFullYear(), focus.getMonth(), 1)
+  const label = createCalendarMonthName(visible)
+  heading.children = (heading.children ?? []).map((child: any) =>
+    typeof child === 'string' && /^\w+ \d{4}$/.test(child) ? label : child,
+  )
+  const rows = grid.children ?? []
+  const rowTemplate = JSON.parse(JSON.stringify(rows[1]))
+  const cellTemplate = JSON.parse(JSON.stringify(rowTemplate?.children?.[0]))
+  if (rowTemplate === undefined || cellTemplate === undefined) return children
+  const first = new Date(visible.getFullYear(), visible.getMonth(), 1)
+  const start = new Date(first)
+  start.setDate(first.getDate() - first.getDay())
+  const today = createCalendarTodayKey()
+  grid.attrs = {
+    ...grid.attrs,
+    'aria-label': `Calendar, ${label}`,
+    'aria-activedescendant': `upcoming-payments-calendar-cell-${focusDate}`,
+  }
+  grid.children = [
+    rows[0],
+    ...Array.from({ length: 6 }, (_, rowIndex) => {
+      const row = JSON.parse(JSON.stringify(rowTemplate))
+      const rowStart = new Date(start)
+      rowStart.setDate(start.getDate() + rowIndex * 7)
+      row.attrs = {
+        ...row.attrs,
+        'aria-rowindex': String(rowIndex + 2),
+        'aria-label': `Week of ${createCalendarDayName(rowStart).replace(/^\w+, /, '')}`,
+      }
+      row.children = Array.from({ length: 7 }, (_, columnIndex) => {
+        const cell = JSON.parse(JSON.stringify(cellTemplate))
+        const date = new Date(rowStart)
+        date.setDate(rowStart.getDate() + columnIndex)
+        const key = createCalendarDateKey(date)
+        const selected = key === selectedDate
+        cell.attrs = {
+          ...cell.attrs,
+          'aria-selected': selected ? 'true' : 'false',
+          'aria-colindex': String(columnIndex + 1),
+          id: `upcoming-payments-calendar-cell-${key}`,
+          ...(key === today ? { 'data-today': '' } : {}),
+          ...(selected ? { 'data-selected': '' } : {}),
+        }
+        const button = cell.children?.[0]
+        if (button !== undefined && typeof button !== 'string') {
+          button.attrs = {
+            ...button.attrs,
+            'aria-label': createCalendarDayName(date),
+            'data-create-calendar-day': key,
+          }
+          button.children = [String(date.getDate())]
+        }
+        return cell
+      })
+      return row
+    }),
+  ]
+  return root.children
+}
+
 const transformCreateNode = (
   node: any,
   canvas: string,
@@ -867,6 +976,9 @@ const transformCreateNode = (
   faqOpen: number,
   shade: number,
   sliderValues: readonly string[],
+  calendarMonthOffset: number,
+  calendarSelected: string,
+  calendarFocus: string,
 ): any => {
   if (typeof node === 'string') {
     const replacement = createFaqContent[
@@ -1254,8 +1366,20 @@ const transformCreateNode = (
       faqOpen,
       shade,
       sliderValues,
+      calendarMonthOffset,
+      calendarSelected,
+      calendarFocus,
     ),
   )
+  if (attrs.id === 'upcoming-payments-calendar')
+    children = [
+      ...createCalendarChildren(
+        children,
+        calendarMonthOffset,
+        calendarSelected,
+        createCalendarShiftedKey(calendarFocus, calendarMonthOffset),
+      ),
+    ]
   if (cardSelectOptions !== undefined && typeof attrs.id === 'string') {
     const selected =
       createFieldValue(fieldValues, attrs.id) ?? cardSelectOptions[0] ?? ''
@@ -1413,6 +1537,9 @@ const createPageDom = (
   faqOpen: number,
   shade: number,
   sliderValues: readonly string[],
+  calendarMonthOffset: number,
+  calendarSelected: string,
+  calendarFocus: string,
 ) => {
   const config = createConfig(presetCode)
   return [
@@ -1444,6 +1571,9 @@ const createPageDom = (
       faqOpen,
       shade,
       sliderValues,
+      calendarMonthOffset,
+      calendarSelected,
+      calendarFocus,
     ),
   )
 }
@@ -2563,6 +2693,9 @@ const Docs = Html.component({
     createFaqOpen: Schema.Number,
     createShade: Schema.Number,
     createSliderValues: Schema.Array(Schema.String),
+    createCalendarMonthOffset: Schema.Number,
+    createCalendarSelected: Schema.String,
+    createCalendarFocus: Schema.String,
     createCardSelectX: Schema.Number,
     createCardSelectY: Schema.Number,
   }),
@@ -2595,6 +2728,9 @@ const Docs = Html.component({
     createFaqOpen: 0,
     createShade: 50,
     createSliderValues: [],
+    createCalendarMonthOffset: 0,
+    createCalendarSelected: createCalendarTodayKey(),
+    createCalendarFocus: createCalendarTodayKey(),
     createCardSelectX: 0,
     createCardSelectY: 0,
   }),
@@ -2652,6 +2788,16 @@ const Docs = Html.component({
         createPresetCode: code => updateCreateConfig(code, { iconLibrary }),
         createPresetInput: code => updateCreateConfig(code, { iconLibrary }),
         createPresetError: '',
+      }),
+    ClickedCreateCalendarNavigation: ($, { direction }) =>
+      $.evolve({
+        createCalendarFocus: current =>
+          createCalendarShiftedKey(current, direction === 'previous' ? -1 : 1),
+      }),
+    SelectedCreateCalendarDay: ($, { date }) =>
+      $.evolve({
+        createCalendarSelected: date,
+        createCalendarFocus: date,
       }),
     ToggledCreateCardSelect: ($, { id, x, y }) =>
       $.evolve({
@@ -3042,6 +3188,9 @@ const Docs = Html.component({
       createFaqOpen,
       createShade,
       createSliderValues,
+      createCalendarMonthOffset,
+      createCalendarSelected,
+      createCalendarFocus,
       createCardSelectX,
       createCardSelectY,
     },
@@ -3120,6 +3269,9 @@ const Docs = Html.component({
                             createFaqOpen,
                             createShade,
                             createSliderValues,
+                            createCalendarMonthOffset,
+                            createCalendarSelected,
+                            createCalendarFocus,
                           ).map(node => renderSerialized(h, node) as never),
                           ...(createOpenPicker === ''
                             ? []

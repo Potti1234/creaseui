@@ -43,6 +43,8 @@ export const DocsMessage = UiSchema.TaggedEnum({
   },
   SelectedCreateCardOption: { id: Schema.String, value: Schema.String },
   ClosedCreateCardSelect: {},
+  ClickedCreateCalendarNavigation: { direction: Schema.String },
+  SelectedCreateCalendarDay: { date: Schema.String },
   PickedCreateColorChannel: {
     target: Schema.String,
     channel: Schema.String,
