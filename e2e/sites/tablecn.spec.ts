@@ -124,6 +124,27 @@ test('tablecn data-table portals header menus outside the scrolling table', asyn
   ).toHaveAttribute('aria-checked', 'true')
 })
 
+test('tablecn data-table keeps the row Labels submenu clickable', async ({
+  page,
+}, info) => {
+  await page.goto(`/blocks/preview/${info.project.name}--tablecn`)
+  await expect(page.locator('table').first()).toBeVisible()
+  await page
+    .getByRole('button', { name: /Open actions for/ })
+    .first()
+    .click()
+  await page.getByRole('menuitem', { name: 'Labels', exact: true }).click()
+  const submenu = page.locator('[data-slot="dropdown-menu-sub-content"]')
+  await expect(submenu).toBeVisible()
+  expect(
+    await submenu.evaluate(
+      element => element.closest('#foldkit-portal-root') !== null,
+    ),
+  ).toBe(true)
+  await submenu.getByRole('menuitemradio').first().click()
+  await expect(submenu).toBeHidden()
+})
+
 test('tablecn data-table selects and clears a visible row range with Shift-click', async ({
   page,
 }, info) => {

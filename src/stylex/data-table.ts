@@ -1115,10 +1115,6 @@ const fst = stylex.create({
   c24: { insetInlineEnd: '0rem', width: '10rem' },
   c26: { marginInlineStart: 'auto' },
   subPanel: {
-    insetInlineEnd: '100%',
-    marginInlineEnd: '0.25rem',
-    marginTop: '0rem',
-    top: '0rem',
     width: '10rem',
   },
   radioDot: {
@@ -1943,6 +1939,84 @@ const facetedRowMenuCell = <Row, Msg>(
   const valueColumn = props.valueMenu
   const valueOpen = model.valueMenuKey === key
   const currentValue = valueColumn?.get?.(row) ?? ''
+  const valueTriggerId = `${props.id ?? 'data-table'}-row-${key}-value-menu`
+  const valuePlacement =
+    model.direction === 'rtl' ? 'right-start' : 'left-start'
+  const anchoredPanel = emit(DataTableStateMessages.CompletedAnchoredPanel({}))
+  const valueSubmenu =
+    valueColumn !== undefined && valueColumn.options !== undefined && valueOpen
+      ? h.div(
+          [
+            h.Tabindex(-1),
+            h.Style({
+              position: 'absolute',
+              visibility: 'hidden',
+              zIndex: '50',
+            }),
+            h.OnMount(
+              themedPopoverPanel(
+                valueTriggerId,
+                {
+                  placement: valuePlacement,
+                  gap: 4,
+                  padding: 8,
+                },
+                () => anchoredPanel,
+              ),
+            ),
+            h.OnKeyDownPreventDefault(key =>
+              key === 'Escape' ? Option.some(close) : Option.none(),
+            ),
+          ],
+          [
+            h.div(
+              [
+                h.Role('menu'),
+                h.DataAttribute('slot', 'dropdown-menu-sub-content'),
+                h.Class(className(FACETED_PANEL_CLASS, fst.subPanel)),
+              ],
+              valueColumn.options.map(option =>
+                h.button(
+                  [
+                    h.Type('button'),
+                    h.Role('menuitemradio'),
+                    h.AriaChecked(option.value === currentValue),
+                    h.OnClick(
+                      emit(
+                        DataTableStateMessages.AppliedColumnValue({
+                          rowKey: key,
+                          columnId: valueColumn.key,
+                          value: option.value,
+                        }),
+                      ),
+                    ),
+                    h.Class(
+                      className(reset.button, FACETED_MENU_ITEM_CLASS, fst.c15),
+                    ),
+                  ],
+                  [
+                    h.span(
+                      [h.Class(className(fst.c8))],
+                      option.value === currentValue
+                        ? [
+                            Icon.icon(
+                              'circle',
+                              {
+                                class: className(fst.radioDot),
+                              },
+                              h,
+                            ),
+                          ]
+                        : [],
+                    ),
+                    option.label,
+                  ],
+                ),
+              ),
+            ),
+          ],
+        )
+      : undefined
   return h.div(
     [h.Class(className(fst.c22))],
     [
@@ -2000,6 +2074,7 @@ const facetedRowMenuCell = <Row, Msg>(
               ? [
                   h.button(
                     [
+                      h.Id(valueTriggerId),
                       h.Type('button'),
                       h.Role('menuitem'),
                       h.AriaHasPopup('menu'),
@@ -2034,64 +2109,6 @@ const facetedRowMenuCell = <Row, Msg>(
                       ),
                     ],
                   ),
-                  ...(valueOpen
-                    ? [
-                        h.div(
-                          [
-                            h.Role('menu'),
-                            h.DataAttribute(
-                              'slot',
-                              'dropdown-menu-sub-content',
-                            ),
-                            h.Class(
-                              className(FACETED_PANEL_CLASS, fst.subPanel),
-                            ),
-                          ],
-                          valueColumn.options.map(option =>
-                            h.button(
-                              [
-                                h.Type('button'),
-                                h.Role('menuitemradio'),
-                                h.AriaChecked(option.value === currentValue),
-                                h.OnClick(
-                                  emit(
-                                    DataTableStateMessages.AppliedColumnValue({
-                                      rowKey: key,
-                                      columnId: valueColumn.key,
-                                      value: option.value,
-                                    }),
-                                  ),
-                                ),
-                                h.Class(
-                                  className(
-                                    reset.button,
-                                    FACETED_MENU_ITEM_CLASS,
-                                    fst.c15,
-                                  ),
-                                ),
-                              ],
-                              [
-                                h.span(
-                                  [h.Class(className(fst.c8))],
-                                  option.value === currentValue
-                                    ? [
-                                        Icon.icon(
-                                          'circle',
-                                          {
-                                            class: className(fst.radioDot),
-                                          },
-                                          h,
-                                        ),
-                                      ]
-                                    : [],
-                                ),
-                                option.label,
-                              ],
-                            ),
-                          ),
-                        ),
-                      ]
-                    : []),
                 ]
               : []),
             h.div([h.Class(className(FACETED_MENU_SEPARATOR_CLASS))], []),
@@ -2124,6 +2141,7 @@ const facetedRowMenuCell = <Row, Msg>(
         emit(DataTableStateMessages.CompletedAnchoredPanel({})),
         'end',
       ),
+      ...(valueSubmenu === undefined ? [] : [valueSubmenu]),
     ],
   )
 }
