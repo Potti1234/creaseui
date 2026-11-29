@@ -12,6 +12,8 @@ import { LINT_RULE_GROUPS } from '../../../src/docs/lint/rules'
 import { TUTORIAL_CHAPTERS } from '../../../src/docs/tutorial/chapter-meta'
 import { componentDocsPages } from './component-pages'
 import { guides } from './guides'
+import { guideDom } from './guides/guide-static'
+import { renderSerialized } from './guides/tutorial'
 import { pageMetadata } from './page-metadata'
 import { LandingPage } from './pages/landing'
 import {
@@ -1108,7 +1110,13 @@ const Docs = Html.component({
                       ? docsMain(h, 'guide-main tutorial-main').children(
                           guide.view(h),
                         )
-                      : guidePage(h, guide)
+                      : guideDom[guidePath] !== undefined
+                        ? docsMain(h, 'guide-main').children(
+                            ...(guideDom[guidePath] ?? []).map(
+                              node => renderSerialized(h, node) as never,
+                            ),
+                          )
+                        : guidePage(h, guide)
                   : route.tag === 'catalog'
                     ? catalog(h, groups)
                     : route.tag === 'component'

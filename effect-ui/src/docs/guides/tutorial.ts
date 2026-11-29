@@ -71,7 +71,7 @@ const voidTags = new Set([
   'track',
   'wbr',
 ])
-const renderSerialized = (
+export const renderSerialized = (
   h: Parameters<DocsGuide['view']>[0],
   node: SerializedNode,
 ): any => {
