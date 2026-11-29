@@ -88,6 +88,28 @@ test('tablecn extends the selection by keyboard and Shift-click', async ({
   await expect(row(3).first()).toHaveAttribute('aria-selected', 'true')
 })
 
+test('tablecn copies every selected cell before a cell receives focus', async ({
+  page,
+}, info) => {
+  await page.goto(`/blocks/preview/${info.project.name}--tablecn-grid`)
+  const grid = page.locator('[data-slot="grid"]').first()
+  await grid.focus()
+  await page.keyboard.press('Control+a')
+  const copied = await grid.evaluate(element => {
+    const clipboardData = new DataTransfer()
+    element.dispatchEvent(
+      new ClipboardEvent('copy', {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    return clipboardData.getData('text/plain')
+  })
+  expect(copied.split('\n').length).toBeGreaterThan(1)
+  expect(copied).not.toBe('')
+})
+
 test('tablecn copies, pastes, and undoes a range', async ({ page }, info) => {
   await page.goto(`/blocks/preview/${info.project.name}--tablecn-grid`)
   const grid = page.locator('[data-slot="grid"]').first()

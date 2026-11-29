@@ -416,15 +416,23 @@ export const gridClipboardAttributes = <Row>(
   config: DataGridConfig<Row>,
   rows: ReadonlyArray<Row>,
   h: HtmlBuilder<Message>,
-) =>
-  model.focusedCell.row < 0 || editingCell(model).row >= 0
-    ? []
-    : [
-        h.OnCopyText(clipboardText(model, config, rows)),
-        h.OnPastePreventDefault(text =>
-          Option.some(Message.PastedCells({ text })),
-        ),
-      ]
+) => {
+  if (editingCell(model).row >= 0) return []
+  const hasFocus = model.focusedCell.row >= 0
+  const hasRange = Option.isSome(model.cellRange.maybeRange)
+  return [
+    ...(hasFocus || hasRange
+      ? [h.OnCopyText(clipboardText(model, config, rows))]
+      : []),
+    ...(hasFocus
+      ? [
+          h.OnPastePreventDefault(text =>
+            Option.some(Message.PastedCells({ text })),
+          ),
+        ]
+      : []),
+  ]
+}
 
 const pasteCells = <Row>(
   model: Model,

@@ -161,6 +161,18 @@ describe('data grid keyboard navigation', () => {
     )
   })
 
+  it('copies every cell after Ctrl+A before a cell receives focus', () => {
+    const selected = step(
+      sortedByName(),
+      Grid.Message.GridKey({ key: 'a', shift: false, ctrl: true, meta: false }),
+    )
+    assert.equal(selected.focusedCell.row, -1)
+    assert.equal(
+      Grid.clipboardText(selected, config),
+      'Alpha\tfalse\nMu\tfalse\nZeta\tfalse',
+    )
+  })
+
   it('uses the shared body height minus its sticky header for page movement', () => {
     const manyRows = Array.from({ length: 100 }, (_, index) => ({
       id: String(index),
