@@ -316,6 +316,24 @@ export const renderSerialized = (
     node.children?.length === 1 && typeof node.children[0] === 'string'
       ? node.children[0]
       : undefined
+  if (node.attrs?.id === 'landing-project-name')
+    element = element.on('input', ({ value }: { value: string }) =>
+      DocsMessage.ChangedLandingProjectName({ value }),
+    )
+  if (node.attrs?.id === 'landing-state-notifications-control')
+    element = element.on('click', () =>
+      DocsMessage.ToggledLandingNotifications(),
+    )
+  if (node.attrs?.['aria-label'] === 'Reset state demo')
+    element = element.on('click', () => DocsMessage.ResetLandingStateDemo())
+  if (node.tag === 'button' && serializedText(node) === 'Open dialog')
+    element = element.on('click', () => DocsMessage.OpenedLandingStateDialog())
+  if (node.attrs?.['data-landing-dialog-close'] !== undefined)
+    element = element.on('click', () => DocsMessage.ClosedLandingStateDialog())
+  if (node.attrs?.id === 'landing-state-dialog')
+    element = element.on('keydown', ({ key }: { key: string }) =>
+      key === 'Escape' ? DocsMessage.ClosedLandingStateDialog() : undefined,
+    )
   const showcaseTab = node.attrs?.id?.match(/^landing-showcase-tab-(\d)$/)
   if (
     node.tag === 'button' &&

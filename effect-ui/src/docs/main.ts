@@ -2820,13 +2820,174 @@ const landingApps = [
 ] as const
 const landingPreviewUrl = (block: string) =>
   `/blocks/preview/tailwind--${block}?preset=c4zqDt05ZlSWiDVrBQBe4Aa&appearance=light`
+type LandingDemoState = Readonly<{
+  showcase: string
+  projectName: string
+  notifications: boolean
+  dialogOpen: boolean
+  events: readonly string[]
+}>
+const landingEventRow = (event: string, active: boolean): SerializedNode => ({
+  tag: 'li',
+  className: 'flex items-center gap-3 font-mono text-[11px]',
+  attrs: {},
+  children: [
+    {
+      tag: 'span',
+      className: `size-1 rounded-full ${active ? 'bg-emerald-400' : 'bg-zinc-700'}`,
+      attrs: {},
+      children: [],
+    },
+    {
+      tag: 'span',
+      className: active ? 'text-zinc-200' : 'text-zinc-400',
+      attrs: {},
+      children: [event],
+    },
+  ],
+})
+const landingDialogDom = (projectName: string): readonly SerializedNode[] => [
+  {
+    tag: 'div',
+    className:
+      'fixed inset-0 z-50 bg-black/50 transition duration-200 ease-out motion-reduce:transition-none data-[closed]:opacity-0',
+    attrs: {
+      style: 'min-height: 100vh;',
+      'data-landing-dialog-close': '',
+    },
+    children: [],
+  },
+  {
+    tag: 'div',
+    className:
+      'bg-background relative z-50 grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border p-6 shadow-lg outline-none sm:max-w-lg transition duration-200 ease-out motion-reduce:transition-none data-[closed]:opacity-0 data-[closed]:scale-95',
+    attrs: {
+      'data-foldkit-dialog-initial-focus': '',
+      tabindex: '-1',
+      'data-slot': 'dialog-content',
+      id: 'landing-state-dialog-panel',
+    },
+    children: [
+      {
+        tag: 'div',
+        className: 'flex flex-col gap-2 text-center sm:text-left',
+        attrs: { 'data-slot': 'dialog-header' },
+        children: [
+          {
+            tag: 'h2',
+            className: 'text-lg leading-none font-semibold',
+            attrs: {
+              'data-slot': 'dialog-title',
+              id: 'landing-state-dialog-dialog-title',
+            },
+            children: [projectName.trim() || 'Your project'],
+          },
+          {
+            tag: 'p',
+            className: 'text-muted-foreground text-sm',
+            attrs: {
+              'data-slot': 'dialog-description',
+              id: 'landing-state-dialog-dialog-description',
+            },
+            children: [
+              'This dialog is part of your model, too. Press Escape to close it and watch the state change.',
+            ],
+          },
+        ],
+      },
+      {
+        tag: 'pre',
+        className: 'rounded-lg bg-muted p-4 font-mono text-xs',
+        attrs: {},
+        children: ['dialog.isOpen: true'],
+      },
+      {
+        tag: 'div',
+        className: 'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
+        attrs: { 'data-slot': 'dialog-footer' },
+        children: [
+          {
+            tag: 'button',
+            className:
+              'h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground',
+            attrs: {
+              type: 'button',
+              'data-landing-dialog-close': '',
+            },
+            children: ['Back to the model'],
+          },
+        ],
+      },
+      {
+        tag: 'button',
+        className:
+          'ring-offset-background focus:ring-ring absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden cursor-pointer',
+        attrs: {
+          'data-slot': 'dialog-close',
+          'aria-label': 'Close',
+          type: 'button',
+          'data-landing-dialog-close': '',
+        },
+        children: [
+          {
+            tag: 'svg',
+            className: 'size-4',
+            attrs: {
+              xmlns: 'http://www.w3.org/2000/svg',
+              viewBox: '0 0 24 24',
+              fill: 'none',
+              stroke: 'currentColor',
+              'stroke-width': '2',
+              'stroke-linecap': 'round',
+              'stroke-linejoin': 'round',
+              'aria-hidden': 'true',
+            },
+            children: [
+              {
+                tag: 'path',
+                attrs: { d: 'M18 6 6 18' },
+                children: [],
+              },
+              {
+                tag: 'path',
+                attrs: { d: 'm6 6 12 12' },
+                children: [],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+]
+const replaceInspectorValue = (
+  children: readonly SerializedNode[],
+  key: string,
+  value: string,
+): readonly SerializedNode[] => {
+  const keyIndex = children.findIndex(
+    child =>
+      typeof child !== 'string' &&
+      child.children?.length === 1 &&
+      child.children[0] === key,
+  )
+  if (keyIndex < 0) return children
+  const valueNode = children[keyIndex + 1]
+  if (typeof valueNode === 'string') return children
+  return children.map((child, index) =>
+    index === keyIndex + 1 && typeof child !== 'string'
+      ? { ...child, children: [value] }
+      : child,
+  )
+}
+
 const transformLandingNode = (
   node: SerializedNode,
-  selectedValue: string,
+  state: LandingDemoState,
 ): SerializedNode => {
   if (typeof node === 'string') return node
   const selected =
-    landingApps.find(app => app.value === selectedValue) ?? landingApps[0]
+    landingApps.find(app => app.value === state.showcase) ?? landingApps[0]
   const attrs = { ...(node.attrs ?? {}) }
   const tabMatch = attrs.id?.match(/^landing-showcase-tab-(\d)$/)
   if (tabMatch !== null && tabMatch !== undefined) {
@@ -2851,8 +3012,93 @@ const transformLandingNode = (
   )
     attrs.href = landingPreviewUrl(selected.block)
   let children = (node.children ?? []).map(child =>
-    transformLandingNode(child, selectedValue),
+    transformLandingNode(child, state),
   )
+  if (node.attrs?.id === 'landing-project-name') attrs.value = state.projectName
+  if (node.attrs?.id === 'landing-state-notifications-control') {
+    if (state.notifications) attrs['data-checked'] = ''
+    else delete attrs['data-checked']
+  }
+  if (
+    node.attrs?.['data-slot'] === 'switch-thumb' &&
+    typeof node.className === 'string'
+  ) {
+    const thumbClass = state.notifications
+      ? 'translate-x-[calc(100%-2px)]'
+      : 'translate-x-0'
+    return {
+      ...node,
+      attrs,
+      className: node.className.replace(
+        /translate-x-(?:\[calc\(100%-2px\)\]|0)/,
+        thumbClass,
+      ),
+      children,
+    }
+  }
+  if (node.attrs?.['data-model-inspector'] !== undefined) {
+    children = children.map(child => {
+      if (typeof child === 'string') return child
+      if (
+        typeof child.children?.[0] !== 'string' &&
+        child.children?.[0]?.children?.[0] === '  projectName:'
+      )
+        return {
+          ...child,
+          children: replaceInspectorValue(
+            child.children,
+            '  projectName:',
+            JSON.stringify(state.projectName),
+          ),
+        }
+      if (
+        typeof child.children?.[0] !== 'string' &&
+        child.children?.[0]?.children?.[0] === '  notifications:'
+      )
+        return {
+          ...child,
+          children: replaceInspectorValue(
+            child.children,
+            '  notifications:',
+            String(state.notifications),
+          ),
+        }
+      if (
+        typeof child.children?.[0] !== 'string' &&
+        child.children?.[0]?.children?.[0] === '  dialog.isOpen:'
+      )
+        return {
+          ...child,
+          children: replaceInspectorValue(
+            child.children,
+            '  dialog.isOpen:',
+            String(state.dialogOpen),
+          ),
+        }
+      return child
+    })
+  }
+  if (node.attrs?.['data-event-log'] !== undefined)
+    children = state.events.map((event, index) =>
+      landingEventRow(event, index === 0),
+    )
+  if (node.attrs?.id === 'landing-state-dialog') {
+    if (state.dialogOpen) {
+      attrs['aria-labelledby'] = 'landing-state-dialog-dialog-title'
+      attrs['aria-describedby'] = 'landing-state-dialog-dialog-description'
+      attrs['aria-modal'] = 'true'
+      attrs['data-open'] = ''
+      attrs.open = ''
+      attrs.style =
+        'width: 100%; height: 100%; max-width: 100%; max-height: 100%; padding: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; position: fixed; inset: 0px; z-index: 2147483601;'
+      children = [...landingDialogDom(state.projectName)]
+    } else {
+      delete attrs['data-open']
+      delete attrs.open
+      delete attrs['aria-modal']
+      children = []
+    }
+  }
   const labels = landingApps.map(app => app.label)
   const descriptions = landingApps.map(app => app.description)
   if (
@@ -2874,8 +3120,8 @@ const transformLandingNode = (
     children = [selected.description]
   return { ...node, attrs, children }
 }
-const transformLandingDom = (selected: string) =>
-  landingDom.map(node => transformLandingNode(node, selected))
+const transformLandingDom = (state: LandingDemoState) =>
+  landingDom.map(node => transformLandingNode(node, state))
 
 const CopyBlockCode = Command.make(
   'CopyBlockCode',
@@ -2957,6 +3203,10 @@ const Docs = Html.component({
     chartVariants: Schema.Array(Schema.String),
     chartOpenSelect: Schema.String,
     landingShowcase: Schema.String,
+    landingProjectName: Schema.String,
+    landingNotifications: Schema.Boolean,
+    landingStateDialogOpen: Schema.Boolean,
+    landingEvents: Schema.Array(Schema.String),
   }),
   message: DocsMessage,
 }).make({
@@ -2995,6 +3245,10 @@ const Docs = Html.component({
     chartVariants: [],
     chartOpenSelect: '',
     landingShowcase: 'dashboard',
+    landingProjectName: 'My next project',
+    landingNotifications: true,
+    landingStateDialogOpen: false,
+    landingEvents: ['Initialized'],
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -3393,6 +3647,33 @@ const Docs = Html.component({
     ChartEvent: $ => $,
     SelectedLandingShowcase: ($, { value }) =>
       $.evolve({ landingShowcase: value }),
+    ChangedLandingProjectName: ($, { value }) =>
+      $.evolve({
+        landingProjectName: value,
+        landingEvents: events => ['ChangedProjectName', ...events].slice(0, 4),
+      }),
+    ToggledLandingNotifications: $ =>
+      $.evolve({
+        landingNotifications: enabled => !enabled,
+        landingEvents: events =>
+          ['ToggledNotifications', ...events].slice(0, 4),
+      }),
+    OpenedLandingStateDialog: $ =>
+      $.evolve({
+        landingStateDialogOpen: true,
+        landingEvents: events => ['OpenedDialog', ...events].slice(0, 4),
+      }),
+    ClosedLandingStateDialog: $ =>
+      $.evolve({
+        landingStateDialogOpen: false,
+        landingEvents: events => ['ClosedDialog', ...events].slice(0, 4),
+      }),
+    ResetLandingStateDemo: $ =>
+      $.evolve({
+        landingProjectName: 'My next project',
+        landingNotifications: true,
+        landingEvents: ['ResetDemo'],
+      }),
     SelectedChartVariant: ($, { hostId, variant }) =>
       $.evolve({
         chartOpenSelect: '',
@@ -3458,6 +3739,10 @@ const Docs = Html.component({
       chartVariants,
       chartOpenSelect,
       landingShowcase,
+      landingProjectName,
+      landingNotifications,
+      landingStateDialogOpen,
+      landingEvents,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -3492,9 +3777,13 @@ const Docs = Html.component({
               .class('site-page')
               .attrs({ id: 'docs-main', tabindex: '-1' })
               .children(
-                ...transformLandingDom(landingShowcase).map(
-                  node => renderSerialized(h, node) as never,
-                ),
+                ...transformLandingDom({
+                  showcase: landingShowcase,
+                  projectName: landingProjectName,
+                  notifications: landingNotifications,
+                  dialogOpen: landingStateDialogOpen,
+                  events: landingEvents,
+                }).map(node => renderSerialized(h, node) as never),
               )
           : (guide !== undefined &&
                 (guidePath === '/create' ||

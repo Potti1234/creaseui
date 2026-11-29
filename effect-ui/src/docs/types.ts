@@ -68,6 +68,11 @@ export const DocsMessage = UiSchema.TaggedEnum({
   SelectedChartVariant: { hostId: Schema.String, variant: Schema.String },
   ToggledChartSelect: { hostId: Schema.String },
   SelectedLandingShowcase: { value: Schema.String },
+  ChangedLandingProjectName: { value: Schema.String },
+  ToggledLandingNotifications: {},
+  OpenedLandingStateDialog: {},
+  ClosedLandingStateDialog: {},
+  ResetLandingStateDemo: {},
 })
 export type DocsMessage = typeof DocsMessage.Type
 
