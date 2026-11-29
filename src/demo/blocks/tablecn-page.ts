@@ -460,6 +460,7 @@ const COLUMNS = (
     sortable: true,
     filterVariant: 'options',
     get: task => task.status,
+    sortValue: task => taskStatuses.indexOf(task.status),
     options: taskStatuses.map(value => ({
       value,
       label: value === 'in-progress' ? 'In-Progress' : capitalize(value),
@@ -473,6 +474,7 @@ const COLUMNS = (
     sortable: true,
     filterVariant: 'options',
     get: task => task.priority,
+    sortValue: task => taskPriorities.indexOf(task.priority),
     options: taskPriorities.map(value => ({
       value,
       label: capitalize(value),
@@ -486,6 +488,7 @@ const COLUMNS = (
     sortable: true,
     filterVariant: 'range',
     get: task => String(task.estimatedHours),
+    sortValue: task => task.estimatedHours,
     getNumber: task => task.estimatedHours,
     rangeStep: 1,
     cell: task =>
@@ -503,6 +506,10 @@ const COLUMNS = (
       task.createdAt instanceof Date
         ? task.createdAt.toISOString().slice(0, 10)
         : String(task.createdAt),
+    sortValue: task =>
+      task.createdAt instanceof Date
+        ? task.createdAt.getTime()
+        : Date.parse(String(task.createdAt)),
     getDate: task =>
       task.createdAt instanceof Date
         ? task.createdAt.getTime()

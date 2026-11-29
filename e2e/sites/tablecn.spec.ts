@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
+import { generateTasks } from '../../src/lib/tablecn-data'
+
 /* Action Bar, Data Grid, faceted Data Table and the tablecn blocks render
    and behave the same on every renderer; Tailwind (port 4173) is the
    reference the StyleX and Pleat sites are compared against. */
@@ -201,6 +203,43 @@ test('tablecn action bar bulk edits only the visible selected rows', async ({
   await page.getByRole('button', { name: 'Go to previous page' }).click()
   await expect(page.getByText('Page 1 of 8')).toBeVisible()
   expect(await statusBadge(0).textContent()).toBe(firstPageStatus)
+})
+
+test('tablecn action bar exports the visible rows after sorting Est. Hours', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto(`/blocks/preview/${info.project.name}--tablecn`)
+  await expect(page.locator('table').first()).toBeVisible()
+
+  await page
+    .getByLabel('Tasks')
+    .getByRole('button', { name: 'Est. Hours' })
+    .click()
+  await page.getByRole('menuitemcheckbox', { name: 'Asc', exact: true }).click()
+  await page.keyboard.press('Escape')
+
+  const rows = page.locator('tbody tr')
+  await expect(rows).toHaveCount(10)
+  const hours = await rows.locator('td:nth-child(6)').allTextContents()
+  const numericHours = hours.map(value => Number(value.trim()))
+  const expectedHours = generateTasks(80)
+    .map(task => task.estimatedHours)
+    .sort((a, b) => a - b)
+    .slice(0, 10)
+  expect(numericHours).toEqual(expectedHours)
+
+  const visibleCodes = await rows.locator('td:nth-child(2)').allTextContents()
+  await page.locator('thead [role="checkbox"]').first().click()
+  const bar = page.locator('[data-slot="action-bar"]')
+  await expect(bar).toBeVisible()
+
+  const downloadPromise = page.waitForEvent('download')
+  await bar.getByRole('button', { name: 'Export' }).click()
+  const download = await downloadPromise
+  const csv = await readFile(await download.path(), 'utf8')
+  expect(csv.trim().split('\n')).toHaveLength(visibleCodes.length + 1)
+  for (const code of visibleCodes) expect(csv).toContain(code.trim())
 })
 
 for (const theme of ['light', 'dark'] as const) {
