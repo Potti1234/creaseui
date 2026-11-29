@@ -239,6 +239,23 @@ export const renderSerialized = (
         top: Number(node.attrs?.['data-create-picker-top'] ?? 0),
       }),
     )
+  if (node.attrs?.['data-create-card-select'] !== undefined)
+    element = element.on('click', ({ x, y }: { x: number; y: number }) =>
+      DocsMessage.ToggledCreateCardSelect({
+        id: node.attrs?.['data-create-card-select'] ?? '',
+        x,
+        y,
+      }),
+    )
+  if (node.attrs?.['data-create-card-option'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.SelectedCreateCardOption({
+        id: node.attrs?.['data-create-card-option'] ?? '',
+        value: node.attrs?.['data-create-card-value'] ?? '',
+      }),
+    )
+  if (node.attrs?.['data-create-card-select-close'] !== undefined)
+    element = element.on('click', () => DocsMessage.ClosedCreateCardSelect())
   if (node.attrs?.['data-create-slider'] !== undefined)
     element = element.on('keydown', ({ key }: { key: string }) =>
       DocsMessage.PressedCreateSliderKey({

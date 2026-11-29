@@ -264,6 +264,119 @@ const createKitchenSceneValues: Readonly<
   Nightlight: [15, 20, 0, 80],
   Focus: [100, 85, 0, 0],
 }
+const createCardSelectOptions: Readonly<Record<string, readonly string[]>> = {
+  'transfer-funds-from-account-button': [
+    'Main Checking (··8402) — $12,450.00',
+    'Business (··7731) — $8,920.00',
+  ],
+  'transfer-funds-to-account-button': [
+    'High Yield Savings (··1192) — $42,100.00',
+    'Investment (··3349) — $18,200.00',
+  ],
+  'payout-threshold-currency-button': [
+    'USD — United States Dollar',
+    'EUR — Euro',
+    'GBP — British Pound',
+    'JPY — Japanese Yen',
+  ],
+  'preferences-currency-button': [
+    'USD — United States Dollar',
+    'EUR — Euro',
+    'GBP — British Pound',
+    'JPY — Japanese Yen',
+  ],
+}
+const updateCreateSelectTriggerChildren = (node: any, label: string): any => {
+  if (typeof node === 'string') return node
+  const children = (node.children ?? []).map((child: any) =>
+    updateCreateSelectTriggerChildren(child, label),
+  )
+  if (node.attrs?.['data-slot'] === 'select-value')
+    return { ...node, children: [label] }
+  return { ...node, children }
+}
+const createCardSelectPopoverDom = (
+  id: string,
+  selected: string,
+  x: number,
+  y: number,
+): readonly any[] => {
+  const options = createCardSelectOptions[id] ?? []
+  const height = options.length > 2 ? 136 : 72
+  const width = 325
+  const left = Math.max(8, x - width / 2)
+  const below = y + 20
+  const top = below + height > 884 ? Math.max(8, y - height - 20) : below
+  return [
+    {
+      tag: 'button',
+      attrs: {
+        'data-create-card-select-close': 'true',
+        'aria-label': 'Close select',
+        style:
+          'position: fixed; inset: 0px; z-index: 40; cursor: default; background: transparent; border: 0px;',
+        type: 'button',
+      },
+      children: [],
+    },
+    {
+      tag: 'div',
+      className:
+        'relative z-50 min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md transition duration-200 ease-out motion-reduce:transition-none',
+      attrs: {
+        role: 'listbox',
+        'aria-orientation': 'vertical',
+        'aria-labelledby': id,
+        'data-enter': '',
+        'data-transition': '',
+        'data-slot': 'select-content',
+        id: `${id.replace(/-button$/, '')}-items`,
+        tabindex: '0',
+        'data-side': 'bottom',
+        'data-align': 'start',
+        'data-placement': 'bottom',
+        style: `position: fixed; margin: 0px; left: ${String(left)}px; top: ${String(top)}px; width: ${String(width)}px;`,
+      },
+      children: [
+        {
+          tag: 'div',
+          className: 'w-full scroll-my-1 p-1',
+          children: options.map(option => ({
+            tag: 'div',
+            className:
+              "group relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none data-[active]:bg-accent data-[active]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
+            attrs: {
+              role: 'option',
+              'aria-selected': option === selected ? 'true' : 'false',
+              ...(option === selected ? { 'data-selected': '' } : {}),
+              'data-create-card-option': id,
+              'data-create-card-value': option,
+            },
+            children: [
+              {
+                tag: 'span',
+                className: `absolute right-2 flex size-3.5 items-center justify-center ${option === selected ? 'opacity-100' : 'opacity-0'}`,
+                children: [
+                  {
+                    tag: 'img',
+                    className: 'size-4 dark:invert',
+                    attrs: {
+                      src: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 6 9 17l-5-5%22/%3E%3C/svg%3E',
+                      alt: '',
+                      'aria-hidden': 'true',
+                    },
+                    children: [],
+                  },
+                ],
+              },
+              { tag: 'span', children: [option] },
+            ],
+          })),
+        },
+      ],
+    },
+  ]
+}
 const createSlug = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 const createNodeText = (node: any): string => {
@@ -1004,6 +1117,13 @@ const transformCreateNode = (
     attrs['aria-selected'] =
       Number(createFaqIndex) === faqTab ? 'true' : 'false'
   }
+  const cardSelectOptions =
+    typeof attrs.id === 'string' ? createCardSelectOptions[attrs.id] : undefined
+  if (cardSelectOptions !== undefined && typeof attrs.id === 'string') {
+    attrs['data-create-card-select'] = attrs.id
+    attrs['aria-expanded'] =
+      openPicker === `select:${attrs.id}` ? 'true' : 'false'
+  }
   const createActionText = node.tag === 'button' ? createNodeText(node) : ''
   if (
     createActionText === 'Apply Preset' ||
@@ -1065,6 +1185,14 @@ const transformCreateNode = (
       sliderValues,
     ),
   )
+  if (cardSelectOptions !== undefined && typeof attrs.id === 'string') {
+    const selected =
+      createFieldValue(fieldValues, attrs.id) ?? cardSelectOptions[0] ?? ''
+    children = updateCreateSelectTriggerChildren(
+      { children },
+      selected,
+    ).children
+  }
   if (
     node.tag === 'div' &&
     className === 'mt-2 space-y-2' &&
@@ -2364,6 +2492,8 @@ const Docs = Html.component({
     createFaqOpen: Schema.Number,
     createShade: Schema.Number,
     createSliderValues: Schema.Array(Schema.String),
+    createCardSelectX: Schema.Number,
+    createCardSelectY: Schema.Number,
   }),
   message: DocsMessage,
 }).make({
@@ -2394,6 +2524,8 @@ const Docs = Html.component({
     createFaqOpen: 0,
     createShade: 50,
     createSliderValues: [],
+    createCardSelectX: 0,
+    createCardSelectY: 0,
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -2450,6 +2582,22 @@ const Docs = Html.component({
         createPresetInput: code => updateCreateConfig(code, { iconLibrary }),
         createPresetError: '',
       }),
+    ToggledCreateCardSelect: ($, { id, x, y }) =>
+      $.evolve({
+        createOpenPicker: current =>
+          current === `select:${id}` ? '' : `select:${id}`,
+        createCardSelectX: x,
+        createCardSelectY: y,
+      }),
+    SelectedCreateCardOption: ($, { id, value }) =>
+      $.evolve({
+        createOpenPicker: '',
+        createFieldValues: entries => [
+          ...entries.filter(entry => !entry.startsWith(`${id}\0`)),
+          `${id}\0${value}`,
+        ],
+      }),
+    ClosedCreateCardSelect: $ => $.evolve({ createOpenPicker: '' }),
     ToggledCreatePicker: ($, { picker }) =>
       $.evolve({
         createOpenPicker: current => (current === picker ? '' : picker),
@@ -2818,6 +2966,8 @@ const Docs = Html.component({
       createFaqOpen,
       createShade,
       createSliderValues,
+      createCardSelectX,
+      createCardSelectY,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -2897,47 +3047,51 @@ const Docs = Html.component({
                           ).map(node => renderSerialized(h, node) as never),
                           ...(createOpenPicker === ''
                             ? []
-                            : createOpenPicker.startsWith('token:') &&
-                                createColorPopoverDom.accent !== undefined
-                              ? [
-                                  renderSerialized(
-                                    h,
-                                    transformCreateTokenPopover(
-                                      createColorPopoverDom.accent,
-                                      createOpenPicker.slice('token:'.length),
-                                      presetTokens(
-                                        createConfig(createPresetCode),
-                                        createTokenScheme === 'dark'
-                                          ? 'dark'
-                                          : 'light',
-                                      )[
-                                        createOpenPicker.slice('token:'.length)
-                                      ] ?? '',
-                                      createTokenPickerY,
-                                    ),
-                                  ) as never,
-                                ]
-                              : createPickerPopoverDom[createOpenPicker] !==
-                                  undefined
+                            : createOpenPicker.startsWith('select:')
+                              ? createCardSelectPopoverDom(
+                                  createOpenPicker.slice('select:'.length),
+                                  createFieldValue(
+                                    createFieldValues,
+                                    createOpenPicker.slice('select:'.length),
+                                  ) ??
+                                    createCardSelectOptions[
+                                      createOpenPicker.slice('select:'.length)
+                                    ]?.[0] ??
+                                    '',
+                                  createCardSelectX,
+                                  createCardSelectY,
+                                ).map(
+                                  node => renderSerialized(h, node) as never,
+                                )
+                              : createOpenPicker.startsWith('token:') &&
+                                  createColorPopoverDom.accent !== undefined
                                 ? [
                                     renderSerialized(
                                       h,
-                                      transformCreatePickerPopover(
-                                        createPickerPopoverDom[
-                                          createOpenPicker
-                                        ],
-                                        createOpenPicker,
-                                        createConfig(createPresetCode),
+                                      transformCreateTokenPopover(
+                                        createColorPopoverDom.accent,
+                                        createOpenPicker.slice('token:'.length),
+                                        presetTokens(
+                                          createConfig(createPresetCode),
+                                          createTokenScheme === 'dark'
+                                            ? 'dark'
+                                            : 'light',
+                                        )[
+                                          createOpenPicker.slice(
+                                            'token:'.length,
+                                          )
+                                        ] ?? '',
+                                        createTokenPickerY,
                                       ),
                                     ) as never,
                                   ]
-                                : createColorPopoverDom[createOpenPicker] !==
+                                : createPickerPopoverDom[createOpenPicker] !==
                                     undefined
                                   ? [
                                       renderSerialized(
                                         h,
-                                        transformCreateColorPopover(
-                                          createColorPopoverDom[
+                                        transformCreatePickerPopover(
+                                          createPickerPopoverDom[
                                             createOpenPicker
                                           ],
                                           createOpenPicker,
@@ -2945,7 +3099,21 @@ const Docs = Html.component({
                                         ),
                                       ) as never,
                                     ]
-                                  : []),
+                                  : createColorPopoverDom[createOpenPicker] !==
+                                      undefined
+                                    ? [
+                                        renderSerialized(
+                                          h,
+                                          transformCreateColorPopover(
+                                            createColorPopoverDom[
+                                              createOpenPicker
+                                            ],
+                                            createOpenPicker,
+                                            createConfig(createPresetCode),
+                                          ),
+                                        ) as never,
+                                      ]
+                                    : []),
                         ]
                       : isTablePlayground
                         ? tablePlaygroundDom.map(
