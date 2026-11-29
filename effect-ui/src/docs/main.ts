@@ -205,6 +205,59 @@ const tokenPair = (token: string) =>
     : undefined
 const optionValue = <A>(option: Option.Option<A>): A | undefined =>
   Option.getOrElse(option, () => undefined)
+const createSegmentFields: Readonly<Record<string, string>> = {
+  Hover: 'hover',
+  'Menu accent': 'menuAccent',
+  'Menu color': 'menuColor',
+  Controls: 'controlShape',
+  Outlines: 'outlines',
+  'Shadow style': 'shadowStyle',
+  Relief: 'relief',
+  Easing: 'easing',
+}
+const createOptionValue = (label: string) =>
+  label.toLowerCase().replace(/\s+/g, '-')
+const annotateCreateOptions = (
+  node: any,
+  field: string,
+  config: CreateConfig,
+): any => {
+  if (typeof node === 'string') return node
+  const onlyText =
+    node.children?.length === 1 && typeof node.children[0] === 'string'
+      ? node.children[0]
+      : undefined
+  const attrs = { ...(node.attrs ?? {}) }
+  let className = node.className ?? ''
+  if (
+    node.tag === 'button' &&
+    className.includes('rounded-md px-2 py-1 text-xs font-medium') &&
+    onlyText !== undefined
+  ) {
+    const value = createOptionValue(onlyText)
+    attrs['data-create-option-field'] = field
+    attrs['data-create-option-value'] = value
+    const selected =
+      (config as unknown as Record<string, unknown>)[field] === value
+    className = className
+      .replace(' bg-foreground text-background', '')
+      .replace(
+        ' bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+        '',
+      )
+    className += selected
+      ? ' bg-foreground text-background'
+      : ' bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+  }
+  return {
+    ...node,
+    className,
+    attrs,
+    children: (node.children ?? []).map((child: any) =>
+      annotateCreateOptions(child, field, config),
+    ),
+  }
+}
 const updateCreateTokenChildren = (
   node: any,
   value: string,
@@ -450,6 +503,13 @@ const transformCreateNode = (
         ),
       }
     })
+  const segmentField = createSegmentFields[node.attrs?.['data-seg'] ?? '']
+  if (segmentField !== undefined)
+    children = annotateCreateOptions(
+      { ...node, children },
+      segmentField,
+      config,
+    ).children
   const rowKey = node.attrs?.['data-token']
   if (typeof rowKey === 'string') {
     const token = rowKey.replace(/^dark:/, '')
@@ -1706,6 +1766,18 @@ const Docs = Html.component({
       $.evolve({
         createPresetCode: code => updateCreateConfig(code, { iconLibrary }),
         createPresetInput: code => updateCreateConfig(code, { iconLibrary }),
+        createPresetError: '',
+      }),
+    SelectedCreateOption: ($, { field, value }) =>
+      $.evolve({
+        createPresetCode: code =>
+          updateCreateConfig(code, {
+            [field]: value,
+          } as Partial<CreateConfig>),
+        createPresetInput: code =>
+          updateCreateConfig(code, {
+            [field]: value,
+          } as Partial<CreateConfig>),
         createPresetError: '',
       }),
     ClickedCreateShuffle: $ => {

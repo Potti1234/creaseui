@@ -253,6 +253,16 @@ export const renderSerialized = (
       DocsMessage.SelectedCreatePreset({ name: serializedText(node) }),
     )
   if (
+    node.attrs?.['data-create-option-field'] !== undefined &&
+    node.attrs['data-create-option-value'] !== undefined
+  )
+    element = element.on('click', () =>
+      DocsMessage.SelectedCreateOption({
+        field: node.attrs?.['data-create-option-field'] ?? '',
+        value: node.attrs?.['data-create-option-value'] ?? '',
+      }),
+    )
+  if (
     node.tag === 'button' &&
     (node.className?.includes('rounded-md px-2 py-1 text-xs font-medium') ??
       false) &&
