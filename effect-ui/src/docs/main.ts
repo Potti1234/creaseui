@@ -201,6 +201,59 @@ const createDefaultChecks: Readonly<Record<string, string>> = {
   'notification-settings-market': 'false',
   'notification-settings-all': 'mixed',
 }
+const createFaqContent: Readonly<
+  Record<string, readonly (readonly [string, string])[]>
+> = {
+  Billing: [
+    [
+      'How secure is my financial data with Ledger?',
+      'What is the difference between Basic and Pro pricing tiers?',
+    ],
+    [
+      'We use bank-level AES-256 encryption, SOC 2 Type II certified infrastructure, and never store your credentials. All connections use read-only access tokens. We are a SEC registered investment advisor.',
+      'Basic includes budgeting, goal tracking, and up to 3 linked accounts. Pro adds unlimited accounts, dividend tracking, portfolio analysis, and priority support.',
+    ],
+    [
+      'How do I connect my bank or investment accounts?',
+      'How do I cancel my subscription?',
+    ],
+    [
+      'Go to Settings > Linked Accounts and search for your institution. We support over 12,000 banks and brokerages via Plaid and MX.',
+      'Go to Settings > Billing > Manage Plan and click Cancel. Your access continues until the end of your current billing period.',
+    ],
+    ['Can I export my data for tax purposes?', 'Do you offer a free trial?'],
+    [
+      'Yes. Navigate to Reports > Tax Export to download a CSV or PDF summary of your transactions, dividends, and capital gains for any tax year.',
+      'Yes. All new accounts start with a 14-day Pro trial. No credit card required.',
+    ],
+  ],
+  Goals: [
+    [
+      'How secure is my financial data with Ledger?',
+      'How do I set up a custom financial goal?',
+    ],
+    [
+      'We use bank-level AES-256 encryption, SOC 2 Type II certified infrastructure, and never store your credentials. All connections use read-only access tokens. We are a SEC registered investment advisor.',
+      "Click New Goal from the Savings Targets card. Choose a category, set a target amount and date, and we'll calculate the monthly contribution needed.",
+    ],
+    [
+      'How do I connect my bank or investment accounts?',
+      'Can I track multiple goals at once?',
+    ],
+    [
+      'Go to Settings > Linked Accounts and search for your institution. We support over 12,000 banks and brokerages via Plaid and MX.',
+      'Yes. Pro accounts can track unlimited goals. Basic accounts support up to 3 active goals.',
+    ],
+    [
+      'Can I export my data for tax purposes?',
+      'How are monthly contributions calculated?',
+    ],
+    [
+      'Yes. Navigate to Reports > Tax Export to download a CSV or PDF summary of your transactions, dividends, and capital gains for any tax year.',
+      'We divide the remaining amount by the number of months until your target date, adjusted for your current savings rate and any auto-transfer schedules.',
+    ],
+  ],
+}
 const createSlug = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 const createNodeText = (node: any): string => {
@@ -623,8 +676,14 @@ const transformCreateNode = (
   scene: string,
   assetType: string,
   checks: readonly string[],
+  faqTab: number,
 ): any => {
-  if (typeof node === 'string') return node
+  if (typeof node === 'string') {
+    const replacement = createFaqContent[
+      ['General', 'Billing', 'Goals'][faqTab] ?? 'General'
+    ]?.find(([source]) => source === node)?.[1]
+    return replacement ?? node
+  }
   const onlyText =
     node.children?.length === 1 && typeof node.children[0] === 'string'
       ? node.children[0]
@@ -773,6 +832,12 @@ const transformCreateNode = (
     if (checked === 'mixed') attrs['data-indeterminate'] = ''
     else delete attrs['data-indeterminate']
   }
+  const createFaqIndex = attrs.id?.match(/^faq-tabs-tab-(\d+)$/)?.[1]
+  if (createFaqIndex !== undefined) {
+    attrs['data-create-faq-tab'] = createFaqIndex
+    attrs['aria-selected'] =
+      Number(createFaqIndex) === faqTab ? 'true' : 'false'
+  }
   const createActionText = node.tag === 'button' ? createNodeText(node) : ''
   if (
     createActionText === 'Apply Preset' ||
@@ -828,6 +893,7 @@ const transformCreateNode = (
       scene,
       assetType,
       checks,
+      faqTab,
     ),
   )
   if (
@@ -975,6 +1041,7 @@ const createPageDom = (
   scene: string,
   assetType: string,
   checks: readonly string[],
+  faqTab: number,
 ) => {
   const config = createConfig(presetCode)
   return [
@@ -1002,6 +1069,7 @@ const createPageDom = (
       scene,
       assetType,
       checks,
+      faqTab,
     ),
   )
 }
@@ -2117,6 +2185,7 @@ const Docs = Html.component({
     createScene: Schema.String,
     createAssetType: Schema.String,
     createChecks: Schema.Array(Schema.String),
+    createFaqTab: Schema.Number,
   }),
   message: DocsMessage,
 }).make({
@@ -2143,6 +2212,7 @@ const Docs = Html.component({
     createScene: 'Cooking',
     createAssetType: 'ETFs',
     createChecks: [],
+    createFaqTab: 0,
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -2232,6 +2302,7 @@ const Docs = Html.component({
         createPresetCopied: false,
         createPresetError: '',
       }),
+    SelectedCreateFaqTab: ($, { index }) => $.evolve({ createFaqTab: index }),
     ToggledCreateCheck: ($, { id }) => {
       const notificationIds = [
         'notification-settings-transactions',
@@ -2499,6 +2570,7 @@ const Docs = Html.component({
       createScene,
       createAssetType,
       createChecks,
+      createFaqTab,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -2571,6 +2643,7 @@ const Docs = Html.component({
                             createScene,
                             createAssetType,
                             createChecks,
+                            createFaqTab,
                           ).map(node => renderSerialized(h, node) as never),
                           ...(createOpenPicker === ''
                             ? []
