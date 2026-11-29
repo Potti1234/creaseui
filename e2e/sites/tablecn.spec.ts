@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -144,6 +146,61 @@ test('tablecn data-table applies a row Labels selection only to that row', async
   await expect(labelBadge(1)).toHaveText(choice!.label.toLowerCase())
   expect(await labelBadge(0).textContent()).toBe(beforeLabels[0])
   expect(await labelBadge(2).textContent()).toBe(beforeLabels[2])
+})
+
+test('tablecn action bar exports only the visible selected rows', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto(`/blocks/preview/${info.project.name}--tablecn`)
+  await expect(page.locator('table').first()).toBeVisible()
+
+  const firstRow = page.locator('tbody tr').first()
+  const code = (await firstRow.locator('td').nth(1).textContent())?.trim()
+  await firstRow.getByRole('checkbox').click()
+  const bar = page.locator('[data-slot="action-bar"]')
+  await expect(bar).toBeVisible()
+
+  const downloadPromise = page.waitForEvent('download')
+  await bar.getByRole('button', { name: 'Export' }).click()
+  const download = await downloadPromise
+  const csv = await readFile(await download.path(), 'utf8')
+  const lines = csv.trim().split('\n')
+  expect(lines).toHaveLength(2)
+  expect(lines[1]).toContain(code)
+})
+
+test('tablecn action bar bulk edits only the visible selected rows', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto(`/blocks/preview/${info.project.name}--tablecn`)
+  await expect(page.locator('table').first()).toBeVisible()
+
+  const rows = page.locator('tbody tr')
+  const statusBadge = (index: number) =>
+    rows.nth(index).locator('td').nth(3).locator('span').first()
+  const firstPageStatus = await statusBadge(0).textContent()
+  await rows.nth(0).getByRole('checkbox').click()
+
+  await page.getByRole('button', { name: 'Go to next page' }).click()
+  await expect(page.getByText('Page 2 of 8')).toBeVisible()
+  const secondPageStatus = await statusBadge(0).textContent()
+  await rows.nth(0).getByRole('checkbox').click()
+  const bar = page.locator('[data-slot="action-bar"]')
+  await expect(bar).toBeVisible()
+  await expect(bar.locator('[data-slot="action-bar-selection"]')).toContainText(
+    '1',
+  )
+
+  const nextStatus = secondPageStatus?.trim() === 'done' ? 'Todo' : 'Done'
+  await bar.getByRole('button', { name: 'Status' }).click()
+  await page.getByRole('menuitem', { name: nextStatus, exact: true }).click()
+  await expect(statusBadge(0)).toHaveText(nextStatus.toLowerCase())
+
+  await page.getByRole('button', { name: 'Go to previous page' }).click()
+  await expect(page.getByText('Page 1 of 8')).toBeVisible()
+  expect(await statusBadge(0).textContent()).toBe(firstPageStatus)
 })
 
 for (const theme of ['light', 'dark'] as const) {

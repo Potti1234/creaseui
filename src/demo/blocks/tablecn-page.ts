@@ -30,7 +30,6 @@ import {
   applyBulkValue,
   applyColumnValue,
   downloadRowsCsv,
-  filteredRows,
   pageRows,
   removeRowsByKeys,
 } from '@/lib/data-table-state'
@@ -149,6 +148,13 @@ export const init = (view: ActiveView = 'data-table'): Model => ({
 })
 
 type UpdateReturn = Update.Return<Model, Message>
+
+const visibleSelectedTasks = (model: Model): ReadonlyArray<Task> => {
+  const selected = new Set(model.table.selectedRowKeys)
+  return pageRows(model.table, taskDataTableConfig, model.tasks).rows.filter(
+    row => selected.has(row.id),
+  )
+}
 
 const liftTable = (
   model: Model,
@@ -304,7 +310,7 @@ export const update = (model: Model, message: Message): UpdateReturn => {
           applyBulkValue(
             model.tasks,
             taskDataTableConfig,
-            model.table.selectedRowKeys,
+            visibleSelectedTasks(model).map(row => row.id),
             m.columnId,
             m.value,
           ),
@@ -342,7 +348,7 @@ export const update = (model: Model, message: Message): UpdateReturn => {
           model: { ...model, table: next.model },
           commands: [
             downloadRowsCsv(
-              filteredRows(model.table, taskDataTableConfig, model.tasks),
+              visibleSelectedTasks(model),
               taskDataTableConfig,
               'tasks.csv',
             ),
@@ -705,9 +711,7 @@ const updateSheet = (model: Model, h: HtmlBuilder<Message>): Html => {
 /* ---------- action bar (diceui ActionBar port) ---------- */
 
 const tasksActionBar = (model: Model, h: HtmlBuilder<Message>): Html => {
-  const { rows } = pageRows(model.table, taskDataTableConfig, model.tasks)
-  const selected = new Set(model.table.selectedRowKeys)
-  const visible = rows.filter(row => selected.has(row.id))
+  const visible = visibleSelectedTasks(model)
   const open = visible.length > 0
   const menuItem = (label: string, onSelect: Message): Html =>
     h.button(
@@ -864,7 +868,7 @@ const tasksActionBar = (model: Model, h: HtmlBuilder<Message>): Html => {
                   variant: 'destructive',
                   onSelect: GotTableMessage({
                     message: TableMessages.OpenedDeleteDialog({
-                      ids: [...selected],
+                      ids: visible.map(row => row.id),
                     }),
                   }),
                   class: 'gap-1.5',
