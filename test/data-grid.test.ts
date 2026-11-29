@@ -110,7 +110,7 @@ describe('data grid keyboard navigation', () => {
     const selected = Grid.cellSelection(extended, ['name', 'done'])
     assert.equal(
       Grid.selection(extended, ['name', 'done']).text,
-      '4 cells selected across 2 rows and 2 columns.',
+      '2 rows by 2 columns selected',
     )
     assert.equal(Grid.selection(focused, ['name', 'done']).text, '')
     assert.equal(selected(0, 'name'), true)
@@ -123,6 +123,42 @@ describe('data grid keyboard navigation', () => {
     ])
     assert.equal(collapsed(0, 'name'), false)
     assert.equal(collapsed(2, 'done'), true)
+  })
+
+  it('extends a selection to whole rows and columns with Space chords', () => {
+    const key = (key: string, shift = false, ctrl = false) =>
+      Grid.Message.GridKey({ key, shift, ctrl, meta: false })
+    const focused = step(
+      Grid.init(config, rows),
+      Grid.Message.FocusedCell({ row: 1, column: 'done' }),
+    )
+    const rowRange = step(focused, key(' ', true))
+    assert.equal(
+      Grid.selection(rowRange, ['name', 'done']).text,
+      '1 row by 2 columns selected',
+    )
+    assert.equal(
+      Grid.selection(rowRange, ['name', 'done']).explicitContains(1, 'name'),
+      true,
+    )
+    assert.equal(
+      Grid.selection(rowRange, ['name', 'done']).explicitContains(0, 'name'),
+      false,
+    )
+
+    const columnRange = step(focused, key(' ', false, true))
+    assert.equal(
+      Grid.selection(columnRange, ['name', 'done']).text,
+      '3 rows by 1 column selected',
+    )
+    assert.equal(
+      Grid.selection(columnRange, ['name', 'done']).explicitContains(0, 'done'),
+      true,
+    )
+    assert.equal(
+      Grid.selection(columnRange, ['name', 'done']).explicitContains(0, 'name'),
+      false,
+    )
   })
 
   it('uses the shared body height minus its sticky header for page movement', () => {

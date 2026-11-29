@@ -15,7 +15,7 @@ export const dataGridPage = authoredPage({
       'The application owns rows and typed column definitions. DataGrid.Model stores interaction state—focused and editing cells, draft values, selection ranges, sorting, filters, hidden columns, and viewport metrics—and its pure update is delegated by the parent with the same column config. Undo history defaults to 100 commits; set config.history.limit to customize capacity (0 disables history). Grid commits are ungrouped.',
     apiHref: 'https://foldkit.dev/guide/state',
     composition:
-      'Parent Model\n├── domain rows\n└── DataGrid interaction Model\n    ├── focused / editing cell + draft value\n    ├── selection anchor + end\n    ├── sorting + filters\n    ├── hidden columns + row height\n    └── viewport scroll state\nView inputs\n└── typed columns (variant, width, accessors), row key, createRow',
+      'Parent Model\n├── domain rows\n└── DataGrid interaction Model\n    ├── focused / editing cell + draft value\n    ├── cell-range selection Model\n    ├── sorting + filters\n    ├── hidden columns + row height\n    └── viewport scroll state\nView inputs\n└── typed columns (variant, width, accessors), row key, createRow',
     styling:
       'Give the grid a flex column parent with a bounded height—it fills the remaining space and keeps the add-row footer pinned while rows scroll.',
     accessibility:
@@ -23,10 +23,12 @@ export const dataGridPage = authoredPage({
     keyboard: [
       ['Arrow keys', 'Moves the focused cell.'],
       ['Shift + Arrow keys', 'Extends the selection range.'],
+      ['Shift + Space', 'Extends the active row across all columns.'],
+      ['Ctrl/Cmd + Space', 'Extends the active column across all rows.'],
       ['Enter', 'Starts editing the focused cell; commits while editing.'],
       ['Escape', 'Cancels the in-progress edit or clears the selection.'],
       ['Tab', 'Commits the edit and moves to the next column.'],
-      ['Ctrl/Cmd + A', 'Selects all rows.'],
+      ['Ctrl/Cmd + A', 'Selects all rows and every cell.'],
     ],
     examples: dataGridExamples('tailwind'),
     stylexExamples: dataGridExamples('stylex'),

@@ -64,6 +64,42 @@ describe('data table interaction model', () => {
     )
   })
 
+  it('selects and deselects the visible row range from its anchor', () => {
+    const rows = [
+      { id: 'alpha', name: 'Alpha' },
+      { id: 'beta', name: 'Beta' },
+      { id: 'gamma', name: 'Gamma' },
+    ]
+    const config: DataTable.DataTableConfig<(typeof rows)[number]> = {
+      columns: [{ id: 'name', header: 'Name', get: row => row.name }],
+      rowKey: row => row.id,
+    }
+    const anchored = step(
+      DataTable.init(10),
+      DataTable.Message.ToggledRowSelected({ id: 'alpha', keys: [] }),
+    )
+    const ranged = step(
+      anchored,
+      DataTable.rowRangeMessage(
+        DataTable.RowRangeMountMessage.ShiftClickedRow({
+          id: 'gamma',
+          keys: DataTable.rangeKeys(anchored, config, rows, 'gamma'),
+        }),
+      ),
+    )
+    assert.deepEqual(ranged.selectedRowKeys, ['alpha', 'beta', 'gamma'])
+    const cleared = step(
+      ranged,
+      DataTable.rowRangeMessage(
+        DataTable.RowRangeMountMessage.ShiftClickedRow({
+          id: 'gamma',
+          keys: DataTable.rangeKeys(ranged, config, rows, 'gamma'),
+        }),
+      ),
+    )
+    assert.deepEqual(cleared.selectedRowKeys, [])
+  })
+
   it('controls column visibility without losing other state', () => {
     const model = step(
       DataTable.init(10),

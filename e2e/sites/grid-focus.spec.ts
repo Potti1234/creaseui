@@ -73,7 +73,16 @@ test('tablecn extends the selection by keyboard and Shift-click', async ({
     .first()
     .click({ modifiers: ['Shift'] })
   await expect(row(0).first()).toHaveAttribute('aria-selected', 'true')
+  await expect(row(0).first()).toHaveAttribute('data-selected', '')
+  await expect(row(0).first()).toHaveAttribute(
+    'data-range-edge',
+    'top right left',
+  )
   await expect(row(2).first()).toHaveAttribute('aria-selected', 'true')
+  await expect(row(2).first()).toHaveAttribute(
+    'data-range-edge',
+    'right bottom left',
+  )
   await page.keyboard.press('ArrowDown')
   await expect(row(0).first()).toHaveAttribute('aria-selected', 'false')
   await expect(row(3).first()).toHaveAttribute('aria-selected', 'true')

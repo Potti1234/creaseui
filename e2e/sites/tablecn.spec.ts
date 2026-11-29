@@ -102,6 +102,26 @@ for (const block of ['tablecn', 'tablecn-grid']) {
   })
 }
 
+test('tablecn data-table selects and clears a visible row range with Shift-click', async ({
+  page,
+}, info) => {
+  await page.goto(`/blocks/preview/${info.project.name}--tablecn`)
+  const table = page.locator('table').first()
+  await expect(table).toBeVisible()
+  const checkboxes = table.getByRole('checkbox')
+  const bar = page.locator('[data-slot="action-bar"]')
+  await checkboxes.nth(1).click()
+  await expect(bar.locator('[data-slot="action-bar-selection"]')).toContainText(
+    '1',
+  )
+  await checkboxes.nth(3).click({ modifiers: ['Shift'] })
+  await expect(bar.locator('[data-slot="action-bar-selection"]')).toContainText(
+    '3',
+  )
+  await checkboxes.nth(3).click({ modifiers: ['Shift'] })
+  await expect(bar).toBeHidden()
+})
+
 for (const theme of ['light', 'dark'] as const) {
   for (const width of [390, 768, 1440]) {
     test(`tablecn columns remain readable at ${width}px in ${theme}`, async ({
