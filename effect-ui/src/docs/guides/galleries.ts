@@ -1,7 +1,7 @@
 import type { View } from '@effect/ui'
 import type { Html } from '@effect/ui/html'
 
-import { EChart } from '#components'
+import { EChart, Icon } from '#components'
 import {
   areaGradient,
   categoryAxis,
@@ -1550,15 +1550,25 @@ const chartDetail = (
                   ),
                 ),
               chartHasFooter(slug, example)
-                ? h.footer.children(
-                    h.p
-                      .class('chart-trend')
-                      .children('Trending up by 5.2% this month'),
-                    h.p.children(
-                      slug === 'area' || slug === 'radar'
-                        ? 'January - June 2024'
-                        : 'Showing total visitors for the last 6 months',
-                    ),
+                ? h.footer.class('flex-col items-start gap-2 text-sm').children(
+                    h.div
+                      .class('flex items-center gap-2 leading-none font-medium')
+                      .children(
+                        'Trending up by 5.2% this month',
+                        Icon(h, {
+                          name: 'trending-up',
+                          className: 'h-4 w-4',
+                        }),
+                      ),
+                    h.div
+                      .class(
+                        'flex items-center gap-2 leading-none text-muted-foreground',
+                      )
+                      .children(
+                        slug === 'area' || slug === 'radar'
+                          ? 'January - June 2024'
+                          : 'Showing total visitors for the last 6 months',
+                      ),
                   )
                 : undefined,
             ),
