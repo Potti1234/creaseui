@@ -1104,7 +1104,11 @@ const Docs = Html.component({
                 guide !== undefined
                   ? guidePath === '/docs/tutorial'
                     ? tutorialPage(h, guide)
-                    : guidePage(h, guide)
+                    : guidePath.startsWith('/docs/tutorial/')
+                      ? docsMain(h, 'guide-main tutorial-main').children(
+                          guide.view(h),
+                        )
+                      : guidePage(h, guide)
                   : route.tag === 'catalog'
                     ? catalog(h, groups)
                     : route.tag === 'component'

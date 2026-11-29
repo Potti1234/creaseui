@@ -1,6 +1,7 @@
 import { TUTORIAL_CHAPTERS } from '../../../../src/docs/tutorial/chapter-meta'
 import type { DocsGuide } from '../types'
 import { section } from './setup'
+import { tutorialChapterDom, type SerializedNode } from './tutorial-static'
 
 const DEMO_REPO = 'https://github.com/Potti1234/creaseui-demo'
 const tagHref = (tag: string | null) =>
@@ -59,6 +60,34 @@ const tutorialTable = (
     )
 
 const chapterRef = (n: number) => `chapter ${n}`
+
+const voidTags = new Set([
+  'br',
+  'col',
+  'hr',
+  'img',
+  'input',
+  'source',
+  'track',
+  'wbr',
+])
+const renderSerialized = (
+  h: Parameters<DocsGuide['view']>[0],
+  node: SerializedNode,
+): any => {
+  if (typeof node === 'string') return node
+  const builder = (h as unknown as Record<string, any>)[node.tag]
+  if (builder === undefined) return undefined
+  let element = builder
+  if (node.className !== undefined && node.className !== '')
+    element = element.class(node.className)
+  if (node.attrs !== undefined && Object.keys(node.attrs).length > 0)
+    element = element.attrs(node.attrs)
+  if (voidTags.has(node.tag)) return element
+  return element.children(
+    ...(node.children ?? []).map(child => renderSerialized(h, child)),
+  )
+}
 
 const index: DocsGuide = {
   title: 'Tutorial',
@@ -263,53 +292,76 @@ const chapterGuide = (id: string): DocsGuide | undefined => {
   return {
     title: `${chapter.id}. ${chapter.title}`,
     description: chapter.summary,
-    view: h =>
-      h.div.children(
-        h.nav
-          .class('docs-breadcrumb')
-          .attr('aria-label', 'Breadcrumb')
-          .children(
-            h.a.attr('href', '/docs/tutorial').children('Tutorial'),
-            h.span.attr('aria-hidden', 'true').children('/'),
-            h.span
-              .attr('aria-current', 'page')
-              .children(`Chapter ${chapter.id}`),
-          ),
-        href === undefined
-          ? undefined
-          : h.p
-              .class('docs-muted')
-              .children(
-                'The app at the end of this chapter is the ',
-                h.a
-                  .class('docs-inline-link')
-                  .attrs({ href, target: '_blank', rel: 'noreferrer' })
-                  .children(`tag ${chapter.tag} on GitHub`),
-                `.`,
-              ),
-        h.div
-          .class('docs-pending')
-          .children(
-            h.p.children(
-              'The interactive Foldkit chapter essay is pending its Effect UI runtime port. Chapter navigation, ordering, summaries and repository checkpoints are migrated.',
+    view: h => {
+      const previousChapter =
+        index === 0 ? { id: 'short', title: 'crease in one page' } : previous
+      return h.div.class('mx-auto flex max-w-4xl flex-col gap-12').children(
+        h.header.children(
+          h.div
+            .class('mb-4 flex flex-wrap items-center gap-2')
+            .attrs({ 'aria-label': 'Breadcrumb' })
+            .children(
+              h.a
+                .class(
+                  'text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground text-sm leading-5',
+                )
+                .attr('href', '/docs/getting-started')
+                .children('Docs'),
+              h.span
+                .class('text-sm leading-5 text-muted-foreground')
+                .attr('aria-hidden', 'true')
+                .children('/'),
+              h.a
+                .class(
+                  'text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground text-sm leading-5',
+                )
+                .attr('href', '/docs/tutorial')
+                .children('Tutorial'),
+              h.span
+                .class('text-sm leading-5 text-muted-foreground')
+                .attr('aria-hidden', 'true')
+                .children('/'),
+              h.span
+                .class('text-sm leading-5 text-foreground')
+                .children(`Chapter ${chapter.id}`),
             ),
+        ),
+        h.div
+          .class('bg-background px-4 pb-32')
+          .children(
+            h.article
+              .class('mx-auto max-w-[800px]')
+              .children(
+                ...(tutorialChapterDom[chapter.id] ?? []).map(node =>
+                  renderSerialized(h, node),
+                ),
+              ) as never,
           ),
         h.nav
-          .class('docs-pager')
-          .attr('aria-label', 'Adjacent chapters')
+          .class(
+            'mt-10 flex items-center justify-between gap-4 border-t border-border pt-6',
+          )
+          .attrs({ 'aria-label': 'Chapter navigation' })
           .children(
-            previous === undefined
+            previousChapter === undefined
               ? undefined
               : h.a
-                  .attr('href', chapterPath(previous.id))
-                  .children('Previous', ` ${previous.title}`),
+                  .class(
+                    'text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground text-sm leading-5',
+                  )
+                  .attr('href', chapterPath(previousChapter.id))
+                  .children(`← ${previousChapter.title}`),
             next === undefined
               ? undefined
               : h.a
+                  .class(
+                    'text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground text-sm leading-5',
+                  )
                   .attr('href', chapterPath(next.id))
-                  .children('Next', ` ${next.title}`),
+                  .children(`${next.title} →`),
           ),
-      ),
+      )
+    },
   }
 }
 const entries: Record<string, DocsGuide> = { '/docs/tutorial': index }
