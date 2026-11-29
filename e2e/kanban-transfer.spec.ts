@@ -61,6 +61,27 @@ for (const [renderer, port] of renderers) {
       )
     })
 
+    test('moves with a key pressed before the pickup renders', async ({
+      page,
+    }) => {
+      const webhook = card(page, 'Webhook replay tooling')
+      await webhook.focus()
+      await webhook.evaluate(element => {
+        for (const key of ['Enter', 'ArrowLeft'])
+          element.dispatchEvent(
+            new KeyboardEvent('keydown', {
+              key,
+              bubbles: true,
+              cancelable: true,
+            }),
+          )
+      })
+      await expect(lane(page, 'lane-review')).toContainText(
+        'Webhook replay tooling',
+      )
+      await expect(webhook).toHaveAttribute('data-transfer-moving')
+    })
+
     test('drags a card into another lane with the pointer', async ({
       page,
     }) => {
