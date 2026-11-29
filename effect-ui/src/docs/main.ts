@@ -191,6 +191,16 @@ const createFieldValue = (
   id: string,
 ): string | undefined =>
   entries.find(entry => entry.startsWith(`${id}\0`))?.slice(id.length + 1)
+const createDefaultChecks: Readonly<Record<string, string>> = {
+  'preferences-public-statistics-control': 'true',
+  'preferences-email-notifications-control': 'true',
+  'kitchen-island-enabled-control': 'true',
+  'notification-settings-transactions': 'true',
+  'notification-settings-security': 'true',
+  'notification-settings-goals': 'false',
+  'notification-settings-market': 'false',
+  'notification-settings-all': 'mixed',
+}
 const createSlug = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 const createNodeText = (node: any): string => {
@@ -612,6 +622,7 @@ const transformCreateNode = (
   fieldValues: readonly string[],
   scene: string,
   assetType: string,
+  checks: readonly string[],
 ): any => {
   if (typeof node === 'string') return node
   const onlyText =
@@ -745,6 +756,23 @@ const transformCreateNode = (
       attrs['aria-pressed'] = current === onlyText ? 'true' : 'false'
     }
   }
+  if (
+    node.tag === 'button' &&
+    (attrs.role === 'switch' || attrs.role === 'checkbox') &&
+    typeof attrs.id === 'string'
+  ) {
+    attrs['data-create-check'] = attrs.id
+    const checked =
+      createFieldValue(checks, attrs.id) ??
+      createDefaultChecks[attrs.id] ??
+      'false'
+    attrs['aria-checked'] = checked
+    attrs['aria-labelledby'] = `${attrs.id.replace(/-control$/, '')}-label`
+    if (checked === 'true') attrs['data-checked'] = ''
+    else delete attrs['data-checked']
+    if (checked === 'mixed') attrs['data-indeterminate'] = ''
+    else delete attrs['data-indeterminate']
+  }
   const createActionText = node.tag === 'button' ? createNodeText(node) : ''
   if (
     createActionText === 'Apply Preset' ||
@@ -799,6 +827,7 @@ const transformCreateNode = (
       fieldValues,
       scene,
       assetType,
+      checks,
     ),
   )
   if (
@@ -945,6 +974,7 @@ const createPageDom = (
   fieldValues: readonly string[],
   scene: string,
   assetType: string,
+  checks: readonly string[],
 ) => {
   const config = createConfig(presetCode)
   return [
@@ -971,6 +1001,7 @@ const createPageDom = (
       fieldValues,
       scene,
       assetType,
+      checks,
     ),
   )
 }
@@ -2085,6 +2116,7 @@ const Docs = Html.component({
     createFieldValues: Schema.Array(Schema.String),
     createScene: Schema.String,
     createAssetType: Schema.String,
+    createChecks: Schema.Array(Schema.String),
   }),
   message: DocsMessage,
 }).make({
@@ -2110,6 +2142,7 @@ const Docs = Html.component({
     createFieldValues: [],
     createScene: 'Cooking',
     createAssetType: 'ETFs',
+    createChecks: [],
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -2199,6 +2232,47 @@ const Docs = Html.component({
         createPresetCopied: false,
         createPresetError: '',
       }),
+    ToggledCreateCheck: ($, { id }) => {
+      const notificationIds = [
+        'notification-settings-transactions',
+        'notification-settings-security',
+        'notification-settings-goals',
+        'notification-settings-market',
+      ]
+      const currentOf = (entries: readonly string[], key: string) =>
+        createFieldValue(entries, key) ?? createDefaultChecks[key] ?? 'false'
+      const currentEntries = $.model.createChecks
+      const values = Object.fromEntries(
+        notificationIds.map(key => [key, currentOf(currentEntries, key)]),
+      )
+      const nextValues = { ...values }
+      if (id === 'notification-settings-all') {
+        const allOn = notificationIds.every(key => values[key] === 'true')
+        for (const key of notificationIds)
+          nextValues[key] = allOn ? 'false' : 'true'
+      } else if (id in nextValues)
+        nextValues[id] = nextValues[id] === 'true' ? 'false' : 'true'
+      else
+        return $.evolve({
+          createChecks: entries => [
+            ...entries.filter(entry => !entry.startsWith(`${id}\0`)),
+            `${id}\0${currentOf(entries, id) === 'true' ? 'false' : 'true'}`,
+          ],
+        })
+      const allCount = notificationIds.filter(
+        key => nextValues[key] === 'true',
+      ).length
+      nextValues['notification-settings-all'] =
+        allCount === notificationIds.length
+          ? 'true'
+          : allCount === 0
+            ? 'false'
+            : 'mixed'
+      const entries = Object.entries(nextValues).map(
+        ([key, value]) => `${key}\0${value}`,
+      )
+      return $.evolve({ createChecks: entries })
+    },
     SelectedCreateToggle: ($, { group, value }) =>
       $.evolve(
         group === 'scene' ? { createScene: value } : { createAssetType: value },
@@ -2424,6 +2498,7 @@ const Docs = Html.component({
       createFieldValues,
       createScene,
       createAssetType,
+      createChecks,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -2495,6 +2570,7 @@ const Docs = Html.component({
                             createFieldValues,
                             createScene,
                             createAssetType,
+                            createChecks,
                           ).map(node => renderSerialized(h, node) as never),
                           ...(createOpenPicker === ''
                             ? []

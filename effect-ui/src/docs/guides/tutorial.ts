@@ -239,6 +239,12 @@ export const renderSerialized = (
         top: Number(node.attrs?.['data-create-picker-top'] ?? 0),
       }),
     )
+  if (node.attrs?.['data-create-check'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.ToggledCreateCheck({
+        id: node.attrs?.['data-create-check'] ?? '',
+      }),
+    )
   if (node.attrs?.['data-create-toggle-group'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.SelectedCreateToggle({
