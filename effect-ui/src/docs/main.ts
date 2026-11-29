@@ -17,7 +17,9 @@ import {
   decodePreset,
   encodePreset,
   presetCss,
+  presetRegistryJson,
   presets,
+  shufflePreset,
   type Config as CreateConfig,
 } from '../../../src/demo/create-preset'
 import { componentDocsPages } from './component-pages'
@@ -232,6 +234,7 @@ const transformCreateNode = (
   section: string,
   config: CreateConfig,
   presetCode: string,
+  presetCopied: boolean,
 ): any => {
   if (typeof node === 'string') return node
   const onlyText =
@@ -317,13 +320,50 @@ const transformCreateNode = (
     attrs.placeholder === 'Paste code or CreaseUI URL'
   )
     attrs.value = presetCode
+  const createActionText = node.tag === 'button' ? createNodeText(node) : ''
+  if (
+    createActionText === 'Shuffle' ||
+    createActionText === 'Reset' ||
+    createActionText === 'Copy Registry JSON' ||
+    createActionText === 'Copied'
+  )
+    attrs['data-create-action'] = createActionText
+  if (
+    createActionText === 'Copy Registry JSON' ||
+    createActionText === 'Copied'
+  )
+    attrs['data-create-preset-code'] = presetCode
+  let children = (node.children ?? []).map((child: any) =>
+    transformCreateNode(
+      child,
+      canvas,
+      scheme,
+      section,
+      config,
+      presetCode,
+      presetCopied,
+    ),
+  )
+  if (
+    node.tag === 'button' &&
+    presetCopied &&
+    createNodeText(node) === 'Copy Registry JSON'
+  )
+    children = children.map(function replaceCopiedText(child: any): any {
+      if (typeof child === 'string')
+        return child === 'Copy Registry JSON' ? 'Copied' : child
+      return {
+        ...child,
+        children: (child.children ?? []).map((nested: any) =>
+          replaceCopiedText(nested),
+        ),
+      }
+    })
   return {
     ...node,
     className,
     attrs,
-    children: (node.children ?? []).map((child: any) =>
-      transformCreateNode(child, canvas, scheme, section, config, presetCode),
-    ),
+    children,
   }
 }
 const createPageDom = (
@@ -331,6 +371,7 @@ const createPageDom = (
   scheme: string,
   section: string,
   presetCode: string,
+  presetCopied: boolean,
 ) => {
   const config = createConfig(presetCode)
   return [
@@ -342,7 +383,15 @@ const createPageDom = (
       ? createDom[2]
       : (createSectionDom[section] ?? createDom[2]),
   ].map(node =>
-    transformCreateNode(node, canvas, scheme, section, config, presetCode),
+    transformCreateNode(
+      node,
+      canvas,
+      scheme,
+      section,
+      config,
+      presetCode,
+      presetCopied,
+    ),
   )
 }
 const createThemeStyle = (presetCode: string) =>
@@ -1412,6 +1461,25 @@ const ResetCopiedBlockCode = Command.make(
   { args: {}, mode: 'switch' },
   () => Effect.as(Effect.sleep('2 seconds'), DocsMessage.ResetBlockCodeCopy()),
 )
+const CopyCreatePreset = Command.make(
+  'CopyCreatePreset',
+  { args: { code: Schema.String }, mode: 'switch' },
+  ({ code }) =>
+    Effect.tryPromise(() =>
+      navigator.clipboard.writeText(presetRegistryJson(createConfig(code))),
+    ).pipe(
+      Effect.match({
+        onSuccess: () => DocsMessage.CopiedCreatePreset({ copied: true }),
+        onFailure: () => DocsMessage.CopiedCreatePreset({ copied: false }),
+      }),
+    ),
+)
+const ResetCopiedCreatePreset = Command.make(
+  'ResetCopiedCreatePreset',
+  { args: {}, mode: 'switch' },
+  () =>
+    Effect.as(Effect.sleep('2 seconds'), DocsMessage.ResetCreatePresetCopy()),
+)
 
 const Docs = Html.component({
   name: 'CreaseEffectDocs',
@@ -1428,6 +1496,7 @@ const Docs = Html.component({
     createScheme: Schema.String,
     createSection: Schema.String,
     createPresetCode: Schema.String,
+    createPresetCopied: Schema.Boolean,
   }),
   message: DocsMessage,
 }).make({
@@ -1444,6 +1513,7 @@ const Docs = Html.component({
     createScheme: 'auto',
     createSection: 'tokens',
     createPresetCode: encodePreset(DEFAULT_CONFIG),
+    createPresetCopied: false,
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -1481,7 +1551,7 @@ const Docs = Html.component({
         ? $
         : $.evolve({
             createPresetCode: encodePreset(preset.config),
-            createScheme: current => preset.scheme ?? current,
+            createScheme: () => preset.scheme ?? 'auto',
           })
     },
     SelectedCreateStyle: ($, { style }) =>
@@ -1492,6 +1562,25 @@ const Docs = Html.component({
       $.evolve({
         createPresetCode: code => updateCreateConfig(code, { iconLibrary }),
       }),
+    ClickedCreateShuffle: $ =>
+      $.evolve({
+        createPresetCode: () => encodePreset(shufflePreset()),
+        createPresetCopied: false,
+      }),
+    ClickedCreateReset: $ =>
+      $.evolve({
+        createPresetCode: encodePreset(DEFAULT_CONFIG),
+        createPresetCopied: false,
+      }),
+    RequestedCreatePresetCopy: ($, { code }) =>
+      $.run(CopyCreatePreset.make({ code })),
+    CopiedCreatePreset: ($, { copied }) =>
+      copied
+        ? $.evolve({ createPresetCopied: true }).run(
+            ResetCopiedCreatePreset.make({}),
+          )
+        : $,
+    ResetCreatePresetCopy: $ => $.evolve({ createPresetCopied: false }),
     ToggledTheme: $ => $.evolve({ dark: value => !value }),
     SelectedTheme: ($, { dark }) => $.evolve({ dark }),
     OpenedSearch: $ => $.evolve({ searchOpen: true }),
@@ -1528,6 +1617,7 @@ const Docs = Html.component({
       createScheme,
       createSection,
       createPresetCode,
+      createPresetCopied,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -1591,6 +1681,7 @@ const Docs = Html.component({
                             createScheme,
                             createSection,
                             createPresetCode,
+                            createPresetCopied,
                           ).map(node => renderSerialized(h, node) as never),
                         ]
                       : isTablePlayground

@@ -220,6 +220,16 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.SelectedCreateSection({ section: createSection }),
     )
+  if (node.attrs?.['data-create-action'] === 'Shuffle')
+    element = element.on('click', () => DocsMessage.ClickedCreateShuffle())
+  if (node.attrs?.['data-create-action'] === 'Reset')
+    element = element.on('click', () => DocsMessage.ClickedCreateReset())
+  if (node.attrs?.['data-create-action'] === 'Copy Registry JSON')
+    element = element.on('click', () =>
+      DocsMessage.RequestedCreatePresetCopy({
+        code: node.attrs?.['data-create-preset-code'] ?? '',
+      }),
+    )
   if (
     node.tag === 'button' &&
     (node.className?.includes('flex-col gap-2 rounded-lg border') ?? false) &&
