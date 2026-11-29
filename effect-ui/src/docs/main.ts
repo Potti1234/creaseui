@@ -610,6 +610,8 @@ const transformCreateNode = (
   tokenScheme: string,
   openPicker: string,
   fieldValues: readonly string[],
+  scene: string,
+  assetType: string,
 ): any => {
   if (typeof node === 'string') return node
   const onlyText =
@@ -728,6 +730,21 @@ const transformCreateNode = (
     const fieldValue = createFieldValue(fieldValues, attrs.id)
     if (fieldValue !== undefined) attrs.value = fieldValue
   }
+  if (node.tag === 'button' && onlyText !== undefined) {
+    const toggleGroup = ['Cooking', 'Dining', 'Nightlight', 'Focus'].includes(
+      onlyText,
+    )
+      ? 'scene'
+      : ['Stocks', 'ETFs', 'REITs'].includes(onlyText)
+        ? 'assetType'
+        : undefined
+    if (toggleGroup !== undefined) {
+      const current = toggleGroup === 'scene' ? scene : assetType
+      attrs['data-create-toggle-group'] = toggleGroup
+      attrs['data-create-toggle-value'] = onlyText
+      attrs['aria-pressed'] = current === onlyText ? 'true' : 'false'
+    }
+  }
   const createActionText = node.tag === 'button' ? createNodeText(node) : ''
   if (
     createActionText === 'Apply Preset' ||
@@ -780,6 +797,8 @@ const transformCreateNode = (
       tokenScheme,
       openPicker,
       fieldValues,
+      scene,
+      assetType,
     ),
   )
   if (
@@ -924,6 +943,8 @@ const createPageDom = (
   tokenScheme: string,
   openPicker: string,
   fieldValues: readonly string[],
+  scene: string,
+  assetType: string,
 ) => {
   const config = createConfig(presetCode)
   return [
@@ -948,6 +969,8 @@ const createPageDom = (
       tokenScheme,
       openPicker,
       fieldValues,
+      scene,
+      assetType,
     ),
   )
 }
@@ -2060,6 +2083,8 @@ const Docs = Html.component({
     createOpenPicker: Schema.String,
     createTokenPickerY: Schema.Number,
     createFieldValues: Schema.Array(Schema.String),
+    createScene: Schema.String,
+    createAssetType: Schema.String,
   }),
   message: DocsMessage,
 }).make({
@@ -2083,6 +2108,8 @@ const Docs = Html.component({
     createOpenPicker: '',
     createTokenPickerY: 337,
     createFieldValues: [],
+    createScene: 'Cooking',
+    createAssetType: 'ETFs',
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -2172,6 +2199,10 @@ const Docs = Html.component({
         createPresetCopied: false,
         createPresetError: '',
       }),
+    SelectedCreateToggle: ($, { group, value }) =>
+      $.evolve(
+        group === 'scene' ? { createScene: value } : { createAssetType: value },
+      ),
     ChangedCreateField: ($, { id, value }) =>
       $.evolve({
         createFieldValues: entries => [
@@ -2391,6 +2422,8 @@ const Docs = Html.component({
       createOpenPicker,
       createTokenPickerY,
       createFieldValues,
+      createScene,
+      createAssetType,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -2460,6 +2493,8 @@ const Docs = Html.component({
                             createTokenScheme,
                             createOpenPicker,
                             createFieldValues,
+                            createScene,
+                            createAssetType,
                           ).map(node => renderSerialized(h, node) as never),
                           ...(createOpenPicker === ''
                             ? []

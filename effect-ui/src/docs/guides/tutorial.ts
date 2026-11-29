@@ -239,6 +239,13 @@ export const renderSerialized = (
         top: Number(node.attrs?.['data-create-picker-top'] ?? 0),
       }),
     )
+  if (node.attrs?.['data-create-toggle-group'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.SelectedCreateToggle({
+        group: node.attrs?.['data-create-toggle-group'] ?? '',
+        value: node.attrs?.['data-create-toggle-value'] ?? '',
+      }),
+    )
   if (node.attrs?.['data-create-field'] !== undefined) {
     element = element.on('input', ({ value }: { value: string }) =>
       DocsMessage.ChangedCreateField({
