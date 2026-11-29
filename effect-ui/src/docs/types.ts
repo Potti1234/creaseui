@@ -25,6 +25,7 @@ export const DocsMessage = UiSchema.TaggedEnum({
   SelectedCreateIconLibrary: { iconLibrary: Schema.String },
   SelectedCreateOption: { field: Schema.String, value: Schema.String },
   ToggledCreatePicker: { picker: Schema.String },
+  ChangedCreateColor: { target: Schema.String, value: Schema.String },
   ClickedCreateShuffle: {},
   ClickedCreateReset: {},
   ChangedCreatePresetInput: { value: Schema.String },

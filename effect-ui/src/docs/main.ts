@@ -14,16 +14,27 @@ import { LINT_RULE_GROUPS } from '../../../src/docs/lint/rules'
 import { TUTORIAL_CHAPTERS } from '../../../src/docs/tutorial/chapter-meta'
 import {
   DEFAULT_CONFIG,
+  accentToken,
+  chartToken,
   decodePreset,
   encodePreset,
   contrastRatio,
+  fit,
+  hexToToken,
   parsePresetInput,
   presetCss,
   presetRegistryJson,
   presetTokens,
   presets,
+  rangeOf,
   shufflePreset,
+  snapBase,
+  snapChartColor,
+  surfaceToken,
+  tokenOklch,
+  tokenToHex,
   type Config as CreateConfig,
+  type Knob as CreateKnob,
 } from '../../../src/demo/create-preset'
 import { componentDocsPages } from './component-pages'
 import { guides } from './guides'
@@ -34,6 +45,7 @@ import { blockCodeFileDom } from './guides/blocks-code-files-static'
 import { blockCodeDom } from './guides/blocks-code-static'
 import { blocksDom } from './guides/blocks-static'
 import { createCanvasDom } from './guides/create-canvas-static'
+import { createColorPopoverDom } from './guides/create-color-popovers-static'
 import { createPickerPopoverDom } from './guides/create-picker-popovers-static'
 import { createDom } from './guides/create-static'
 import { createSectionDom } from './guides/create-sections-static'
@@ -308,6 +320,98 @@ const updateCreatePickerTriggerChildren = (node: any, label: string): any => {
     children = [label]
   return { ...node, children }
 }
+const createColorToken = (config: CreateConfig, target: string): string =>
+  target === 'accent'
+    ? accentToken(config)
+    : target === 'surfaceLight'
+      ? surfaceToken(config, 'light')
+      : target === 'surfaceDark'
+        ? surfaceToken(config, 'dark')
+        : chartToken(config)
+const createColorHex = (config: CreateConfig, target: string): string => {
+  const token = createColorToken(config, target)
+  return (
+    optionValue(tokenToHex(token) as unknown as Option.Option<string>) ?? token
+  )
+}
+const updateCreateColorTriggerChildren = (
+  node: any,
+  hex: string,
+  token: string,
+): any => {
+  if (typeof node === 'string') return node
+  let children = (node.children ?? []).map((child: any) =>
+    updateCreateColorTriggerChildren(child, hex, token),
+  )
+  const attrs = { ...(node.attrs ?? {}) }
+  if (
+    node.tag === 'span' &&
+    (node.className ?? '').includes(
+      'truncate font-mono text-[15px] font-semibold',
+    )
+  )
+    children = [hex]
+  if (
+    node.tag === 'span' &&
+    (node.className ?? '').includes('ml-3 mb-0.5 size-5 rounded-md')
+  )
+    attrs.style = `background: ${token};`
+  return { ...node, attrs, children }
+}
+const transformCreateColorPopover = (
+  node: any,
+  target: string,
+  config: CreateConfig,
+): any => {
+  if (typeof node === 'string') return node
+  const attrs = { ...(node.attrs ?? {}) }
+  const token = createColorToken(config, target)
+  const hex = createColorHex(config, target)
+  if (attrs['data-slot'] === 'color-picker-input') {
+    attrs.value = hex
+    attrs['data-create-color-target'] = target
+  }
+  if (attrs['data-slot'] === 'color-picker-alpha')
+    attrs.style = `background: linear-gradient(to right, transparent, ${token});`
+  return {
+    ...node,
+    attrs,
+    children: (node.children ?? []).map((child: any) =>
+      transformCreateColorPopover(child, target, config),
+    ),
+  }
+}
+const fitCreate = (knob: CreateKnob, value: number) => fit(rangeOf(knob), value)
+const applyCreateColor = (
+  config: CreateConfig,
+  target: string,
+  l: number,
+  c: number,
+  hue: number,
+): CreateConfig => {
+  if (target === 'accent')
+    return {
+      ...config,
+      hue: fitCreate('hue', hue),
+      chroma: fitCreate('chroma', c),
+      lightness: fitCreate('lightness', l * 100),
+    }
+  if (target === 'surfaceLight')
+    return {
+      ...config,
+      surfaceLightness: fitCreate('surfaceLightness', l * 100),
+      surfaceSaturation: fitCreate('surfaceSaturation', c),
+      base: snapBase(hue, c),
+    }
+  if (target === 'surfaceDark')
+    return {
+      ...config,
+      surfaceLightnessDark: fitCreate('surfaceLightnessDark', l * 100),
+      surfaceSaturation: fitCreate('surfaceSaturation', c),
+      base: snapBase(hue, c),
+    }
+  return { ...config, chartColor: snapChartColor(hue, c) }
+}
 const transformCreatePickerPopover = (
   node: any,
   picker: string,
@@ -523,7 +627,15 @@ const transformCreateNode = (
         ? 'font'
         : attrs.id === 'create-heading-picker-button'
           ? 'heading'
-          : undefined
+          : attrs.id === 'create-accent-picker-popover-button'
+            ? 'accent'
+            : attrs.id === 'create-surface-light-picker-popover-button'
+              ? 'surfaceLight'
+              : attrs.id === 'create-surface-dark-picker-popover-button'
+                ? 'surfaceDark'
+                : attrs.id === 'create-chart-picker-popover-button'
+                  ? 'chart'
+                  : undefined
   if (triggerPicker !== undefined)
     attrs['aria-expanded'] = triggerPicker === openPicker ? 'true' : 'false'
   if (
@@ -576,15 +688,25 @@ const transformCreateNode = (
       }
     })
   if (triggerPicker !== undefined) {
-    const triggerField = createPickerFields[triggerPicker] ?? triggerPicker
-    const triggerValue = (config as unknown as Record<string, unknown>)[
-      triggerField
-    ]
-    if (typeof triggerValue === 'string')
-      children = updateCreatePickerTriggerChildren(
+    if (
+      ['accent', 'surfaceLight', 'surfaceDark', 'chart'].includes(triggerPicker)
+    )
+      children = updateCreateColorTriggerChildren(
         { children },
-        createTitleCase(triggerValue),
+        createColorHex(config, triggerPicker),
+        createColorToken(config, triggerPicker),
       ).children
+    else {
+      const triggerField = createPickerFields[triggerPicker] ?? triggerPicker
+      const triggerValue = (config as unknown as Record<string, unknown>)[
+        triggerField
+      ]
+      if (typeof triggerValue === 'string')
+        children = updateCreatePickerTriggerChildren(
+          { children },
+          createTitleCase(triggerValue),
+        ).children
+    }
   }
   const segmentField = createSegmentFields[node.attrs?.['data-seg'] ?? '']
   if (segmentField !== undefined)
@@ -1888,6 +2010,28 @@ const Docs = Html.component({
         createPresetCopied: false,
         createPresetError: '',
       }),
+    ChangedCreateColor: ($, { target, value }) => {
+      const token = optionValue(
+        hexToToken(value) as unknown as Option.Option<string>,
+      )
+      const parsed =
+        token === undefined
+          ? undefined
+          : optionValue(
+              tokenOklch(token) as unknown as Option.Option<
+                readonly [number, number, number]
+              >,
+            )
+      if (parsed === undefined) return $
+      const [l, c, hue] = parsed
+      const patch = (code: string) =>
+        encodePreset(applyCreateColor(createConfig(code), target, l, c, hue))
+      return $.evolve({
+        createPresetCode: patch,
+        createPresetInput: patch,
+        createPresetError: '',
+      })
+    },
     ChangedCreatePresetInput: ($, { value }) =>
       $.evolve({ createPresetInput: value, createPresetError: '' }),
     AppliedCreatePresetInput: $ => {
@@ -2025,19 +2169,33 @@ const Docs = Html.component({
                             createTokenScheme,
                             createOpenPicker,
                           ).map(node => renderSerialized(h, node) as never),
-                          ...(createOpenPicker === '' ||
-                          createPickerPopoverDom[createOpenPicker] === undefined
+                          ...(createOpenPicker === ''
                             ? []
-                            : [
-                                renderSerialized(
-                                  h,
-                                  transformCreatePickerPopover(
-                                    createPickerPopoverDom[createOpenPicker],
-                                    createOpenPicker,
-                                    createConfig(createPresetCode),
-                                  ),
-                                ) as never,
-                              ]),
+                            : createPickerPopoverDom[createOpenPicker] !==
+                                undefined
+                              ? [
+                                  renderSerialized(
+                                    h,
+                                    transformCreatePickerPopover(
+                                      createPickerPopoverDom[createOpenPicker],
+                                      createOpenPicker,
+                                      createConfig(createPresetCode),
+                                    ),
+                                  ) as never,
+                                ]
+                              : createColorPopoverDom[createOpenPicker] !==
+                                  undefined
+                                ? [
+                                    renderSerialized(
+                                      h,
+                                      transformCreateColorPopover(
+                                        createColorPopoverDom[createOpenPicker],
+                                        createOpenPicker,
+                                        createConfig(createPresetCode),
+                                      ),
+                                    ) as never,
+                                  ]
+                                : []),
                         ]
                       : isTablePlayground
                         ? tablePlaygroundDom.map(

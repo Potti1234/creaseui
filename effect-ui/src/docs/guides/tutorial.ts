@@ -228,6 +228,13 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.SelectedCreateSection({ section: createSection }),
     )
+  if (node.attrs?.['data-create-color-target'] !== undefined)
+    element = element.on('input', ({ value }: { value: string }) =>
+      DocsMessage.ChangedCreateColor({
+        target: node.attrs?.['data-create-color-target'] ?? '',
+        value,
+      }),
+    )
   if (node.attrs?.['data-create-action'] === 'Apply Preset')
     element = element.on('click', () => DocsMessage.AppliedCreatePresetInput())
   if (node.attrs?.['data-create-preset-input'] === 'true')
@@ -259,7 +266,15 @@ export const renderSerialized = (
         ? 'font'
         : node.attrs?.id === 'create-heading-picker-button'
           ? 'heading'
-          : undefined
+          : node.attrs?.id === 'create-accent-picker-popover-button'
+            ? 'accent'
+            : node.attrs?.id === 'create-surface-light-picker-popover-button'
+              ? 'surfaceLight'
+              : node.attrs?.id === 'create-surface-dark-picker-popover-button'
+                ? 'surfaceDark'
+                : node.attrs?.id === 'create-chart-picker-popover-button'
+                  ? 'chart'
+                  : undefined
   if (createPickerTrigger !== undefined)
     element = element.on('click', () =>
       DocsMessage.ToggledCreatePicker({ picker: createPickerTrigger }),
