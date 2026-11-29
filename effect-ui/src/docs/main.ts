@@ -2868,6 +2868,8 @@ const Docs = Html.component({
     createCalendarFocus: Schema.String,
     createCardSelectX: Schema.Number,
     createCardSelectY: Schema.Number,
+    chartVariants: Schema.Array(Schema.String),
+    chartOpenSelect: Schema.String,
   }),
   message: DocsMessage,
 }).make({
@@ -2903,6 +2905,8 @@ const Docs = Html.component({
     createCalendarFocus: createCalendarTodayKey(),
     createCardSelectX: 0,
     createCardSelectY: 0,
+    chartVariants: [],
+    chartOpenSelect: '',
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -3299,6 +3303,18 @@ const Docs = Html.component({
     OpenedSearch: $ => $.evolve({ searchOpen: true }),
     ClosedSearch: $ => $.evolve({ searchOpen: false }),
     ChartEvent: $ => $,
+    SelectedChartVariant: ($, { hostId, variant }) =>
+      $.evolve({
+        chartOpenSelect: '',
+        chartVariants: entries => [
+          ...entries.filter(entry => !entry.startsWith(`${hostId}\0`)),
+          `${hostId}\0${variant}`,
+        ],
+      }),
+    ToggledChartSelect: ($, { hostId }) =>
+      $.evolve({
+        chartOpenSelect: current => (current === hostId ? '' : hostId),
+      }),
   },
   subscriptions: () => [
     HtmlSubscription.shortcuts([
@@ -3349,6 +3365,8 @@ const Docs = Html.component({
       createCalendarFocus,
       createCardSelectX,
       createCardSelectY,
+      chartVariants,
+      chartOpenSelect,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -3370,7 +3388,13 @@ const Docs = Html.component({
                 ? (blockPreviewDom[guidePath] ?? []).map(
                     node => renderSerialized(h, node) as never,
                   )
-                : [guide.view(h, { blockCategory })]),
+                : [
+                    guide.view(h, {
+                      blockCategory,
+                      chartVariants,
+                      chartOpenSelect,
+                    }),
+                  ]),
             )
         : isHome
           ? h.main
@@ -3517,7 +3541,13 @@ const Docs = Html.component({
                           )
                         : guide === undefined
                           ? []
-                          : [guide.view(h, { blockCategory })]),
+                          : [
+                              guide.view(h, {
+                                blockCategory,
+                                chartVariants,
+                                chartOpenSelect,
+                              }),
+                            ]),
                 )
             : route.tag === 'not-found'
               ? h.main

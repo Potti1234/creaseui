@@ -10,10 +10,16 @@ import {
   legendOptions,
   registerChart,
   tooltipOptions,
+  updateAnimation,
   valueAxis,
 } from '../../behaviors/chart'
 import { familyOption, type ChartFamilyKind } from '../pages/chart-echarts'
 import { DocsMessage, type DocsGuide } from '../types'
+import {
+  INTERACTIVE_DATA,
+  TIME_RANGES,
+  interactiveAreaOption,
+} from './interactive-area'
 import { section } from './setup'
 
 const chartGroups = [
@@ -355,12 +361,167 @@ const pieGalleryOption = (theme: any, example: string): any => {
   }
 }
 
+const interactiveShortDate = (value: string): string =>
+  new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${value}T00:00:00Z`))
+const interactiveFullDate = (value: string): string =>
+  new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${value}T00:00:00Z`))
+const interactiveTotals = {
+  desktop: INTERACTIVE_DATA.reduce((total, row) => total + row[1], 0),
+  mobile: INTERACTIVE_DATA.reduce((total, row) => total + row[2], 0),
+}
+const interactiveSeriesGalleryOption = (
+  theme: any,
+  slug: string,
+  variant: string,
+): any => {
+  const active = variant === 'mobile' ? 'mobile' : 'desktop'
+  const bar = slug === 'bar'
+  const color =
+    active === 'desktop'
+      ? bar
+        ? theme.chart2
+        : theme.chart1
+      : bar
+        ? theme.chart1
+        : theme.chart2
+  return {
+    ...updateAnimation(),
+    grid: compactGrid(bar ? { left: 12, right: 12 } : {}),
+    xAxis: {
+      type: 'category',
+      data: INTERACTIVE_DATA.map(([date]) =>
+        bar ? interactiveShortDate(date) : interactiveFullDate(date),
+      ),
+      boundaryGap: bar,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: {
+        color: theme.mutedForeground,
+        fontSize: 12,
+        fontFamily: theme.fontFamily,
+        margin: bar ? 8 : 10,
+        hideOverlap: true,
+        ...(bar
+          ? {}
+          : { formatter: (value: string) => value.replace(/, \d{4}$/, '') }),
+      },
+    },
+    yAxis: valueAxis(theme),
+    tooltip: tooltipOptions(theme),
+    series: [
+      {
+        name: bar
+          ? active === 'desktop'
+            ? 'Desktop'
+            : 'Mobile'
+          : 'Page Views',
+        type: bar ? 'bar' : 'line',
+        ...(bar
+          ? { itemStyle: { color } }
+          : {
+              smooth: 0.4,
+              showSymbol: false,
+              lineStyle: { width: 2, color },
+              itemStyle: { color },
+            }),
+        data: INTERACTIVE_DATA.map(row =>
+          active === 'desktop' ? row[1] : row[2],
+        ),
+      },
+    ],
+  }
+}
+const interactivePieMonths = ['January', 'February', 'March', 'April', 'May']
+const interactivePieValues = [186, 305, 237, 173, 209]
+const interactivePieGalleryOption = (theme: any, variant: string): any => {
+  const activeIndex = Math.max(
+    0,
+    interactivePieMonths.findIndex(month => month.toLowerCase() === variant),
+  )
+  const palette = [
+    theme.chart1,
+    theme.chart2,
+    theme.chart3,
+    theme.chart4,
+    theme.chart5,
+  ]
+  return {
+    ...updateAnimation(),
+    tooltip: tooltipOptions(theme, { trigger: 'item' }),
+    series: [
+      {
+        name: 'Visitors',
+        type: 'pie',
+        radius: ['48%', '72%'],
+        center: ['50%', '50%'],
+        selectedMode: 'single',
+        selectedOffset: 10,
+        avoidLabelOverlap: true,
+        itemStyle: { borderColor: theme.background, borderWidth: 2 },
+        label: { show: false },
+        labelLine: { show: false },
+        data: interactivePieMonths.map((name, index) => ({
+          name,
+          value: interactivePieValues[index] ?? 0,
+          selected: index === activeIndex,
+          itemStyle: { color: palette[index] ?? theme.chart1 },
+        })),
+      },
+      {
+        name: 'Total',
+        type: 'pie',
+        radius: ['0%', '1%'],
+        center: ['50%', '50%'],
+        silent: true,
+        tooltip: { show: false },
+        labelLine: { show: false },
+        label: {
+          show: true,
+          position: 'center',
+          color: theme.foreground,
+          fontSize: 28,
+          fontWeight: 700,
+          fontFamily: theme.fontFamily,
+          lineHeight: 26,
+          formatter: `${(interactivePieValues[activeIndex] ?? 0).toLocaleString('en-US')}\n{muted|Visitors}`,
+          rich: {
+            muted: {
+              color: theme.mutedForeground,
+              fontSize: 12,
+              fontWeight: 400,
+              fontFamily: theme.fontFamily,
+              lineHeight: 24,
+            },
+          },
+        },
+        data: [{ value: 1, itemStyle: { color: 'transparent' } }],
+      },
+    ],
+  }
+}
+
 const customizeGalleryOption = (
   option: any,
   slug: string,
   example: string,
   theme?: any,
+  variant = '',
 ) => {
+  if (theme !== undefined && example === 'Interactive') {
+    if (slug === 'area') return interactiveAreaOption(theme, variant)
+    if (slug === 'bar' || slug === 'line')
+      return interactiveSeriesGalleryOption(theme, slug, variant)
+    if (slug === 'pie') return interactivePieGalleryOption(theme, variant)
+  }
   const series = Array.isArray(option.series) ? [...option.series] : []
   const first = { ...(series[0] ?? {}) }
   if (slug === 'area' && theme !== undefined) {
@@ -1084,19 +1245,21 @@ const customizeGalleryOption = (
 
 for (const [slug, , examples] of chartGroups) {
   for (const example of examples) {
-    registerChart(galleryHostId(slug, example), theme =>
+    registerChart(galleryHostId(slug, example), (theme, variant) =>
       customizeGalleryOption(
         familyOption(galleryKind(slug), theme),
         slug,
         example,
         theme,
+        variant,
       ),
     )
   }
 }
-const galleryChart = (h: any, slug: string, example: string) =>
+const galleryChart = (h: any, slug: string, example: string, variant = '') =>
   EChart(h, {
     hostId: galleryHostId(slug, example),
+    variant,
     ariaLabel: `${example} chart`,
     accessibleAlternative: h.p.children(
       `${example === 'Default' ? singularChartTitle(slug) : example} chart showing total visitors for the last 6 months`,
@@ -1169,6 +1332,132 @@ const chartHasFooter = (slug: string, example: string) =>
   slug !== 'tooltip' &&
   example !== 'Interactive' &&
   !(slug === 'pie' && example === 'Legend')
+const interactiveDefaultVariant = (slug: string) =>
+  slug === 'area' ? '90d' : slug === 'pie' ? 'january' : 'desktop'
+const interactiveChartVariant = (
+  context:
+    | {
+        readonly chartVariants?: readonly string[]
+        readonly chartOpenSelect?: string
+      }
+    | undefined,
+  slug: string,
+) => {
+  const hostId = galleryHostId(slug, 'Interactive')
+  return (
+    context?.chartVariants
+      ?.find(entry => entry.startsWith(`${hostId}\0`))
+      ?.slice(hostId.length + 1) ?? interactiveDefaultVariant(slug)
+  )
+}
+const interactiveSelect = (
+  h: any,
+  hostId: string,
+  active: string,
+  open: boolean,
+  options: readonly (readonly [string, string])[],
+  className: string,
+) =>
+  h.div.class(`relative ${className}`).children(
+    h.button
+      .class(
+        'flex h-9 w-full items-center justify-between rounded-lg border border-input bg-transparent px-3 text-sm shadow-xs outline-none transition-colors hover:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+      )
+      .attrs({
+        type: 'button',
+        'aria-expanded': open ? 'true' : 'false',
+        'aria-haspopup': 'listbox',
+      })
+      .on('click', () => DocsMessage.ToggledChartSelect({ hostId }))
+      .children(
+        h.span.children(
+          options.find(([value]) => value === active)?.[1] ?? options[0]?.[1],
+        ),
+        h.span.class('text-muted-foreground').children('▾'),
+      ),
+    open
+      ? h.div
+          .class(
+            'absolute right-0 top-10 z-50 w-full overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md',
+          )
+          .attr('role', 'listbox')
+          .children(
+            options.map(([value, label]) =>
+              h.button
+                .key(value)
+                .class(
+                  `flex w-full items-center rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-accent hover:text-accent-foreground ${value === active ? 'bg-accent text-accent-foreground' : ''}`,
+                )
+                .attrs({ type: 'button', role: 'option' })
+                .on('click', () =>
+                  DocsMessage.SelectedChartVariant({ hostId, variant: value }),
+                )
+                .children(label),
+            ),
+          )
+      : undefined,
+  )
+const interactiveControl = (
+  h: any,
+  slug: string,
+  active: string,
+  open: boolean,
+) => {
+  const hostId = galleryHostId(slug, 'Interactive')
+  if (slug === 'area')
+    return interactiveSelect(
+      h,
+      hostId,
+      active,
+      open,
+      TIME_RANGES.map(range => [range.value, range.label] as const),
+      'hidden w-[160px] sm:ml-auto sm:block',
+    )
+  if (slug === 'pie')
+    return h.select
+      .class(
+        'ml-auto h-7 w-[130px] rounded-lg border border-input bg-transparent pl-2.5 text-sm shadow-xs outline-none',
+      )
+      .attrs({ value: active, 'aria-label': 'Select month' })
+      .on('change', ({ value }: { value: string }) =>
+        DocsMessage.SelectedChartVariant({ hostId, variant: value }),
+      )
+      .children(
+        interactivePieMonths.map(month =>
+          h.option
+            .attrs({
+              value: month.toLowerCase(),
+              ...(month.toLowerCase() === active ? { selected: '' } : {}),
+            })
+            .children(month),
+        ),
+      )
+  return h.div.class('ml-auto flex').children(
+    (['desktop', 'mobile'] as const).map(series =>
+      h.button
+        .key(series)
+        .class(
+          `flex flex-col justify-center gap-1 border-l px-4 py-2 text-left first:border-l-0 ${active === series ? 'bg-muted/50' : ''}`,
+        )
+        .attrs({
+          type: 'button',
+          'data-active': active === series ? 'true' : 'false',
+        })
+        .on('click', () =>
+          DocsMessage.SelectedChartVariant({ hostId, variant: series }),
+        )
+        .children(
+          h.span
+            .class('text-xs text-muted-foreground')
+            .children(series === 'desktop' ? 'Desktop' : 'Mobile'),
+          h.span
+            .class('text-lg leading-none font-bold sm:text-2xl')
+            .children(interactiveTotals[series].toLocaleString('en-US')),
+        ),
+    ),
+  )
+}
+
 const chartDetail = (
   slug: string,
   title: string,
@@ -1176,7 +1465,7 @@ const chartDetail = (
 ): DocsGuide => ({
   title,
   description: `${title} gallery`,
-  view: h =>
+  view: (h, context) =>
     h.div.class(`chart-gallery chart-gallery-${slug}`).children(
       h.header
         .class('chart-gallery-header')
@@ -1209,13 +1498,44 @@ const chartDetail = (
                 : `chart-gallery-card ${slug} chart-${example.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
             )
             .children(
-              h.header.children(
-                h.h3.children(chartExampleTitle(title, example)),
-                h.p.children(chartDescription(slug, example)),
-              ),
+              example === 'Interactive'
+                ? h.header
+                    .class('flex items-center gap-2 border-b py-5 sm:flex-row')
+                    .children(
+                      h.div
+                        .class('grid flex-1 gap-1')
+                        .children(
+                          h.h3.children(chartExampleTitle(title, example)),
+                          h.p.children(
+                            slug === 'pie'
+                              ? 'January - June 2024'
+                              : chartDescription(slug, example),
+                          ),
+                        ),
+                      interactiveControl(
+                        h,
+                        slug,
+                        interactiveChartVariant(context, slug),
+                        context?.chartOpenSelect ===
+                          galleryHostId(slug, 'Interactive'),
+                      ),
+                    )
+                : h.header.children(
+                    h.h3.children(chartExampleTitle(title, example)),
+                    h.p.children(chartDescription(slug, example)),
+                  ),
               h.div
                 .class('chart-gallery-chart')
-                .children(galleryChart(h, slug, example)),
+                .children(
+                  galleryChart(
+                    h,
+                    slug,
+                    example,
+                    example === 'Interactive'
+                      ? interactiveChartVariant(context, slug)
+                      : '',
+                  ),
+                ),
               chartHasFooter(slug, example)
                 ? h.footer.children(
                     h.p
@@ -1231,7 +1551,7 @@ const chartDetail = (
             ),
         ),
       ),
-    ),
+    ) as never,
 })
 const blocks = [
   ['dashboard-01', 'A dashboard with sidebar, charts and a document table.'],

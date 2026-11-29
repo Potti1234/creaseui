@@ -65,6 +65,8 @@ export const DocsMessage = UiSchema.TaggedEnum({
   OpenedSearch: {},
   ClosedSearch: {},
   ChartEvent: {},
+  SelectedChartVariant: { hostId: Schema.String, variant: Schema.String },
+  ToggledChartSelect: { hostId: Schema.String },
 })
 export type DocsMessage = typeof DocsMessage.Type
 
@@ -74,7 +76,11 @@ export type DocsGuide = {
   readonly toc?: ReadonlyArray<readonly [string, string]>
   readonly view: (
     h: Html.H<DocsMessage>,
-    context?: { readonly blockCategory: string },
+    context?: {
+      readonly blockCategory: string
+      readonly chartVariants?: readonly string[]
+      readonly chartOpenSelect?: string
+    },
   ) => View.Input<DocsMessage>
 }
 
@@ -115,7 +121,11 @@ export type DocsExample = {
   readonly description: string
   readonly view: (
     h: Html.H<DocsMessage>,
-    context?: { readonly blockCategory: string },
+    context?: {
+      readonly blockCategory: string
+      readonly chartVariants?: readonly string[]
+      readonly chartOpenSelect?: string
+    },
   ) => View.Input<DocsMessage>
   readonly source?: string
 }
