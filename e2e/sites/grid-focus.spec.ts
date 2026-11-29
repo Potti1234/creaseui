@@ -88,6 +88,17 @@ test('tablecn extends the selection by keyboard and Shift-click', async ({
   await expect(row(3).first()).toHaveAttribute('aria-selected', 'true')
 })
 
+test('tablecn activates Add row with Space', async ({ page }, info) => {
+  await page.goto(`/blocks/preview/${info.project.name}--tablecn-grid`)
+  const grid = page.locator('[data-slot="grid"]').first()
+  const rows = grid.locator('[data-slot="grid-row"]')
+  const before = await rows.count()
+  const addRow = grid.getByRole('button', { name: 'Add row' })
+  await addRow.focus()
+  await page.keyboard.press('Space')
+  await expect(rows).toHaveCount(before + 1)
+})
+
 test('tablecn copies every selected cell before a cell receives focus', async ({
   page,
 }, info) => {

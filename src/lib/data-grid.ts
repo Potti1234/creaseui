@@ -1360,6 +1360,11 @@ export const GridKeys = Mount.defineStream('TablecnGridKeys', {
                 (target.tagName === 'INPUT' ||
                   target.tagName === 'TEXTAREA' ||
                   target.isContentEditable)
+              if (
+                event.key === ' ' &&
+                target?.closest('button, select, a[href]')
+              )
+                return
               const printable = event.key.length === 1
               /* while an input/editor owns the event only Enter/Escape/Tab
                  belong to the grid — printable keys and ctrl/meta text
