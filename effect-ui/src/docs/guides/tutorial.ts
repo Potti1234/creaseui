@@ -1,5 +1,5 @@
-import { Mount } from '@effect/ui'
-import { Effect, Queue, Stream } from 'effect'
+import { Component, Mount } from '@effect/ui'
+import { Effect, Queue, Schema, Stream } from 'effect'
 
 import { TUTORIAL_CHAPTERS } from '../../../../src/docs/tutorial/chapter-meta'
 import { DocsMessage, type DocsGuide } from '../types'
@@ -235,6 +235,61 @@ const TrackCreateColorChannelPointer = Mount.makeStream(
     ),
 )
 
+const svgTags = new Set([
+  'svg',
+  'g',
+  'path',
+  'circle',
+  'ellipse',
+  'line',
+  'polyline',
+  'polygon',
+  'rect',
+  'text',
+  'tspan',
+  'textPath',
+  'defs',
+  'use',
+  'symbol',
+  'clipPath',
+  'mask',
+  'pattern',
+  'marker',
+  'linearGradient',
+  'radialGradient',
+  'stop',
+  'filter',
+  'image',
+  'foreignObject',
+])
+const escapeMarkup = (value: string) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const escapeAttribute = (value: string) =>
+  escapeMarkup(value).replace(/"/g, '&quot;')
+const serializedSvgMarkup = (node: SerializedNode): string => {
+  if (typeof node === 'string') return escapeMarkup(node)
+  const attrs = Object.entries({
+    ...(node.className !== undefined && node.className !== ''
+      ? { class: node.className }
+      : {}),
+    ...(node.attrs ?? {}),
+  })
+    .filter(([, value]) => value !== undefined)
+    .map(([name, value]) => ` ${name}="${escapeAttribute(String(value))}"`)
+    .join('')
+  const children = (node.children ?? []).map(serializedSvgMarkup).join('')
+  return `<${node.tag}${attrs}>${children}</${node.tag}>`
+}
+const RenderSerializedSvg = Mount.make(
+  'RenderSerializedSvg',
+  { args: { markup: Schema.String } },
+  (target: HTMLElement, { markup }) =>
+    Effect.sync(() => {
+      target.innerHTML = markup
+      return Component.noop
+    }),
+)
+
 export const renderSerialized = (
   h: Parameters<DocsGuide['view']>[0],
   node: SerializedNode,
@@ -246,6 +301,10 @@ export const renderSerialized = (
     node.attrs.height === '1'
   )
     return undefined
+  if (svgTags.has(node.tag))
+    return h.span
+      .attr('style', 'display: contents;')
+      .onMount(RenderSerializedSvg({ markup: serializedSvgMarkup(node) }))
   const builder = (h as unknown as Record<string, any>)[node.tag]
   if (builder === undefined) return undefined
   let element = builder
