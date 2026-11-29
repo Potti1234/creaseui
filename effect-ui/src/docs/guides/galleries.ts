@@ -1113,7 +1113,11 @@ const chartDetail = (
                 h.p
                   .class('chart-trend')
                   .children('Trending up by 5.2% this month'),
-                h.p.children('January - June 2024'),
+                h.p.children(
+                  slug === 'area' || slug === 'radar'
+                    ? 'January - June 2024'
+                    : 'Showing total visitors for the last 6 months',
+                ),
               ),
             ),
         ),
