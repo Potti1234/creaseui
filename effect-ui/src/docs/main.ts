@@ -15,6 +15,7 @@ import { guides } from './guides'
 import { behaviorDom } from './guides/behavior-static'
 import { blockPreviewDom } from './guides/block-previews-static'
 import { blocksDom } from './guides/blocks-static'
+import { createDom } from './guides/create-static'
 import { guideDom } from './guides/guide-static'
 import { landingDom } from './guides/landing-static'
 import { renderSerialized } from './guides/tutorial'
@@ -35,6 +36,7 @@ import {
   rendererPath,
 } from './routes'
 import '#theme'
+import './create-board-generated.css'
 import './styles.css'
 
 const location = new URL(window.location.href)
@@ -1079,7 +1081,7 @@ const Docs = Html.component({
             ? h.main
                 .class(
                   guidePath === '/create'
-                    ? 'create-page'
+                    ? 'relative min-h-[calc(100vh-3.5rem)]'
                     : guidePath === '/blocks'
                       ? 'mx-auto flex w-full max-w-[1400px] flex-col gap-8 px-4 py-8 md:px-8'
                       : 'site-page',
@@ -1088,7 +1090,11 @@ const Docs = Html.component({
                 .children(
                   ...(guidePath === '/blocks'
                     ? blocksDom.map(node => renderSerialized(h, node) as never)
-                    : [guide.view(h, { blockCategory })]),
+                    : guidePath === '/create'
+                      ? createDom.map(
+                          node => renderSerialized(h, node) as never,
+                        )
+                      : [guide.view(h, { blockCategory })]),
                 )
             : h.div.class('docs-layout').children(
                 h.aside.class('docs-sidebar').children(

@@ -76,6 +76,12 @@ export const renderSerialized = (
   node: SerializedNode,
 ): any => {
   if (typeof node === 'string') return node
+  if (
+    node.tag === 'img' &&
+    node.attrs?.width === '1' &&
+    node.attrs.height === '1'
+  )
+    return undefined
   const builder = (h as unknown as Record<string, any>)[node.tag]
   if (builder === undefined) return undefined
   let element = builder
