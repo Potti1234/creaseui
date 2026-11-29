@@ -51,7 +51,7 @@ const showcaseItems: ReadonlyArray<TreeListFixtureItem> = [
           { id: 'list', label: 'List.ts', onSelect: true },
         ],
       },
-      { id: 'app', label: 'App.ts', href: '#tree-list-app' },
+      { id: 'app', label: 'App.ts', onSelect: true },
       { id: 'index', label: 'index.ts', onSelect: true },
     ],
   },
