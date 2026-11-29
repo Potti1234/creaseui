@@ -1415,6 +1415,8 @@ export const GridKeys = Mount.defineStream('TablecnGridKeys', {
               if (!handled) return
               if (
                 ['Home', 'End', 'PageUp', 'PageDown'].includes(event.key) ||
+                ((event.ctrlKey || event.metaKey) &&
+                  event.key.toLowerCase() === 'a') ||
                 (!event.ctrlKey &&
                   !event.metaKey &&
                   (event.key.startsWith('Arrow') ||

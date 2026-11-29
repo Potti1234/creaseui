@@ -107,20 +107,12 @@ test('tablecn copies every selected cell before a cell receives focus', async ({
   await page.goto(`/blocks/preview/${info.project.name}--tablecn-grid`)
   const grid = page.locator('[data-slot="grid"]').first()
   await grid.focus()
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.keyboard.press('Control+a')
-  const copied = await grid.evaluate(element => {
-    const clipboardData = new DataTransfer()
-    element.dispatchEvent(
-      new ClipboardEvent('copy', {
-        clipboardData,
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
-    return clipboardData.getData('text/plain')
-  })
-  expect(copied.split('\n').length).toBeGreaterThan(1)
-  expect(copied).not.toBe('')
+  await page.keyboard.press('Control+c')
+  await expect
+    .poll(async () => page.evaluate(async () => navigator.clipboard.readText()))
+    .toContain('\n')
 })
 
 test('tablecn copies, pastes, and undoes a range', async ({ page }, info) => {
