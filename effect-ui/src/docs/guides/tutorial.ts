@@ -340,6 +340,13 @@ export const renderSerialized = (
         token: node.attrs?.['data-create-token-reset'] ?? '',
       }),
     )
+  if (node.attrs?.['data-create-color-format'] !== undefined)
+    element = element.on('change', ({ value }: { value: string }) =>
+      DocsMessage.ChangedCreateColorFormat({
+        target: node.attrs?.['data-create-color-format'] ?? '',
+        value,
+      }),
+    )
   if (node.attrs?.['data-create-color-target'] !== undefined)
     element = element.on('input', ({ value }: { value: string }) =>
       DocsMessage.ChangedCreateColor({

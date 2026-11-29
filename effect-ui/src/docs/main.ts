@@ -617,13 +617,18 @@ const transformCreateColorPopover = (
   node: any,
   target: string,
   config: CreateConfig,
+  fieldValues: readonly string[],
 ): any => {
   if (typeof node === 'string') return node
   const attrs = { ...(node.attrs ?? {}) }
   const token = createColorToken(config, target)
   const hex = createColorHex(config, target)
+  const format = createColorFormatValue(fieldValues, target)
+  if (attrs['data-slot'] === 'color-picker-format-select') {
+    attrs['data-create-color-format'] = target
+  }
   if (attrs['data-slot'] === 'color-picker-input') {
-    attrs.value = hex
+    attrs.value = createFormatColor(hex, format)
     attrs['data-create-color-target'] = target
   }
   if (
@@ -642,11 +647,15 @@ const transformCreateColorPopover = (
   }
   if (attrs['data-slot'] === 'color-picker-alpha')
     attrs.style = `background: linear-gradient(to right, transparent, ${token});`
+  if (node.tag === 'option' && typeof attrs.value === 'string') {
+    if (attrs.value === format) attrs.selected = ''
+    else delete attrs.selected
+  }
   return {
     ...node,
     attrs,
     children: (node.children ?? []).map((child: any) =>
-      transformCreateColorPopover(child, target, config),
+      transformCreateColorPopover(child, target, config, fieldValues),
     ),
   }
 }
@@ -737,6 +746,100 @@ const hsvToHex = (hue: number, saturation: number, value: number): string => {
       .padStart(2, '0')
   return `#${channel(r)}${channel(g)}${channel(b)}`
 }
+const rgbToHslValues = (
+  r: number,
+  g: number,
+  b: number,
+): readonly [number, number, number] => {
+  const rn = r / 255
+  const gn = g / 255
+  const bn = b / 255
+  const max = Math.max(rn, gn, bn)
+  const min = Math.min(rn, gn, bn)
+  const lightness = (max + min) / 2
+  const delta = max - min
+  const saturation = delta === 0 ? 0 : delta / (1 - Math.abs(2 * lightness - 1))
+  const hue =
+    delta === 0
+      ? 0
+      : max === rn
+        ? 60 * (((gn - bn) / delta) % 6)
+        : max === gn
+          ? 60 * ((bn - rn) / delta + 2)
+          : 60 * ((rn - gn) / delta + 4)
+  return [(hue + 360) % 360, saturation * 100, lightness * 100]
+}
+const createFormatColor = (hex: string, format: string): string => {
+  const [r, g, b] = hexToRgbValues(hex)
+  if (format === 'rgb') return `rgb(${r}, ${g}, ${b})`
+  if (format === 'hsl') {
+    const [h, sat, l] = rgbToHslValues(r, g, b)
+    return `hsl(${Math.round(h)}, ${Math.round(sat)}%, ${Math.round(l)}%)`
+  }
+  if (format === 'hsb') {
+    const [h, sat, v] = rgbToHsvValues(r, g, b)
+    return `hsb(${Math.round(h)}, ${Math.round(sat * 100)}%, ${Math.round(v * 100)}%)`
+  }
+  return hex
+}
+const hslToRgbValues = (
+  hue: number,
+  saturation: number,
+  lightness: number,
+): readonly [number, number, number] => {
+  const sat = saturation / 100
+  const light = lightness / 100
+  const c = (1 - Math.abs(2 * light - 1)) * sat
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1))
+  const m = light - c / 2
+  const [r, g, b] =
+    hue < 60
+      ? [c, x, 0]
+      : hue < 120
+        ? [x, c, 0]
+        : hue < 180
+          ? [0, c, x]
+          : hue < 240
+            ? [0, x, c]
+            : hue < 300
+              ? [x, 0, c]
+              : [c, 0, x]
+  return [r, g, b].map(v => Math.round((v + m) * 255)) as [
+    number,
+    number,
+    number,
+  ]
+}
+const createColorHexInput = (value: string): string => {
+  const trimmed = value.trim()
+  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toLowerCase()
+  const rgb = trimmed.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+  if (rgb) {
+    const part = (v: string) => Number(v).toString(16).padStart(2, '0')
+    return `#${part(rgb[1] ?? '0')}${part(rgb[2] ?? '0')}${part(rgb[3] ?? '0')}`
+  }
+  const cylindrical = trimmed.match(
+    /^hs[bl]a?\(([\d.]+),\s*([\d.]+)%,\s*([\d.]+)%/,
+  )
+  if (cylindrical) {
+    const hue = Number(cylindrical[1])
+    const second = Number(cylindrical[2])
+    const third = Number(cylindrical[3])
+    const [r, g, b] = trimmed.startsWith('hsb')
+      ? (() => {
+          const hex = hsvToHex(hue, second / 100, third / 100)
+          return hexToRgbValues(hex)
+        })()
+      : hslToRgbValues(hue, second, third)
+    const part = (v: number) => v.toString(16).padStart(2, '0')
+    return `#${part(r)}${part(g)}${part(b)}`
+  }
+  return trimmed
+}
+const createColorFormatValue = (
+  entries: readonly string[],
+  target: string,
+): string => createFieldValue(entries, `color-format:${target}`) ?? 'hex'
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
 const fitCreate = (knob: CreateKnob, value: number) => fit(rangeOf(knob), value)
 const applyCreateColor = (
@@ -3037,6 +3140,15 @@ const Docs = Html.component({
         createPresetError: '',
       })
     },
+    ChangedCreateColorFormat: ($, { target, value }) =>
+      $.evolve({
+        createFieldValues: entries => [
+          ...entries.filter(
+            entry => !entry.startsWith(`color-format:${target}\0`),
+          ),
+          `color-format:${target}\0${value}`,
+        ],
+      }),
     ToggledCreateTokenPicker: ($, { token, y }) =>
       $.evolve({
         createOpenPicker: current =>
@@ -3045,7 +3157,9 @@ const Docs = Html.component({
       }),
     ChangedCreateTokenColor: ($, { token, value }) => {
       const parsed = optionValue(
-        hexToToken(value) as unknown as Option.Option<string>,
+        hexToToken(
+          createColorHexInput(value),
+        ) as unknown as Option.Option<string>,
       )
       if (parsed === undefined) return $
       const patch = (code: string) => {
@@ -3349,6 +3463,7 @@ const Docs = Html.component({
                                               ],
                                               createOpenPicker,
                                               createConfig(createPresetCode),
+                                              createFieldValues,
                                             ),
                                           ) as never,
                                         ]
