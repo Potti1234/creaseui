@@ -89,6 +89,103 @@ test('focus restoration carries a captured descendant focusable index', () => {
   )
 })
 
+test('move-time focus sampling replaces the stale press-time sample', () => {
+  const pressed = Reorder.update(
+    Reorder.init(),
+    Reorder.Message.PressedItem({
+      key: 'app',
+      pointerId: 1,
+      at: { x: 0, y: 0 },
+      offset: { x: 0, y: 0 },
+      size: { width: 20, height: 20 },
+      depth: 1,
+      direction: 'ltr',
+    }),
+    options(),
+  ).model
+  const moved = Reorder.update(
+    pressed,
+    Reorder.Message.MovedPointer({
+      pointerId: 1,
+      at: { x: 0, y: 12 },
+      maybeSlot: Option.some(0),
+      focusIndex: 2,
+    }),
+    options(),
+  ).model
+  const dropped = Reorder.drop(moved, options())
+  assert.deepEqual(
+    dropped.maybeFocus,
+    Option.some({ key: 'app', focusIndex: 2 }),
+  )
+  const clearedFocus = Reorder.update(
+    Reorder.update(
+      Reorder.init(),
+      Reorder.Message.PressedItem({
+        key: 'app',
+        pointerId: 1,
+        at: { x: 0, y: 0 },
+        offset: { x: 0, y: 0 },
+        size: { width: 20, height: 20 },
+        depth: 1,
+        direction: 'ltr',
+        focusIndex: 1,
+      }),
+      options(),
+    ).model,
+    Reorder.Message.MovedPointer({
+      pointerId: 1,
+      at: { x: 0, y: 12 },
+      maybeSlot: Option.some(0),
+      focusIndex: null,
+    }),
+    options(),
+  ).model
+  assert.deepEqual(
+    Reorder.drop(clearedFocus, options()).maybeFocus,
+    Option.some({ key: 'app' }),
+  )
+})
+
+test('tree list tracks the row whose focus a reorder restores', () => {
+  const send = (model: Tree.Model, message: Reorder.Message) =>
+    Tree.update(
+      model,
+      Tree.wrapTreeReorderMessage(items, model, false, message),
+    )
+  const initial = Tree.init({ id: 'tree' })
+  assert.deepEqual(initial.focusedId, Option.none())
+  const pressed = send(
+    initial,
+    Reorder.Message.PressedItem({
+      key: 'app',
+      pointerId: 1,
+      at: { x: 0, y: 0 },
+      offset: { x: 0, y: 0 },
+      size: { width: 20, height: 20 },
+      depth: 1,
+      direction: 'ltr',
+    }),
+  ).model
+  const moved = send(
+    pressed,
+    Reorder.Message.MovedPointer({
+      pointerId: 1,
+      at: { x: 0, y: 12 },
+      maybeSlot: Option.some(1),
+      dropAim: { key: 'components', nest: true, after: true },
+    }),
+  ).model
+  const released = send(
+    moved,
+    Reorder.Message.ReleasedPointer({
+      pointerId: 1,
+      dropAim: { key: 'components', nest: true, after: true },
+    }),
+  )
+  assert.deepEqual(released.model.focusedId, Option.some('app'))
+})
+
 test('pointer release uses the final drop target rather than a stale move target', () => {
   const sibling = options(rows, { interaction: 'sibling' })
   const pressed = Reorder.update(

@@ -133,8 +133,8 @@ test('Tree List preserves inner focus through a mouse reorder', async ({
     item(name).locator('[data-slot="tree-list-item"]').first()
   const action = item('App.ts').locator('a[href]').first()
 
-  await action.focus()
-  await expect(action).toBeFocused()
+  // The press itself focuses the link after pointerdown, so the drag-start
+  // sample — not the press-time one — must be what the drop restores.
   const source = (await action.boundingBox())!
   const target = (await row('components').boundingBox())!
   await page.mouse.move(
@@ -151,8 +151,10 @@ test('Tree List preserves inner focus through a mouse reorder', async ({
 
   await expect(item('App.ts')).toHaveAttribute('aria-level', '3')
   await expect(item('App.ts').locator('a[href]').first()).toBeFocused()
-  await item('index.ts').focus()
+  await page.keyboard.press('ArrowDown')
   await expect(item('index.ts')).toBeFocused()
+  await item('App.ts').focus()
+  await expect(item('App.ts')).toBeFocused()
 })
 
 test('Tree List keeps a sibling drop ordered after further mouse movement', async ({

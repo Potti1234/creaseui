@@ -255,6 +255,10 @@ export const Message = defineMessageUnion({
     at: Point,
     maybeSlot: Schema.Option(Schema.Int),
     dropAim: Schema.optionalKey(DropAim),
+    // Null clears a stale press-time sample: the browser only settles focus
+    // onto a pressed inner control after pointerdown, so the move-time sample
+    // is the first one that can observe it.
+    focusIndex: Schema.optionalKey(Schema.NullOr(Schema.Int)),
     facts: Schema.optionalKey(InputFacts),
   },
   ReleasedPointer: {
@@ -1202,9 +1206,16 @@ export const update = (
           })
     case 'MovedPointer': {
       if (pointer?.id !== message.pointerId) return result(model)
+      const sampled: Pointer = (() => {
+        if (message.focusIndex === undefined) return pointer
+        const { focusIndex: _stale, ...withoutFocus } = pointer
+        return message.focusIndex === null
+          ? withoutFocus
+          : { ...withoutFocus, focusIndex: message.focusIndex }
+      })()
       const tracked = {
         ...model,
-        pointer: Option.some({ ...pointer, at: message.at }),
+        pointer: Option.some({ ...sampled, at: message.at }),
       }
       const isDragging = Option.exists(model.draft, draft => draft.pointer)
       const dx = message.at.x - pointer.origin.x
@@ -1213,7 +1224,7 @@ export const update = (
       const picked = isDragging
         ? result(tracked)
         : Option.match(
-            startDraft(tracked, pointer.key, true, options, pointer.focusIndex),
+            startDraft(tracked, sampled.key, true, options, sampled.focusIndex),
             {
               onNone: () => result(cleared(tracked)),
               onSome: next =>
@@ -1455,6 +1466,8 @@ const bindInput = (surface: Element, send: (message: InputMessage) => void) => {
             pointerId,
             at,
             maybeSlot: Option.some(slotAt(surface, item, at)),
+            focusIndex:
+              focusableIndex(item, item.ownerDocument.activeElement) ?? null,
             ...(() => {
               const dropAim = dropAimAt(surface, item, at)
               return dropAim === undefined ? {} : { dropAim }

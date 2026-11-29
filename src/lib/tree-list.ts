@@ -793,21 +793,27 @@ export const update = (model: Model, message: Message): UpdateReturn => {
           }),
         ],
       })
+      // Restored focus may land on a descendant control, whose focus events
+      // never reach the row's own OnFocus; the model must still track the row.
+      const focusedNext = Option.match(result.maybeFocus, {
+        onNone: () => next,
+        onSome: target => ({ ...next, focusedId: Option.some(target.key) }),
+      })
       if (announcement === undefined)
         return {
-          model: next,
+          model: focusedNext,
           commands: [...focusCommands, ...settleCommands],
           ...(outMessage === undefined ? {} : { outMessage }),
         }
       const announced = Announce.update(
-        next.announcer,
+        focusedNext.announcer,
         Announce.Message.RequestedAnnouncement({
           text: announcement,
           priority: 'assertive',
         }),
       )
       return {
-        model: { ...next, announcer: announced.model },
+        model: { ...focusedNext, announcer: announced.model },
         commands: [
           ...focusCommands,
           ...settleCommands,
