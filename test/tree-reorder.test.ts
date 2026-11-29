@@ -161,9 +161,21 @@ const modifiers = {
   altKey: false,
 }
 
-const press = (model: Tree.Model, key: string, shiftKey = false) => {
+const press = (
+  model: Tree.Model,
+  key: string,
+  shiftKey = false,
+  controlled = false,
+) => {
   const message = Option.getOrThrow(
-    Tree.reorderKey(items, model, key, { ...modifiers, shiftKey }, 'ltr'),
+    Tree.reorderKey(
+      items,
+      model,
+      key,
+      { ...modifiers, shiftKey },
+      'ltr',
+      controlled,
+    ),
   )
   return Tree.update(model, message)
 }
@@ -217,6 +229,39 @@ test('tree list keeps or discards a keyboard reorder draft', () => {
       committed.model,
     )[0]?.children?.[0]?.children?.map(item => item.id),
     ['button', 'card', 'app'],
+  )
+})
+
+test('tree list settles a rejected controlled proposal after its commit turn', () => {
+  const initial = Tree.update(
+    Tree.init({ id: 'tree' }),
+    Tree.Message.FocusedTreeListItem({ id: 'app' }),
+  ).model
+  const grabbed = press(initial, ' ', true, true).model
+  const moved = press(grabbed, 'ArrowRight', false, true).model
+  const committed = press(moved, 'Enter', false, true)
+  assert.equal(committed.outMessage?._tag, 'TreeReordered')
+  assert.equal(committed.model.reorderVersion, 1)
+  assert.notEqual(committed.model.reorder.pendingRows, undefined)
+  assert.deepEqual(
+    Tree.reorderedItems(
+      items,
+      committed.model,
+    )[0]?.children?.[0]?.children?.map(item => item.id),
+    ['button', 'card', 'app'],
+  )
+  const settled = Tree.update(
+    committed.model,
+    Tree.Message.CompletedTreeReorderSettle({
+      version: committed.model.reorderVersion,
+    }),
+  ).model
+  assert.equal(settled.reorder.pendingRows, undefined)
+  assert.deepEqual(
+    Tree.reorderedItems(items, settled)[0]?.children?.[0]?.children?.map(
+      item => item.id,
+    ),
+    ['button', 'card'],
   )
 })
 

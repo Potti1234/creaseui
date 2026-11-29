@@ -596,6 +596,7 @@ export const behaviors: readonly BehaviorEntry[] = [
       "TreeKeyIntent",
       "resolveKey",
       "FocusTreeListItem",
+      "WaitBeforeSettlingTreeReorder",
       "ClickTreeListItemAction",
       "UpdateReturn",
       "update"

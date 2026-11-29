@@ -55,6 +55,8 @@ export const Model = S.Struct({
   /** Uncontrolled committed row order. Controlled owners instead apply
       TreeReordered and pass their updated items back in. */
   reorderedRows: S.optional(S.Array(TreeReorder.Row)),
+  /** Version protecting the zero-delay controlled proposal settle. */
+  reorderVersion: S.Int,
   announcer: Announce.Model,
 })
 export type Model = typeof Model.Type
@@ -91,6 +93,7 @@ export const Message = defineMessageUnion({
   CompletedClickTreeListItemAction: {},
   GotTypeaheadMessage: { message: Typeahead.Message },
   GotAnnouncementMessage: { message: Announce.Message },
+  CompletedTreeReorderSettle: { version: S.Int },
 })
 export type Message = typeof Message.Type
 
@@ -124,6 +127,7 @@ export const init = (config: InitConfig): Model => ({
   focusedId: Option.none(),
   typeahead: Typeahead.init(),
   reorder: TreeReorder.init(),
+  reorderVersion: 0,
   announcer: Announce.init(),
 })
 
@@ -668,6 +672,20 @@ export const FocusTreeListItem = Command.define('FocusTreeListItem', {
     ),
 })
 
+// ui-sdk's settleDraft gives the owner this commit turn to accept a
+// controlled proposal, then reverts proposals the owner leaves unchanged.
+export const WaitBeforeSettlingTreeReorder = Command.define(
+  'WaitBeforeSettlingTreeReorder',
+  {
+    args: { version: S.Int },
+    messages: [Message.CompletedTreeReorderSettle],
+    execute: ({ version }) =>
+      Effect.sleep('0 millis').pipe(
+        Effect.as(Message.CompletedTreeReorderSettle({ version })),
+      ),
+  },
+)
+
 export const ClickTreeListItemAction = Command.define(
   'ClickTreeListItemAction',
   {
@@ -715,6 +733,9 @@ export const update = (model: Model, message: Message): UpdateReturn => {
       let next: Model = { ...model, reorder: result.model }
       let outMessage: OutMessage | undefined
       let announcement: string | undefined
+      let settleCommands: Array<
+        ReturnType<typeof WaitBeforeSettlingTreeReorder>
+      > = []
       for (const out of result.outMessages) {
         if (out._tag === 'Announced') {
           announcement = out.announcement
@@ -724,7 +745,13 @@ export const update = (model: Model, message: Message): UpdateReturn => {
           })
         } else {
           announcement = out.announcement
-          if (!message.controlled) next = { ...next, reorderedRows: out.rows }
+          if (message.controlled) {
+            const version = next.reorderVersion + 1
+            next = { ...next, reorderVersion: version }
+            settleCommands = [WaitBeforeSettlingTreeReorder({ version })]
+          } else {
+            next = { ...next, reorderedRows: out.rows }
+          }
           if (Option.isSome(out.parent))
             next = {
               ...next,
@@ -750,7 +777,7 @@ export const update = (model: Model, message: Message): UpdateReturn => {
       if (announcement === undefined)
         return {
           model: next,
-          commands: focusCommands,
+          commands: [...focusCommands, ...settleCommands],
           ...(outMessage === undefined ? {} : { outMessage }),
         }
       const announced = Announce.update(
@@ -764,6 +791,7 @@ export const update = (model: Model, message: Message): UpdateReturn => {
         model: { ...next, announcer: announced.model },
         commands: [
           ...focusCommands,
+          ...settleCommands,
           ...Command.mapMessages(announced.commands ?? [], child =>
             Message.GotAnnouncementMessage({ message: child }),
           ),
@@ -771,6 +799,13 @@ export const update = (model: Model, message: Message): UpdateReturn => {
         ...(outMessage === undefined ? {} : { outMessage }),
       }
     }
+    case 'CompletedTreeReorderSettle':
+      return {
+        model:
+          message.version === model.reorderVersion
+            ? { ...model, reorder: TreeReorder.settle(model.reorder) }
+            : model,
+      }
     case 'ToggledTreeListItem': {
       const next = { ...model.expandedOverrides }
       // `isExpanded` carries the resolved next value — the view computed it
