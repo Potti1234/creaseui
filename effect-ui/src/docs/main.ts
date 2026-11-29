@@ -377,6 +377,70 @@ const createCardSelectPopoverDom = (
     },
   ]
 }
+const createCardMenuItems = (id: string): readonly string[] | undefined =>
+  id.startsWith('recent-transactions-menu-')
+    ? ['View details', 'Add note', 'Categorize', 'Dispute']
+    : id === 'payments-account-options-trigger'
+      ? ['Profile', 'Statements', 'Documents']
+      : undefined
+const createCardMenuPopoverDom = (
+  id: string,
+  x: number,
+  y: number,
+): readonly any[] => {
+  const items = createCardMenuItems(id) ?? []
+  const rightAligned = id.startsWith('recent-transactions-menu-')
+  const width = 128
+  const left = rightAligned ? x + 16 - width : x - 16
+  const top = y + (rightAligned ? 24 : 26)
+  return [
+    {
+      tag: 'button',
+      attrs: {
+        'data-create-card-select-close': 'true',
+        'aria-label': 'Close menu',
+        style:
+          'position: fixed; inset: 0px; z-index: 40; cursor: default; background: transparent; border: 0px;',
+        type: 'button',
+      },
+      children: [],
+    },
+    {
+      tag: 'div',
+      className: `absolute z-50 min-w-[8rem] overflow-visible rounded-md border bg-popover p-1 text-popover-foreground shadow-md ${rightAligned ? 'right-0' : 'left-0'}`,
+      attrs: {
+        role: 'menu',
+        'aria-orientation': 'vertical',
+        'aria-labelledby': id,
+        'data-slot': 'menu-content',
+        style: `position: fixed; margin: 0px; left: ${String(left)}px; top: ${String(top)}px; width: ${String(width)}px;`,
+      },
+      children: [
+        ...(rightAligned
+          ? []
+          : [
+              {
+                tag: 'div',
+                className: 'px-2 py-1.5 text-sm font-medium',
+                children: [],
+              },
+            ]),
+        ...items.map((item, index) => ({
+          tag: 'div',
+          className:
+            "relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[active=true]:bg-accent data-[active=true]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+          attrs: {
+            role: 'menuitem',
+            'data-active': index === 0 ? 'true' : 'false',
+            tabindex: index === 0 ? '0' : '-1',
+            'data-create-card-select-close': 'true',
+          },
+          children: [{ tag: 'span', className: 'flex-1', children: [item] }],
+        })),
+      ],
+    },
+  ]
+}
 const createSlug = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 const createNodeText = (node: any): string => {
@@ -1116,6 +1180,13 @@ const transformCreateNode = (
     attrs['data-create-faq-tab'] = createFaqIndex
     attrs['aria-selected'] =
       Number(createFaqIndex) === faqTab ? 'true' : 'false'
+  }
+  const cardMenuItems =
+    typeof attrs.id === 'string' ? createCardMenuItems(attrs.id) : undefined
+  if (cardMenuItems !== undefined && typeof attrs.id === 'string') {
+    attrs['data-create-card-select'] = attrs.id
+    attrs['aria-expanded'] =
+      openPicker === `menu:${attrs.id}` ? 'true' : 'false'
   }
   const cardSelectOptions =
     typeof attrs.id === 'string' ? createCardSelectOptions[attrs.id] : undefined
@@ -2584,8 +2655,13 @@ const Docs = Html.component({
       }),
     ToggledCreateCardSelect: ($, { id, x, y }) =>
       $.evolve({
-        createOpenPicker: current =>
-          current === `select:${id}` ? '' : `select:${id}`,
+        createOpenPicker: current => {
+          const key =
+            createCardMenuItems(id) !== undefined
+              ? `menu:${id}`
+              : `select:${id}`
+          return current === key ? '' : key
+        },
         createCardSelectX: x,
         createCardSelectY: y,
       }),
@@ -3047,65 +3123,61 @@ const Docs = Html.component({
                           ).map(node => renderSerialized(h, node) as never),
                           ...(createOpenPicker === ''
                             ? []
-                            : createOpenPicker.startsWith('select:')
-                              ? createCardSelectPopoverDom(
-                                  createOpenPicker.slice('select:'.length),
-                                  createFieldValue(
-                                    createFieldValues,
-                                    createOpenPicker.slice('select:'.length),
-                                  ) ??
-                                    createCardSelectOptions[
-                                      createOpenPicker.slice('select:'.length)
-                                    ]?.[0] ??
-                                    '',
+                            : createOpenPicker.startsWith('menu:')
+                              ? createCardMenuPopoverDom(
+                                  createOpenPicker.slice('menu:'.length),
                                   createCardSelectX,
                                   createCardSelectY,
                                 ).map(
                                   node => renderSerialized(h, node) as never,
                                 )
-                              : createOpenPicker.startsWith('token:') &&
-                                  createColorPopoverDom.accent !== undefined
-                                ? [
-                                    renderSerialized(
-                                      h,
-                                      transformCreateTokenPopover(
-                                        createColorPopoverDom.accent,
-                                        createOpenPicker.slice('token:'.length),
-                                        presetTokens(
-                                          createConfig(createPresetCode),
-                                          createTokenScheme === 'dark'
-                                            ? 'dark'
-                                            : 'light',
-                                        )[
-                                          createOpenPicker.slice(
-                                            'token:'.length,
-                                          )
-                                        ] ?? '',
-                                        createTokenPickerY,
-                                      ),
-                                    ) as never,
-                                  ]
-                                : createPickerPopoverDom[createOpenPicker] !==
-                                    undefined
+                              : createOpenPicker.startsWith('select:')
+                                ? createCardSelectPopoverDom(
+                                    createOpenPicker.slice('select:'.length),
+                                    createFieldValue(
+                                      createFieldValues,
+                                      createOpenPicker.slice('select:'.length),
+                                    ) ??
+                                      createCardSelectOptions[
+                                        createOpenPicker.slice('select:'.length)
+                                      ]?.[0] ??
+                                      '',
+                                    createCardSelectX,
+                                    createCardSelectY,
+                                  ).map(
+                                    node => renderSerialized(h, node) as never,
+                                  )
+                                : createOpenPicker.startsWith('token:') &&
+                                    createColorPopoverDom.accent !== undefined
                                   ? [
                                       renderSerialized(
                                         h,
-                                        transformCreatePickerPopover(
-                                          createPickerPopoverDom[
-                                            createOpenPicker
-                                          ],
-                                          createOpenPicker,
-                                          createConfig(createPresetCode),
+                                        transformCreateTokenPopover(
+                                          createColorPopoverDom.accent,
+                                          createOpenPicker.slice(
+                                            'token:'.length,
+                                          ),
+                                          presetTokens(
+                                            createConfig(createPresetCode),
+                                            createTokenScheme === 'dark'
+                                              ? 'dark'
+                                              : 'light',
+                                          )[
+                                            createOpenPicker.slice(
+                                              'token:'.length,
+                                            )
+                                          ] ?? '',
+                                          createTokenPickerY,
                                         ),
                                       ) as never,
                                     ]
-                                  : createColorPopoverDom[createOpenPicker] !==
+                                  : createPickerPopoverDom[createOpenPicker] !==
                                       undefined
                                     ? [
                                         renderSerialized(
                                           h,
-                                          transformCreateColorPopover(
-                                            createColorPopoverDom[
+                                          transformCreatePickerPopover(
+                                            createPickerPopoverDom[
                                               createOpenPicker
                                             ],
                                             createOpenPicker,
@@ -3113,7 +3185,22 @@ const Docs = Html.component({
                                           ),
                                         ) as never,
                                       ]
-                                    : []),
+                                    : createColorPopoverDom[
+                                          createOpenPicker
+                                        ] !== undefined
+                                      ? [
+                                          renderSerialized(
+                                            h,
+                                            transformCreateColorPopover(
+                                              createColorPopoverDom[
+                                                createOpenPicker
+                                              ],
+                                              createOpenPicker,
+                                              createConfig(createPresetCode),
+                                            ),
+                                          ) as never,
+                                        ]
+                                      : []),
                         ]
                       : isTablePlayground
                         ? tablePlaygroundDom.map(

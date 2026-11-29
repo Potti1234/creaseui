@@ -239,7 +239,7 @@ export const renderSerialized = (
         top: Number(node.attrs?.['data-create-picker-top'] ?? 0),
       }),
     )
-  if (node.attrs?.['data-create-card-select'] !== undefined)
+  if (node.attrs?.['data-create-card-select'] !== undefined) {
     element = element.on('click', ({ x, y }: { x: number; y: number }) =>
       DocsMessage.ToggledCreateCardSelect({
         id: node.attrs?.['data-create-card-select'] ?? '',
@@ -247,6 +247,10 @@ export const renderSerialized = (
         y,
       }),
     )
+    element = element.on('keydown', ({ key }: { key: string }) =>
+      key === 'Escape' ? DocsMessage.ClosedCreateCardSelect() : undefined,
+    )
+  }
   if (node.attrs?.['data-create-card-option'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.SelectedCreateCardOption({
