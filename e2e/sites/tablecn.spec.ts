@@ -153,7 +153,7 @@ test('tablecn data-table keeps the row Labels submenu clickable', async ({
   await expect(options.last()).toBeFocused()
   await options.first().click()
   await expect(submenu).toBeHidden()
-  await expect(page.locator('tbody tr').first()).toContainText('Bug')
+  await expect(page.locator('tbody tr').first()).toContainText('bug')
 })
 
 test('tablecn data-table selects and clears a visible row range with Shift-click', async ({
