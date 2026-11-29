@@ -149,10 +149,12 @@ const Draft = Schema.Struct({
   key: Schema.String,
   keys: Schema.Array(Schema.String),
   rows: Rows,
+  origin: Rows,
   pointer: Schema.Boolean,
   aim: Schema.Int,
   moved: Schema.Boolean,
   dropAim: Schema.optionalKey(DropAim),
+  focusIndex: Schema.optionalKey(Schema.Int),
 })
 type Draft = typeof Draft.Type
 export type TreeReorderDraft = typeof Draft.Type
@@ -166,6 +168,7 @@ const Pointer = Schema.Struct({
   size: Size,
   depth: Schema.Int,
   direction: Direction,
+  focusIndex: Schema.optionalKey(Schema.Int),
 })
 type Pointer = typeof Pointer.Type
 
@@ -234,6 +237,7 @@ export const Message = defineMessageUnion({
     pressedKey: Schema.String,
     modified: Schema.Boolean,
     direction: Direction,
+    focusIndex: Schema.optionalKey(Schema.Int),
   },
   PressedItem: {
     key: Schema.String,
@@ -243,6 +247,7 @@ export const Message = defineMessageUnion({
     size: Size,
     depth: Schema.Int,
     direction: Direction,
+    focusIndex: Schema.optionalKey(Schema.Int),
     facts: Schema.optionalKey(InputFacts),
   },
   MovedPointer: {
@@ -254,6 +259,7 @@ export const Message = defineMessageUnion({
   },
   ReleasedPointer: {
     pointerId: Schema.Int,
+    dropAim: Schema.optionalKey(DropAim),
     facts: Schema.optionalKey(InputFacts),
   },
   CancelledPointer: {
@@ -303,16 +309,26 @@ export type TreeReorderOptions = Options
 const interactionOf = (options: Options): Interaction =>
   options.interaction ?? 'ui-sdk'
 
+export type FocusTarget = Readonly<{
+  key: string
+  focusIndex?: number
+}>
+
 export type Result = Readonly<{
   model: Model
   outMessages: ReadonlyArray<OutMessage>
-  maybeFocus: Option.Option<string>
+  maybeFocus: Option.Option<FocusTarget>
 }>
+
+const focusTarget = (draft: Draft): FocusTarget => ({
+  key: draft.key,
+  ...(draft.focusIndex === undefined ? {} : { focusIndex: draft.focusIndex }),
+})
 
 const result = (
   model: Model,
   outMessages: ReadonlyArray<OutMessage> = [],
-  maybeFocus: Option.Option<string> = Option.none(),
+  maybeFocus: Option.Option<FocusTarget> = Option.none(),
 ): Result => ({ model, outMessages, maybeFocus })
 
 /** The English messages ui-sdk announces unless customized. */
@@ -537,7 +553,7 @@ const announced = (
   key: string,
   current: ReadonlyArray<Row>,
   options: Options,
-  maybeFocus: Option.Option<string> = Option.none(),
+  maybeFocus: Option.Option<FocusTarget> = Option.none(),
 ): Result =>
   result(
     model,
@@ -555,6 +571,7 @@ const startDraft = (
   key: string,
   pointer: boolean,
   options: Options,
+  focusIndex?: number,
 ): Option.Option<Model> => {
   const value = options.value
   const index = value.findIndex(row => row.key === key)
@@ -573,16 +590,23 @@ const startDraft = (
       key,
       keys: value.slice(index, subtreeEnd(value, index)).map(row => row.key),
       rows: [...value],
+      origin: [...value],
       pointer,
       aim: row.depth,
       moved: false,
+      ...(focusIndex === undefined ? {} : { focusIndex }),
     }),
   })
 }
 
 /** Picks a row and its whole subtree up, as Space does. */
-export const grab = (model: Model, key: string, options: Options): Result =>
-  Option.match(startDraft(model, key, false, options), {
+export const grab = (
+  model: Model,
+  key: string,
+  options: Options,
+  focusIndex?: number,
+): Result =>
+  Option.match(startDraft(model, key, false, options, focusIndex), {
     onNone: () => result(model),
     onSome: next => announced(next, 'grab', key, options.value, options),
   })
@@ -614,7 +638,7 @@ const placeDraftRows = (
         draft.key,
         nextRows,
         options,
-        draft.pointer ? Option.none() : Option.some(draft.key),
+        draft.pointer ? Option.none() : Option.some(focusTarget(draft)),
       )
     },
   })
@@ -730,7 +754,9 @@ const siblingPlacement = (
         ? undefined
         : rest.findIndex(row => row.key === sourceParent.key)
     return {
-      before: endOfParent(restParent < 0 ? undefined : restParent),
+      before: endOfParent(
+        restParent === undefined || restParent < 0 ? undefined : restParent,
+      ),
       depth: row.depth,
     }
   }
@@ -820,9 +846,9 @@ const commit = (
   options: Options,
   refocus: boolean,
 ): Result => {
-  const maybeFocus = refocus ? Option.some(draft.key) : Option.none()
+  const maybeFocus = refocus ? Option.some(focusTarget(draft)) : Option.none()
   const next = cleared(model)
-  const changed = draft.moved
+  const changed = !sameRows(draft.rows, draft.origin)
   if (!changed)
     return announced(next, 'drop', draft.key, draft.rows, options, maybeFocus)
   const details = placeDetails(draft.rows, draft.key)
@@ -885,7 +911,9 @@ export const cancel = (
         draft.key,
         options.value,
         options,
-        !draft.pointer && refocus ? Option.some(draft.key) : Option.none(),
+        !draft.pointer && refocus
+          ? Option.some(focusTarget(draft))
+          : Option.none(),
       ),
   })
 
@@ -953,7 +981,7 @@ export const setRows = (
   if (!draft.moved)
     return {
       ...model,
-      draft: Option.some({ ...draft, keys, rows: [...now] }),
+      draft: Option.some({ ...draft, keys, rows: [...now], origin: [...now] }),
     }
   const present = new Set(now.map(row => row.key))
   const at = draft.rows.findIndex(row => row.key === draft.key)
@@ -974,7 +1002,12 @@ export const setRows = (
   )
   return {
     ...model,
-    draft: Option.some({ ...draft, keys, rows: [...rebased] }),
+    draft: Option.some({
+      ...draft,
+      keys,
+      rows: [...rebased],
+      origin: [...now],
+    }),
   }
 }
 
@@ -1020,10 +1053,11 @@ const pressKey = (
   modified: boolean,
   direction: Direction,
   options: Options,
+  focusIndex?: number,
 ): Result => {
   if (Option.isNone(model.draft))
     return !modified && (pressedKey === ' ' || pressedKey === 'Enter')
-      ? grab(model, key, options)
+      ? grab(model, key, options, focusIndex)
       : result(model)
   const draft = model.draft.value
   if (draft.pointer) return result(model)
@@ -1089,14 +1123,18 @@ const pressKey = (
       }
 }
 
-const releasePointer = (model: Model, options: Options): Result =>
+const releasePointer = (
+  model: Model,
+  options: Options,
+  finalAim?: DropAim,
+): Result =>
   Option.match(model.draft, {
     onNone: () => result(cleared(model)),
     onSome: draft => {
       if (!draft.pointer) return result(cleared(model))
       if (interactionOf(options) !== 'sibling')
         return commit(model, draft, 'drag', options, true)
-      const aim = draft.dropAim
+      const aim = finalAim ?? draft.dropAim
       const nextRows =
         aim === undefined
           ? draft.rows
@@ -1138,6 +1176,7 @@ export const update = (
         message.modified,
         message.direction,
         options,
+        message.focusIndex,
       )
     case 'PressedItem':
       return pointer !== undefined ||
@@ -1156,6 +1195,9 @@ export const update = (
               size: message.size,
               depth: message.depth,
               direction: message.direction,
+              ...(message.focusIndex === undefined
+                ? {}
+                : { focusIndex: message.focusIndex }),
             }),
           })
     case 'MovedPointer': {
@@ -1170,11 +1212,14 @@ export const update = (
       if (!isDragging && !isDrag(dx, dy)) return result(tracked)
       const picked = isDragging
         ? result(tracked)
-        : Option.match(startDraft(tracked, pointer.key, true, options), {
-            onNone: () => result(cleared(tracked)),
-            onSome: next =>
-              announced(next, 'grab', pointer.key, options.value, options),
-          })
+        : Option.match(
+            startDraft(tracked, pointer.key, true, options, pointer.focusIndex),
+            {
+              onNone: () => result(cleared(tracked)),
+              onSome: next =>
+                announced(next, 'grab', pointer.key, options.value, options),
+            },
+          )
       const activeDraft = Option.getOrUndefined(picked.model.draft)
       if (activeDraft === undefined) return picked
       if (interactionOf(options) === 'sibling') {
@@ -1209,7 +1254,7 @@ export const update = (
     }
     case 'ReleasedPointer':
       return pointer?.id === message.pointerId
-        ? releasePointer(model, options)
+        ? releasePointer(model, options, message.dropAim)
         : result(model)
     case 'CancelledPointer':
       return pointer?.id === message.pointerId
@@ -1276,6 +1321,28 @@ type InputMessage =
   | typeof Message.MovedPointer.Type
   | typeof Message.ReleasedPointer.Type
   | typeof Message.CancelledPointer.Type
+
+export const focusableSelector =
+  'a[href],button,input:not([type="hidden"]),select,textarea,iframe,summary,[contenteditable]:not([contenteditable="false"]),[tabindex]'
+
+/** The descendant focusable's index inside a row, matching ui-sdk beta.13. */
+export const focusableIndex = (
+  root: Element,
+  active: Element | null,
+): number | undefined => {
+  if (active === null || !root.contains(active)) return undefined
+  const index = [...root.querySelectorAll(focusableSelector)].indexOf(active)
+  return index < 0 ? undefined : index
+}
+
+/** The descendant focusable at `index`, if it still exists after a move. */
+export const focusableAt = (
+  root: Element,
+  index: number | undefined,
+): HTMLElement | undefined =>
+  index === undefined
+    ? undefined
+    : [...root.querySelectorAll<HTMLElement>(focusableSelector)][index]
 
 const surfaceSelector = '[data-tree-reorder-surface]'
 const keySelector = '[data-tree-reorder-key]'
@@ -1414,15 +1481,20 @@ const bindInput = (surface: Element, send: (message: InputMessage) => void) => {
         scroller?.update(at.x, at.y)
         moved(at)
       },
-      onEnd: (_event, cancelled) => {
+      onEnd: (event, cancelled) => {
         scroller?.stop()
         stopTracking = undefined
+        const endAt = { x: event.clientX, y: event.clientY }
+        const dropAim = dropAimAt(surface, item, endAt)
         send(
           withInputFacts(
             surface,
             cancelled
               ? Message.CancelledPointer({ pointerId })
-              : Message.ReleasedPointer({ pointerId }),
+              : Message.ReleasedPointer({
+                  pointerId,
+                  ...(dropAim === undefined ? {} : { dropAim }),
+                }),
           ),
         )
       },
@@ -1454,6 +1526,13 @@ const bindInput = (surface: Element, send: (message: InputMessage) => void) => {
           size: { width: rect.width, height: rect.height },
           depth: Number.isInteger(depth) ? depth : 0,
           direction: isRtl(item) ? 'rtl' : 'ltr',
+          ...(() => {
+            const focusIndex = focusableIndex(
+              item,
+              item.ownerDocument.activeElement,
+            )
+            return focusIndex === undefined ? {} : { focusIndex }
+          })(),
         }),
       ),
     )

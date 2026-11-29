@@ -212,6 +212,7 @@ const renderItem = <Msg>(
               ? []
               : [h.AriaDescribedBy(descriptionId)]),
             h.Tabindex(-1),
+            ...(ctx.reorderable ? [h.Draggable(false)] : []),
             h.Id(TreeListBehavior.itemActionDomId(model.id, item.id)),
             h.Class(
               'flex min-w-0 flex-1 cursor-inherit flex-col text-start font-[inherit] text-inherit no-underline outline-none aria-disabled:cursor-default',

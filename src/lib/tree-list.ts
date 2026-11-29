@@ -8,6 +8,7 @@ import type { Update } from 'foldkit'
 import * as Command from 'foldkit/command'
 import * as Dom from 'foldkit/dom'
 import { defineMessageUnion } from 'foldkit/message'
+import { afterCommit } from 'foldkit/render'
 import * as Announce from '@/lib/behaviors/announce'
 import * as Parts from '@/lib/behaviors/parts'
 import * as TreeReorder from '@/lib/behaviors/tree-reorder'
@@ -663,11 +664,21 @@ export const resolveKey = (
 // ---------------------------------------------------------------------------
 
 export const FocusTreeListItem = Command.define('FocusTreeListItem', {
-  args: { domId: S.String },
+  args: { domId: S.String, focusIndex: S.optionalKey(S.Int) },
   messages: [Message.CompletedFocusTreeListItem],
-  execute: ({ domId }) =>
-    Dom.focus(`#${CSS.escape(domId)}`).pipe(
-      Effect.ignore,
+  execute: ({ domId, focusIndex }) =>
+    afterCommit.pipe(
+      Effect.andThen(
+        Effect.sync(() => {
+          const item = document.getElementById(domId)
+          const inner =
+            item === null
+              ? undefined
+              : TreeReorder.focusableAt(item, focusIndex)
+          const target = inner ?? item
+          if (target instanceof HTMLElement) target.focus()
+        }),
+      ),
       Effect.as(Message.CompletedFocusTreeListItem()),
     ),
 })
@@ -773,7 +784,14 @@ export const update = (model: Model, message: Message): UpdateReturn => {
       }
       const focusCommands = Option.match(result.maybeFocus, {
         onNone: (): Array<ReturnType<typeof FocusTreeListItem>> => [],
-        onSome: id => [FocusTreeListItem({ domId: itemDomId(model.id, id) })],
+        onSome: target => [
+          FocusTreeListItem({
+            domId: itemDomId(model.id, target.key),
+            ...(target.focusIndex === undefined
+              ? {}
+              : { focusIndex: target.focusIndex }),
+          }),
+        ],
       })
       if (announcement === undefined)
         return {

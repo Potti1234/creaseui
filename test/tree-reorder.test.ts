@@ -67,7 +67,67 @@ test('keyboard draft moves a whole subtree, announces labels and commits parent 
     committed.announcement,
     'Dropped COMPONENTS at level 1, position 1 of 3.',
   )
-  assert.deepEqual(dropped.maybeFocus, Option.some('components'))
+  assert.deepEqual(dropped.maybeFocus, Option.some({ key: 'components' }))
+})
+
+test('undoing keyboard movement does not emit a reorder commit', () => {
+  const grabbed = Reorder.grab(Reorder.init(), 'components', options())
+  const moved = Reorder.place(grabbed.model, 0, 0, options())
+  const undone = Reorder.place(moved.model, 1, 1, options())
+  assert.deepEqual(Reorder.rows(undone.model, rows), rows)
+  const dropped = Reorder.drop(undone.model, options())
+  assert.equal(dropped.outMessages[0]?._tag, 'Announced')
+})
+
+test('focus restoration carries a captured descendant focusable index', () => {
+  const grabbed = Reorder.grab(Reorder.init(), 'components', options(), 1)
+  const moved = Reorder.place(grabbed.model, 0, 0, options())
+  const dropped = Reorder.drop(moved.model, options())
+  assert.deepEqual(
+    dropped.maybeFocus,
+    Option.some({ key: 'components', focusIndex: 1 }),
+  )
+})
+
+test('pointer release uses the final drop target rather than a stale move target', () => {
+  const sibling = options(rows, { interaction: 'sibling' })
+  const pressed = Reorder.update(
+    Reorder.init(),
+    Reorder.Message.PressedItem({
+      key: 'app',
+      pointerId: 1,
+      at: { x: 0, y: 0 },
+      offset: { x: 0, y: 0 },
+      size: { width: 20, height: 20 },
+      depth: 1,
+      direction: 'ltr',
+    }),
+    sibling,
+  ).model
+  const moved = Reorder.update(
+    pressed,
+    Reorder.Message.MovedPointer({
+      pointerId: 1,
+      at: { x: 8, y: 8 },
+      maybeSlot: Option.some(1),
+      dropAim: { key: 'components', nest: true, after: true },
+    }),
+    sibling,
+  ).model
+  const released = Reorder.update(
+    moved,
+    Reorder.Message.ReleasedPointer({
+      pointerId: 1,
+      dropAim: { key: 'public', nest: false, after: false },
+    }),
+    sibling,
+  )
+  const committed = released.outMessages.find(
+    message => message._tag === 'CommittedRows',
+  )
+  assert.equal(committed?._tag, 'CommittedRows')
+  if (committed?._tag !== 'CommittedRows') return
+  assert.deepEqual(keys(committed.rows).slice(-2), ['app:0', 'public:0'])
 })
 
 test('depth limits include the moving subtree and imperative moves commit at once', () => {

@@ -120,6 +120,41 @@ test('Tree List accepts a mouse drop into another branch', async ({ page }) => {
   ).toHaveAttribute('aria-level', '3')
 })
 
+test('Tree List preserves inner focus through a mouse reorder', async ({
+  page,
+}) => {
+  await page.goto('/docs/components/tree-list')
+  const tree = page
+    .getByRole('tree', { name: 'Project files', exact: true })
+    .first()
+  const item = (name: string) =>
+    tree.getByRole('treeitem', { name, exact: true })
+  const row = (name: string) =>
+    item(name).locator('[data-slot="tree-list-item"]').first()
+  const action = item('App.ts').locator('a[href]').first()
+
+  await action.focus()
+  await expect(action).toBeFocused()
+  const source = (await action.boundingBox())!
+  const target = (await row('components').boundingBox())!
+  await page.mouse.move(
+    source.x + source.width / 2,
+    source.y + source.height / 2,
+  )
+  await page.mouse.down()
+  await page.mouse.move(
+    target.x + target.width / 2,
+    target.y + target.height / 2,
+    { steps: 8 },
+  )
+  await page.mouse.up()
+
+  await expect(item('App.ts')).toHaveAttribute('aria-level', '3')
+  await expect(item('App.ts').locator('a[href]').first()).toBeFocused()
+  await item('index.ts').focus()
+  await expect(item('index.ts')).toBeFocused()
+})
+
 test('Tree List keeps a sibling drop ordered after further mouse movement', async ({
   page,
 }) => {

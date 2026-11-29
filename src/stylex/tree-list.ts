@@ -389,6 +389,7 @@ const renderItem = <Msg>(
               ? []
               : [h.AriaDescribedBy(descriptionId)]),
             h.Tabindex(-1),
+            ...(ctx.reorderable ? [h.Draggable(false)] : []),
             h.Id(TreeListBehavior.itemActionDomId(model.id, item.id)),
             h.Class(className(reset.link, styles.invisibleAnchor)),
           ],
