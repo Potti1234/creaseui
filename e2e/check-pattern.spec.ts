@@ -62,7 +62,15 @@ const CASES: ReadonlyArray<PatternCase> = [
     target: '[role="radiogroup"]',
   },
   { slug: 'toolbar', pattern: 'toolbar', target: '[role="toolbar"]' },
-  { slug: 'tree-list', pattern: 'tree', target: '[role="tree"]' },
+  {
+    slug: 'tree-list',
+    pattern: 'tree',
+    target: '[role="tree"]',
+    // Tree List intentionally supports actionable link rows (astryx parity:
+    // activation clicks the row anchor, and upstream beta.13 preserves focus
+    // inside such rows), which strict APG tree ownership disowns.
+    checkerLimitations: [/is a link inside a tree/u],
+  },
   { slug: 'menubar', pattern: 'menubar', target: '[role="menubar"]' },
   {
     slug: 'accordion',
