@@ -328,6 +328,14 @@ export const renderSerialized = (
     element = element.on('click', () => DocsMessage.ResetLandingStateDemo())
   if (node.tag === 'button' && serializedText(node) === 'Open dialog')
     element = element.on('click', () => DocsMessage.OpenedLandingStateDialog())
+  if (node.attrs?.['aria-label'] === 'Sort projects by members')
+    element = element.on('click', () => DocsMessage.ToggledLandingSort())
+  if (node.attrs?.id === 'landing-form-email')
+    element = element.on('input', ({ value }: { value: string }) =>
+      DocsMessage.ChangedLandingFormEmail({ value }),
+    )
+  if (node.attrs?.['aria-label'] === 'Email validation demo')
+    element = element.on('submit', () => DocsMessage.SubmittedLandingForm())
   if (node.attrs?.['data-landing-dialog-close'] !== undefined)
     element = element.on('click', () => DocsMessage.ClosedLandingStateDialog())
   if (node.attrs?.id === 'landing-state-dialog')

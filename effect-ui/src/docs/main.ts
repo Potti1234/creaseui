@@ -2826,6 +2826,9 @@ type LandingDemoState = Readonly<{
   notifications: boolean
   dialogOpen: boolean
   events: readonly string[]
+  sortDescending: boolean
+  formEmail: string
+  formStatus: string
 }>
 const landingEventRow = (event: string, active: boolean): SerializedNode => ({
   tag: 'li',
@@ -3082,6 +3085,99 @@ const transformLandingNode = (
     children = state.events.map((event, index) =>
       landingEventRow(event, index === 0),
     )
+  if (node.attrs?.id === 'landing-form-email') {
+    attrs.value = state.formEmail
+    if (state.formStatus === 'error') attrs['aria-invalid'] = 'true'
+    else delete attrs['aria-invalid']
+  }
+  if (node.attrs?.id === 'landing-email-feedback') {
+    children = [
+      state.formStatus === 'error'
+        ? 'Enter a valid email address.'
+        : state.formStatus === 'success'
+          ? 'Looks good. You’re ready to go.'
+          : 'Try a valid address, or an incomplete one.',
+    ]
+    return {
+      ...node,
+      attrs,
+      className:
+        state.formStatus === 'error'
+          ? 'text-xs text-destructive'
+          : state.formStatus === 'success'
+            ? 'text-xs text-emerald-600 dark:text-emerald-400'
+            : 'text-xs text-muted-foreground',
+      children,
+    }
+  }
+  if (
+    node.tag === 'th' &&
+    node.className === 'text-right' &&
+    node.children?.some(
+      child =>
+        typeof child !== 'string' &&
+        child.attrs?.['aria-label'] === 'Sort projects by members',
+    )
+  )
+    attrs['aria-sort'] = state.sortDescending ? 'descending' : 'ascending'
+  if (node.attrs?.['data-slot'] === 'table-body') {
+    const rows = children.filter(
+      (
+        child,
+      ): child is SerializedNode & { children: readonly SerializedNode[] } =>
+        typeof child !== 'string' && child.tag === 'tr',
+    )
+    const rowValue = (row: SerializedNode) => {
+      if (typeof row === 'string' || row.children === undefined) return 0
+      const cell = row.children[1]
+      if (
+        cell === undefined ||
+        typeof cell === 'string' ||
+        cell.children === undefined
+      )
+        return 0
+      return Number(cell.children[0] ?? 0)
+    }
+    children = [...rows].sort((a, b) =>
+      state.sortDescending
+        ? rowValue(b) - rowValue(a)
+        : rowValue(a) - rowValue(b),
+    )
+  }
+  if (
+    node.attrs?.['aria-label'] === 'Sort projects by members' &&
+    node.children !== undefined
+  ) {
+    const content = node.children[0]
+    if (
+      content !== undefined &&
+      typeof content !== 'string' &&
+      content.children !== undefined
+    ) {
+      const nextContentChildren = content.children.map(child => {
+        if (typeof child === 'string' || child.tag !== 'img') return child
+        const path = state.sortDescending
+          ? '<path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path>'
+          : '<path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path>'
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="oklch(0.145 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" display="block" aria-hidden="true" class="lucide ${state.sortDescending ? 'lucide-arrow-down' : 'lucide-arrow-up'} size-4" style="box-sizing: border-box; vertical-align: middle; flex-shrink: 0;">${path}</svg>`
+        return {
+          ...child,
+          className: `lucide ${state.sortDescending ? 'lucide-arrow-down' : 'lucide-arrow-up'} size-4`,
+          attrs: {
+            ...child.attrs,
+            src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+          },
+        }
+      })
+      return {
+        ...node,
+        attrs,
+        children: [
+          { ...content, children: nextContentChildren } as SerializedNode,
+        ],
+      }
+    }
+  }
   if (node.attrs?.id === 'landing-state-dialog') {
     if (state.dialogOpen) {
       attrs['aria-labelledby'] = 'landing-state-dialog-dialog-title'
@@ -3207,6 +3303,9 @@ const Docs = Html.component({
     landingNotifications: Schema.Boolean,
     landingStateDialogOpen: Schema.Boolean,
     landingEvents: Schema.Array(Schema.String),
+    landingSortDescending: Schema.Boolean,
+    landingFormEmail: Schema.String,
+    landingFormStatus: Schema.String,
   }),
   message: DocsMessage,
 }).make({
@@ -3249,6 +3348,9 @@ const Docs = Html.component({
     landingNotifications: true,
     landingStateDialogOpen: false,
     landingEvents: ['Initialized'],
+    landingSortDescending: true,
+    landingFormEmail: '',
+    landingFormStatus: 'idle',
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -3674,6 +3776,18 @@ const Docs = Html.component({
         landingNotifications: true,
         landingEvents: ['ResetDemo'],
       }),
+    ToggledLandingSort: $ =>
+      $.evolve({ landingSortDescending: descending => !descending }),
+    ChangedLandingFormEmail: ($, { value }) =>
+      $.evolve({ landingFormEmail: value, landingFormStatus: 'idle' }),
+    SubmittedLandingForm: $ =>
+      $.evolve({
+        landingFormStatus: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+          $.model.landingFormEmail.trim(),
+        )
+          ? 'success'
+          : 'error',
+      }),
     SelectedChartVariant: ($, { hostId, variant }) =>
       $.evolve({
         chartOpenSelect: '',
@@ -3743,6 +3857,9 @@ const Docs = Html.component({
       landingNotifications,
       landingStateDialogOpen,
       landingEvents,
+      landingSortDescending,
+      landingFormEmail,
+      landingFormStatus,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -3783,6 +3900,9 @@ const Docs = Html.component({
                   notifications: landingNotifications,
                   dialogOpen: landingStateDialogOpen,
                   events: landingEvents,
+                  sortDescending: landingSortDescending,
+                  formEmail: landingFormEmail,
+                  formStatus: landingFormStatus,
                 }).map(node => renderSerialized(h, node) as never),
               )
           : (guide !== undefined &&
