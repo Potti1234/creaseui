@@ -201,6 +201,14 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.SelectedCreateScheme({ scheme: createScheme }),
     )
+  if (
+    node.tag === 'button' &&
+    (node.className?.includes('px-3 py-1 text-xs font-semibold') ?? false) &&
+    (onlyText === 'Light' || onlyText === 'Dark')
+  )
+    element = element.on('click', () =>
+      DocsMessage.SelectedCreateTokenScheme({ scheme: onlyText.toLowerCase() }),
+    )
   const sectionWeight = node.className?.includes('font-semibold') ?? false
   const createSection =
     sectionWeight && onlyText === 'Tokens'

@@ -19,6 +19,7 @@ export const DocsMessage = UiSchema.TaggedEnum({
   SelectedCreateCanvas: { canvas: Schema.String },
   SelectedCreateScheme: { scheme: Schema.String },
   SelectedCreateSection: { section: Schema.String },
+  SelectedCreateTokenScheme: { scheme: Schema.String },
   SelectedCreatePreset: { name: Schema.String },
   SelectedCreateStyle: { style: Schema.String },
   SelectedCreateIconLibrary: { iconLibrary: Schema.String },

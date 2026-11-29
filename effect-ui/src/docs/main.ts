@@ -16,9 +16,11 @@ import {
   DEFAULT_CONFIG,
   decodePreset,
   encodePreset,
+  contrastRatio,
   parsePresetInput,
   presetCss,
   presetRegistryJson,
+  presetTokens,
   presets,
   shufflePreset,
   type Config as CreateConfig,
@@ -197,6 +199,49 @@ const createIconValues = new Set([
   'remixicon',
 ])
 const createPresetValues = new Set(presets.map(preset => preset.name))
+const tokenPair = (token: string) =>
+  token.endsWith('-foreground')
+    ? token.slice(0, -'-foreground'.length)
+    : undefined
+const optionValue = <A>(option: Option.Option<A>): A | undefined =>
+  Option.getOrElse(option, () => undefined)
+const updateCreateTokenChildren = (
+  node: any,
+  value: string,
+  ratio: number | undefined,
+): any => {
+  if (typeof node === 'string') return node
+  let children = (node.children ?? []).map((child: any) =>
+    updateCreateTokenChildren(child, value, ratio),
+  )
+  let className = node.className ?? ''
+  if (
+    node.tag === 'span' &&
+    className.includes('font-mono text-xs leading-tight text-muted-foreground')
+  )
+    children = [value]
+  if (
+    node.tag === 'span' &&
+    className.includes('shrink-0 rounded px-1 py-0.5 text-xs font-semibold') &&
+    ratio !== undefined
+  ) {
+    className = className
+      .replace('bg-success/20 text-success', '')
+      .replace('bg-warning/20 text-warning', '')
+      .replace('bg-destructive/20 text-destructive', '')
+    className +=
+      ratio >= 4.5
+        ? 'bg-success/20 text-success'
+        : ratio >= 3
+          ? 'bg-warning/20 text-warning'
+          : 'bg-destructive/20 text-destructive'
+    children = [ratio.toFixed(1)]
+  }
+  const attrs = { ...(node.attrs ?? {}) }
+  if (attrs['data-slot'] === 'color-picker-swatch')
+    attrs.style = `background: ${value};`
+  return { ...node, className, attrs, children }
+}
 
 const createButtonKind = (text: string | undefined) =>
   text === 'Board'
@@ -238,6 +283,7 @@ const transformCreateNode = (
   presetCopied: boolean,
   presetInput: string,
   presetError: string,
+  tokenScheme: string,
 ): any => {
   if (typeof node === 'string') return node
   const onlyText =
@@ -273,6 +319,19 @@ const transformCreateNode = (
       .filter((part: string) => part !== 'light' && part !== 'dark')
       .join(' ')
     if (scheme !== 'auto') className += ` ${scheme}`
+  }
+  if (
+    node.tag === 'button' &&
+    className.includes('px-3 py-1 text-xs font-semibold') &&
+    (onlyText === 'Light' || onlyText === 'Dark')
+  ) {
+    const tokenSelected = onlyText.toLowerCase() === tokenScheme
+    className = className
+      .replace(' bg-foreground text-background', '')
+      .replace(' text-muted-foreground hover:text-foreground', '')
+    className += tokenSelected
+      ? ' bg-foreground text-background'
+      : ' text-muted-foreground hover:text-foreground'
   }
   const selectedPreset = createPresetName(presetCode)
   const presetCard =
@@ -359,6 +418,7 @@ const transformCreateNode = (
       presetCopied,
       presetInput,
       presetError,
+      tokenScheme,
     ),
   )
   if (
@@ -390,6 +450,41 @@ const transformCreateNode = (
         ),
       }
     })
+  const rowKey = node.attrs?.['data-token']
+  if (typeof rowKey === 'string') {
+    const token = rowKey.replace(/^dark:/, '')
+    const key = tokenScheme === 'dark' ? `dark:${token}` : token
+    const effectiveTokens = presetTokens(
+      config,
+      tokenScheme === 'dark' ? 'dark' : 'light',
+    )
+    const value = effectiveTokens[token] ?? ''
+    const pair = tokenPair(token)
+    const ratio =
+      pair === undefined
+        ? undefined
+        : optionValue(
+            contrastRatio(
+              value,
+              effectiveTokens[pair] ?? '',
+            ) as unknown as Option.Option<number>,
+          )
+    attrs['data-token'] = key
+    const overridden = key in config.overrides
+    className = className
+      .replace('border-foreground/30 bg-accent', 'border-border bg-muted/40')
+      .replace('border-border bg-muted/40', 'border-border bg-muted/40')
+    if (overridden)
+      className = className.replace(
+        'border-border bg-muted/40',
+        'border-foreground/30 bg-accent',
+      )
+    children = updateCreateTokenChildren(
+      { ...node, children },
+      value,
+      ratio,
+    ).children
+  }
   return {
     ...node,
     className,
@@ -405,6 +500,7 @@ const createPageDom = (
   presetCopied: boolean,
   presetInput: string,
   presetError: string,
+  tokenScheme: string,
 ) => {
   const config = createConfig(presetCode)
   return [
@@ -426,6 +522,7 @@ const createPageDom = (
       presetCopied,
       presetInput,
       presetError,
+      tokenScheme,
     ),
   )
 }
@@ -1534,6 +1631,7 @@ const Docs = Html.component({
     createPresetCopied: Schema.Boolean,
     createPresetInput: Schema.String,
     createPresetError: Schema.String,
+    createTokenScheme: Schema.String,
   }),
   message: DocsMessage,
 }).make({
@@ -1553,6 +1651,7 @@ const Docs = Html.component({
     createPresetCopied: false,
     createPresetInput: encodePreset(DEFAULT_CONFIG),
     createPresetError: '',
+    createTokenScheme: 'light',
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -1584,6 +1683,8 @@ const Docs = Html.component({
     SelectedCreateScheme: ($, { scheme }) => $.evolve({ createScheme: scheme }),
     SelectedCreateSection: ($, { section }) =>
       $.evolve({ createSection: section }),
+    SelectedCreateTokenScheme: ($, { scheme }) =>
+      $.evolve({ createTokenScheme: scheme }),
     SelectedCreatePreset: ($, { name }) => {
       const preset = presets.find(entry => entry.name === name)
       return preset === undefined
@@ -1689,6 +1790,7 @@ const Docs = Html.component({
       createPresetCopied,
       createPresetInput,
       createPresetError,
+      createTokenScheme,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -1755,6 +1857,7 @@ const Docs = Html.component({
                             createPresetCopied,
                             createPresetInput,
                             createPresetError,
+                            createTokenScheme,
                           ).map(node => renderSerialized(h, node) as never),
                         ]
                       : isTablePlayground
