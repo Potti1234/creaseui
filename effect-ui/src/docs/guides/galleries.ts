@@ -507,7 +507,89 @@ const customizeGalleryOption = (
         },
       },
       yAxis: valueAxis(theme),
-      tooltip: tooltipOptions(theme),
+      tooltip: {
+        ...tooltipOptions(theme),
+        formatter: (params: any) => {
+          const mode =
+            example === 'Custom Label'
+              ? 'label-custom'
+              : example === 'Label Formatter'
+                ? 'label-formatter'
+                : example === 'No Label'
+                  ? 'label-none'
+                  : example === 'Formatter'
+                    ? 'formatter'
+                    : example === 'Icons'
+                      ? 'icons'
+                      : example === 'Line Indicator'
+                        ? 'line'
+                        : example === 'No Indicator'
+                          ? 'none'
+                          : example === 'Advanced'
+                            ? 'advanced'
+                            : 'default'
+          const rows = Array.isArray(params) ? params : [params]
+          const date = rows[0]?.name ?? ''
+          const longDate = (value: string): string =>
+            new Intl.DateTimeFormat('en-US', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+              timeZone: 'UTC',
+            }).format(new Date(`${value}T00:00:00Z`))
+          const heading =
+            mode === 'label-none' ||
+            mode === 'formatter' ||
+            mode === 'icons' ||
+            mode === 'advanced'
+              ? ''
+              : mode === 'label-custom'
+                ? 'Activities'
+                : mode === 'label-formatter'
+                  ? longDate(date)
+                  : date
+          const headingHtml = heading
+            ? `<div style="font-weight:500;margin-bottom:4px;color:var(--foreground)">${heading}</div>`
+            : ''
+          const rowHtml = rows
+            .map((row: any, index: number) => {
+              const label = row.seriesName ?? row.name
+              const value =
+                typeof row.value === 'number' || typeof row.value === 'string'
+                  ? String(row.value)
+                  : ''
+              const color = label === 'Running' ? theme.chart1 : theme.chart2
+              const indicator =
+                mode === 'none' || mode === 'label-none' || mode === 'formatter'
+                  ? ''
+                  : mode === 'line' || mode === 'label-custom'
+                    ? `<span style="width:3px;height:18px;border-radius:2px;background:${color};flex-shrink:0"></span>`
+                    : mode === 'icons'
+                      ? ''
+                      : `<span style="width:10px;height:10px;border-radius:2.5px;background:${color};flex-shrink:0"></span>`
+              const unit =
+                mode === 'formatter' || mode === 'advanced'
+                  ? '<span style="font-weight:400;color:var(--muted-foreground)">kcal</span>'
+                  : ''
+              const rowContent = `<div style="display:flex;align-items:center;gap:6px;min-width:${mode === 'advanced' ? '160px' : '130px'};color:var(--muted-foreground)">
+                ${indicator}<span>${label}</span>
+                <span style="margin-left:auto;display:flex;align-items:baseline;gap:2px;font-family:monospace;font-variant-numeric:tabular-nums;font-weight:500;color:var(--foreground)">${value}${unit}</span>
+              </div>`
+              if (mode !== 'advanced' || index !== rows.length - 1)
+                return rowContent
+              const total = rows.reduce(
+                (sum: number, item: any) =>
+                  sum + (typeof item.value === 'number' ? item.value : 0),
+                0,
+              )
+              return `${rowContent}<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);display:flex;align-items:center;font-weight:500;color:var(--foreground)">
+                <span>Total</span><span style="margin-left:auto;font-family:monospace;font-variant-numeric:tabular-nums">${total} <span style="font-weight:400;color:var(--muted-foreground)">kcal</span></span>
+              </div>`
+            })
+            .join('')
+          return `${headingHtml}${rowHtml}`
+        },
+      },
       series: [
         {
           name: 'Running',
