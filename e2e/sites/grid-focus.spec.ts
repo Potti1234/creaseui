@@ -124,22 +124,15 @@ test('tablecn copies, pastes, and undoes a range', async ({ page }, info) => {
   const cell = (row: number) =>
     grid.locator(`[data-slot="grid-cell"][data-row-index="${row}"]`).first()
   await grid.focus()
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.keyboard.press('Control+Home')
   await page.keyboard.press('Shift+ArrowDown')
   await expect(cell(1)).toHaveAttribute('aria-selected', 'true')
   const original = [await cell(0).innerText(), await cell(1).innerText()]
-  const copied = await cell(1).evaluate(element => {
-    const clipboardData = new DataTransfer()
-    element.dispatchEvent(
-      new ClipboardEvent('copy', {
-        clipboardData,
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
-    return clipboardData.getData('text/plain')
-  })
-  expect(copied).toBe(original.join('\n'))
+  await page.keyboard.press('Control+c')
+  await expect
+    .poll(async () => page.evaluate(async () => navigator.clipboard.readText()))
+    .toBe(original.join('\n'))
   await page.keyboard.press('Control+Home')
   await expect(cell(0)).toHaveAttribute('data-focused', 'true')
   await cell(0).evaluate(element => {
