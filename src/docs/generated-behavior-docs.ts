@@ -1915,6 +1915,8 @@ export const behaviors: readonly BehaviorEntry[] = [
       "tree-reorder"
     ],
     "exports": [
+      "Placement",
+      "placementFor",
       "Row",
       "TreeReorderRow",
       "Direction",
@@ -1934,8 +1936,10 @@ export const behaviors: readonly BehaviorEntry[] = [
       "Place",
       "TreePlace",
       "CommitDetails",
+      "Interaction",
       "Options",
       "TreeReorderOptions",
+      "FocusTarget",
       "Result",
       "treeReorderMessage",
       "subtreeEnd",
@@ -1957,6 +1961,9 @@ export const behaviors: readonly BehaviorEntry[] = [
       "Preview",
       "preview",
       "previewAttributes",
+      "focusableSelector",
+      "focusableIndex",
+      "focusableAt",
       "TrackInput"
     ]
   },
