@@ -254,6 +254,14 @@ const createFaqContent: Readonly<
     ],
   ],
 }
+const createKitchenSceneValues: Readonly<
+  Record<string, readonly [number, number, number, number]>
+> = {
+  Cooking: [90, 70, 30, 0],
+  Dining: [50, 40, 20, 60],
+  Nightlight: [15, 20, 0, 80],
+  Focus: [100, 85, 0, 0],
+}
 const createSlug = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 const createNodeText = (node: any): string => {
@@ -795,6 +803,54 @@ const transformCreateNode = (
         'left: 50%;',
         `left: ${String(shade)}%;`,
       )
+  }
+  const kitchenValues = createKitchenSceneValues[scene] ?? [90, 70, 30, 0]
+  const kitchenControl = attrs.id?.match(
+    /^kitchen-island-(brightness|color-temp|volume|fade)-thumb$/,
+  )?.[1]
+  if (kitchenControl !== undefined) {
+    const controlIndex = ['brightness', 'color-temp', 'volume', 'fade'].indexOf(
+      kitchenControl,
+    )
+    const value = kitchenValues[controlIndex] ?? 0
+    attrs['aria-valuenow'] = String(value)
+    if (typeof attrs.style === 'string')
+      attrs.style = attrs.style.replace(
+        /left: \d+%;/,
+        `left: ${String(value)}%;`,
+      )
+  }
+  const kitchenTrack = attrs['data-slider-track-id']?.match(
+    /^kitchen-island-(brightness|color-temp|volume|fade)$/,
+  )?.[1]
+  if (kitchenTrack !== undefined) {
+    const controlIndex = ['brightness', 'color-temp', 'volume', 'fade'].indexOf(
+      kitchenTrack,
+    )
+    const value = kitchenValues[controlIndex] ?? 0
+    const firstChild = node.children?.[0]
+    if (
+      firstChild !== undefined &&
+      typeof firstChild !== 'string' &&
+      firstChild.attrs?.['data-slot'] === 'slider-range' &&
+      typeof firstChild.attrs.style === 'string'
+    )
+      node = {
+        ...node,
+        children: [
+          {
+            ...firstChild,
+            attrs: {
+              ...firstChild.attrs,
+              style: firstChild.attrs.style.replace(
+                /width: \d+%;/,
+                `width: ${String(value)}%;`,
+              ),
+            },
+          },
+          ...(node.children ?? []).slice(1),
+        ],
+      }
   }
   const faqPrefix = ['general', 'billing', 'goals'][faqTab] ?? 'general'
   const faqItemId = attrs.id?.match(/^faq-general-item-item-(\d+)-button$/)?.[1]
