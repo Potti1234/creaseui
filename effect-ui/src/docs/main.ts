@@ -13,6 +13,7 @@ import { TUTORIAL_CHAPTERS } from '../../../src/docs/tutorial/chapter-meta'
 import { componentDocsPages } from './component-pages'
 import { guides } from './guides'
 import { behaviorDom } from './guides/behavior-static'
+import { blocksDom } from './guides/blocks-static'
 import { guideDom } from './guides/guide-static'
 import { landingDom } from './guides/landing-static'
 import { renderSerialized } from './guides/tutorial'
@@ -1069,9 +1070,19 @@ const Docs = Html.component({
                 guidePath.startsWith('/charts') ||
                 guidePath.startsWith('/blocks'))
             ? h.main
-                .class(guidePath === '/create' ? 'create-page' : 'site-page')
+                .class(
+                  guidePath === '/create'
+                    ? 'create-page'
+                    : guidePath === '/blocks'
+                      ? 'mx-auto flex w-full max-w-[1400px] flex-col gap-8 px-4 py-8 md:px-8'
+                      : 'site-page',
+                )
                 .attrs({ id: 'docs-main', tabindex: '-1' })
-                .children(guide.view(h, { blockCategory }))
+                .children(
+                  ...(guidePath === '/blocks'
+                    ? blocksDom.map(node => renderSerialized(h, node) as never)
+                    : [guide.view(h, { blockCategory })]),
+                )
             : h.div.class('docs-layout').children(
                 h.aside.class('docs-sidebar').children(
                   guidePath.startsWith('/docs/tutorial')
