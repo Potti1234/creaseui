@@ -228,6 +228,26 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.SelectedCreateSection({ section: createSection }),
     )
+  const createTokenPicker = node.attrs?.id?.match(
+    /^create-token-(.+)-picker-popover-button$/,
+  )?.[1]
+  if (createTokenPicker !== undefined)
+    element = element.on('click', ({ y }: { y: number }) =>
+      DocsMessage.ToggledCreateTokenPicker({ token: createTokenPicker, y }),
+    )
+  if (node.attrs?.['data-create-token-input'] !== undefined)
+    element = element.on('input', ({ value }: { value: string }) =>
+      DocsMessage.ChangedCreateTokenColor({
+        token: node.attrs?.['data-create-token-input'] ?? '',
+        value,
+      }),
+    )
+  if (node.attrs?.['data-create-token-reset'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.ClearedCreateToken({
+        token: node.attrs?.['data-create-token-reset'] ?? '',
+      }),
+    )
   if (node.attrs?.['data-create-color-target'] !== undefined)
     element = element.on('input', ({ value }: { value: string }) =>
       DocsMessage.ChangedCreateColor({

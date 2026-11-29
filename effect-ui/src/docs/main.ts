@@ -381,6 +381,35 @@ const transformCreateColorPopover = (
     ),
   }
 }
+const transformCreateTokenPopover = (
+  node: any,
+  token: string,
+  value: string,
+  top: number,
+): any => {
+  if (typeof node === 'string') return node
+  const attrs = { ...(node.attrs ?? {}) }
+  const hex =
+    optionValue(tokenToHex(value) as unknown as Option.Option<string>) ?? value
+  if (attrs['data-slot'] === 'color-picker-input') {
+    attrs.value = hex
+    attrs['data-create-token-input'] = token
+  }
+  if (attrs['data-slot'] === 'color-picker-alpha')
+    attrs.style = `background: linear-gradient(to right, transparent, ${value});`
+  if (attrs['data-slot'] === 'popover-content' && attrs.style !== undefined)
+    attrs.style = attrs.style.replace(
+      /left: [0-9.]+px; top: [0-9.]+px/,
+      `left: 83px; top: ${Math.max(8, Math.round(top))}px`,
+    )
+  return {
+    ...node,
+    attrs,
+    children: (node.children ?? []).map((child: any) =>
+      transformCreateTokenPopover(child, token, value, top),
+    ),
+  }
+}
 const fitCreate = (knob: CreateKnob, value: number) => fit(rangeOf(knob), value)
 const applyCreateColor = (
   config: CreateConfig,
@@ -638,6 +667,12 @@ const transformCreateNode = (
                   : undefined
   if (triggerPicker !== undefined)
     attrs['aria-expanded'] = triggerPicker === openPicker ? 'true' : 'false'
+  const tokenTrigger = attrs.id?.match(
+    /^create-token-(.+)-picker-popover-button$/,
+  )?.[1]
+  if (tokenTrigger !== undefined)
+    attrs['aria-expanded'] =
+      openPicker === `token:${tokenTrigger}` ? 'true' : 'false'
   if (
     createActionText === 'Copy Registry JSON' ||
     createActionText === 'Copied'
@@ -749,6 +784,22 @@ const transformCreateNode = (
       value,
       ratio,
     ).children
+    if (overridden)
+      children = [
+        ...children,
+        {
+          tag: 'button',
+          className:
+            'shrink-0 rounded bg-secondary px-1 py-0.5 text-xs font-semibold uppercase text-secondary-foreground transition-colors hover:bg-secondary/60',
+          attrs: {
+            type: 'button',
+            title: `Reset ${token}`,
+            'aria-label': `Reset ${token}`,
+            'data-create-token-reset': token,
+          },
+          children: ['custom'],
+        },
+      ]
   }
   return {
     ...node,
@@ -1900,6 +1951,7 @@ const Docs = Html.component({
     createPresetError: Schema.String,
     createTokenScheme: Schema.String,
     createOpenPicker: Schema.String,
+    createTokenPickerY: Schema.Number,
   }),
   message: DocsMessage,
 }).make({
@@ -1921,6 +1973,7 @@ const Docs = Html.component({
     createPresetError: '',
     createTokenScheme: 'light',
     createOpenPicker: '',
+    createTokenPickerY: 337,
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -2010,6 +2063,47 @@ const Docs = Html.component({
         createPresetCopied: false,
         createPresetError: '',
       }),
+    ToggledCreateTokenPicker: ($, { token, y }) =>
+      $.evolve({
+        createOpenPicker: current =>
+          current === `token:${token}` ? '' : `token:${token}`,
+        createTokenPickerY: y - 16,
+      }),
+    ChangedCreateTokenColor: ($, { token, value }) => {
+      const parsed = optionValue(
+        hexToToken(value) as unknown as Option.Option<string>,
+      )
+      if (parsed === undefined) return $
+      const patch = (code: string) => {
+        const config = createConfig(code)
+        const key =
+          $.model.createTokenScheme === 'dark' ? `dark:${token}` : token
+        return encodePreset({
+          ...config,
+          overrides: { ...config.overrides, [key]: parsed },
+        })
+      }
+      return $.evolve({
+        createPresetCode: patch,
+        createPresetInput: patch,
+        createPresetError: '',
+      })
+    },
+    ClearedCreateToken: ($, { token }) => {
+      const patch = (code: string) => {
+        const config = createConfig(code)
+        const key =
+          $.model.createTokenScheme === 'dark' ? `dark:${token}` : token
+        const overrides = { ...config.overrides }
+        delete overrides[key]
+        return encodePreset({ ...config, overrides })
+      }
+      return $.evolve({
+        createPresetCode: patch,
+        createPresetInput: patch,
+        createPresetError: '',
+      })
+    },
     ChangedCreateColor: ($, { target, value }) => {
       const token = optionValue(
         hexToToken(value) as unknown as Option.Option<string>,
@@ -2100,6 +2194,7 @@ const Docs = Html.component({
       createPresetError,
       createTokenScheme,
       createOpenPicker,
+      createTokenPickerY,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -2171,31 +2266,55 @@ const Docs = Html.component({
                           ).map(node => renderSerialized(h, node) as never),
                           ...(createOpenPicker === ''
                             ? []
-                            : createPickerPopoverDom[createOpenPicker] !==
-                                undefined
+                            : createOpenPicker.startsWith('token:') &&
+                                createColorPopoverDom.accent !== undefined
                               ? [
                                   renderSerialized(
                                     h,
-                                    transformCreatePickerPopover(
-                                      createPickerPopoverDom[createOpenPicker],
-                                      createOpenPicker,
-                                      createConfig(createPresetCode),
+                                    transformCreateTokenPopover(
+                                      createColorPopoverDom.accent,
+                                      createOpenPicker.slice('token:'.length),
+                                      presetTokens(
+                                        createConfig(createPresetCode),
+                                        createTokenScheme === 'dark'
+                                          ? 'dark'
+                                          : 'light',
+                                      )[
+                                        createOpenPicker.slice('token:'.length)
+                                      ] ?? '',
+                                      createTokenPickerY,
                                     ),
                                   ) as never,
                                 ]
-                              : createColorPopoverDom[createOpenPicker] !==
+                              : createPickerPopoverDom[createOpenPicker] !==
                                   undefined
                                 ? [
                                     renderSerialized(
                                       h,
-                                      transformCreateColorPopover(
-                                        createColorPopoverDom[createOpenPicker],
+                                      transformCreatePickerPopover(
+                                        createPickerPopoverDom[
+                                          createOpenPicker
+                                        ],
                                         createOpenPicker,
                                         createConfig(createPresetCode),
                                       ),
                                     ) as never,
                                   ]
-                                : []),
+                                : createColorPopoverDom[createOpenPicker] !==
+                                    undefined
+                                  ? [
+                                      renderSerialized(
+                                        h,
+                                        transformCreateColorPopover(
+                                          createColorPopoverDom[
+                                            createOpenPicker
+                                          ],
+                                          createOpenPicker,
+                                          createConfig(createPresetCode),
+                                        ),
+                                      ) as never,
+                                    ]
+                                  : []),
                         ]
                       : isTablePlayground
                         ? tablePlaygroundDom.map(
