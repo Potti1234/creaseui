@@ -14,6 +14,7 @@ import { componentDocsPages } from './component-pages'
 import { guides } from './guides'
 import { behaviorDom } from './guides/behavior-static'
 import { blockPreviewDom } from './guides/block-previews-static'
+import { blockCodeDom } from './guides/blocks-code-static'
 import { blocksDom } from './guides/blocks-static'
 import { createCanvasDom } from './guides/create-canvas-static'
 import { createDom } from './guides/create-static'
@@ -303,9 +304,20 @@ const transformBlocksNode = (node: any, category: string): any => {
     ),
   }
 }
-const visibleBlocksDom = (category: string) =>
+const visibleBlocksDom = (
+  category: string,
+  openBlockCodes: readonly string[],
+) =>
   blocksDom
-    .map(node => transformBlocksNode(node, category))
+    .map(node => {
+      const id =
+        typeof node === 'string' ? undefined : node.attrs?.['data-block']
+      const source =
+        id !== undefined && openBlockCodes.includes(id)
+          ? (blockCodeDom[id] ?? node)
+          : node
+      return transformBlocksNode(source, category)
+    })
     .filter(
       node =>
         typeof node === 'string' ||
@@ -1182,6 +1194,7 @@ const Docs = Html.component({
     searchOpen: Schema.Boolean,
     search: Schema.String,
     blockCategory: Schema.String,
+    openBlockCodes: Schema.Array(Schema.String),
     createCanvas: Schema.String,
     createScheme: Schema.String,
     createSection: Schema.String,
@@ -1194,6 +1207,7 @@ const Docs = Html.component({
     searchOpen: false,
     search: '',
     blockCategory: 'all',
+    openBlockCodes: [],
     createCanvas: 'board',
     createScheme: 'auto',
     createSection: 'tokens',
@@ -1203,6 +1217,11 @@ const Docs = Html.component({
     SearchFiltered: ($, { query }) => $.evolve({ search: query }),
     SelectedBlockCategory: ($, { category }) =>
       $.evolve({ blockCategory: category }),
+    ToggledBlockCode: ($, { id }) =>
+      $.evolve({
+        openBlockCodes: ids =>
+          ids.includes(id) ? ids.filter(open => open !== id) : [...ids, id],
+      }),
     SelectedCreateCanvas: ($, { canvas }) => $.evolve({ createCanvas: canvas }),
     SelectedCreateScheme: ($, { scheme }) => $.evolve({ createScheme: scheme }),
     SelectedCreateSection: ($, { section }) =>
@@ -1236,6 +1255,7 @@ const Docs = Html.component({
       searchOpen,
       search,
       blockCategory,
+      openBlockCodes,
       createCanvas,
       createScheme,
       createSection,
@@ -1288,7 +1308,7 @@ const Docs = Html.component({
                 .attrs({ id: 'docs-main', tabindex: '-1' })
                 .children(
                   ...(isBlocksGallery
-                    ? visibleBlocksDom(blockCategory).map(
+                    ? visibleBlocksDom(blockCategory, openBlockCodes).map(
                         node => renderSerialized(h, node) as never,
                       )
                     : guidePath === '/create'
