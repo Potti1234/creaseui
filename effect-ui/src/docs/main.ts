@@ -689,6 +689,7 @@ const transformCreateNode = (
   faqTab: number,
   faqOpen: number,
   shade: number,
+  sliderValues: readonly string[],
 ): any => {
   if (typeof node === 'string') {
     const replacement = createFaqContent[
@@ -788,7 +789,7 @@ const transformCreateNode = (
     className === 'bg-muted-foreground transition-all duration-300' &&
     attrs.style === 'height: 50%;'
   )
-    attrs.style = `height: ${String(shade)}%;`
+    attrs.style = `height: ${String(createFieldValue(sliderValues, 'roller-shades-position-thumb') ?? shade)}%;`
   if (
     attrs['data-slot'] === 'slider-range' &&
     typeof attrs.style === 'string' &&
@@ -796,17 +797,22 @@ const transformCreateNode = (
   )
     attrs.style = attrs.style.replace(
       'width: 50%;',
-      `width: ${String(shade)}%;`,
+      `width: ${String(createFieldValue(sliderValues, 'roller-shades-position-thumb') ?? shade)}%;`,
     )
   if (attrs.id === 'roller-shades-position-thumb') {
-    attrs['aria-valuenow'] = String(shade)
+    const shadeValue = Number(createFieldValue(sliderValues, attrs.id) ?? shade)
+    attrs['aria-valuenow'] = String(shadeValue)
     if (typeof attrs.style === 'string')
       attrs.style = attrs.style.replace(
         'left: 50%;',
-        `left: ${String(shade)}%;`,
+        `left: ${String(shadeValue)}%;`,
       )
   }
   const kitchenValues = createKitchenSceneValues[scene] ?? [90, 70, 30, 0]
+  const createSliderId = attrs.id?.match(
+    /^(kitchen-island-(?:brightness|color-temp|volume|fade)|roller-shades-position)-thumb$/,
+  )?.[1]
+  if (createSliderId !== undefined) attrs['data-create-slider'] = attrs.id
   const kitchenControl = attrs.id?.match(
     /^kitchen-island-(brightness|color-temp|volume|fade)-thumb$/,
   )?.[1]
@@ -814,7 +820,11 @@ const transformCreateNode = (
     const controlIndex = ['brightness', 'color-temp', 'volume', 'fade'].indexOf(
       kitchenControl,
     )
-    const value = kitchenValues[controlIndex] ?? 0
+    const value = Number(
+      createFieldValue(sliderValues, attrs.id ?? '') ??
+        kitchenValues[controlIndex] ??
+        0,
+    )
     attrs['aria-valuenow'] = String(value)
     if (typeof attrs.style === 'string')
       attrs.style = attrs.style.replace(
@@ -1052,6 +1062,7 @@ const transformCreateNode = (
       faqTab,
       faqOpen,
       shade,
+      sliderValues,
     ),
   )
   if (
@@ -1202,6 +1213,7 @@ const createPageDom = (
   faqTab: number,
   faqOpen: number,
   shade: number,
+  sliderValues: readonly string[],
 ) => {
   const config = createConfig(presetCode)
   return [
@@ -1232,6 +1244,7 @@ const createPageDom = (
       faqTab,
       faqOpen,
       shade,
+      sliderValues,
     ),
   )
 }
@@ -2350,6 +2363,7 @@ const Docs = Html.component({
     createFaqTab: Schema.Number,
     createFaqOpen: Schema.Number,
     createShade: Schema.Number,
+    createSliderValues: Schema.Array(Schema.String),
   }),
   message: DocsMessage,
 }).make({
@@ -2379,6 +2393,7 @@ const Docs = Html.component({
     createFaqTab: 0,
     createFaqOpen: 0,
     createShade: 50,
+    createSliderValues: [],
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -2468,6 +2483,46 @@ const Docs = Html.component({
         createPresetCopied: false,
         createPresetError: '',
       }),
+    PressedCreateSliderKey: ($, { id, key }) => {
+      const currentOf = (entries: readonly string[]) => {
+        if (id === 'roller-shades-position-thumb')
+          return Number(createFieldValue(entries, id) ?? $.model.createShade)
+        const control = id.match(
+          /^kitchen-island-(brightness|color-temp|volume|fade)-thumb$/,
+        )?.[1]
+        const sceneValues = createKitchenSceneValues[$.model.createScene] ?? [
+          90, 70, 30, 0,
+        ]
+        const index = ['brightness', 'color-temp', 'volume', 'fade'].indexOf(
+          control ?? '',
+        )
+        return Number(createFieldValue(entries, id) ?? sceneValues[index] ?? 0)
+      }
+      const delta =
+        key === 'ArrowRight' || key === 'ArrowUp'
+          ? 1
+          : key === 'ArrowLeft' || key === 'ArrowDown'
+            ? -1
+            : undefined
+      const next =
+        key === 'Home'
+          ? 0
+          : key === 'End'
+            ? 100
+            : delta === undefined
+              ? undefined
+              : Math.max(
+                  0,
+                  Math.min(100, currentOf($.model.createSliderValues) + delta),
+                )
+      if (next === undefined) return $.evolve({})
+      return $.evolve({
+        createSliderValues: entries => [
+          ...entries.filter(entry => !entry.startsWith(`${id}\0`)),
+          `${id}\0${String(next)}`,
+        ],
+      })
+    },
     ClickedCreateFaqItem: ($, { index }) =>
       $.evolve({ createFaqOpen: $.model.createFaqOpen === index ? -1 : index }),
     SelectedCreateFaqTab: ($, { index }) =>
@@ -2525,7 +2580,11 @@ const Docs = Html.component({
     SelectedCreateToggle: ($, { group, value }) =>
       $.evolve(
         group === 'scene'
-          ? { createScene: value }
+          ? {
+              createScene: value,
+              createSliderValues: (entries: readonly string[]) =>
+                entries.filter(entry => !entry.startsWith('kitchen-island-')),
+            }
           : group === 'assetType'
             ? { createAssetType: value }
             : {
@@ -2758,6 +2817,7 @@ const Docs = Html.component({
       createFaqTab,
       createFaqOpen,
       createShade,
+      createSliderValues,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -2833,6 +2893,7 @@ const Docs = Html.component({
                             createFaqTab,
                             createFaqOpen,
                             createShade,
+                            createSliderValues,
                           ).map(node => renderSerialized(h, node) as never),
                           ...(createOpenPicker === ''
                             ? []

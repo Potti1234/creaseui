@@ -239,6 +239,13 @@ export const renderSerialized = (
         top: Number(node.attrs?.['data-create-picker-top'] ?? 0),
       }),
     )
+  if (node.attrs?.['data-create-slider'] !== undefined)
+    element = element.on('keydown', ({ key }: { key: string }) =>
+      DocsMessage.PressedCreateSliderKey({
+        id: node.attrs?.['data-create-slider'] ?? '',
+        key,
+      }),
+    )
   if (node.attrs?.['data-create-faq-item'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.ClickedCreateFaqItem({
