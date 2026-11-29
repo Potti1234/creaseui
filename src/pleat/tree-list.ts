@@ -38,6 +38,10 @@ export type {
   VisibleItem,
 } from '@/lib/tree-list'
 
+const treeItemDirectFocusVisible = When.pseudo(
+  `:is(.${treeItemScope.className}:focus-visible > div > *)`,
+)
+
 const styles = {
   root: Style.make({ position: 'relative' }),
   list: Style.make({ margin: 0, padding: 0, listStyleType: 'none' }),
@@ -95,7 +99,7 @@ const styles = {
     transitionTimingFunction: interactionTokens.easingStandard,
   }).pipe(
     Style.when(When.hover, { backgroundColor: tokens.accent }),
-    Style.when(When.within(treeItemScope, When.focusVisible), {
+    Style.when(treeItemDirectFocusVisible, {
       boxShadow: tokens.focusRingShadow,
     }),
     Style.when(When.has(When.focusVisible), {

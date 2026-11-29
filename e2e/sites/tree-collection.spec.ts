@@ -32,6 +32,44 @@ test('Tree List navigates only visible rows and returns to the right parent', as
   await expect(child).toHaveCount(0)
 })
 
+test('Tree List rings only the keyboard-focused row', async ({ page }) => {
+  await page.goto('/docs/components/tree-list')
+  const tree = page
+    .getByRole('tree', { name: 'Project files', exact: true })
+    .first()
+  const item = (name: string) =>
+    tree.getByRole('treeitem', { name, exact: true })
+  const ringedRowIds = async () =>
+    tree
+      .locator('[data-slot="tree-list-item"]')
+      .evaluateAll(rows =>
+        rows
+          .filter(row => getComputedStyle(row).boxShadow !== 'none')
+          .map(row =>
+            row.closest('[data-tree-id]')?.getAttribute('data-tree-id'),
+          ),
+      )
+
+  await item('src').focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(item('components')).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(item('Button.ts')).toBeVisible()
+  await expect.poll(ringedRowIds).toEqual(['components'])
+
+  await page.keyboard.press('ArrowRight')
+  await expect(item('Button.ts')).toBeFocused()
+  await expect.poll(ringedRowIds).toEqual(['button'])
+
+  await page.keyboard.press('ArrowDown')
+  await expect(item('Card.ts')).toBeFocused()
+  await expect.poll(ringedRowIds).toEqual(['card'])
+
+  await page.keyboard.press('ArrowLeft')
+  await expect(item('components')).toBeFocused()
+  await expect.poll(ringedRowIds).toEqual(['components'])
+})
+
 test('Sidebar disclosure hides and restores ordered navigation links', async ({
   page,
 }) => {
