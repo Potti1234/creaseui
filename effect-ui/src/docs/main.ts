@@ -13,6 +13,7 @@ import { TUTORIAL_CHAPTERS } from '../../../src/docs/tutorial/chapter-meta'
 import { componentDocsPages } from './component-pages'
 import { guides } from './guides'
 import { behaviorDom } from './guides/behavior-static'
+import { blockPreviewDom } from './guides/block-previews-static'
 import { blocksDom } from './guides/blocks-static'
 import { guideDom } from './guides/guide-static'
 import { landingDom } from './guides/landing-static'
@@ -1057,7 +1058,13 @@ const Docs = Html.component({
         ? h.main
             .class('block-preview-page')
             .attrs({ id: 'docs-main', tabindex: '-1' })
-            .children(guide.view(h, { blockCategory }))
+            .children(
+              ...(blockPreviewDom[guidePath] !== undefined
+                ? (blockPreviewDom[guidePath] ?? []).map(
+                    node => renderSerialized(h, node) as never,
+                  )
+                : [guide.view(h, { blockCategory })]),
+            )
         : isHome
           ? h.main
               .class('site-page')
