@@ -109,6 +109,9 @@ test('tablecn copies every selected cell before a cell receives focus', async ({
   await grid.focus()
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.keyboard.press('Control+a')
+  await expect
+    .poll(async () => grid.locator('[data-selected]').count())
+    .toBeGreaterThan(0)
   await page.keyboard.press('Control+c')
   await expect
     .poll(async () => page.evaluate(async () => navigator.clipboard.readText()))
