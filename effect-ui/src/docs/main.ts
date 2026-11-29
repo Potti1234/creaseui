@@ -34,6 +34,7 @@ import { blockCodeFileDom } from './guides/blocks-code-files-static'
 import { blockCodeDom } from './guides/blocks-code-static'
 import { blocksDom } from './guides/blocks-static'
 import { createCanvasDom } from './guides/create-canvas-static'
+import { createPickerPopoverDom } from './guides/create-picker-popovers-static'
 import { createDom } from './guides/create-static'
 import { createSectionDom } from './guides/create-sections-static'
 import { tablePlaygroundDom } from './guides/table-playground-static'
@@ -258,6 +259,65 @@ const annotateCreateOptions = (
     ),
   }
 }
+const createPickerFields: Readonly<Record<string, string>> = {
+  base: 'base',
+  font: 'font',
+  heading: 'fontHeading',
+}
+const annotateCreatePickerOptions = (
+  node: any,
+  field: string,
+  config: CreateConfig,
+): any => {
+  if (typeof node === 'string') return node
+  const attrs = { ...(node.attrs ?? {}) }
+  let className = node.className ?? ''
+  let children = (node.children ?? []).map((child: any) =>
+    annotateCreatePickerOptions(child, field, config),
+  )
+  if (
+    node.tag === 'button' &&
+    className.includes('flex min-h-10 w-full items-center rounded-md px-3')
+  ) {
+    const label = createNodeText(node)
+    const value = createOptionValue(label)
+    const selected =
+      (config as unknown as Record<string, unknown>)[field] === value
+    attrs['data-create-option-field'] = field
+    attrs['data-create-option-value'] = value
+    className = className.replace(' bg-accent text-accent-foreground', '')
+    if (selected) className += ' bg-accent text-accent-foreground'
+    children = children.filter((child: any) => child?.tag !== 'svg')
+  }
+  return { ...node, className, attrs, children }
+}
+const createTitleCase = (value: string) =>
+  value
+    .split('-')
+    .map(part => `${part[0]?.toUpperCase() ?? ''}${part.slice(1)}`)
+    .join(' ')
+const updateCreatePickerTriggerChildren = (node: any, label: string): any => {
+  if (typeof node === 'string') return node
+  let children = (node.children ?? []).map((child: any) =>
+    updateCreatePickerTriggerChildren(child, label),
+  )
+  if (
+    node.tag === 'span' &&
+    (node.className ?? '').includes('truncate text-[15px] font-semibold')
+  )
+    children = [label]
+  return { ...node, children }
+}
+const transformCreatePickerPopover = (
+  node: any,
+  picker: string,
+  config: CreateConfig,
+) =>
+  annotateCreatePickerOptions(
+    node,
+    createPickerFields[picker] ?? picker,
+    config,
+  )
 const updateCreateTokenChildren = (
   node: any,
   value: string,
@@ -337,6 +397,7 @@ const transformCreateNode = (
   presetInput: string,
   presetError: string,
   tokenScheme: string,
+  openPicker: string,
 ): any => {
   if (typeof node === 'string') return node
   const onlyText =
@@ -455,6 +516,16 @@ const transformCreateNode = (
     createActionText === 'Copied'
   )
     attrs['data-create-action'] = createActionText
+  const triggerPicker =
+    attrs.id === 'create-base-picker-button'
+      ? 'base'
+      : attrs.id === 'create-font-picker-button'
+        ? 'font'
+        : attrs.id === 'create-heading-picker-button'
+          ? 'heading'
+          : undefined
+  if (triggerPicker !== undefined)
+    attrs['aria-expanded'] = triggerPicker === openPicker ? 'true' : 'false'
   if (
     createActionText === 'Copy Registry JSON' ||
     createActionText === 'Copied'
@@ -472,6 +543,7 @@ const transformCreateNode = (
       presetInput,
       presetError,
       tokenScheme,
+      openPicker,
     ),
   )
   if (
@@ -503,6 +575,17 @@ const transformCreateNode = (
         ),
       }
     })
+  if (triggerPicker !== undefined) {
+    const triggerField = createPickerFields[triggerPicker] ?? triggerPicker
+    const triggerValue = (config as unknown as Record<string, unknown>)[
+      triggerField
+    ]
+    if (typeof triggerValue === 'string')
+      children = updateCreatePickerTriggerChildren(
+        { children },
+        createTitleCase(triggerValue),
+      ).children
+  }
   const segmentField = createSegmentFields[node.attrs?.['data-seg'] ?? '']
   if (segmentField !== undefined)
     children = annotateCreateOptions(
@@ -561,6 +644,7 @@ const createPageDom = (
   presetInput: string,
   presetError: string,
   tokenScheme: string,
+  openPicker: string,
 ) => {
   const config = createConfig(presetCode)
   return [
@@ -583,6 +667,7 @@ const createPageDom = (
       presetInput,
       presetError,
       tokenScheme,
+      openPicker,
     ),
   )
 }
@@ -1692,6 +1777,7 @@ const Docs = Html.component({
     createPresetInput: Schema.String,
     createPresetError: Schema.String,
     createTokenScheme: Schema.String,
+    createOpenPicker: Schema.String,
   }),
   message: DocsMessage,
 }).make({
@@ -1712,6 +1798,7 @@ const Docs = Html.component({
     createPresetInput: encodePreset(DEFAULT_CONFIG),
     createPresetError: '',
     createTokenScheme: 'light',
+    createOpenPicker: '',
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -1768,8 +1855,13 @@ const Docs = Html.component({
         createPresetInput: code => updateCreateConfig(code, { iconLibrary }),
         createPresetError: '',
       }),
+    ToggledCreatePicker: ($, { picker }) =>
+      $.evolve({
+        createOpenPicker: current => (current === picker ? '' : picker),
+      }),
     SelectedCreateOption: ($, { field, value }) =>
       $.evolve({
+        createOpenPicker: '',
         createPresetCode: code =>
           updateCreateConfig(code, {
             [field]: value,
@@ -1863,6 +1955,7 @@ const Docs = Html.component({
       createPresetInput,
       createPresetError,
       createTokenScheme,
+      createOpenPicker,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -1930,7 +2023,21 @@ const Docs = Html.component({
                             createPresetInput,
                             createPresetError,
                             createTokenScheme,
+                            createOpenPicker,
                           ).map(node => renderSerialized(h, node) as never),
+                          ...(createOpenPicker === '' ||
+                          createPickerPopoverDom[createOpenPicker] === undefined
+                            ? []
+                            : [
+                                renderSerialized(
+                                  h,
+                                  transformCreatePickerPopover(
+                                    createPickerPopoverDom[createOpenPicker],
+                                    createOpenPicker,
+                                    createConfig(createPresetCode),
+                                  ),
+                                ) as never,
+                              ]),
                         ]
                       : isTablePlayground
                         ? tablePlaygroundDom.map(

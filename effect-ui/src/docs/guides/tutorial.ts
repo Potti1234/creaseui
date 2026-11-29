@@ -252,6 +252,18 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.SelectedCreatePreset({ name: serializedText(node) }),
     )
+  const createPickerTrigger =
+    node.attrs?.id === 'create-base-picker-button'
+      ? 'base'
+      : node.attrs?.id === 'create-font-picker-button'
+        ? 'font'
+        : node.attrs?.id === 'create-heading-picker-button'
+          ? 'heading'
+          : undefined
+  if (createPickerTrigger !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.ToggledCreatePicker({ picker: createPickerTrigger }),
+    )
   if (
     node.attrs?.['data-create-option-field'] !== undefined &&
     node.attrs['data-create-option-value'] !== undefined
