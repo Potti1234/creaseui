@@ -16,6 +16,7 @@ import {
   DEFAULT_CONFIG,
   decodePreset,
   encodePreset,
+  parsePresetInput,
   presetCss,
   presetRegistryJson,
   presets,
@@ -235,6 +236,8 @@ const transformCreateNode = (
   config: CreateConfig,
   presetCode: string,
   presetCopied: boolean,
+  presetInput: string,
+  presetError: string,
 ): any => {
   if (typeof node === 'string') return node
   const onlyText =
@@ -319,9 +322,21 @@ const transformCreateNode = (
     node.tag === 'input' &&
     attrs.placeholder === 'Paste code or CreaseUI URL'
   )
-    attrs.value = presetCode
+    attrs.value = presetInput
+  if (node.tag === 'input' && attrs.id === 'create-preset-input')
+    attrs['data-create-preset-input'] = 'true'
+  if (
+    node.tag === 'div' &&
+    className.includes('font-mono text-xs text-muted-foreground') &&
+    createNodeText(node).startsWith('--preset ')
+  ) {
+    attrs['data-crease-style'] = config.style
+    attrs['data-icon-library'] = config.iconLibrary
+    node = { ...node, children: [`--preset ${presetCode}`] }
+  }
   const createActionText = node.tag === 'button' ? createNodeText(node) : ''
   if (
+    createActionText === 'Apply Preset' ||
     createActionText === 'Shuffle' ||
     createActionText === 'Reset' ||
     createActionText === 'Copy Registry JSON' ||
@@ -342,8 +357,24 @@ const transformCreateNode = (
       config,
       presetCode,
       presetCopied,
+      presetInput,
+      presetError,
     ),
   )
+  if (
+    node.tag === 'div' &&
+    className === 'mt-2 space-y-2' &&
+    presetError !== ''
+  )
+    children = [
+      ...children.slice(0, 2),
+      {
+        tag: 'p',
+        className: 'text-xs text-destructive',
+        children: [presetError],
+      },
+      ...children.slice(2),
+    ]
   if (
     node.tag === 'button' &&
     presetCopied &&
@@ -372,6 +403,8 @@ const createPageDom = (
   section: string,
   presetCode: string,
   presetCopied: boolean,
+  presetInput: string,
+  presetError: string,
 ) => {
   const config = createConfig(presetCode)
   return [
@@ -391,6 +424,8 @@ const createPageDom = (
       config,
       presetCode,
       presetCopied,
+      presetInput,
+      presetError,
     ),
   )
 }
@@ -1497,6 +1532,8 @@ const Docs = Html.component({
     createSection: Schema.String,
     createPresetCode: Schema.String,
     createPresetCopied: Schema.Boolean,
+    createPresetInput: Schema.String,
+    createPresetError: Schema.String,
   }),
   message: DocsMessage,
 }).make({
@@ -1514,6 +1551,8 @@ const Docs = Html.component({
     createSection: 'tokens',
     createPresetCode: encodePreset(DEFAULT_CONFIG),
     createPresetCopied: false,
+    createPresetInput: encodePreset(DEFAULT_CONFIG),
+    createPresetError: '',
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -1551,27 +1590,57 @@ const Docs = Html.component({
         ? $
         : $.evolve({
             createPresetCode: encodePreset(preset.config),
+            createPresetInput: encodePreset(preset.config),
+            createPresetError: '',
             createScheme: () => preset.scheme ?? 'auto',
           })
     },
     SelectedCreateStyle: ($, { style }) =>
       $.evolve({
         createPresetCode: code => updateCreateConfig(code, { style }),
+        createPresetInput: code => updateCreateConfig(code, { style }),
+        createPresetError: '',
       }),
     SelectedCreateIconLibrary: ($, { iconLibrary }) =>
       $.evolve({
         createPresetCode: code => updateCreateConfig(code, { iconLibrary }),
+        createPresetInput: code => updateCreateConfig(code, { iconLibrary }),
+        createPresetError: '',
       }),
-    ClickedCreateShuffle: $ =>
-      $.evolve({
-        createPresetCode: () => encodePreset(shufflePreset()),
+    ClickedCreateShuffle: $ => {
+      const shuffled = encodePreset(shufflePreset())
+      return $.evolve({
+        createPresetCode: shuffled,
+        createPresetInput: shuffled,
         createPresetCopied: false,
-      }),
+        createPresetError: '',
+      })
+    },
     ClickedCreateReset: $ =>
       $.evolve({
         createPresetCode: encodePreset(DEFAULT_CONFIG),
+        createPresetInput: encodePreset(DEFAULT_CONFIG),
         createPresetCopied: false,
+        createPresetError: '',
       }),
+    ChangedCreatePresetInput: ($, { value }) =>
+      $.evolve({ createPresetInput: value, createPresetError: '' }),
+    AppliedCreatePresetInput: $ => {
+      const parsed = parsePresetInput($.model.createPresetInput)
+      return Option.match(parsed as unknown as Option.Option<CreateConfig>, {
+        onNone: () =>
+          $.evolve({
+            createPresetError:
+              'Enter a valid CreaseUI preset code, URL, or --preset flag.',
+          }),
+        onSome: decoded =>
+          $.evolve({
+            createPresetCode: encodePreset(decoded),
+            createPresetInput: encodePreset(decoded),
+            createPresetError: '',
+          }),
+      })
+    },
     RequestedCreatePresetCopy: ($, { code }) =>
       $.run(CopyCreatePreset.make({ code })),
     CopiedCreatePreset: ($, { copied }) =>
@@ -1618,6 +1687,8 @@ const Docs = Html.component({
       createSection,
       createPresetCode,
       createPresetCopied,
+      createPresetInput,
+      createPresetError,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -1682,6 +1753,8 @@ const Docs = Html.component({
                             createSection,
                             createPresetCode,
                             createPresetCopied,
+                            createPresetInput,
+                            createPresetError,
                           ).map(node => renderSerialized(h, node) as never),
                         ]
                       : isTablePlayground

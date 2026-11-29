@@ -220,6 +220,12 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.SelectedCreateSection({ section: createSection }),
     )
+  if (node.attrs?.['data-create-action'] === 'Apply Preset')
+    element = element.on('click', () => DocsMessage.AppliedCreatePresetInput())
+  if (node.attrs?.['data-create-preset-input'] === 'true')
+    element = element.on('input', ({ value }: { value: string }) =>
+      DocsMessage.ChangedCreatePresetInput({ value }),
+    )
   if (node.attrs?.['data-create-action'] === 'Shuffle')
     element = element.on('click', () => DocsMessage.ClickedCreateShuffle())
   if (node.attrs?.['data-create-action'] === 'Reset')
