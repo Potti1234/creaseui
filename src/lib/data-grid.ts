@@ -1157,6 +1157,17 @@ const navigateSelection = <Row>(
   const active = gridCell(model.focusedCell, columns)
   const end = gridCell(next.focusedCell, columns)
   const behavior = rangeBehavior(model, config)
+  if (extend && Option.isSome(active)) {
+    const keyed = behavior.applyKey(model.cellRange, {
+      key,
+      ctrl,
+      meta: false,
+      shift: true,
+      direction,
+      active: active.value,
+    })
+    if (Option.isSome(keyed)) return { ...next, cellRange: keyed.value.model }
+  }
   const extendedEnd = Option.match(model.cellRange.maybeRange, {
     onNone: () => end,
     onSome: range =>
