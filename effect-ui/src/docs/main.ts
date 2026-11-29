@@ -677,6 +677,7 @@ const transformCreateNode = (
   assetType: string,
   checks: readonly string[],
   faqTab: number,
+  faqOpen: number,
 ): any => {
   if (typeof node === 'string') {
     const replacement = createFaqContent[
@@ -771,6 +772,66 @@ const transformCreateNode = (
       : ' bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground'
   }
   const attrs = { ...(node.attrs ?? {}) }
+  const faqPrefix = ['general', 'billing', 'goals'][faqTab] ?? 'general'
+  const faqItemId = attrs.id?.match(/^faq-general-item-item-(\d+)-button$/)?.[1]
+  if (faqItemId !== undefined) {
+    const itemIndex = Number(faqItemId)
+    const open = faqOpen === itemIndex
+    attrs.id = `faq-${faqPrefix}-item-item-${faqItemId}-button`
+    attrs['aria-controls'] = `faq-${faqPrefix}-item-item-${faqItemId}-panel`
+    attrs['aria-expanded'] = open ? 'true' : 'false'
+    attrs['data-create-faq-item'] = String(itemIndex)
+    if (open) attrs['data-open'] = ''
+    else delete attrs['data-open']
+  }
+  const disclosureIndex = attrs['data-disclosure-trigger']?.match(
+    /^faq-general-item-item-(\d+)-button$/,
+  )?.[1]
+  if (disclosureIndex !== undefined) {
+    const open = faqOpen === Number(disclosureIndex)
+    attrs['data-disclosure-trigger'] =
+      `faq-${faqPrefix}-item-item-${disclosureIndex}-button`
+    if (open) attrs['data-disclosure-open'] = ''
+    else delete attrs['data-disclosure-open']
+    if (typeof attrs.style === 'string')
+      attrs.style = open
+        ? attrs.style.replace(
+            'height: 0px;',
+            'height: var(--crease-disclosure-height, auto);',
+          )
+        : attrs.style.replace(
+            'height: var(--crease-disclosure-height, auto);',
+            'height: 0px;',
+          )
+    node = { ...node, attrs }
+    const firstChild = node.children?.[0]
+    if (firstChild !== undefined && typeof firstChild !== 'string') {
+      const childAttrs = { ...(firstChild.attrs ?? {}) }
+      if (open) {
+        delete childAttrs['aria-hidden']
+        delete childAttrs.inert
+      } else {
+        childAttrs['aria-hidden'] = 'true'
+        childAttrs.inert = ''
+      }
+      node = {
+        ...node,
+        children: [
+          { ...firstChild, attrs: childAttrs },
+          ...(node.children ?? []).slice(1),
+        ],
+      }
+    }
+  }
+  const faqPanelIndex = attrs.id?.match(
+    /^faq-general-item-item-(\d+)-panel$/,
+  )?.[1]
+  if (faqPanelIndex !== undefined) {
+    const open = faqOpen === Number(faqPanelIndex)
+    attrs.id = `faq-${faqPrefix}-item-item-${faqPanelIndex}-panel`
+    if (open) attrs['data-open'] = ''
+    else delete attrs['data-open']
+  }
   if (className.includes('create-board-theme')) {
     attrs['data-crease-style'] = config.style
     attrs['data-icon-library'] = config.iconLibrary
@@ -894,6 +955,7 @@ const transformCreateNode = (
       assetType,
       checks,
       faqTab,
+      faqOpen,
     ),
   )
   if (
@@ -1042,6 +1104,7 @@ const createPageDom = (
   assetType: string,
   checks: readonly string[],
   faqTab: number,
+  faqOpen: number,
 ) => {
   const config = createConfig(presetCode)
   return [
@@ -1070,6 +1133,7 @@ const createPageDom = (
       assetType,
       checks,
       faqTab,
+      faqOpen,
     ),
   )
 }
@@ -2186,6 +2250,7 @@ const Docs = Html.component({
     createAssetType: Schema.String,
     createChecks: Schema.Array(Schema.String),
     createFaqTab: Schema.Number,
+    createFaqOpen: Schema.Number,
   }),
   message: DocsMessage,
 }).make({
@@ -2213,6 +2278,7 @@ const Docs = Html.component({
     createAssetType: 'ETFs',
     createChecks: [],
     createFaqTab: 0,
+    createFaqOpen: 0,
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -2302,7 +2368,10 @@ const Docs = Html.component({
         createPresetCopied: false,
         createPresetError: '',
       }),
-    SelectedCreateFaqTab: ($, { index }) => $.evolve({ createFaqTab: index }),
+    ClickedCreateFaqItem: ($, { index }) =>
+      $.evolve({ createFaqOpen: $.model.createFaqOpen === index ? -1 : index }),
+    SelectedCreateFaqTab: ($, { index }) =>
+      $.evolve({ createFaqTab: index, createFaqOpen: 0 }),
     ToggledCreateCheck: ($, { id }) => {
       const notificationIds = [
         'notification-settings-transactions',
@@ -2571,6 +2640,7 @@ const Docs = Html.component({
       createAssetType,
       createChecks,
       createFaqTab,
+      createFaqOpen,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -2644,6 +2714,7 @@ const Docs = Html.component({
                             createAssetType,
                             createChecks,
                             createFaqTab,
+                            createFaqOpen,
                           ).map(node => renderSerialized(h, node) as never),
                           ...(createOpenPicker === ''
                             ? []

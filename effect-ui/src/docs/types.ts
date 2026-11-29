@@ -34,6 +34,7 @@ export const DocsMessage = UiSchema.TaggedEnum({
   SelectedCreateToggle: { group: Schema.String, value: Schema.String },
   ToggledCreateCheck: { id: Schema.String },
   SelectedCreateFaqTab: { index: Schema.Number },
+  ClickedCreateFaqItem: { index: Schema.Number },
   PickedCreateColorChannel: {
     target: Schema.String,
     channel: Schema.String,

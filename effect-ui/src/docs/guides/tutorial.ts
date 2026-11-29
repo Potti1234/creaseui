@@ -239,6 +239,12 @@ export const renderSerialized = (
         top: Number(node.attrs?.['data-create-picker-top'] ?? 0),
       }),
     )
+  if (node.attrs?.['data-create-faq-item'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.ClickedCreateFaqItem({
+        index: Number(node.attrs?.['data-create-faq-item'] ?? 0),
+      }),
+    )
   if (node.attrs?.['data-create-faq-tab'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.SelectedCreateFaqTab({
