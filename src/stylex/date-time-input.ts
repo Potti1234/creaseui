@@ -36,7 +36,6 @@ import type { ComponentLayoutStyle } from './contracts'
 import { foundationTokens } from './foundations-tokens.stylex'
 import { interactionTokens } from './interaction-tokens.stylex.const'
 import { overlayStyles } from './overlay-tokens.stylex'
-import { themedAnchor } from './overlay-boundary'
 import { className } from './style'
 import { tokens } from './tokens.stylex'
 
@@ -509,7 +508,7 @@ export const dateTimeInput = <Msg>(
     model: model.datePicker.popover,
     view: PopoverPrimitive.view,
     viewInputs: {
-      anchor: themedAnchor({ placement: 'bottom-start', gap: 4 }),
+      anchor: { placement: 'bottom-start', gap: 4, portal: false },
       focusSelector:
         model.openedDateFromInput === true ? ':focus' : '[role="grid"]',
       isDisabled: isEffectivelyDisabled,
@@ -703,7 +702,7 @@ export const dateTimeInput = <Msg>(
     model: model.timePopover,
     view: PopoverPrimitive.view,
     viewInputs: {
-      anchor: themedAnchor({ placement: 'bottom-start', gap: 4 }),
+      anchor: { placement: 'bottom-start', gap: 4, portal: false },
       focusSelector: '[role="listbox"]',
       isDisabled: isEffectivelyDisabled,
       ariaLabel: resolvedTimeLabel,

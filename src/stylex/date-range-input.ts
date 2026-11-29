@@ -26,7 +26,6 @@ import type { ComponentLayoutStyle } from './contracts'
 import { foundationTokens } from './foundations-tokens.stylex'
 import { interactionTokens } from './interaction-tokens.stylex.const'
 import { overlayStyles } from './overlay-tokens.stylex'
-import { themedAnchor } from './overlay-boundary'
 import { className } from './style'
 import { tokens } from './tokens.stylex'
 
@@ -427,7 +426,7 @@ export const dateRangeInput = <Msg>(
     model: model.popover,
     view: PopoverPrimitive.view,
     viewInputs: {
-      anchor: themedAnchor({ placement: 'bottom-start', gap: 4 }),
+      anchor: { placement: 'bottom-start', gap: 4, portal: false },
       focusSelector: '[role="grid"]',
       isDisabled: isEffectivelyDisabled,
       ariaLabelledBy: labelId,
