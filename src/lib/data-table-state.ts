@@ -118,8 +118,6 @@ export const Message = defineMessageUnion({
   AppliedColumnValue: { rowKey: S.String, columnId: S.String, value: S.String },
   ToggledColumnHidden: { columnId: S.String },
   ToggledRowSelected: { id: S.String, keys: S.Array(S.String) },
-  CompletedAnchoredPanel: {},
-  MovedRowMenuFocus: {},
   ToggledAllRows: { checked: S.Boolean, keys: S.Array(S.String) },
   SetPage: { index: S.Number },
   SetPageSize: { size: S.Number },
@@ -665,9 +663,6 @@ const updateModel = (model: Model, message: Message): Model => {
           message.columnId,
         ),
       }
-    case 'CompletedAnchoredPanel':
-    case 'MovedRowMenuFocus':
-      return model
     case 'ToggledRowSelected': {
       const id = message.id
       const isSelected = model.selectedRowKeys.includes(id)

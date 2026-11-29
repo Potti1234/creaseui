@@ -22,7 +22,6 @@ import type { DataTableConfig, SortEntry } from '@/lib/data-table-state'
 import { projectDataTable, type DataTableMode } from '@/lib/data-table-adapter'
 import * as Icon from '@/lib/icon'
 import { cn } from '@/lib/utils'
-import { themedPopoverPanel } from '@/lib/overlay-boundary'
 import { button, buttonVariants } from '@/ui/button'
 import { checkbox } from '@/ui/checkbox'
 import * as Calendar from '@/ui/calendar'
@@ -662,7 +661,7 @@ export const dataTable = <Row, Msg>(
 /* ---------- faceted variant (tablecn-style chrome) ---------- */
 
 const FACETED_PANEL_CLASS =
-  'bg-popover text-popover-foreground z-50 w-48 rounded-md border p-1 shadow-md outline-none crease-action-bar-in'
+  'bg-popover text-popover-foreground absolute top-full z-50 mt-1 w-48 rounded-md border p-1 shadow-md outline-none crease-action-bar-in'
 
 const FACETED_MENU_ITEM_CLASS =
   'focus:bg-accent focus:text-accent-foreground data-[variant=destructive]:text-destructive relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm outline-none select-none hover:bg-accent hover:text-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground'
@@ -709,15 +708,11 @@ const TRIGGER_PANEL = <Msg>(
   onClose: Msg,
   panel: Html,
   h: HtmlBuilder<Msg>,
-  triggerId: string,
-  onPositioned: Msg,
-  align: 'start' | 'end' = 'start',
-): Html => {
-  const placement = align === 'end' ? 'bottom-end' : 'bottom-start'
-  return h.div(
+): Html =>
+  h.div(
     [h.Class('relative')],
     [
-      h.div([h.Id(triggerId), h.Style({ display: 'inline-block' })], [trigger]),
+      trigger,
       ...(isOpen
         ? [
             h.button([
@@ -729,19 +724,6 @@ const TRIGGER_PANEL = <Msg>(
             ]),
             h.div(
               [
-                h.Tabindex(-1),
-                h.Style({
-                  position: 'absolute',
-                  visibility: 'hidden',
-                  zIndex: '50',
-                }),
-                h.OnMount(
-                  themedPopoverPanel(
-                    triggerId,
-                    { placement, gap: 4, padding: 8 },
-                    () => onPositioned,
-                  ),
-                ),
                 h.OnKeyDownPreventDefault(key =>
                   key === 'Escape' ? Option.some(onClose) : Option.none(),
                 ),
@@ -752,7 +734,6 @@ const TRIGGER_PANEL = <Msg>(
         : []),
     ],
   )
-}
 
 const facetedCheckItem = <Msg>(
   label: string,
@@ -902,9 +883,6 @@ const facetedHeaderCell = <Row, Msg>(
           ],
         ),
         h,
-        `${props.id ?? 'data-table'}-header-${column.key}`,
-        emit(DataTableStateMessages.CompletedAnchoredPanel({})),
-        'start',
       ),
     ],
   )
@@ -962,110 +940,6 @@ const facetedRowMenuCell = <Row, Msg>(
   const valueColumn = props.valueMenu
   const valueOpen = model.valueMenuKey === key
   const currentValue = valueColumn?.get?.(row) ?? ''
-  const valueTriggerId = `${props.id ?? 'data-table'}-row-${key}-value-menu`
-  const deleteItemId = `${props.id ?? 'data-table'}-row-${key}-delete`
-  const valueOptionId = (index: number) => `${valueTriggerId}-option-${index}`
-  const lastValueOptionId = valueOptionId(
-    Math.max((valueColumn?.options?.length ?? 1) - 1, 0),
-  )
-  const valueFocusMessage = emit(DataTableStateMessages.MovedRowMenuFocus({}))
-  const valuePlacement =
-    model.direction === 'rtl' ? 'right-start' : 'left-start'
-  const anchoredPanel = emit(DataTableStateMessages.CompletedAnchoredPanel({}))
-  const valueSubmenu =
-    valueColumn !== undefined && valueColumn.options !== undefined && valueOpen
-      ? h.div(
-          [
-            h.Tabindex(-1),
-            h.Style({
-              position: 'absolute',
-              visibility: 'hidden',
-              zIndex: '50',
-            }),
-            h.OnMount(
-              themedPopoverPanel(
-                valueTriggerId,
-                {
-                  placement: valuePlacement,
-                  gap: 4,
-                  padding: 8,
-                },
-                () => anchoredPanel,
-              ),
-            ),
-            h.OnKeyDownPreventDefault(key =>
-              key === 'Escape' ? Option.some(close) : Option.none(),
-            ),
-          ],
-          [
-            h.div(
-              [
-                h.Role('menu'),
-                h.DataAttribute('slot', 'dropdown-menu-sub-content'),
-                h.Class(
-                  'bg-popover text-popover-foreground z-50 w-40 rounded-md border p-1 shadow-md outline-none crease-action-bar-in',
-                ),
-              ],
-              valueColumn.options.map((option, optionIndex) =>
-                h.button(
-                  [
-                    h.Id(valueOptionId(optionIndex)),
-                    h.Type('button'),
-                    h.Role('menuitemradio'),
-                    h.AriaChecked(option.value === currentValue),
-                    h.OnClick(
-                      emit(
-                        DataTableStateMessages.AppliedColumnValue({
-                          rowKey: key,
-                          columnId: valueColumn.key,
-                          value: option.value,
-                        }),
-                      ),
-                    ),
-                    h.OnKeyDownFocus((pressedKey, modifiers) => {
-                      if (pressedKey !== 'Tab') return Option.none()
-                      if (modifiers.shiftKey && optionIndex === 0)
-                        return Option.some({
-                          focusSelector: `#${valueTriggerId}`,
-                          message: valueFocusMessage,
-                        })
-                      if (
-                        !modifiers.shiftKey &&
-                        optionIndex === valueColumn.options.length - 1
-                      )
-                        return Option.some({
-                          focusSelector: `#${deleteItemId}`,
-                          message: valueFocusMessage,
-                        })
-                      return Option.none()
-                    }),
-                    h.Class(FACETED_MENU_ITEM_CLASS),
-                  ],
-                  [
-                    h.span(
-                      [
-                        h.Class(
-                          'absolute start-2 flex size-3.5 items-center justify-center',
-                        ),
-                      ],
-                      option.value === currentValue
-                        ? [
-                            Icon.icon(
-                              'circle',
-                              { class: 'size-2 fill-current' },
-                              h,
-                            ),
-                          ]
-                        : [],
-                    ),
-                    option.label,
-                  ],
-                ),
-              ),
-            ),
-          ],
-        )
-      : undefined
   return h.div(
     [h.Class('flex justify-end')],
     [
@@ -1112,7 +986,6 @@ const facetedRowMenuCell = <Row, Msg>(
               ? [
                   h.button(
                     [
-                      h.Id(valueTriggerId),
                       h.Type('button'),
                       h.Role('menuitem'),
                       h.AriaHasPopup('menu'),
@@ -1121,14 +994,6 @@ const facetedRowMenuCell = <Row, Msg>(
                         emit(
                           DataTableStateMessages.SetValueMenu({ rowKey: key }),
                         ),
-                      ),
-                      h.OnKeyDownFocus((pressedKey, modifiers) =>
-                        pressedKey === 'Tab' && !modifiers.shiftKey && valueOpen
-                          ? Option.some({
-                              focusSelector: `#${valueOptionId(0)}`,
-                              message: valueFocusMessage,
-                            })
-                          : Option.none(),
                       ),
                       h.Class(cn(FACETED_MENU_ITEM_CLASS, 'pl-8')),
                     ],
@@ -1141,12 +1006,65 @@ const facetedRowMenuCell = <Row, Msg>(
                       ),
                     ],
                   ),
+                  ...(valueOpen
+                    ? [
+                        h.div(
+                          [
+                            h.Role('menu'),
+                            h.DataAttribute(
+                              'slot',
+                              'dropdown-menu-sub-content',
+                            ),
+                            h.Class(
+                              'bg-popover text-popover-foreground absolute end-full top-0 z-50 me-1 w-40 rounded-md border p-1 shadow-md outline-none crease-action-bar-in',
+                            ),
+                          ],
+                          valueColumn.options.map(option =>
+                            h.button(
+                              [
+                                h.Type('button'),
+                                h.Role('menuitemradio'),
+                                h.AriaChecked(option.value === currentValue),
+                                h.OnClick(
+                                  emit(
+                                    DataTableStateMessages.AppliedColumnValue({
+                                      rowKey: key,
+                                      columnId: valueColumn.key,
+                                      value: option.value,
+                                    }),
+                                  ),
+                                ),
+                                h.Class(FACETED_MENU_ITEM_CLASS),
+                              ],
+                              [
+                                h.span(
+                                  [
+                                    h.Class(
+                                      'absolute start-2 flex size-3.5 items-center justify-center',
+                                    ),
+                                  ],
+                                  option.value === currentValue
+                                    ? [
+                                        Icon.icon(
+                                          'circle',
+                                          { class: 'size-2 fill-current' },
+                                          h,
+                                        ),
+                                      ]
+                                    : [],
+                                ),
+                                option.label,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ]
+                    : []),
                 ]
               : []),
             h.div([h.Class(FACETED_MENU_SEPARATOR_CLASS)], []),
             h.button(
               [
-                h.Id(deleteItemId),
                 h.Type('button'),
                 h.Role('menuitem'),
                 h.DataAttribute('variant', 'destructive'),
@@ -1155,14 +1073,6 @@ const facetedRowMenuCell = <Row, Msg>(
                     DataTableStateMessages.OpenedDeleteDialog({ ids: [key] }),
                   ),
                 ),
-                h.OnKeyDownFocus((pressedKey, modifiers) =>
-                  pressedKey === 'Tab' && modifiers.shiftKey && valueOpen
-                    ? Option.some({
-                        focusSelector: `#${lastValueOptionId}`,
-                        message: valueFocusMessage,
-                      })
-                    : Option.none(),
-                ),
                 h.Class(cn(FACETED_MENU_ITEM_CLASS, 'pl-8')),
               ],
               [Icon.icon('trash-2', {}, h), 'Delete'],
@@ -1170,11 +1080,7 @@ const facetedRowMenuCell = <Row, Msg>(
           ],
         ),
         h,
-        `${props.id ?? 'data-table'}-row-${key}`,
-        emit(DataTableStateMessages.CompletedAnchoredPanel({})),
-        'end',
       ),
-      ...(valueSubmenu === undefined ? [] : [valueSubmenu]),
     ],
   )
 }
@@ -1332,9 +1238,6 @@ const facetedOptionFilter = <Row, Msg>(
       ],
     ),
     h,
-    `${props.id ?? 'data-table'}-${panelId}`,
-    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
-    'start',
   )
 }
 
@@ -1502,9 +1405,6 @@ const facetedRangeFilter = <Row, Msg>(
       ],
     ),
     h,
-    `${props.id ?? 'data-table'}-${panelId}`,
-    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
-    'start',
   )
 }
 
@@ -1628,9 +1528,6 @@ const facetedDateFilter = <Row, Msg>(
       ],
     ),
     h,
-    `${props.id ?? 'data-table'}-${panelId}`,
-    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
-    'start',
   )
 }
 
@@ -1687,9 +1584,6 @@ const facetedViewOptions = <Row, Msg>(
       ],
     ),
     h,
-    `${props.id ?? 'data-table'}-view-options`,
-    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
-    'end',
   )
 }
 
@@ -1901,9 +1795,6 @@ const facetedSortMenu = <Row, Msg>(
       ],
     ),
     h,
-    `${props.id ?? 'data-table'}-sort-menu`,
-    emit(DataTableStateMessages.CompletedAnchoredPanel({})),
-    'end',
   )
 }
 

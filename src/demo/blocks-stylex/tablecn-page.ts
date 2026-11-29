@@ -459,7 +459,7 @@ export const update = (model: Model, message: Message): UpdateReturn => {
   }
   if (message._tag === 'TablecnToolbarMount') return { model }
   if (message._tag === 'TablecnGotTableMessage')
-    return update(model, message.message as Message)
+    return liftTable(model, message.message as TableMessage)
   if (message._tag === 'TablecnSheetLabelSelect')
     return sheetField(
       model,
