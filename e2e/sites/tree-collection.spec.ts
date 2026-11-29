@@ -118,9 +118,9 @@ test('Tree List accepts a sideways mouse drop into another branch', async ({
     { steps: 8 },
   )
   await page.mouse.up()
-  await expect(
-    tree.getByRole('treeitem', { name: 'App.ts', exact: true }),
-  ).toHaveAttribute('aria-level', '3')
+  const app = tree.getByRole('treeitem', { name: 'App.ts', exact: true })
+  await expect(app).toHaveAttribute('aria-level', '3')
+  await expect(app).toBeFocused()
 
   const nested = (await row('App.ts').boundingBox())!
   const sibling = (await row('index.ts').boundingBox())!
@@ -131,7 +131,6 @@ test('Tree List accepts a sideways mouse drop into another branch', async ({
     steps: 8,
   })
   await page.mouse.up()
-  await expect(
-    tree.getByRole('treeitem', { name: 'App.ts', exact: true }),
-  ).toHaveAttribute('aria-level', '2')
+  await expect(app).toHaveAttribute('aria-level', '2')
+  await expect(app).toBeFocused()
 })

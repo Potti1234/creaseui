@@ -523,8 +523,7 @@ const commit = (
   options: Options,
   refocus: boolean,
 ): Result => {
-  const maybeFocus =
-    !draft.pointer && refocus ? Option.some(draft.key) : Option.none()
+  const maybeFocus = refocus ? Option.some(draft.key) : Option.none()
   const next = cleared(model)
   const changed = !sameRows(draft.rows, options.value)
   if (!changed)
@@ -777,7 +776,7 @@ const releasePointer = (model: Model, options: Options): Result =>
     onNone: () => result(cleared(model)),
     onSome: draft =>
       draft.pointer
-        ? commit(model, draft, 'drag', options, false)
+        ? commit(model, draft, 'drag', options, true)
         : result(cleared(model)),
   })
 
