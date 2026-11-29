@@ -52,6 +52,7 @@ import { createSectionDom } from './guides/create-sections-static'
 import { tablePlaygroundDom } from './guides/table-playground-static'
 import { guideDom } from './guides/guide-static'
 import { landingDom } from './guides/landing-static'
+import type { SerializedNode } from './guides/tutorial-static'
 import { renderSerialized } from './guides/tutorial'
 import { pageMetadata } from './page-metadata'
 import {
@@ -2791,6 +2792,91 @@ const initialDark = (() => {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
 })()
 
+const landingApps = [
+  {
+    value: 'dashboard',
+    label: 'Dashboard',
+    block: 'dashboard-01',
+    description: 'The whole picture, in one place.',
+  },
+  {
+    value: 'inbox',
+    label: 'Inbox',
+    block: 'creaseui-inbox-table',
+    description: 'A calmer place for the next conversation.',
+  },
+  {
+    value: 'kanban',
+    label: 'Kanban',
+    block: 'creaseui-kanban-board',
+    description: 'Give your next project a little structure.',
+  },
+  {
+    value: 'checkout',
+    label: 'Checkout',
+    block: 'creaseui-checkout-form',
+    description: 'Every detail, from the cart to confirmation.',
+  },
+] as const
+const landingPreviewUrl = (block: string) =>
+  `/blocks/preview/tailwind--${block}?preset=c4zqDt05ZlSWiDVrBQBe4Aa&appearance=light`
+const transformLandingNode = (
+  node: SerializedNode,
+  selectedValue: string,
+): SerializedNode => {
+  if (typeof node === 'string') return node
+  const selected =
+    landingApps.find(app => app.value === selectedValue) ?? landingApps[0]
+  const attrs = { ...(node.attrs ?? {}) }
+  const tabMatch = attrs.id?.match(/^landing-showcase-tab-(\d)$/)
+  if (tabMatch !== null && tabMatch !== undefined) {
+    const app = landingApps[Number(tabMatch[1] ?? 0)] ?? landingApps[0]
+    const active = app.value === selected.value
+    if (active) attrs['data-selected'] = ''
+    else delete attrs['data-selected']
+    attrs.tabindex = active ? '0' : '-1'
+  }
+  if (
+    node.tag === 'iframe' &&
+    attrs.title?.endsWith('application preview') === true
+  ) {
+    attrs.src = landingPreviewUrl(selected.block)
+    attrs.title = `${selected.label} application preview`
+  }
+  if (node.tag === 'a' && attrs.href?.startsWith('/blocks#') === true)
+    attrs.href = `/blocks#${selected.block}`
+  if (
+    node.tag === 'a' &&
+    attrs.href?.startsWith('/blocks/preview/tailwind--') === true
+  )
+    attrs.href = landingPreviewUrl(selected.block)
+  let children = (node.children ?? []).map(child =>
+    transformLandingNode(child, selectedValue),
+  )
+  const labels = landingApps.map(app => app.label)
+  const descriptions = landingApps.map(app => app.description)
+  if (
+    node.tag === 'span' &&
+    node.className?.includes('text-xs font-medium text-foreground/80') ===
+      true &&
+    children.length === 1 &&
+    typeof children[0] === 'string' &&
+    labels.includes(children[0] as any)
+  )
+    children = [selected.label]
+  if (
+    node.tag === 'p' &&
+    node.className === 'text-sm text-muted-foreground' &&
+    children.length === 1 &&
+    typeof children[0] === 'string' &&
+    descriptions.includes(children[0] as any)
+  )
+    children = [selected.description]
+  return { ...node, attrs, children }
+}
+const transformLandingDom = (selected: string) =>
+  landingDom.map(node => transformLandingNode(node, selected))
+
 const CopyBlockCode = Command.make(
   'CopyBlockCode',
   {
@@ -2870,6 +2956,7 @@ const Docs = Html.component({
     createCardSelectY: Schema.Number,
     chartVariants: Schema.Array(Schema.String),
     chartOpenSelect: Schema.String,
+    landingShowcase: Schema.String,
   }),
   message: DocsMessage,
 }).make({
@@ -2907,6 +2994,7 @@ const Docs = Html.component({
     createCardSelectY: 0,
     chartVariants: [],
     chartOpenSelect: '',
+    landingShowcase: 'dashboard',
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -3303,6 +3391,8 @@ const Docs = Html.component({
     OpenedSearch: $ => $.evolve({ searchOpen: true }),
     ClosedSearch: $ => $.evolve({ searchOpen: false }),
     ChartEvent: $ => $,
+    SelectedLandingShowcase: ($, { value }) =>
+      $.evolve({ landingShowcase: value }),
     SelectedChartVariant: ($, { hostId, variant }) =>
       $.evolve({
         chartOpenSelect: '',
@@ -3367,6 +3457,7 @@ const Docs = Html.component({
       createCardSelectY,
       chartVariants,
       chartOpenSelect,
+      landingShowcase,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -3401,7 +3492,9 @@ const Docs = Html.component({
               .class('site-page')
               .attrs({ id: 'docs-main', tabindex: '-1' })
               .children(
-                ...landingDom.map(node => renderSerialized(h, node) as never),
+                ...transformLandingDom(landingShowcase).map(
+                  node => renderSerialized(h, node) as never,
+                ),
               )
           : (guide !== undefined &&
                 (guidePath === '/create' ||

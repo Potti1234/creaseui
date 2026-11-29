@@ -67,6 +67,7 @@ export const DocsMessage = UiSchema.TaggedEnum({
   ChartEvent: {},
   SelectedChartVariant: { hostId: Schema.String, variant: Schema.String },
   ToggledChartSelect: { hostId: Schema.String },
+  SelectedLandingShowcase: { value: Schema.String },
 })
 export type DocsMessage = typeof DocsMessage.Type
 

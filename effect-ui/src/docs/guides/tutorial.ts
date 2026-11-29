@@ -316,6 +316,20 @@ export const renderSerialized = (
     node.children?.length === 1 && typeof node.children[0] === 'string'
       ? node.children[0]
       : undefined
+  const showcaseTab = node.attrs?.id?.match(/^landing-showcase-tab-(\d)$/)
+  if (
+    node.tag === 'button' &&
+    showcaseTab !== null &&
+    showcaseTab !== undefined
+  )
+    element = element.on('click', () =>
+      DocsMessage.SelectedLandingShowcase({
+        value:
+          ['dashboard', 'inbox', 'kanban', 'checkout'][
+            Number(showcaseTab[1] ?? 0)
+          ] ?? 'dashboard',
+      }),
+    )
   const blockCategory =
     onlyText === 'All blocks'
       ? 'all'
