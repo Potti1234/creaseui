@@ -100,6 +100,38 @@ describe('data table interaction model', () => {
     assert.deepEqual(cleared.selectedRowKeys, [])
   })
 
+  it('uses the first Shift-clicked row as the range anchor', () => {
+    const rows = [
+      { id: 'alpha', name: 'Alpha' },
+      { id: 'beta', name: 'Beta' },
+      { id: 'gamma', name: 'Gamma' },
+    ]
+    const config: DataTable.DataTableConfig<(typeof rows)[number]> = {
+      columns: [{ id: 'name', header: 'Name', get: row => row.name }],
+      rowKey: row => row.id,
+    }
+    const first = step(
+      DataTable.init(10),
+      DataTable.rowRangeMessage(
+        DataTable.RowRangeMountMessage.ShiftClickedRow({
+          id: 'alpha',
+          keys: DataTable.rangeKeys(DataTable.init(10), config, rows, 'alpha'),
+        }),
+      ),
+    )
+    assert.equal(first.anchorKey, 'alpha')
+    const second = step(
+      first,
+      DataTable.rowRangeMessage(
+        DataTable.RowRangeMountMessage.ShiftClickedRow({
+          id: 'gamma',
+          keys: DataTable.rangeKeys(first, config, rows, 'gamma'),
+        }),
+      ),
+    )
+    assert.deepEqual(second.selectedRowKeys, ['alpha', 'beta', 'gamma'])
+  })
+
   it('controls column visibility without losing other state', () => {
     const model = step(
       DataTable.init(10),

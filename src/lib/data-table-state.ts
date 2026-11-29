@@ -673,7 +673,11 @@ const updateModel = (model: Model, message: Message): Model => {
         for (const key of message.keys)
           if (isRangeSelected) nextSelected.delete(key)
           else nextSelected.add(key)
-        return { ...model, selectedRowKeys: [...nextSelected] }
+        return {
+          ...model,
+          anchorKey: message.keys.length === 1 ? id : model.anchorKey,
+          selectedRowKeys: [...nextSelected],
+        }
       }
       return {
         ...model,
