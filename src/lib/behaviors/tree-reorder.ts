@@ -6,6 +6,119 @@ import type { Attribute, HtmlBuilder } from 'foldkit/html'
 import { bindDrag, createAutoScroll, dragThreshold, isDrag } from './drag'
 import { dropIndex } from './reorder'
 
+export const Placement = Schema.Struct({
+  id: Schema.String,
+  parent: Schema.NullOr(Schema.String),
+  before: Schema.NullOr(Schema.String),
+})
+export type Placement = typeof Placement.Type
+
+type NestedNode = Readonly<{ id: string; isDisabled?: boolean }>
+type NestedTreeNode<Item extends NestedNode> = Item &
+  Readonly<{ children?: ReadonlyArray<NestedTreeNode<Item>> }>
+type SiblingDirection = 'up' | 'down' | 'indent' | 'outdent'
+
+const locateNested = <Item extends NestedNode>(
+  items: ReadonlyArray<NestedTreeNode<Item>>,
+  id: string,
+  parent: string | null = null,
+  ancestors: ReadonlyArray<string> = [],
+):
+  | {
+      items: ReadonlyArray<NestedTreeNode<Item>>
+      index: number
+      parent: string | null
+      ancestors: ReadonlyArray<string>
+    }
+  | undefined => {
+  for (const [index, item] of items.entries()) {
+    if (item.id === id) return { items, index, parent, ancestors }
+    if (item.children !== undefined) {
+      const found = locateNested(item.children, id, item.id, [
+        ...ancestors,
+        item.id,
+      ])
+      if (found !== undefined) return found
+    }
+  }
+}
+
+/** The sibling-local placement #109 used for keyboard and pointer reordering. */
+export const placementFor = <Item extends NestedNode>(
+  items: ReadonlyArray<NestedTreeNode<Item>>,
+  id: string,
+  direction: SiblingDirection,
+): Placement | undefined => {
+  const current = locateNested(items, id)
+  if (current === undefined || current.items[current.index]?.isDisabled) return
+  const { index, items: siblings, parent } = current
+  const previous = siblings[index - 1]
+  switch (direction) {
+    case 'up':
+      return previous === undefined
+        ? undefined
+        : { id, parent, before: previous.id }
+    case 'down':
+      return siblings[index + 1] === undefined
+        ? undefined
+        : { id, parent, before: siblings[index + 2]?.id ?? null }
+    case 'indent':
+      return previous === undefined || previous.isDisabled
+        ? undefined
+        : { id, parent: previous.id, before: null }
+    case 'outdent': {
+      const sourceParent =
+        parent === null ? undefined : locateNested(items, parent)
+      return sourceParent === undefined
+        ? undefined
+        : {
+            id,
+            parent: sourceParent.parent,
+            before: sourceParent.items[sourceParent.index + 1]?.id ?? null,
+          }
+    }
+  }
+}
+
+const placeNested = <Item extends NestedNode>(
+  items: ReadonlyArray<NestedTreeNode<Item>>,
+  placement: Placement,
+): ReadonlyArray<NestedTreeNode<Item>> => {
+  const source = locateNested(items, placement.id)
+  const target =
+    placement.parent === null
+      ? undefined
+      : locateNested(items, placement.parent)
+  const moved = source?.items[source.index]
+  if (moved === undefined || moved.isDisabled) return items
+  if (
+    placement.parent !== null &&
+    (target === undefined ||
+      placement.parent === moved.id ||
+      target.ancestors.includes(moved.id))
+  )
+    return items
+
+  const visit = (
+    siblings: ReadonlyArray<NestedTreeNode<Item>>,
+    parent: string | null,
+  ): ReadonlyArray<NestedTreeNode<Item>> => {
+    const next = siblings.flatMap(item => {
+      if (item.id === moved.id) return []
+      if (item.children === undefined && item.id !== placement.parent)
+        return [item]
+      const children = visit(item.children ?? [], item.id)
+      return [{ ...item, children }]
+    })
+    if (parent !== placement.parent) return next
+    const before = next.findIndex(item => item.id === placement.before)
+    next.splice(before < 0 ? next.length : before, 0, moved)
+    return next
+  }
+
+  return visit(items, null)
+}
+
 /* Ports ui-sdk createTreeReorder without its mutable store. Owners keep the
    committed rows; this Model holds only the draft, pointer and a controlled
    proposal waiting for the owner. */
@@ -25,6 +138,13 @@ const Size = Schema.Struct({ width: Schema.Finite, height: Schema.Finite })
 export const Direction = Schema.Literals(['ltr', 'rtl'])
 export type Direction = typeof Direction.Type
 
+const DropAim = Schema.Struct({
+  key: Schema.String,
+  nest: Schema.Boolean,
+  after: Schema.Boolean,
+})
+type DropAim = typeof DropAim.Type
+
 const Draft = Schema.Struct({
   key: Schema.String,
   keys: Schema.Array(Schema.String),
@@ -32,6 +152,7 @@ const Draft = Schema.Struct({
   pointer: Schema.Boolean,
   aim: Schema.Int,
   moved: Schema.Boolean,
+  dropAim: Schema.optionalKey(DropAim),
 })
 type Draft = typeof Draft.Type
 export type TreeReorderDraft = typeof Draft.Type
@@ -128,6 +249,7 @@ export const Message = defineMessageUnion({
     pointerId: Schema.Int,
     at: Point,
     maybeSlot: Schema.Option(Schema.Int),
+    dropAim: Schema.optionalKey(DropAim),
     facts: Schema.optionalKey(InputFacts),
   },
   ReleasedPointer: {
@@ -159,9 +281,15 @@ export type CommitDetails = Readonly<{
   index: number
 }>
 
+export const Interaction = Schema.Literals(['ui-sdk', 'sibling'])
+export type Interaction = typeof Interaction.Type
+
 export type Options = Readonly<{
   value: ReadonlyArray<Row>
   controlled?: boolean
+  /** `ui-sdk` is flat-row upstream policy; `sibling` preserves Tree List's
+      sibling-local keys and center-drop nesting. */
+  interaction?: Interaction
   indent?: number
   maxDepth?: number
   disabled?: (key: string) => boolean
@@ -171,6 +299,9 @@ export type Options = Readonly<{
   canCommit?: (rows: ReadonlyArray<Row>, details: CommitDetails) => boolean
 }>
 export type TreeReorderOptions = Options
+
+const interactionOf = (options: Options): Interaction =>
+  options.interaction ?? 'ui-sdk'
 
 export type Result = Readonly<{
   model: Model
@@ -456,29 +587,21 @@ export const grab = (model: Model, key: string, options: Options): Result =>
     onSome: next => announced(next, 'grab', key, options.value, options),
   })
 
-/** Moves the picked-up row to `slot` among the other rendered rows, as near `depth` as fits. */
-export const place = (
+const placeDraftRows = (
   model: Model,
-  slot: number,
+  before: Option.Option<string>,
   depth: number,
   options: Options,
 ): Result =>
   Option.match(model.draft, {
     onNone: () => result(model),
     onSome: draft => {
-      const { others } = slots(draft, options)
-      const to = Math.max(0, Math.min(others.length, slot))
-      const range = depthRange(
-        others[to - 1],
-        others[to],
-        blockMaxDepth(draft.rows, new Set(draft.keys), options.maxDepth),
-      )
-      const fitted = Math.max(range.min, Math.min(range.max, depth))
-      const nextRows = movedRows(
+      const nextRows = placedRows(
         draft.rows,
         draft.key,
-        Option.fromUndefinedOr(others[to]?.key),
-        fitted,
+        before,
+        depth,
+        options.maxDepth,
       )
       if (sameRows(nextRows, draft.rows)) return result(model)
       const next = {
@@ -495,6 +618,180 @@ export const place = (
       )
     },
   })
+
+const placeSlot = (
+  model: Model,
+  slot: number,
+  depth: number,
+  options: Options,
+): Result =>
+  Option.match(model.draft, {
+    onNone: () => result(model),
+    onSome: draft => {
+      const { others } = slots(draft, options)
+      const to = Math.max(0, Math.min(others.length, slot))
+      const range = depthRange(
+        others[to - 1],
+        others[to],
+        blockMaxDepth(draft.rows, new Set(draft.keys), options.maxDepth),
+      )
+      return placeDraftRows(
+        model,
+        Option.fromUndefinedOr(others[to]?.key),
+        Math.max(range.min, Math.min(range.max, depth)),
+        options,
+      )
+    },
+  })
+
+/** Moves a draft interactively, or applies a nested Placement in the #109 compatibility API. */
+export function place<Item extends NestedNode>(
+  items: ReadonlyArray<NestedTreeNode<Item>>,
+  placement: Placement,
+): ReadonlyArray<NestedTreeNode<Item>>
+export function place(
+  model: Model,
+  slot: number,
+  depth: number,
+  options: Options,
+): Result
+export function place<Item extends NestedNode>(
+  first: ReadonlyArray<NestedTreeNode<Item>> | Model,
+  second: Placement | number,
+  third?: number,
+  fourth?: Options,
+): ReadonlyArray<NestedTreeNode<Item>> | Result {
+  return typeof second === 'number'
+    ? placeSlot(first as Model, second, third ?? 0, fourth as Options)
+    : placeNested(first as ReadonlyArray<NestedTreeNode<Item>>, second)
+}
+
+const restWithout = (
+  rows: ReadonlyArray<Row>,
+  keys: ReadonlyArray<string>,
+): ReadonlyArray<Row> => rows.filter(row => !keys.includes(row.key))
+
+const parentBoundaryBefore = (
+  rows: ReadonlyArray<Row>,
+  parent: number | undefined,
+): string | undefined =>
+  parent === undefined ? undefined : rows[subtreeEnd(rows, parent)]?.key
+
+const siblingIndexes = (
+  rows: ReadonlyArray<Row>,
+  index: number,
+): ReadonlyArray<number> => {
+  const depth = rows[index]?.depth ?? 0
+  const { parent } = placeOf(rows, index)
+  const start = parent === undefined ? 0 : parent + 1
+  const end = parent === undefined ? rows.length : subtreeEnd(rows, parent)
+  const indexes: Array<number> = []
+  for (let i = start; i < end; i++) {
+    if (rows[i]?.depth === depth) indexes.push(i)
+  }
+  return indexes
+}
+
+const siblingPlacement = (
+  draft: Draft,
+  direction: SiblingDirection,
+  options: Options,
+): Readonly<{ before: Option.Option<string>; depth: number }> | undefined => {
+  const rows = draft.rows
+  const index = rows.findIndex(row => row.key === draft.key)
+  const row = rows[index]
+  if (row === undefined) return undefined
+  const siblings = siblingIndexes(rows, index)
+  const position = siblings.indexOf(index)
+  const previous = siblings[position - 1]
+  const rest = restWithout(rows, draft.keys)
+  const endOfParent = (parent: number | undefined) =>
+    Option.fromUndefinedOr(parentBoundaryBefore(rest, parent))
+  if (direction === 'up') {
+    const target = previous === undefined ? undefined : rows[previous]
+    return target === undefined
+      ? undefined
+      : { before: Option.some(target.key), depth: row.depth }
+  }
+  if (direction === 'down') {
+    const next = siblings[position + 1]
+    if (next === undefined) return undefined
+    const following = siblings[position + 2]
+    if (following !== undefined)
+      return {
+        before: Option.some(rows[following]?.key ?? ''),
+        depth: row.depth,
+      }
+    const parentIndex = placeOf(rows, index).parent
+    const sourceParent =
+      parentIndex === undefined ? undefined : rows[parentIndex]
+    const restParent =
+      sourceParent === undefined
+        ? undefined
+        : rest.findIndex(row => row.key === sourceParent.key)
+    return {
+      before: endOfParent(restParent < 0 ? undefined : restParent),
+      depth: row.depth,
+    }
+  }
+  if (direction === 'indent') {
+    const target = previous === undefined ? undefined : rows[previous]
+    if (
+      target === undefined ||
+      target.key === undefined ||
+      options.disabled?.(target.key) === true
+    )
+      return undefined
+    const restTarget = rest.findIndex(row => row.key === target.key)
+    return {
+      before: endOfParent(restTarget < 0 ? undefined : restTarget),
+      depth: target.depth + 1,
+    }
+  }
+  const parentIndex = placeOf(rows, index).parent
+  const parent = parentIndex === undefined ? undefined : rows[parentIndex]
+  if (parent === undefined) return undefined
+  const restParent = rest.findIndex(row => row.key === parent.key)
+  return {
+    before: endOfParent(restParent < 0 ? undefined : restParent),
+    depth: parent.depth,
+  }
+}
+
+const siblingDropRows = (
+  rows: ReadonlyArray<Row>,
+  key: string,
+  keys: ReadonlyArray<string>,
+  aim: DropAim,
+  maxDepth: number | undefined,
+): ReadonlyArray<Row> => {
+  const rest = restWithout(rows, keys)
+  const targetIndex = rest.findIndex(row => row.key === aim.key)
+  const target = rest[targetIndex]
+  if (target === undefined) return rows
+  let before: string | undefined
+  let depth = target.depth
+  if (aim.nest) {
+    before = parentBoundaryBefore(rest, targetIndex)
+    depth = target.depth + 1
+  } else if (!aim.after) {
+    before = target.key
+  } else {
+    const { parent } = placeOf(rest, targetIndex)
+    const end = parent === undefined ? rest.length : subtreeEnd(rest, parent)
+    let next: string | undefined
+    for (let i = targetIndex + 1; i < end; i++) {
+      const row = rest[i]
+      if (row === undefined || row.depth < target.depth) break
+      if (row.depth === target.depth) {
+        next = row.key
+        break
+      }
+    }
+    before = next ?? parentBoundaryBefore(rest, parent)
+  }
+  return placedRows(rows, key, Option.fromUndefinedOr(before), depth, maxDepth)
+}
 
 const cleared = (model: Model): Model => ({
   ...model,
@@ -525,7 +822,7 @@ const commit = (
 ): Result => {
   const maybeFocus = refocus ? Option.some(draft.key) : Option.none()
   const next = cleared(model)
-  const changed = !sameRows(draft.rows, options.value)
+  const changed = draft.moved
   if (!changed)
     return announced(next, 'drop', draft.key, draft.rows, options, maybeFocus)
   const details = placeDetails(draft.rows, draft.key)
@@ -735,6 +1032,27 @@ const pressKey = (
     return drop(model, options, 'move-key')
   if (pressedKey === 'Escape') return cancel(model, options)
   if (modified) return result(model)
+  if (interactionOf(options) === 'sibling') {
+    const movement =
+      pressedKey === 'ArrowUp'
+        ? 'up'
+        : pressedKey === 'ArrowDown'
+          ? 'down'
+          : pressedKey === 'ArrowRight'
+            ? direction === 'rtl'
+              ? 'outdent'
+              : 'indent'
+            : pressedKey === 'ArrowLeft'
+              ? direction === 'rtl'
+                ? 'indent'
+                : 'outdent'
+              : undefined
+    if (movement === undefined) return result(model)
+    const target = siblingPlacement(draft, movement, options)
+    return target === undefined
+      ? result(model)
+      : placeDraftRows(model, target.before, target.depth, options)
+  }
   const { slot, depth, others } = slots(draft, options)
   if (pressedKey === 'ArrowUp' || pressedKey === 'ArrowDown')
     return place(
@@ -774,10 +1092,29 @@ const pressKey = (
 const releasePointer = (model: Model, options: Options): Result =>
   Option.match(model.draft, {
     onNone: () => result(cleared(model)),
-    onSome: draft =>
-      draft.pointer
-        ? commit(model, draft, 'drag', options, true)
-        : result(cleared(model)),
+    onSome: draft => {
+      if (!draft.pointer) return result(cleared(model))
+      if (interactionOf(options) !== 'sibling')
+        return commit(model, draft, 'drag', options, true)
+      const aim = draft.dropAim
+      const nextRows =
+        aim === undefined
+          ? draft.rows
+          : siblingDropRows(
+              draft.rows,
+              draft.key,
+              draft.keys,
+              aim,
+              options.maxDepth,
+            )
+      return commit(
+        model,
+        { ...draft, rows: nextRows, moved: !sameRows(nextRows, options.value) },
+        'drag',
+        options,
+        true,
+      )
+    },
   })
 
 const clearPendingWhenCaughtUp = (model: Model, options: Options): Model =>
@@ -838,8 +1175,24 @@ export const update = (
             onSome: next =>
               announced(next, 'grab', pointer.key, options.value, options),
           })
+      const activeDraft = Option.getOrUndefined(picked.model.draft)
+      if (activeDraft === undefined) return picked
+      if (interactionOf(options) === 'sibling') {
+        const { dropAim: _dropAim, ...withoutAim } = activeDraft
+        return {
+          ...picked,
+          model: {
+            ...picked.model,
+            draft: Option.some(
+              message.dropAim === undefined
+                ? withoutAim
+                : { ...withoutAim, dropAim: message.dropAim },
+            ),
+          },
+        }
+      }
       const slot = Option.getOrUndefined(message.maybeSlot)
-      if (Option.isNone(picked.model.draft) || slot === undefined) return picked
+      if (slot === undefined) return picked
       const sideways =
         (message.at.x - pointer.origin.x) *
         (pointer.direction === 'rtl' ? -1 : 1)
@@ -962,6 +1315,35 @@ const slotAt = (surface: Element, source: Element, at: Point): number => {
   )
 }
 
+const dropAimAt = (
+  surface: Element,
+  source: Element,
+  at: Point,
+): DropAim | undefined => {
+  const targetRow = surface.ownerDocument
+    .elementFromPoint(at.x, at.y)
+    ?.closest(rowSelector)
+  const target = targetRow?.closest(keySelector)
+  const key = target?.getAttribute('data-tree-reorder-key')
+  if (
+    !(targetRow instanceof Element) ||
+    !(target instanceof Element) ||
+    key === null ||
+    key === undefined ||
+    source.contains(target) ||
+    !owned(surface, target)
+  )
+    return undefined
+  const rect = targetRow.getBoundingClientRect()
+  const middle =
+    at.y > rect.top + rect.height / 3 && at.y < rect.bottom - rect.height / 3
+  return {
+    key,
+    nest: middle && !target.hasAttribute('data-tree-reorder-disabled'),
+    after: at.y >= rect.top + rect.height / 2,
+  }
+}
+
 const inputFacts = (surface: Element): InputFacts | undefined => {
   const encoded = surface.getAttribute(inputFactsAttribute)
   if (encoded === null) return undefined
@@ -1006,6 +1388,10 @@ const bindInput = (surface: Element, send: (message: InputMessage) => void) => {
             pointerId,
             at,
             maybeSlot: Option.some(slotAt(surface, item, at)),
+            ...(() => {
+              const dropAim = dropAimAt(surface, item, at)
+              return dropAim === undefined ? {} : { dropAim }
+            })(),
           }),
         ),
       )

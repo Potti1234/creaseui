@@ -277,3 +277,72 @@ test('tree list routes reorder announcements into its live-region model', () => 
     'Picked up App.ts, level 2 in src, position 2 of 2.',
   )
 })
+
+const legacyItems: ReadonlyArray<Tree.TreeListItemData> = [
+  { id: 'folder', label: 'Folder' },
+  {
+    id: 'moving',
+    label: 'Moving',
+    children: [{ id: 'child', label: 'Child' }],
+  },
+  { id: 'last', label: 'Last' },
+]
+
+test('reparenting compatibility helper moves a subtree and refuses cycles', () => {
+  const placement = Reorder.placementFor(legacyItems, 'moving', 'indent')!
+  const nested = Reorder.place(legacyItems, placement)
+  assert.deepEqual(
+    nested.map(item => item.id),
+    ['folder', 'last'],
+  )
+  assert.equal(nested[0]?.children?.[0]?.children?.[0]?.id, 'child')
+  assert.equal(
+    Reorder.place(nested, { id: 'folder', parent: 'child', before: null }),
+    nested,
+  )
+  const restored = Reorder.place(
+    nested,
+    Reorder.placementFor(nested, 'moving', 'outdent')!,
+  )
+  assert.deepEqual(
+    restored.map(item => item.id),
+    legacyItems.map(item => item.id),
+  )
+  assert.equal(restored[0]?.children?.length, 0)
+  assert.equal(restored[1], legacyItems[1])
+})
+
+test('tree list keeps sibling-local keyboard draft compatibility', () => {
+  const initial = Tree.update(
+    Tree.init({ id: 'tree' }),
+    Tree.Message.FocusedTreeListItem({ id: 'moving' }),
+  ).model
+  const key = (model: Tree.Model, key: string, shiftKey = false) =>
+    Tree.update(
+      model,
+      Option.getOrThrow(
+        Tree.reorderKey(
+          Tree.reorderedItems(legacyItems, model),
+          model,
+          key,
+          {
+            shiftKey,
+            ctrlKey: false,
+            metaKey: false,
+            altKey: false,
+          },
+          'ltr',
+        ),
+      ),
+    ).model
+  const moving = key(key(initial, ' ', true), 'ArrowUp')
+  assert.equal(Tree.reorderedItems(legacyItems, moving)[0]?.id, 'moving')
+  assert.equal(
+    Tree.reorderedItems(legacyItems, key(moving, 'Escape'))[0]?.id,
+    'folder',
+  )
+  assert.equal(
+    Tree.reorderedItems(legacyItems, key(moving, 'Enter'))[0]?.id,
+    'moving',
+  )
+})

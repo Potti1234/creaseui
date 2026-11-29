@@ -726,6 +726,7 @@ export const update = (model: Model, message: Message): UpdateReturn => {
       const result = TreeReorder.update(model.reorder, message.message, {
         value: message.rows,
         controlled: message.controlled,
+        interaction: 'sibling',
         disabled: key => message.disabled.includes(key),
         isShown: key => message.shown.includes(key),
         label: key => message.labels[key],
