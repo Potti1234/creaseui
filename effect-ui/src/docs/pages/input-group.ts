@@ -2,7 +2,14 @@ import { Command, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Effect, Schema } from 'effect'
 
-import { Icon, InputGroup, Kbd, Spinner } from '#components'
+import {
+  DropdownMenu,
+  Icon,
+  InputGroup,
+  Kbd,
+  Popover,
+  Spinner,
+} from '#components'
 import {
   defineComponentDocs,
   type DocsExampleImplementation,
@@ -92,6 +99,68 @@ const ResetInputGroupCopy = Command.make(
   () =>
     Effect.as(Effect.sleep('2 seconds'), InputGroupActionMessage.ResetCopy()),
 )
+const InputGroupMenuMessage = UiSchema.TaggedEnum({
+  RequestedOpenMenu: {},
+  RequestedCloseMenu: {},
+  PickedMenuItem: { value: Schema.String },
+})
+const InputGroupMenu = Html.component({
+  name: 'DocsInputGroupMenu',
+  props: Schema.Struct({ kind: Schema.String }),
+  model: Schema.Struct({ open: Schema.Boolean }),
+  message: InputGroupMenuMessage,
+}).make({
+  init: () => ({ open: false }),
+  update: {
+    RequestedOpenMenu: $ => $.evolve({ open: true }),
+    RequestedCloseMenu: $ => $.evolve({ open: false }),
+    PickedMenuItem: $ => $.evolve({ open: false }),
+  },
+  view: (h, model) => {
+    const file = h.props.kind === 'file'
+    const items = file
+      ? ['Settings', 'Copy path', 'Open location']
+      : ['Documentation', 'Blog Posts', 'Changelog']
+    const trigger = file
+      ? h.button
+          .class(
+            'flex size-6 items-center justify-center rounded-[calc(var(--radius)-5px)] text-muted-foreground hover:bg-accent/50',
+          )
+          .attrs({ type: 'button', 'aria-label': 'More' })
+          .children(Icon(h, { name: 'ellipsis' }))
+      : h.button
+          .class(
+            'flex h-6 items-center gap-1 rounded-[calc(var(--radius)-5px)] px-1.5 text-xs text-muted-foreground hover:bg-accent/50',
+          )
+          .attrs({ type: 'button', 'aria-label': 'Search in' })
+          .children(
+            h.span.children('Search In...'),
+            Icon(h, { name: 'chevron-down' }),
+          )
+    return DropdownMenu(h, {
+      key: 'menu',
+      label: file ? 'File menu' : 'Search scope menu',
+      trigger: trigger as never,
+      props: {
+        open: model.open,
+        align: 'end',
+        items: items.map(label => ({ value: label, label })),
+      },
+      onEmit: {
+        RequestedOpen: () => InputGroupMenuMessage.RequestedOpenMenu(),
+        RequestedClose: () => InputGroupMenuMessage.RequestedCloseMenu(),
+        Picked: ({ value }) =>
+          typeof value === 'string'
+            ? InputGroupMenuMessage.PickedMenuItem({ value })
+            : undefined,
+        Highlighted: () => undefined,
+        RequestedQuery: () => undefined,
+        Settled: () => undefined,
+      },
+    })
+  },
+})
+
 const InputGroupCopyButton = Html.component({
   name: 'DocsInputGroupCopyButton',
   props: Schema.Struct({ inputId: Schema.String }),
@@ -323,7 +392,30 @@ const fixture = (h: H, kind: string) => {
         }),
         inputGroup(h, 'button-secure', {
           radius: 'full',
-          start: [buttonIcon(h, 'info', 'Info'), 'https://'],
+          start: [
+            Popover(h, {
+              key: 'secure-info-popover',
+              ariaLabel: 'Connection security information',
+              trigger: buttonIcon(h, 'info', 'Info') as never,
+              content: h.div
+                .class('flex flex-col gap-1 text-sm')
+                .children(
+                  h.p
+                    .class('font-medium')
+                    .children('Your connection is not secure.'),
+                  h.p.children(
+                    'You should not enter any sensitive information on this site.',
+                  ),
+                ),
+              props: { align: 'start' },
+              onEmit: {
+                RequestedOpen: () => undefined,
+                RequestedClose: () => undefined,
+                Settled: () => undefined,
+              },
+            }),
+            'https://',
+          ],
           end: InputGroupFavoriteButton(h, {
             key: 'button-favorite-action',
             props: {},
@@ -350,16 +442,18 @@ const fixture = (h: H, kind: string) => {
       return h.div.class('grid w-full max-w-sm gap-4').children(
         inputGroup(h, 'dropdown-file', {
           placeholder: 'Enter file name',
-          end: buttonIcon(h, 'ellipsis', 'More'),
+          end: InputGroupMenu(h, {
+            key: 'dropdown-file-menu',
+            props: { kind: 'file' },
+          }),
         }),
         inputGroup(h, 'dropdown-query', {
           radius: 'xl',
           placeholder: 'Enter search query',
-          end: h.button
-            .class(
-              'flex h-6 items-center gap-1 rounded-sm px-1.5 text-xs text-muted-foreground',
-            )
-            .children('Search In...', icon(h, 'chevron-down')),
+          end: InputGroupMenu(h, {
+            key: 'dropdown-query-menu',
+            props: { kind: 'search' },
+          }),
         }),
       )
     case 'spinner':
