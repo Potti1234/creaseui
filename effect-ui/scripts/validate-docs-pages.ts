@@ -959,6 +959,57 @@ const validateConnect = async (page: Page) => {
   assert.equal(await board.locator('[data-connect]').count(), 0)
 }
 
+const validateSidebarAlignment = async (page: Page) => {
+  const sidebar = page.locator('.docs-hero [data-slot="sidebar-wrapper"]')
+  const toggle = sidebar.locator('[data-slot="sidebar-trigger"]')
+  const panel = sidebar.locator('[data-slot="sidebar"][data-icon-only]')
+  const aligned = async (row: Locator, icons: string, axis: 'x' | 'y') => {
+    const offsets = await row.evaluate(
+      (element, { icons, axis }) => {
+        const row = element.getBoundingClientRect()
+        return Array.from(element.querySelectorAll(icons))
+          .filter(icon => icon.getClientRects().length > 0)
+          .map(icon => {
+            const rect = icon.getBoundingClientRect()
+            return axis === 'x'
+              ? rect.x + rect.width / 2 - row.x - row.width / 2
+              : rect.y + rect.height / 2 - row.y - row.height / 2
+          })
+      },
+      { icons, axis },
+    )
+    assert.ok(offsets.length > 0)
+    assert.ok(
+      offsets.every(offset => Math.abs(offset) < 1),
+      `${icons} offsets on ${axis}: ${offsets.join(', ')}`,
+    )
+  }
+
+  await aligned(toggle.locator('..'), '[data-slot="sidebar-trigger"] svg', 'y')
+  await toggle.click({ timeout: 5_000 })
+  await panel.waitFor({ timeout: 5_000 })
+  await aligned(toggle.locator('..'), '[data-slot="sidebar-trigger"] svg', 'y')
+  await aligned(panel, '[data-slot="sidebar-header"] .place-items-center', 'x')
+  await aligned(panel, '[data-slot="sidebar-menu-button"] svg', 'x')
+  await toggle.click({ timeout: 5_000 })
+  await panel.waitFor({ state: 'detached', timeout: 5_000 })
+
+  const disclosure = page.getByRole('button', {
+    name: 'Documentation',
+    exact: true,
+  })
+  for (const open of [true, false]) {
+    await disclosure
+      .and(page.locator(`[aria-expanded="${open}"]`))
+      .waitFor({ timeout: 5_000 })
+    await aligned(disclosure, 'svg', 'y')
+    await disclosure.click({ timeout: 5_000 })
+  }
+  await disclosure
+    .and(page.locator('[aria-expanded="true"]'))
+    .waitFor({ timeout: 5_000 })
+}
+
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
 const reports: Array<PageReport> = []
@@ -1062,6 +1113,7 @@ for (const entry of catalogOrder) {
     if (entry.slug === 'menubar') await validateMenubar(page)
     if (entry.slug === 'multi-selector') await validateMultiSelectorChecks(page)
     if (entry.slug === 'overflow-list') await validateOverflowActions(page)
+    if (entry.slug === 'sidebar') await validateSidebarAlignment(page)
     if (entry.slug === 'slider') await validateSliderCrossing(page)
     reports.push({
       slug: entry.slug,

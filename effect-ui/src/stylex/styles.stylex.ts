@@ -6980,7 +6980,6 @@ export const sidebar = stylex.create({
       ':hover': 'var(--muted)',
     },
     borderWidth: 0,
-    alignSelf: 'flex-start',
     outline: {
       default: null,
       ':focus-visible': '2px solid var(--ring)',

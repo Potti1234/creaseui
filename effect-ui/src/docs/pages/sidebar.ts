@@ -118,9 +118,12 @@ const SidebarDemo = Html.component({
           kind === 'offcanvas' ||
           kind === 'right'
           ? sidebar.header({
+              className: 'group/workspace',
               children: [
                 h.div
-                  .class('flex items-center gap-2 px-1 py-1')
+                  .class(
+                    'flex items-center gap-2 px-1 py-1 group-data-icon-only/workspace:justify-center group-data-icon-only/workspace:px-0',
+                  )
                   .children(
                     h.div
                       .class(
@@ -128,7 +131,9 @@ const SidebarDemo = Html.component({
                       )
                       .children('C'),
                     h.span
-                      .class('truncate text-sm font-semibold')
+                      .class(
+                        'truncate text-sm font-semibold group-data-icon-only/workspace:sr-only',
+                      )
                       .children('Crease Workspace'),
                   ),
                 sidebar.input(
@@ -390,7 +395,7 @@ const StaticNavigation = Html.component({
                         .children('Documentation'),
                       h.span
                         .class(
-                          'ms-auto shrink-0 px-1 group-aria-expanded:rotate-90',
+                          'ms-auto inline-grid shrink-0 place-items-center group-aria-expanded:rotate-90',
                         )
                         .children(
                           Icon(h, { name: 'chevron-right', size: 'sm' }),

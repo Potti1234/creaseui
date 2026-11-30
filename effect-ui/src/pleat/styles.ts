@@ -6639,7 +6639,6 @@ export const sidebar = {
     color: 'var(--foreground)',
     backgroundColor: 'transparent',
     borderWidth: 0,
-    alignSelf: 'flex-start',
   }).pipe(
     Style.when(When.hover, {
       backgroundColor: 'var(--muted)',

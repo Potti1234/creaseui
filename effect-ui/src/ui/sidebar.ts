@@ -40,7 +40,7 @@ const tailwind = {
     'h-8 min-w-0 rounded-md border border-sidebar-border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring data-icon-only:hidden',
   skeleton: 'h-3 rounded-sm bg-sidebar-accent motion-safe:animate-pulse',
   toggle:
-    'inline-grid size-8 place-items-center self-start rounded-md border-0 bg-transparent text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring',
+    'inline-grid size-8 shrink-0 place-items-center rounded-md border-0 bg-transparent text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring',
   rail: 'absolute inset-y-0 z-10 w-2 border-0 bg-transparent p-0 hover:bg-sidebar-border data-[side=left]:-end-1 data-[side=right]:-start-1 data-[side=left]:cursor-w-resize data-[side=right]:cursor-e-resize',
   backdrop: 'fixed inset-0 bg-black/50 data-ending-style:invisible',
   viewport: 'fixed inset-0 flex data-[side=right]:justify-end',
