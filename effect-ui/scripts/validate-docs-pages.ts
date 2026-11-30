@@ -512,10 +512,20 @@ const validateColorPicker = async (page: Page) => {
   }
 }
 
-const validateFieldsetSpacing = async (page: Page) => {
-  const legends = page.locator('.docs-example-stage fieldset > legend')
+const paymentLegends = ['Payment Method', 'Billing Address'] as const
+
+const validateFieldLabelSpacing = async (
+  page: Page,
+  expectedLegends: readonly string[],
+  root: Page | Locator = page,
+) => {
+  const stage = root.locator('.docs-example-stage')
+  const legends = stage.locator('fieldset > legend')
+  const labels = stage.locator(
+    '[data-slot="field"][data-layout="vertical"] > [data-slot="field-label"]',
+  )
   await legends.first().waitFor()
-  for (const width of [1280, 390]) {
+  for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
     const measured = await legends.evaluateAll(elements =>
       elements.flatMap(legend => {
@@ -531,14 +541,7 @@ const validateFieldsetSpacing = async (page: Page) => {
         ]
       }),
     )
-    for (const name of [
-      'Payment Method',
-      'Billing Address',
-      'طريقة الدفع',
-      'عنوان الفوترة',
-      'Responses',
-      'Tasks',
-    ]) {
+    for (const name of expectedLegends) {
       assert.ok(
         measured.some(fieldset => fieldset.name === name),
         `Missing ${name} fieldset`,
@@ -548,6 +551,21 @@ const validateFieldsetSpacing = async (page: Page) => {
       assert.ok(
         gap >= 0,
         `${name} overlaps its description at ${width}px by ${-gap}px`,
+      )
+    }
+    const labelGaps = await labels.evaluateAll(elements =>
+      elements.map(label => ({
+        name: label.textContent,
+        gap:
+          label.nextElementSibling!.getBoundingClientRect().top -
+          label.getBoundingClientRect().bottom,
+      })),
+    )
+    assert.ok(labelGaps.length > 0)
+    for (const { name, gap } of labelGaps) {
+      assert.ok(
+        gap >= 0,
+        `${name} overlaps its control at ${width}px by ${-gap}px`,
       )
     }
   }
@@ -810,8 +828,21 @@ for (const entry of catalogOrder) {
     if (entry.slug === 'color-picker') await validateColorPicker(page)
     if (entry.slug === 'field') {
       await validateFieldReset(page)
-      await validateFieldsetSpacing(page)
+      await validateFieldLabelSpacing(page, [
+        ...paymentLegends,
+        'طريقة الدفع',
+        'عنوان الفوترة',
+        'Responses',
+        'Tasks',
+      ])
       await validatePaymentAlignment(page)
+    }
+    if (entry.slug === 'label') {
+      await validateFieldLabelSpacing(
+        page,
+        paymentLegends,
+        page.locator('#label-in-field-1'),
+      )
     }
     if (entry.slug === 'toast') {
       await validateToasts(page)
