@@ -1,7 +1,8 @@
-import { Component, Mount } from '@effect/ui'
+import { Component, Mount, type View } from '@effect/ui'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 import {
+  CodeBlock,
   Combobox,
   Command as CommandPalette,
   DateRangeInput,
@@ -18,7 +19,9 @@ import { DocsMessage, type DocsGuide } from '../types'
 import { LANDING_HERO_CHART_ID } from './landing-chart'
 import { LandingStudio } from './landing-studio'
 import { section } from './setup'
+import { renderTutorialFigure } from './tutorial-figures'
 import { tutorialChapterDom, type SerializedNode } from './tutorial-static'
+import { TutorialTasks } from './tutorial-tasks'
 
 const LANDING_FRAMEWORKS = ['Foldkit', 'Elm', 'React', 'Vue', 'Svelte'].map(
   value => ({ value, label: value }),
@@ -86,6 +89,26 @@ const tutorialTable = (
     )
 
 const chapterRef = (n: number) => `chapter ${n}`
+
+const tutorialReferences = (
+  h: Parameters<DocsGuide['view']>[0],
+  text: string,
+) =>
+  text.split(/(chapter (?:1[0-5]|[1-9])\b)/iu).map(part => {
+    const match = /^chapter (\d+)$/iu.exec(part)
+    return match?.[1] === undefined
+      ? part
+      : h.a
+          .class('docs-inline-link')
+          .attr('href', chapterPath(match[1].padStart(2, '0')))
+          .children(part)
+  })
+
+const registryInstall = `# Use the registry and pinned runtime from Get Started
+npm install effect@4.1.5 \\
+  @effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@5ea1d77 \\
+  @effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@5ea1d77
+npx shadcn@latest add @crease-effect/effect-button @crease-effect/effect-item --yes`
 
 const voidTags = new Set([
   'br',
@@ -943,10 +966,223 @@ export const renderSerialized = (
   )
 }
 
+const chapterText = (h: Parameters<DocsGuide['view']>[0], text: string) =>
+  h.p.children(tutorialReferences(h, text))
+
+const effectIntro: Readonly<
+  Record<string, readonly (readonly [RegExp, string])[]>
+> = {
+  '01': [
+    [
+      /^crease is a component library for Foldkit apps\./u,
+      'CreaseUI installs editable components for Effect UI apps. The styled views compose behaviors from the Effect UI kit and share their event contracts across Tailwind, StyleX, and Pleat.',
+    ],
+    [
+      /^All three Button files import/u,
+      'All three renderers share the Button implementation and its Effect UI behavior. Tailwind supplies utility classes. The StyleX and Pleat adapters supply classes generated from their style recipes.',
+    ],
+    [
+      /^The tutorial app is Crease Tasks/u,
+      'Crease Tasks demonstrates the design system in an issue tracker. The original tagged walkthrough supplies the screenshots and change history. Chapters 7 and 8 include live versions built with the pinned Effect UI components. At chapter 14 the app has:',
+    ],
+    [
+      /^Node and npm, and enough TypeScript/u,
+      'Use Node and npm with the pinned Effect 4.1.5 and Effect UI snapshot 5ea1d77 from Get Started. An Effect UI component has a model, messages, update handlers and a view. Commands run effects such as writes to storage.',
+    ],
+  ],
+  '02': [
+    [
+      /^Crease Tasks is a Vite project with Foldkit/u,
+      'Start with the Vite and Effect UI configuration in Get Started. The shadcn CLI reads components.json for the target folders and the @crease-effect registry URL. Use tsx: true to write TypeScript source files. The following receipt and lint output document the original tagged build.',
+    ],
+  ],
+  '08': [
+    [
+      /^Foldkit makes the difference visible/u,
+      'Effect UI makes the model and its effects visible. Messages describe changes, update handlers decide what changes, and Commands run effects such as saving the result. A status change commits on selection. The composer keeps a draft until you submit a title.',
+    ],
+    [
+      /^A menu entry runs the same Message/u,
+      'The command menu uses the same model transitions as the toolbar and issue list. Focus the live figure and press Ctrl+K or Command+K for the menu, or C for the composer. The shortcut ignores typing in editable controls.',
+    ],
+  ],
+  '09': [
+    [
+      /^Foldkit's Story runs Messages/u,
+      'The tagged project uses Foldkit Story tests for model transitions and emitted commands. For Effect UI components, use the snapshot’s HtmlScene tests to drive actual element events, check resulting markup and exercise keyboard behavior. Browser tests cover real focus and storage.',
+    ],
+  ],
+}
+
+const TutorialSaveCode = `import { Command, UiSchema } from '@effect/ui'
+import { Effect, Schema } from 'effect'
+
+const Message = UiSchema.TaggedEnum({
+  Saved: { revision: Schema.Int },
+  SaveFailed: { revision: Schema.Int },
+})
+
+export const SaveIssues = Command.make(
+  'SaveIssues',
+  {
+    args: { serialized: Schema.String, revision: Schema.Int },
+    mode: 'switch',
+  },
+  ({ serialized, revision }) =>
+    Effect.try(() => localStorage.setItem('crease-tasks', serialized)).pipe(
+      Effect.match({
+        onSuccess: () => Message.Saved({ revision }),
+        onFailure: () => Message.SaveFailed({ revision }),
+      }),
+    ),
+)
+
+// Run after committing the change in an update handler:
+// $.evolve({ issues, revision }).run(SaveIssues.make({ serialized, revision }))
+// Handle Saved and SaveFailed only if their revision still matches the model.`
+
+const tutorialFigureSources: Readonly<
+  Record<
+    string,
+    { title: string; language: 'bash' | 'typescript'; code: string }
+  >
+> = {
+  '01-3': {
+    title: 'Install Button from the Effect UI registry',
+    language: 'bash',
+    code: `# Tailwind
+npx shadcn@latest add @crease-effect/effect-button
+
+# StyleX
+npx shadcn@latest add @crease-effect/stylex-effect-components @crease-effect/crease-theme-css
+
+# Pleat
+npx shadcn@latest add @crease-effect/pleat-effect-components @crease-effect/crease-theme-css`,
+  },
+  '02-1': {
+    title: 'Install from the Effect UI registry',
+    language: 'bash',
+    code: registryInstall,
+  },
+  '08-7': {
+    title: 'Effect UI save command',
+    language: 'typescript',
+    code: TutorialSaveCode,
+  },
+}
+
+const tutorialContentNode = (
+  h: Parameters<DocsGuide['view']>[0],
+  chapter: string,
+  node: SerializedNode,
+): View.Content<DocsMessage> | string | undefined => {
+  if (typeof node === 'string') return node
+  if (node.tag === 'p') {
+    const gist = serializedText(node)
+    const replacement = effectIntro[chapter]?.find(([pattern]) =>
+      pattern.test(gist),
+    )?.[1]
+    if (replacement !== undefined)
+      return h.p
+        .class(node.className)
+        .children(
+          replacement,
+          chapter === '01' && gist.startsWith('Node and npm')
+            ? h.a
+                .class('docs-inline-link ml-1')
+                .attr('href', '/docs/getting-started')
+                .children('Open Get Started')
+            : undefined,
+        )
+  }
+  if (node.tag !== 'figure') return renderSerialized(h, node)
+  const caption = node.children?.find(
+    child => typeof child !== 'string' && child.tag === 'figcaption',
+  )
+  if (caption === undefined || typeof caption === 'string')
+    return renderSerialized(h, node)
+  const number = Number(/^Figure (\d+)\./u.exec(serializedText(caption))?.[1])
+  const liveTasks =
+    (chapter === '07' && number === 7) || (chapter === '08' && number === 4)
+  const tutorialSource = tutorialFigureSources[`${chapter}-${number}`]
+  const content: View.Input<DocsMessage> = liveTasks
+    ? TutorialTasks(h, {
+        key: chapter,
+        props: { chapter },
+        onEmit: { ToggledTheme: () => DocsMessage.ToggledTheme() },
+      })
+    : tutorialSource !== undefined
+      ? CodeBlock(h, {
+          id: 'tutorial-code-' + chapter + '-' + String(number),
+          title: tutorialSource.title,
+          language: tutorialSource.language,
+          width: '100%',
+          props: { code: tutorialSource.code },
+        })
+      : renderTutorialFigure(h, chapter, number)
+  if (content === undefined) return renderSerialized(h, node)
+  const frame = node.children?.find(
+    child => typeof child !== 'string' && child.tag === 'div',
+  )
+  const captionBody = liveTasks
+    ? chapter === '08'
+      ? 'The interactive workflow uses an in-page store. The theme switch in the sidebar footer switches the whole page.'
+      : 'Interactive Effect UI version with the original sample issues.'
+    : (tutorialSource?.title ??
+      (chapter === '01' && number === 4
+        ? 'The shared Button source and its renderer adapters on this branch.'
+        : undefined))
+  const renderedCaption: View.Content<DocsMessage> = renderSerialized(
+    h,
+    captionBody === undefined
+      ? caption
+      : {
+          ...caption,
+          children: [
+            ...(caption.children?.slice(0, 1) ?? []),
+            ' ',
+            captionBody,
+          ],
+        },
+  )
+  return h.figure
+    .class(node.className)
+    .children(
+      h.div
+        .class(typeof frame === 'string' ? undefined : frame?.className)
+        .children(content),
+      renderedCaption,
+    )
+}
+
+const chapterSections = (nodes: readonly SerializedNode[]) =>
+  nodes.flatMap(node =>
+    typeof node !== 'string' &&
+    node.tag === 'h2' &&
+    node.attrs?.id !== undefined
+      ? [[node.attrs.id, serializedText(node)] as const]
+      : [],
+  )
+
 const index: DocsGuide = {
   title: 'Tutorial',
   description:
     'Build a design system on crease, in the order the guide takes it.',
+  toc: [
+    ['idea', 'The idea'],
+    ['start', 'Install with the lint on'],
+    ['decide', 'Write decisions with an address'],
+    ['theme', 'Generate the theme'],
+    ['components', 'Turn overrides into options'],
+    ['boundaries', 'Draw the boundaries'],
+    ['patterns', 'Name the patterns'],
+    ['workflows', 'Decide where a change becomes real'],
+    ['verify', 'Test the checks'],
+    ['policy', 'Write the policy down'],
+    ['agents', 'Work with agents'],
+    ['change', 'Change APIs in three steps'],
+    ['upstream', 'Take in crease updates'],
+  ],
   view: h =>
     h.div.class('tutorial-essay').children(
       h.header
@@ -970,7 +1206,8 @@ const index: DocsGuide = {
         h,
         'idea',
         'The idea',
-        h.p.children(
+        chapterText(
+          h,
           `crease copies its components into your project as source, so you own them. A design system on top of crease is the set of decisions about how your product uses those components, written where tools can check them. The guide builds one for Crease Tasks, an issue tracker modelled on Linear (${chapterRef(1)}).`,
         ),
         tutorialTable(h, [
@@ -1015,22 +1252,18 @@ const index: DocsGuide = {
         h,
         'start',
         '1. Install with the lint on',
-        h.p.children(
-          `Install the theme first, then only the components the first screens need. creaseui-lint init writes the receipt and a strict lint configuration. Build the first screens quickly; put their files in migration mode, where findings are warnings, and freeze the count with --max-warnings (${chapterRef(2)}).`,
-        ),
-        tutorialCode(
+        chapterText(
           h,
-          'terminal',
-          `npx shadcn@latest add Potti1234/creaseui/crease-theme --yes
-npx shadcn@latest add Potti1234/creaseui/button Potti1234/creaseui/item --yes
-npx creaseui-lint init --renderer tailwind   # writes crease.lock.json and eslint.config.js`,
+          `Start with the Effect UI configuration in Get Started, then install the components the first screen needs. The tagged walkthrough demonstrates the receipt, lint migration mode and a fixed warning budget (${chapterRef(2)}).`,
         ),
+        tutorialCode(h, 'terminal', registryInstall),
       ),
       section(
         h,
         'decide',
         '2. Write decisions with an address',
-        h.p.children(
+        chapterText(
+          h,
           `Write a short product brief, then decisions a builder can apply ("one height, never wraps"), each naming the code that enforces it or the chapter that will build that code (${chapterRef(3)}).`,
         ),
       ),
@@ -1038,7 +1271,8 @@ npx creaseui-lint init --renderer tailwind   # writes crease.lock.json and eslin
         h,
         'theme',
         '3. Generate the theme',
-        h.p.children(
+        chapterText(
+          h,
           `Keep the preset code and the reason for each setting, not a hand-edited stylesheet. Split the output into tokens and registered theme CSS, so it passes crease's CSS policy. Check dark mode on real screens: it found two missing sidebar tokens in Crease Tasks (${chapterRef(4)}).`,
         ),
       ),
@@ -1054,7 +1288,10 @@ npx creaseui-lint init --renderer tailwind   # writes crease.lock.json and eslin
             "Remove the values your product does not use from the component's types, and let the compiler list the callers.",
           ),
           h.li.children(
-            `Record the allowed values in crease.lock.json, so the lint also catches values that reach a component through a variable (${chapterRef(5)}).`,
+            tutorialReferences(
+              h,
+              `Record the allowed values in crease.lock.json, so the lint also catches values that reach a component through a variable (${chapterRef(5)}).`,
+            ),
           ),
         ),
       ),
@@ -1062,7 +1299,8 @@ npx creaseui-lint init --renderer tailwind   # writes crease.lock.json and eslin
         h,
         'boundaries',
         '5. Draw the boundaries',
-        h.p.children(
+        chapterText(
+          h,
           `Feature code calls components only: no implementations, no raw elements, no appearance classes. Keep migration mode to files that still have findings. One command runs every check, and creaseui-lint scope, run in a protected CI job, separates feature changes from changes to the rules (${chapterRef(6)}).`,
         ),
         tutorialCode(
@@ -1077,7 +1315,8 @@ npx creaseui-lint init --renderer tailwind   # writes crease.lock.json and eslin
         h,
         'patterns',
         '6. Name the patterns',
-        h.p.children(
+        chapterText(
+          h,
           `Build the product's own patterns in src/design, from crease components, with their rules in a comment at the top. List them in patterns.md, and forbid feature code from importing the components the patterns wrap. When a pattern needs something a component cannot do, give your copy of the component a named option (${chapterRef(7)}).`,
         ),
       ),
@@ -1085,7 +1324,8 @@ npx creaseui-lint init --renderer tailwind   # writes crease.lock.json and eslin
         h,
         'workflows',
         '7. Decide where a change becomes real',
-        h.p.children(
+        chapterText(
+          h,
           `Small edits commit on change and are saved by a Command; creating something has a draft and an explicit commit. Storage is a service, so tests can provide one that fails (${chapterRef(8)}).`,
         ),
       ),
@@ -1093,15 +1333,17 @@ npx creaseui-lint init --renderer tailwind   # writes crease.lock.json and eslin
         h,
         'verify',
         '8. Test the checks',
-        h.p.children(
-          `Use Story tests for update, lint fixtures for the lint itself, and a browser check for layout, focus and storage. Then break the app on purpose and see which check notices. A regression no check catches shows where a check is missing (${chapterRef(9)}).`,
+        chapterText(
+          h,
+          `Use Effect UI scene tests for model and view behavior, lint fixtures for the rules, and a browser check for layout, focus and storage. Then introduce a regression locally and check that a test detects it (${chapterRef(9)}).`,
         ),
       ),
       section(
         h,
         'policy',
         '9. Write the policy down',
-        h.p.children(
+        chapterText(
+          h,
           `Keep three layers: crease's rules, the values in the receipt, and the product's rules in their own module. Narrow in the receipt when the product uses less of a component; edit the source when it disagrees with it. A decision that configuration cannot express gets its own lint rule, with tests that fail when the rule stops reporting (${chapterRef(10)}, ${chapterRef(11)}).`,
         ),
       ),
@@ -1109,7 +1351,8 @@ npx creaseui-lint init --renderer tailwind   # writes crease.lock.json and eslin
         h,
         'agents',
         '10. Work with agents',
-        h.p.children(
+        chapterText(
+          h,
           `Give several agents the same ticket and compare the results: each difference is a decision the system has not made. Tell agents to describe a new pattern and stop, instead of building it in a feature task. Run design-system changes as their own task, with the files they may and may not touch, the review notes, and the checks to run (${chapterRef(12)}, ${chapterRef(13)}).`,
         ),
       ),
@@ -1117,7 +1360,8 @@ npx creaseui-lint init --renderer tailwind   # writes crease.lock.json and eslin
         h,
         'change',
         '11. Change APIs in three steps',
-        h.p.children(
+        chapterText(
+          h,
           `Add the new API and mark the old one deprecated with a lint warning, with the ratchet set to the current count. Move every caller. Remove the old API and the warning together, and let the compiler find any caller the warning missed (${chapterRef(14)}).`,
         ),
       ),
@@ -1125,14 +1369,15 @@ npx creaseui-lint init --renderer tailwind   # writes crease.lock.json and eslin
         h,
         'upstream',
         '12. Take in crease updates',
-        h.p.children(
+        chapterText(
+          h,
           `The installed components are your files, so a crease update is a diff to merge. Limit the upstream diff to the files in crease.lock.json. Where upstream fixed something you worked around, take upstream and delete the workaround; where only upstream changed, take it; where both changed, merge with git merge-file and keep your product decisions. Record it as a design-system change (${chapterRef(15)}).`,
         ),
       ),
       h.footer
         .class('tutorial-footer')
         .children(
-          'The code is the repository creaseui-demo; every chapter from 2 on is a tag. Chapter 1 explains how the guide is organised.',
+          'The original tagged walkthrough is in creaseui-demo. The Effect UI examples follow the same chapter order.',
         ),
     ),
 }
@@ -1143,9 +1388,11 @@ const chapterGuide = (id: string): DocsGuide | undefined => {
   const previous = index === 0 ? undefined : ordered[index - 1]
   const next = ordered[index + 1]
   const href = tagHref(chapter.tag)
+  const nodes = tutorialChapterDom[chapter.id] ?? []
   return {
     title: `${chapter.id}. ${chapter.title}`,
     description: chapter.summary,
+    toc: chapterSections(nodes),
     view: h => {
       const previousChapter =
         index === 0 ? { id: 'short', title: 'crease in one page' } : previous
@@ -1186,10 +1433,21 @@ const chapterGuide = (id: string): DocsGuide | undefined => {
             h.article
               .class('mx-auto max-w-[800px]')
               .children(
-                ...(tutorialChapterDom[chapter.id] ?? []).map(node =>
-                  renderSerialized(h, node),
-                ),
-              ) as never,
+                nodes.flatMap((node, offset) => [
+                  tutorialContentNode(h, chapter.id, node),
+                  offset === 0 && href !== undefined
+                    ? h.p
+                        .class('text-sm text-muted-foreground')
+                        .children(
+                          'Tagged files, screenshots and historical lint results are from the original walkthrough. ',
+                          h.a
+                            .class('docs-inline-link')
+                            .attr('href', href)
+                            .children('View the original chapter source'),
+                        )
+                    : undefined,
+                ]),
+              ),
           ),
         h.nav
           .class(
