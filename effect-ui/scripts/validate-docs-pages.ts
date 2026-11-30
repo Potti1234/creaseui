@@ -1360,6 +1360,58 @@ const validateLineTabs = async (page: Page) => {
   assert.ok(await contained(last))
 }
 
+const validateIconTabsLayout = async (page: Page) => {
+  const tabs = page.locator('#icons-4 [data-slot="tabs"]')
+  await tabs.waitFor({ timeout: 5_000 })
+  await page.evaluate(async () => {
+    await document.fonts.ready
+  })
+  for (const [width, label] of [
+    [1280, 'Code'],
+    [390, 'Preview'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 })
+    await tabs.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    const boxes = await tabs.evaluate(async (root, label) => {
+      const list = root.querySelector('[role="tablist"]')!
+      const triggers = Array.from(
+        list.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+      )
+      const target = triggers.find(element => element.textContent === label)!
+      const samples = []
+      // Sample the transition itself because the outgoing panel can be gone
+      // by the time a normal click assertion reads the layout.
+      for (let frame = 0; frame < 8; frame += 1) {
+        if (frame > 0)
+          await new Promise(resolve => requestAnimationFrame(resolve))
+        samples.push({
+          height: root.getBoundingClientRect().height,
+          position: list.getBoundingClientRect().toJSON(),
+          scroll: window.scrollY,
+        })
+        if (frame === 0) target.click()
+      }
+      return samples
+    }, label)
+    for (const box of boxes.slice(1)) {
+      assert.deepEqual(
+        box,
+        boxes[0],
+        `Icons tabs move when switching at ${width}px`,
+      )
+    }
+    const selected = tabs
+      .getByRole('tab', { name: label, exact: true })
+      .and(tabs.locator('[aria-selected="true"]'))
+    await selected.waitFor({ timeout: 5_000 })
+    const panel = tabs.getByRole('tabpanel', { name: label, exact: true })
+    assert.equal(
+      await panel.getAttribute('id'),
+      await selected.getAttribute('aria-controls'),
+    )
+  }
+}
+
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
 const reports: Array<PageReport> = []
@@ -1468,7 +1520,10 @@ for (const entry of catalogOrder) {
     if (entry.slug === 'pagination') await validatePagination(page)
     if (entry.slug === 'sidebar') await validateSidebarAlignment(page)
     if (entry.slug === 'slider') await validateSliderCrossing(page)
-    if (entry.slug === 'tabs') await validateLineTabs(page)
+    if (entry.slug === 'tabs') {
+      await validateLineTabs(page)
+      await validateIconTabsLayout(page)
+    }
     reports.push({
       slug: entry.slug,
       title: entry.title,

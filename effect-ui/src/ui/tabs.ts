@@ -88,15 +88,33 @@ export const Tabs = <Msg, R = never>(
                   ),
               ),
             ),
-          ...tabs.map(tab =>
-            parts
-              .panel({
-                value: tab.value,
-                element: h.div
-                  .class(styles.panel)
-                  .attr('data-slot', 'tabs-content'),
-              })
-              ?.children(tab.content),
-          ),
+          h.div
+            .attr('data-slot', 'tabs-panels')
+            .style({
+              display: parts.value === null ? 'contents' : 'grid',
+              position: 'relative',
+              gridTemplateColumns: 'minmax(0, 1fr)',
+              flexGrow: '1',
+              minWidth: '0',
+            })
+            .children(
+              ...tabs.map(tab => {
+                const outgoing =
+                  parts.value !== null && parts.value !== tab.value
+                return parts
+                  .panel({
+                    value: tab.value,
+                    element: h.div
+                      .class(styles.panel)
+                      .attr('data-slot', 'tabs-content')
+                      .style({
+                        gridArea: '1 / 1',
+                        position: outgoing ? 'absolute' : undefined,
+                        inset: outgoing ? '0' : undefined,
+                      }),
+                  })
+                  ?.children(tab.content)
+              }),
+            ),
         ),
   })
