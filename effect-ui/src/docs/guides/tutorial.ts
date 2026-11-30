@@ -1,7 +1,12 @@
 import { Component, Mount } from '@effect/ui'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
-import { Combobox, Command as CommandPalette, EChart } from '#components'
+import {
+  Combobox,
+  Command as CommandPalette,
+  DateRangeInput,
+  EChart,
+} from '#components'
 import { TUTORIAL_CHAPTERS } from '../../../../src/docs/tutorial/chapter-meta'
 import { DocsMessage, type DocsGuide } from '../types'
 import { LANDING_CHART_ID } from './landing-chart'
@@ -356,6 +361,27 @@ export const renderSerialized = (
           DocsMessage.PickedLandingCommand({ value }),
       },
       ...(node.className === undefined ? {} : { className: node.className }),
+    } as any)
+  if (node.attrs?.['data-landing-date-range'] !== undefined)
+    return DateRangeInput(h, {
+      key: 'landing-date-range',
+      id: 'landing-date-range-popover-button',
+      label: 'Project timeline',
+      placeholder: 'Pick your dates',
+      props: {
+        calendar: {
+          today: new Date().toISOString().slice(0, 10),
+          value:
+            node.attrs['data-landing-date-range'] === ''
+              ? null
+              : JSON.parse(node.attrs['data-landing-date-range']),
+        },
+      },
+      onEmit: {
+        OpenChanged: () => undefined,
+        Picked: ({ value }: { value: { start: string; end: string } | null }) =>
+          DocsMessage.PickedLandingDateRange({ value }),
+      },
     } as any)
   if (node.attrs?.['data-landing-chart-variant'] !== undefined)
     return EChart(h, {

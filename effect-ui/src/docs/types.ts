@@ -85,6 +85,11 @@ export const DocsMessage = UiSchema.TaggedEnum({
   ClearedLandingCopyInstall: {},
   PickedLandingFramework: { value: Schema.NullOr(Schema.String) },
   PickedLandingCommand: { value: Schema.NullOr(Schema.String) },
+  PickedLandingDateRange: {
+    value: Schema.NullOr(
+      Schema.Struct({ start: Schema.String, end: Schema.String }),
+    ),
+  },
 })
 export type DocsMessage = typeof DocsMessage.Type
 

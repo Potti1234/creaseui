@@ -2836,6 +2836,7 @@ type LandingDemoState = Readonly<{
   copiedInstall: boolean
   framework: string | null
   command: string | null
+  dateRange: { readonly start: string; readonly end: string } | null
 }>
 const landingEventRow = (event: string, active: boolean): SerializedNode => ({
   tag: 'li',
@@ -3007,6 +3008,10 @@ const landingText = (node: SerializedNode): string =>
   typeof node === 'string'
     ? node
     : (node.children ?? []).map(landingText).join('')
+const landingHasNodeId = (node: SerializedNode, id: string): boolean =>
+  typeof node !== 'string' &&
+  (node.attrs?.id === id ||
+    (node.children ?? []).some(child => landingHasNodeId(child, id)))
 const replaceClassEnding = (
   className: string,
   from: string,
@@ -3526,6 +3531,12 @@ const transformLandingNode = (
       node.children?.[0] === 'View documentation')
   )
     children = [state.command ?? 'Search, then use the arrow keys and Enter.']
+  if (
+    node.attrs?.['data-slot'] === 'field' &&
+    landingHasNodeId(node, 'landing-date-range-popover-button')
+  )
+    attrs['data-landing-date-range'] =
+      state.dateRange === null ? '' : JSON.stringify(state.dateRange)
   const labels = landingApps.map(app => app.label)
   const descriptions = landingApps.map(app => app.description)
   if (
@@ -3669,6 +3680,9 @@ const Docs = Html.component({
     landingCopiedInstall: Schema.Boolean,
     landingFramework: Schema.NullOr(Schema.String),
     landingCommand: Schema.NullOr(Schema.String),
+    landingDateRange: Schema.NullOr(
+      Schema.Struct({ start: Schema.String, end: Schema.String }),
+    ),
   }),
   message: DocsMessage,
 }).make({
@@ -3720,6 +3734,7 @@ const Docs = Html.component({
     landingCopiedInstall: false,
     landingFramework: null,
     landingCommand: null,
+    landingDateRange: null,
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -4176,6 +4191,8 @@ const Docs = Html.component({
     PickedLandingFramework: ($, { value }) =>
       $.evolve({ landingFramework: value }),
     PickedLandingCommand: ($, { value }) => $.evolve({ landingCommand: value }),
+    PickedLandingDateRange: ($, { value }) =>
+      $.evolve({ landingDateRange: value }),
     SelectedChartVariant: ($, { hostId, variant }) =>
       $.evolve({
         chartOpenSelect: '',
@@ -4254,6 +4271,7 @@ const Docs = Html.component({
       landingCopiedInstall,
       landingFramework,
       landingCommand,
+      landingDateRange,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -4303,6 +4321,7 @@ const Docs = Html.component({
                   copiedInstall: landingCopiedInstall,
                   framework: landingFramework,
                   command: landingCommand,
+                  dateRange: landingDateRange,
                 }).map(node => renderSerialized(h, node) as never),
               )
           : (guide !== undefined &&
