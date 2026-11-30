@@ -523,6 +523,12 @@ export const renderSerialized = (
     element = element.on('input', ({ value }: { value: string }) =>
       DocsMessage.ChangedBlockPageSize({ value }),
     )
+  if (node.attrs?.['data-block-sort'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.ClickedBlockSort({
+        column: node.attrs?.['data-block-sort'] ?? 'header',
+      }),
+    )
   if (node.attrs?.['data-block-pagination'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.ClickedBlockPagination({

@@ -2121,6 +2121,8 @@ const transformBlockPreviewNode = (
   collapsibleToggles: readonly string[],
   delivery: string,
   selectedRows: readonly string[],
+  sortColumn: string,
+  sortDirection: string,
 ): any => {
   if (typeof node === 'string') {
     if (delivery === 'express')
@@ -2132,6 +2134,18 @@ const transformBlockPreviewNode = (
     return node
   }
   const attrs = { ...(node.attrs ?? {}) }
+  if (node.tag === 'th') {
+    const text = serializedNodeText(node)
+    const sortKey =
+      text === 'Header' ? 'header' : text === 'Target' ? 'target' : undefined
+    if (sortKey !== undefined)
+      attrs['aria-sort'] = sortColumn === sortKey ? sortDirection : 'none'
+  }
+  if (node.tag === 'button') {
+    const text = serializedNodeText(node)
+    if (text === 'Header' || text === 'Target')
+      attrs['data-block-sort'] = text === 'Header' ? 'header' : 'target'
+  }
   if (attrs['data-slot'] === 'sidebar-wrapper')
     attrs.style =
       '--sidebar-width:16rem;--sidebar-width-mobile:18rem;--sidebar-width-icon:3rem;'
@@ -2227,6 +2241,8 @@ const transformBlockPreviewNode = (
       collapsibleToggles,
       delivery,
       selectedRows,
+      sortColumn,
+      sortDirection,
     ),
   )
   if (collapsibleTrigger)
@@ -2296,6 +2312,46 @@ const hasDashboardRowControl = (node: any): boolean => {
     (marker !== undefined && marker !== 'all') ||
     (node.children ?? []).some((child: any) => hasDashboardRowControl(child))
   )
+}
+const dashboardRowValues: Readonly<Record<string, number>> = {
+  'Cover page': 18,
+  'Table of contents': 29,
+  'Executive summary': 10,
+  'Technical approach': 27,
+  Design: 2,
+  Capabilities: 20,
+  'Integration plan': 19,
+  Appendix: 12,
+}
+const dashboardRowHeader = (text: string) =>
+  Object.keys(dashboardRowValues).find(header => text.startsWith(header))
+const sortDashboardRowsNode = (
+  node: any,
+  column: string,
+  direction: string,
+): any => {
+  if (typeof node === 'string') return node
+  const children = (node.children ?? []).map((child: any) =>
+    sortDashboardRowsNode(child, column, direction),
+  )
+  if (node.tag === 'tbody' && column !== '') {
+    const rows = children.filter((child: any) => child.tag === 'tr')
+    const others = children.filter((child: any) => child.tag !== 'tr')
+    const sorted = [...rows].sort((left: any, right: any) => {
+      const leftText = serializedNodeText(left)
+      const rightText = serializedNodeText(right)
+      const leftHeader = dashboardRowHeader(leftText) ?? ''
+      const rightHeader = dashboardRowHeader(rightText) ?? ''
+      const result =
+        column === 'target'
+          ? (dashboardRowValues[leftHeader] ?? 0) -
+            (dashboardRowValues[rightHeader] ?? 0)
+          : leftHeader.localeCompare(rightHeader)
+      return direction === 'descending' ? -result : result
+    })
+    return { ...node, children: [...sorted, ...others] }
+  }
+  return { ...node, children }
 }
 const transformDashboardPaginationNode = (
   node: any,
@@ -2525,6 +2581,8 @@ const transformBlockPreviewDom = (
   selectedRows: readonly string[],
   pageSize: number,
   page: number,
+  sortColumn: string,
+  sortDirection: string,
   mailFilter: string,
   mailThread: string,
 ) =>
@@ -2539,11 +2597,16 @@ const transformBlockPreviewDom = (
       collapsibleToggles,
       delivery,
       selectedRows,
+      sortColumn,
+      sortDirection,
     )
     if (path.includes('dashboard-01'))
-      return transformDashboardPaginationNode(transformed, pageSize, page, {
-        row: 0,
-      })
+      return transformDashboardPaginationNode(
+        sortDashboardRowsNode(transformed, sortColumn, sortDirection),
+        pageSize,
+        page,
+        { row: 0 },
+      )
     return path.includes('inbox-table')
       ? transformInboxThreadNode(
           transformInboxFilterNode(transformed, mailFilter),
@@ -4270,6 +4333,8 @@ const Docs = Html.component({
     blockSelectedRows: Schema.Array(Schema.String),
     blockPageSize: Schema.Number,
     blockPage: Schema.Number,
+    blockSortColumn: Schema.String,
+    blockSortDirection: Schema.String,
     blockMailFilter: Schema.String,
     blockMailThread: Schema.String,
     openBlockCodes: Schema.Array(Schema.String),
@@ -4335,6 +4400,8 @@ const Docs = Html.component({
     blockSelectedRows: [],
     blockPageSize: 10,
     blockPage: 1,
+    blockSortColumn: '',
+    blockSortDirection: 'ascending',
     blockMailFilter: 'all',
     blockMailThread: 'nora',
     openBlockCodes: [],
@@ -4427,6 +4494,16 @@ const Docs = Html.component({
           direction === 'next'
             ? Math.min(page + 1, Math.ceil(8 / $.model.blockPageSize))
             : Math.max(page - 1, 1),
+      }),
+    ClickedBlockSort: ($, { column }) =>
+      $.evolve({
+        blockSortColumn: column,
+        blockSortDirection:
+          $.model.blockSortColumn === column &&
+          $.model.blockSortDirection === 'ascending'
+            ? 'descending'
+            : 'ascending',
+        blockPage: 1,
       }),
     SelectedBlockMailFilter: ($, { value }) =>
       $.evolve({ blockMailFilter: value }),
@@ -4929,6 +5006,8 @@ const Docs = Html.component({
       blockSelectedRows,
       blockPageSize,
       blockPage,
+      blockSortColumn,
+      blockSortDirection,
       blockMailFilter,
       blockMailThread,
       openBlockCodes,
@@ -5004,6 +5083,8 @@ const Docs = Html.component({
                     blockSelectedRows,
                     blockPageSize,
                     blockPage,
+                    blockSortColumn,
+                    blockSortDirection,
                     blockMailFilter,
                     blockMailThread,
                   ).map(node => renderSerialized(h, node) as never)
