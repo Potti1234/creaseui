@@ -57,7 +57,8 @@ export const stylexComponentContract = {
       CallExpression(node) {
         const call = tracker.componentCall(node)
         if (call === null) return
-        const classValue = call.properties.get('class')
+        const classValue =
+          call.properties.get('class') ?? call.properties.get('className')
         if (classValue !== undefined) {
           context.report({
             node: classValue,

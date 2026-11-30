@@ -29,7 +29,8 @@ export const requireStaticClass = {
       VariableDeclarator: tracker.collectVariable,
       CallExpression(node) {
         const call = tracker.componentCall(node)
-        const value = call?.properties.get('class')
+        const value =
+          call?.properties.get('class') ?? call?.properties.get('className')
         if (
           call !== null &&
           value !== undefined &&

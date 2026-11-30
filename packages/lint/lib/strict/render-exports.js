@@ -179,6 +179,21 @@ export const createRenderExports = ({ rootDir, files }) => {
       })
     )
   }
+  const effectBuilderArgument = (symbol, location) => {
+    const type = checker.getTypeOfSymbolAtLocation(unalias(symbol), location)
+    for (const signature of type.getCallSignatures()) {
+      const index = signature.getParameters().findIndex(parameter => {
+        const type = checker.getTypeOfSymbolAtLocation(parameter, location)
+        return (type.aliasSymbol?.declarations ?? []).some(declaration =>
+          /[\\/]@effect[\\/]ui[\\/](?:src|dist)[\\/]html[\\/]Html(?:\.d)?\.ts$/u.test(
+            declaration.getSourceFile().fileName,
+          ),
+        )
+      })
+      if (index !== -1) return index
+    }
+    return undefined
+  }
   const silent = new Map()
 
   /** Rendering exports declared (or locally re-bound) in `file`. */
@@ -208,7 +223,18 @@ export const createRenderExports = ({ rootDir, files }) => {
         continue
       }
       const origin = declaration?.getSourceFile().fileName
+      const builder =
+        effectBuilderArgument(symbol, own) ??
+        (isFunctionLike(declaration) &&
+        /@effect\/ui\/html/u.test(declaration.getSourceFile().text)
+          ? declaration.parameters.findIndex(parameter =>
+              /\b[\w$]+\.H\s*</u.test(parameter.type?.getText() ?? ''),
+            )
+          : -1)
       found.push({
+        ...(builder < 0
+          ? {}
+          : { builderArgument: builder, propsArgument: builder === 0 ? 1 : 0 }),
         name: symbol.name,
         originName:
           declaration?.name !== undefined && ts.isIdentifier(declaration.name)

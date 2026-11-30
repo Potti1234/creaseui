@@ -94,7 +94,8 @@ export const noComponentRestyle = {
       VariableDeclarator: tracker.collectVariable,
       CallExpression(node) {
         const call = tracker.componentCall(node)
-        const classValue = call?.properties.get('class')
+        const classValue =
+          call?.properties.get('class') ?? call?.properties.get('className')
         if (call === null || classValue === undefined) return
         const policy = policyFor(call.component, options)
         const values = staticValues(classValue, tracker.variables)

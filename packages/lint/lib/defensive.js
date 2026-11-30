@@ -10,6 +10,7 @@ import {
 } from './foldkit-sites.js'
 import { findStylesheets } from './strict/css.js'
 import { strictContextOf } from './strict/context.js'
+import { createFileAnalysis } from './strict/resolver.js'
 
 /* Shared machinery for the defensive-css rule family (defensivecss.dev):
    the sites rules check — Tailwind class strings on h.* builders and
@@ -84,11 +85,12 @@ const pascalTag = name =>
    references. */
 export const createDefensiveWalker = (context, options = {}) => {
   const tracker = createFoldkitTracker(options)
+  const analysis = createFileAnalysis(context)
   const { variables } = tracker
   const sourceCode = context.sourceCode ?? context.getSourceCode()
   const stack = []
 
-  const classSources = node => {
+  const classSources = (node, component, chain) => {
     const sources = []
     const push = value =>
       sources.push({
@@ -96,7 +98,12 @@ export const createDefensiveWalker = (context, options = {}) => {
         tokens: staticValues(value, variables).strings.flatMap(splitClasses),
       })
     const arg0 = unwrap(node.arguments[0])
-    const object = resolveObject(arg0, variables)
+    const object = component === null ? resolveObject(arg0, variables) : null
+    if (component !== null)
+      for (const key of ['class', 'className']) {
+        const value = component.properties.get(key)
+        if (value !== undefined) push(value)
+      }
     if (object !== null)
       for (const property of object.properties) {
         if (property.type !== 'Property' || property.kind !== 'init') continue
@@ -116,6 +123,16 @@ export const createDefensiveWalker = (context, options = {}) => {
       VARIANT_FACTORIES.has(node.callee.name)
     )
       for (const argument of node.arguments) push(argument)
+    for (const method of chain) {
+      if (method.callee.property.name === 'class') {
+        for (const argument of method.arguments) push(argument)
+      } else if (method.callee.property.name === 'attrs') {
+        const attrs = resolveObject(method.arguments[0], variables)
+        for (const property of attrs?.properties ?? [])
+          if (property.type === 'Property' && propertyKey(property) === 'class')
+            push(property.value)
+      }
+    }
     return sources
   }
 
@@ -172,8 +189,15 @@ export const createDefensiveWalker = (context, options = {}) => {
     return []
   }
 
-  const styleProps = node => {
+  const styleProps = (node, chain) => {
     const objects = []
+    for (const method of chain)
+      if (method.callee.property.name === 'style') {
+        const direct = resolveObject(method.arguments[0], variables)
+        if (direct === null)
+          objects.push(...createCallObjects(method.arguments[0]))
+        else objects.push(direct)
+      }
     const arg0 = resolveObject(node.arguments[0], variables)
     if (arg0 === null) return objects
     for (const property of arg0.properties) {
@@ -193,13 +217,33 @@ export const createDefensiveWalker = (context, options = {}) => {
 
   const enter = node => {
     const call = tracker.componentCall(node)
-    const name = call?.component ?? pascalTag(calleeName(node))
+    const chained =
+      node.parent?.type === 'MemberExpression' &&
+      node.parent.object === node &&
+      node.parent.parent?.type === 'CallExpression'
+    const chain = []
+    let base = unwrap(node)
+    if (!chained)
+      while (
+        base?.type === 'CallExpression' &&
+        base.callee.type === 'MemberExpression' &&
+        !base.callee.computed &&
+        analysis.elementMethod(base.callee) !== null
+      ) {
+        chain.push(base)
+        base = unwrap(base.callee.object)
+      }
+    const fluentTag = chain.length > 0 ? analysis.fluentElement(base) : null
+    const name =
+      call?.component ??
+      (fluentTag === null ? pascalTag(calleeName(node)) : `h.${fluentTag}`)
     const info = {
       node,
       name,
-      tag: isBuilderCall(node) ? node.callee.property.name : null,
-      classSources: classSources(node),
-      styleObjects: styleProps(node),
+      tag:
+        fluentTag ?? (isBuilderCall(node) ? node.callee.property.name : null),
+      classSources: classSources(node, call, chain),
+      styleObjects: styleProps(node, chain),
     }
     stack.push(info)
     return info
