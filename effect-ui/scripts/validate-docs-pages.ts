@@ -1424,6 +1424,62 @@ const validateIconTabsLayout = async (page: Page) => {
   }
 }
 
+const validateAlertDialogMedia = async (page: Page) => {
+  const popup = page.locator('[data-slot="alert-dialog-content"]')
+  for (const [width, label, stacked] of [
+    [1280, 'Share Project', false],
+    [1280, 'Delete Chat', true],
+    [1280, 'إظهار الحوار (صغير)', true],
+    [390, 'Share Project', true],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.getByRole('button', { name: label, exact: true }).click()
+    await popup.waitFor({ timeout: 5_000 })
+    const layout = await popup.evaluate(element => {
+      const header = element.querySelector('[data-slot="alert-dialog-header"]')!
+      const media = header.querySelector('[data-slot="alert-dialog-media"]')!
+      const title = header.querySelector('h2')!
+      const frame = element.getBoundingClientRect()
+      const tile = media.getBoundingClientRect()
+      const heading = title.getBoundingClientRect()
+      return {
+        centered:
+          Math.abs(tile.x + tile.width / 2 - (frame.x + frame.width / 2)) < 1 &&
+          Math.abs(
+            heading.x + heading.width / 2 - (frame.x + frame.width / 2),
+          ) < 1,
+        above: tile.bottom <= heading.top,
+        beside: tile.right <= heading.left && Math.abs(tile.y - heading.y) < 1,
+      }
+    })
+    assert.ok(
+      stacked ? layout.centered && layout.above : layout.beside,
+      `${label} media and title are misaligned at ${width}px`,
+    )
+    await page.keyboard.press('Escape')
+    await popup.waitFor({ state: 'hidden', timeout: 5_000 })
+  }
+}
+
+const validateDialogTitleAlignment = async (page: Page) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  const heading = page.locator('[data-slot="dialog-title"]')
+  for (const label of ['Open Dialog', 'No Close Button']) {
+    await page.getByRole('button', { name: label, exact: true }).first().click()
+    await heading.waitFor({ timeout: 5_000 })
+    const style = await heading.evaluate(element => {
+      const { paddingInlineStart, paddingInlineEnd, textAlign } =
+        getComputedStyle(element)
+      return { paddingInlineStart, paddingInlineEnd, textAlign }
+    })
+    assert.equal(style.textAlign, 'center')
+    assert.equal(style.paddingInlineStart, style.paddingInlineEnd)
+    if (label === 'No Close Button') assert.equal(style.paddingInlineEnd, '0px')
+    await page.keyboard.press('Escape')
+    await heading.waitFor({ state: 'hidden', timeout: 5_000 })
+  }
+}
+
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
 const reports: Array<PageReport> = []
@@ -1492,6 +1548,8 @@ for (const entry of catalogOrder) {
         'The date and time demos should use styled controls',
       )
     }
+    if (entry.slug === 'alert-dialog') await validateAlertDialogMedia(page)
+    if (entry.slug === 'dialog') await validateDialogTitleAlignment(page)
     if (entry.slug === 'calendar') {
       await validateCalendarRange(page)
       await validateCalendarTime(page)

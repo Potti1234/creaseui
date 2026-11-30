@@ -104,7 +104,15 @@ export const dialog = stylex.create({
   },
   title: {
     margin: 0,
-    paddingInlineEnd: 56,
+    paddingInlineStart: {
+      default: null,
+      ':is([data-has-close])': 24,
+      '@media (min-width: 40rem)': {
+        default: null,
+        ':is([data-has-close])': 0,
+      },
+    },
+    paddingInlineEnd: { default: null, ':is([data-has-close])': 24 },
     fontSize: '1.125rem',
     lineHeight: 1,
     fontWeight: 600,
@@ -1649,6 +1657,34 @@ export const alertDialog = stylex.create({
   header: {
     display: 'grid',
     gap: 6,
+    gridTemplateColumns: {
+      default: 'minmax(0, 1fr)',
+      '@media (min-width: 40rem)': {
+        default: null,
+        ':is([data-size="default"][data-has-media])': 'auto minmax(0, 1fr)',
+      },
+    },
+    columnGap: {
+      default: null,
+      '@media (min-width: 40rem)': {
+        default: null,
+        ':is([data-size="default"][data-has-media])': 24,
+      },
+    },
+    placeItems: {
+      default: 'center',
+      '@media (min-width: 40rem)': {
+        default: null,
+        ':is([data-size="default"])': 'start',
+      },
+    },
+    textAlign: {
+      default: 'center',
+      '@media (min-width: 40rem)': {
+        default: null,
+        ':is([data-size="default"])': 'start',
+      },
+    },
   },
   title: {
     fontSize: '1.125rem',
@@ -1665,7 +1701,20 @@ export const alertDialog = stylex.create({
     placeItems: 'center',
     width: 64,
     height: 64,
-    marginBottom: 8,
+    marginBottom: {
+      default: 8,
+      '@media (min-width: 40rem)': {
+        default: null,
+        ':is([data-size="default"])': 0,
+      },
+    },
+    gridRow: {
+      default: null,
+      '@media (min-width: 40rem)': {
+        default: null,
+        ':is([data-size="default"])': 'span 2',
+      },
+    },
     borderRadius: 'calc(var(--radius) - 2px)',
     backgroundColor: {
       default: 'var(--muted)',

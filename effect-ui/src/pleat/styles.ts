@@ -112,11 +112,15 @@ export const dialog = {
   }),
   title: Style.make({
     margin: 0,
-    paddingInlineEnd: 56,
     fontSize: '1.125rem',
     lineHeight: 1,
     fontWeight: 600,
-  }),
+  }).pipe(
+    Style.when(When.data('has-close'), { paddingInline: 24 }),
+    Style.when(When.all(When.data('has-close'), When.minWidth('40rem')), {
+      paddingInlineStart: 0,
+    }),
+  ),
   description: Style.make({
     margin: 0,
     fontSize: '0.875rem',
@@ -1595,7 +1599,26 @@ export const alertDialog = {
   header: Style.make({
     display: 'grid',
     gap: 6,
-  }),
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    placeItems: 'center',
+    textAlign: 'center',
+  }).pipe(
+    Style.when(When.all(When.data('size', 'default'), When.minWidth('40rem')), {
+      placeItems: 'start',
+      textAlign: 'start',
+    }),
+    Style.when(
+      When.all(
+        When.data('size', 'default'),
+        When.data('has-media'),
+        When.minWidth('40rem'),
+      ),
+      {
+        gridTemplateColumns: 'auto minmax(0, 1fr)',
+        columnGap: 24,
+      },
+    ),
+  ),
   title: Style.make({
     fontSize: '1.125rem',
     fontWeight: 600,
@@ -1615,6 +1638,10 @@ export const alertDialog = {
     borderRadius: 'calc(var(--radius) - 2px)',
     backgroundColor: 'var(--muted)',
   }).pipe(
+    Style.when(When.all(When.data('size', 'default'), When.minWidth('40rem')), {
+      marginBottom: 0,
+      gridRow: 'span 2',
+    }),
     Style.when(When.pseudo(':is([data-tone="destructive"])'), {
       backgroundColor:
         'color-mix(in oklab, var(--destructive) 10%, transparent)',

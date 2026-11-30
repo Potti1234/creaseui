@@ -11,10 +11,11 @@ const tailwind = {
   viewport: 'fixed inset-0 grid place-items-center overflow-y-auto p-4',
   popup:
     'relative grid w-full max-w-lg gap-4 rounded-lg border bg-background p-6 text-foreground shadow-lg outline-none transition-[opacity,scale] duration-200 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none',
-  title: 'pr-14 text-lg leading-none font-semibold',
+  title:
+    'text-lg leading-none font-semibold data-has-close:px-6 sm:data-has-close:ps-0',
   description: 'text-sm text-muted-foreground',
   close:
-    'absolute top-4 right-4 cursor-pointer rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-2',
+    'absolute top-4 end-4 cursor-pointer rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-2',
 }
 
 export const Dialog = <Msg, R = never>(
@@ -55,14 +56,15 @@ export const Dialog = <Msg, R = never>(
           dialog.viewport(h.div.class(styles.viewport)).children(
             dialog.popup(h.div.class(styles.popup, className)).children(
               h.div
-                .class('flex flex-col gap-2 text-center sm:text-left')
+                .class('flex flex-col gap-2 text-center sm:text-start')
                 .attr('data-slot', 'dialog-header')
                 .children(
                   dialog
                     .title(
-                      h.h2
-                        .class(styles.title)
-                        .attr('data-slot', 'dialog-title'),
+                      h.h2.class(styles.title).attrs({
+                        'data-slot': 'dialog-title',
+                        'data-has-close': showCloseButton ? '' : undefined,
+                      }),
                     )
                     .children(title),
                   description === undefined
