@@ -1533,6 +1533,66 @@ const validateDialogInviteForm = async (page: Page) => {
   assert.equal(page.url(), url)
 }
 
+const validateOverlayAnchor = async (
+  page: Page,
+  triggerSelector: string,
+  popupSlot: string,
+  openOnHover = false,
+) => {
+  const trigger = page.locator(triggerSelector).first()
+  const popup = page.locator(`[data-slot="${popupSlot}"][data-open]`).first()
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 860 })
+    await trigger.evaluate(element =>
+      element.scrollIntoView({ block: 'center' }),
+    )
+    const id = await trigger.getAttribute('id')
+    assert.ok(id)
+    if (openOnHover) await trigger.hover()
+    else if (width === 390) await trigger.press('Enter')
+    else await trigger.click()
+    await popup.waitFor({ state: 'attached', timeout: 5_000 })
+
+    const frames = await trigger.evaluate(async (element, popupSlot) => {
+      const samples = []
+      for (let index = 0; index < 10; index += 1) {
+        await new Promise(resolve => requestAnimationFrame(resolve))
+        const portal = document.getElementById(
+          element.getAttribute('aria-controls') ?? '',
+        )
+        const positioner = portal?.querySelector(
+          `[data-slot="${popupSlot}"]`,
+        )?.parentElement
+        const anchor = element.getBoundingClientRect()
+        const bounds = positioner?.getBoundingClientRect()
+        samples.push({
+          id: element.id,
+          anchored:
+            bounds !== undefined &&
+            !positioner!.hasAttribute('data-anchor-hidden') &&
+            Math.max(bounds.left - anchor.right, anchor.left - bounds.right) <
+              12 &&
+            Math.max(bounds.top - anchor.bottom, anchor.top - bounds.bottom) <
+              12,
+        })
+      }
+      return samples
+    }, popupSlot)
+    assert.ok(
+      frames.every(frame => frame.id === id),
+      `${popupSlot} trigger ID changed during open`,
+    )
+    assert.ok(
+      frames.every(frame => frame.anchored),
+      `${popupSlot} lost its anchor at ${width}px`,
+    )
+
+    if (openOnHover) await page.mouse.move(0, 0)
+    else await page.keyboard.press('Escape')
+    await popup.waitFor({ state: 'hidden', timeout: 5_000 })
+  }
+}
+
 const validateSideDrawerHandle = async (page: Page) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const [width, section, trigger, side] of [
@@ -1658,6 +1718,19 @@ for (const entry of catalogOrder) {
       await validateDialogInviteForm(page)
     }
     if (entry.slug === 'drawer') await validateSideDrawerHandle(page)
+    if (entry.slug === 'popover')
+      await validateOverlayAnchor(
+        page,
+        '[data-popover-trigger]',
+        'popover-content',
+      )
+    if (entry.slug === 'hover-card')
+      await validateOverlayAnchor(
+        page,
+        '[data-slot="hover-card-trigger"]',
+        'hover-card-content',
+        true,
+      )
     if (entry.slug === 'calendar') {
       await validateCalendarRange(page)
       await validateCalendarTime(page)

@@ -43,6 +43,7 @@ export const InfoTipBehavior = <Msg, R = never>(
             element: h.button
               .class(styles.trigger, className)
               .attrs({
+                id: h.id('info-tip-trigger', options.key),
                 'data-slot': 'info-tip-trigger',
                 'data-focus-popover-trigger': '',
                 'aria-label': label,

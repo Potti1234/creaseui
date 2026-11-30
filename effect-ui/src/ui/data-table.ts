@@ -240,7 +240,10 @@ export const DataTable = <Row, Msg, R = never>(
                 styles.button,
                 triggerClass ?? (key === 'columns' ? 'ms-auto' : undefined),
               )
-              .attr('aria-label', label)
+              .attrs({
+                id: h.id('data-table-popover-trigger', `${id}-${key}`),
+                'aria-label': label,
+              })
               .children(title),
           }),
           parts

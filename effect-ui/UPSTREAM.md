@@ -177,6 +177,12 @@ we have verified in the Effect UI port so far. [Foldkit fork PR #1](https://gith
 
 ## Effect UI compatibility observations
 
+- On `5ea1d77`, the first Popover demo changed its generated button ID from
+  `trigger-0` to `trigger-1` during opening. Positioning kept looking for the
+  old ID and placed the popup at the viewport origin. The same ID change
+  occurred in Hover Card and Navigation Menu. CreaseUI supplies stable IDs
+  derived from the owning view and component key and preserves caller IDs.
+  [Browser regression](scripts/validate-docs-pages.ts)
 - The public preview distributes commit-pinned snapshots. The local registry
   installation successfully resolved both snapshot URLs and Effect 4.1.5.
   [Snapshot instructions](https://github.com/Effect-TS/ui#snapshots)

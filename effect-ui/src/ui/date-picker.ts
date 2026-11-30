@@ -68,6 +68,8 @@ export const DatePicker = <Msg, R = never>(
           dateStyle: 'medium',
           timeZone: 'UTC',
         }).format(new Date(value + 'T00:00:00Z')))
+  const triggerElement =
+    trigger?.(display) ?? h.button.class(styles.trigger).children(display)
   return DatePickerBehavior(h, {
     ...options,
     view: ({ popup, calendar, clear }) =>
@@ -76,10 +78,10 @@ export const DatePicker = <Msg, R = never>(
         .attrs({ 'data-slot': 'date-picker', dir: direction })
         .children(
           popup.trigger({
-            element: (
-              trigger?.(display) ??
-              h.button.class(styles.trigger).children(display)
-            ).attrs({
+            element: triggerElement.attrs({
+              id:
+                triggerElement.elementAttrs.id ||
+                h.id('date-picker-trigger', options.key),
               'data-slot': 'date-picker-trigger',
               'aria-label': `${label}, ${display}`,
             }),

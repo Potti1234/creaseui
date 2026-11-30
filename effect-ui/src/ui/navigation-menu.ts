@@ -111,6 +111,7 @@ const navigationDisclosure = <Msg, R>(
       const trigger = popover
         .trigger({
           element: h.button.class(styles.link).attrs({
+            id: h.id('navigation-menu-trigger', item.key),
             'data-slot': 'navigation-menu-trigger',
             'data-open': popover.open ? '' : undefined,
           }),

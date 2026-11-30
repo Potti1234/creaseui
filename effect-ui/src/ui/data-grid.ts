@@ -250,7 +250,10 @@ export const DataGrid = <Row, Msg, R = never>(
       view: parts =>
         h.div.children(
           parts.trigger({
-            element: h.button.class(styles.button).children(label),
+            element: h.button
+              .class(styles.button)
+              .attr('id', h.id('data-grid-popover-trigger', `${id}-${key}`))
+              .children(label),
           }),
           parts
             .portal(h.dialog.attr('aria-label', label))

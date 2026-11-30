@@ -54,7 +54,11 @@ export const Popover = <Msg, R = never>(
     view: popover =>
       h.div.attrs({ 'data-slot': 'popover', dir: direction }).children(
         popover.trigger({
-          element: trigger.attr('data-popover-trigger', ''),
+          element: trigger.attrs({
+            // Keep the ID captured by the positioner across partial renders.
+            id: trigger.elementAttrs.id || h.id('popover-trigger', options.key),
+            'data-popover-trigger': '',
+          }),
           ...triggerOptions,
         }),
         popover
