@@ -1064,6 +1064,151 @@ const validateMobileNavAlignment = async (page: Page) => {
   }
 }
 
+const validateNavigationMenu = async (page: Page) => {
+  const timeout = 5_000
+  await page.evaluate(async () => {
+    await document.fonts.ready
+  })
+  const menuIn = (scope: Locator) =>
+    scope.locator('[data-slot="navigation-menu"]')
+  const section = (name: string) =>
+    page.locator('.docs-example-section').filter({
+      has: page.getByRole('heading', { name, exact: true }),
+    })
+  const hero = page.locator('.docs-hero')
+  const semantic = section('Semantic links')
+  const responsive = section('Responsive fallback')
+  const rtl = section('RTL')
+  const documentLoads: string[] = []
+  page.on('request', request => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame())
+      documentLoads.push(request.url())
+  })
+  const locationState = () =>
+    page.evaluate(() => ({
+      url: window.location.href,
+      scrollY: window.scrollY,
+      document: performance.timeOrigin,
+      historySize: window.history.length,
+    }))
+  for (const example of [hero, semantic, responsive, rtl]) {
+    const menu = menuIn(example)
+    for (const link of await menu.getByRole('link').all()) {
+      await link.scrollIntoViewIfNeeded({ timeout })
+      const before = await locationState()
+      await link.click({ timeout })
+      await link.and(menu.locator('[aria-current="page"]')).waitFor({ timeout })
+      assert.deepEqual(await locationState(), before)
+      assert.equal(await menu.locator('[aria-current="page"]').count(), 1)
+    }
+  }
+  await semantic
+    .getByRole('button', { name: 'Reflect external route' })
+    .click({ timeout })
+  await menuIn(semantic)
+    .getByRole('link', { name: 'Home', exact: true })
+    .and(semantic.locator('[aria-current="page"]'))
+    .waitFor({ timeout })
+
+  const disclosure = section('Popover disclosure')
+  const menu = menuIn(disclosure)
+  const trigger = menu.getByRole('button', { name: 'Products', exact: true })
+  const popup = page.locator('[data-slot="navigation-menu-content"]')
+  const open = trigger.and(menu.locator('[aria-expanded="true"]'))
+  const waitForDisclosure = async (action: string) => {
+    try {
+      await open.waitFor({ timeout })
+    } catch (error) {
+      throw new Error(`Products did not open after ${action}`, { cause: error })
+    }
+  }
+  const layout = () => Promise.all([menu.boundingBox(), trigger.boundingBox()])
+  await page.mouse.move(8, 96)
+  await trigger.evaluate(element => element.scrollIntoView({ block: 'center' }))
+  const closedLayout = await layout()
+  const beforeHover = await locationState()
+  await trigger.hover({ timeout })
+  await waitForDisclosure('hover')
+  const reports = popup.getByRole('link', { name: 'Reports', exact: true })
+  await reports.waitFor({ timeout })
+  assert.ok(await trigger.getAttribute('id'))
+  assert.equal(
+    await popup.getAttribute('aria-labelledby'),
+    await trigger.getAttribute('id'),
+  )
+  assert.deepEqual(await layout(), closedLayout)
+  await reports.click({ timeout })
+  await popup.waitFor({ state: 'detached', timeout })
+  assert.deepEqual(await layout(), closedLayout)
+  assert.deepEqual(await locationState(), beforeHover)
+
+  await trigger.press('Enter', { timeout })
+  await waitForDisclosure('Enter')
+  const analytics = popup.getByRole('link', { name: 'Analytics', exact: true })
+  await analytics.and(page.locator(':focus')).waitFor({ timeout })
+  assert.equal(await reports.getAttribute('aria-current'), 'page')
+  await page.keyboard.press('Escape')
+  await popup.waitFor({ state: 'detached', timeout })
+  await trigger.and(page.locator(':focus')).waitFor({ timeout })
+  const beforePress = await locationState()
+  await trigger.click({ timeout })
+  await waitForDisclosure('click')
+  await analytics.press('Enter', { timeout })
+  await popup.waitFor({ state: 'detached', timeout })
+  assert.deepEqual(await locationState(), beforePress)
+
+  await page.setViewportSize({ width: 390, height: 800 })
+  const list = (example: Locator) =>
+    menuIn(example).locator('[data-slot="navigation-menu-list"]')
+  assert.equal(
+    await list(responsive).evaluate(
+      node => getComputedStyle(node).flexDirection,
+    ),
+    'column',
+  )
+  assert.equal(
+    await list(rtl).evaluate(node => getComputedStyle(node).direction),
+    'rtl',
+  )
+  assert.ok(
+    await menuIn(rtl).evaluate(node => node.scrollWidth > node.clientWidth),
+  )
+  await list(rtl)
+    .getByRole('link', { name: 'Home', exact: true })
+    .press('ArrowLeft', { timeout })
+  await list(rtl)
+    .getByRole('link', { name: 'Products', exact: true })
+    .and(page.locator(':focus'))
+    .waitFor({ timeout })
+  await trigger.evaluate(element => element.scrollIntoView({ block: 'center' }))
+  await trigger.click({ timeout })
+  await waitForDisclosure('click on a narrow screen')
+  await analytics.waitFor({ timeout })
+  await page.waitForFunction(
+    () => {
+      const flyout = document.querySelector(
+        '[data-slot="navigation-menu-content"]',
+      )
+      if (flyout === null) return false
+      const box = flyout.getBoundingClientRect()
+      return (
+        box.width > 0 &&
+        box.left >= 0 &&
+        box.right <= window.innerWidth &&
+        box.top >= 0 &&
+        box.bottom <= window.innerHeight
+      )
+    },
+    undefined,
+    { timeout },
+  )
+  const beforeOutsidePress = await locationState()
+  await page.mouse.click(8, 96)
+  await popup.waitFor({ state: 'detached', timeout })
+  assert.deepEqual(await locationState(), beforeOutsidePress)
+  assert.deepEqual(documentLoads, [])
+}
+
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
 const reports: Array<PageReport> = []
@@ -1167,6 +1312,7 @@ for (const entry of catalogOrder) {
     if (entry.slug === 'menubar') await validateMenubar(page)
     if (entry.slug === 'mobile-nav') await validateMobileNavAlignment(page)
     if (entry.slug === 'multi-selector') await validateMultiSelectorChecks(page)
+    if (entry.slug === 'navigation-menu') await validateNavigationMenu(page)
     if (entry.slug === 'overflow-list') await validateOverflowActions(page)
     if (entry.slug === 'sidebar') await validateSidebarAlignment(page)
     if (entry.slug === 'slider') await validateSliderCrossing(page)

@@ -4423,13 +4423,13 @@ export const pageMetadata = {
     title: 'Navigation Menu',
     kind: 'recipe',
     description:
-      'Composes parent-controlled route links with optional Foldkit Popover disclosure behavior and finite responsive layouts.',
+      'Combines route links with anchored disclosures and responsive layouts.',
     architecture:
-      'Route/current item stays in the parent or router and is passed to semantic link helpers each render. Only disclosures receive a Popover child Model. Layout and direction are finite view inputs; link data never enters interaction state.',
+      'The parent or router supplies the active route. Each disclosure uses the Effect UI Popover, with optional controlled open state. The demos handle link selection locally through onNavigate.',
     styling:
       'Use ordinary links for destinations and reserve disclosures for small link collections. Choose responsive for a stacked narrow fallback or scroll for deliberate horizontal overflow.',
     accessibility:
-      'The helpers render nav, list, list-item, link, and aria-current semantics. Name multiple navigation landmarks distinctly. Unlike Radix Navigation Menu, disclosures deliberately use canonical Popover press/focus behavior; optional hover intent only opens and outside/Escape dismissal remains canonical.',
+      'Name each navigation landmark and mark the current link with aria-current. Disclosures support press, optional pointer hover, and dismissal through Escape or a press outside.',
     keyboard: [
       [
         'Tab / Shift+Tab',
@@ -4440,17 +4440,18 @@ export const pageMetadata = {
     ],
     composition:
       'nav landmark\n└── ul\n    ├── li → active/current link\n    └── li → disclosure trigger\n        └── Popover child Model → navigation links',
-    apiHref: 'https://foldkit.dev/ui/popover',
+    apiHref:
+      'https://github.com/Effect-TS/ui/blob/5ea1d77/packages/ui-kit/src/NavigationMenu.ts',
     examples: [
       {
         title: 'Semantic links',
         description:
-          'Plain site navigation needs no Foldkit child model; the active route supplies aria-current.',
+          'Select a link or reflect an external route to update the current item.',
       },
       {
         title: 'Popover disclosure',
         description:
-          'A rich navigation disclosure uses an explicit Popover child integration rather than hidden component-local state.',
+          'Open Products to see links in a popover anchored to the trigger.',
       },
       {
         title: 'Responsive fallback',
