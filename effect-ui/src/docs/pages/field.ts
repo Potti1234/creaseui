@@ -221,7 +221,8 @@ const FieldDemo = Html.component({
             dir: rtl ? 'rtl' : undefined,
             'aria-label': copy.paymentMethod,
           })
-          .class('flex w-full max-w-md flex-col gap-7'),
+          .class('flex w-full max-w-md flex-col gap-7')
+          .on('reset', Message.Reset(), { preventDefault: 'always' }),
         validate: true,
         onSubmit: () => Message.Submitted(),
         children: [
@@ -293,7 +294,7 @@ const FieldDemo = Html.component({
             Button(h, { type: 'submit' }).children(copy.submit),
             Button(h, {
               variant: 'outline',
-              onPress: Message.Reset(),
+              type: 'reset',
             }).children(copy.cancel),
           ),
           model.submitted

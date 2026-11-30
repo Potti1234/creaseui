@@ -553,6 +553,81 @@ const validateFieldsetSpacing = async (page: Page) => {
   }
 }
 
+const validateFieldReset = async (page: Page) => {
+  for (const [
+    formLabel,
+    cancelLabel,
+    submitLabel,
+    monthLabel,
+    yearLabel,
+    shippingLabel,
+  ] of [
+    [
+      'Payment Method',
+      'Cancel',
+      'Submit',
+      'Month',
+      'Year',
+      'Same as shipping address',
+    ],
+    ['طريقة الدفع', 'إلغاء', 'إرسال', 'الشهر', 'السنة', 'نفس عنوان الشحن'],
+  ] as const) {
+    const form = page.getByRole('form', { name: formLabel, exact: true })
+    const textboxes = form.getByRole('textbox')
+    const month = form.getByRole('combobox', { name: monthLabel })
+    const year = form.getByRole('combobox', { name: yearLabel })
+    const shipping = form.getByRole('checkbox', { name: shippingLabel })
+    const status = form.getByRole('status')
+    const editAndSubmit = async () => {
+      for (const [index, value] of [
+        'Ada Lovelace',
+        '4242424242424242',
+        '123',
+        'Deliver on Friday',
+      ].entries()) {
+        await textboxes.nth(index).fill(value)
+      }
+      await month.click()
+      await form.getByRole('option', { name: '02', exact: true }).click()
+      await year.click()
+      await form.getByRole('option', { name: '2029', exact: true }).click()
+      await shipping.click()
+      assert.equal(await month.innerText(), '02')
+      assert.equal(await year.innerText(), '2029')
+      assert.equal(await shipping.getAttribute('aria-checked'), 'false')
+      await form.getByRole('button', { name: submitLabel, exact: true }).click()
+      await status.waitFor({ timeout: 5_000 })
+    }
+    const assertReset = async () => {
+      await status.waitFor({ state: 'hidden', timeout: 5_000 })
+      const values = await textboxes.evaluateAll(elements =>
+        elements.map(
+          element => (element as HTMLInputElement | HTMLTextAreaElement).value,
+        ),
+      )
+      assert.deepEqual(values, ['', '', '', ''])
+      assert.equal(await month.innerText(), 'MM')
+      assert.equal(await year.innerText(), 'YYYY')
+      assert.equal(await shipping.getAttribute('aria-checked'), 'true')
+    }
+
+    await editAndSubmit()
+    await form
+      .getByRole('button', { name: cancelLabel, exact: true })
+      .press('Enter')
+    await assertReset()
+    await editAndSubmit()
+    await form.evaluate(element => (element as HTMLFormElement).reset())
+    await assertReset()
+  }
+
+  const profile = page.getByRole('group', { name: 'Profile', exact: true })
+  const name = profile.getByRole('textbox', { name: 'Name', exact: true })
+  await name.fill('Ada')
+  await profile.getByRole('button', { name: 'Cancel', exact: true }).click()
+  assert.equal(await name.inputValue(), '')
+}
+
 const validateOverflowActions = async (page: Page) => {
   for (const id of ['capped-toolbar', 'dropdown-actions']) {
     const section = page.locator(`[id="overflowlist-—-${id}"]`)
@@ -674,7 +749,10 @@ for (const entry of catalogOrder) {
     if (entry.slug === 'time-input') await validateTimeInputPicker(page)
     if (entry.slug === 'date-time-input') await validateTimeSuggestions(page)
     if (entry.slug === 'color-picker') await validateColorPicker(page)
-    if (entry.slug === 'field') await validateFieldsetSpacing(page)
+    if (entry.slug === 'field') {
+      await validateFieldReset(page)
+      await validateFieldsetSpacing(page)
+    }
     if (entry.slug === 'toast') {
       await validateToasts(page)
       await validateToastPositions(page)
