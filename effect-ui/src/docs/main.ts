@@ -2731,6 +2731,63 @@ const transformCardGridNode = (node: any, kind: string, query: string): any => {
     children,
   }
 }
+const kanbanDefaultLanes = ['Backlog', 'In progress', 'Review', 'Done']
+const kanbanLaneFromLabel = (label: string) =>
+  kanbanDefaultLanes.find(lane => label === `Reorder ${lane} column`)
+const kanbanBorder =
+  'border: 2px dashed color-mix(in oklab, var(--primary) 60%, transparent); border-radius: var(--radius-xl);'
+const transformKanbanNode = (
+  node: any,
+  order: readonly string[],
+  moving: string,
+): any => {
+  if (typeof node === 'string') return node
+  const attrs = { ...(node.attrs ?? {}) }
+  const label = attrs['aria-label']
+  if (node.attrs?.role === 'group' && kanbanDefaultLanes.includes(label)) {
+    attrs.style =
+      moving === label
+        ? kanbanBorder
+        : 'border: 2px dashed transparent; border-radius: var(--radius-xl);'
+  }
+  if (node.tag === 'button' && typeof label === 'string') {
+    const lane = kanbanLaneFromLabel(label)
+    if (lane !== undefined) {
+      attrs['data-block-kanban-lane'] = lane
+      attrs['aria-pressed'] = moving === lane ? 'true' : 'false'
+    }
+  }
+  const children = (node.children ?? []).map((child: any) =>
+    transformKanbanNode(child, order, moving),
+  )
+  const groups = children.filter(
+    (child: any) =>
+      typeof child !== 'string' &&
+      child.attrs?.role === 'group' &&
+      kanbanDefaultLanes.includes(child.attrs?.['aria-label']),
+  )
+  if (groups.length >= 2) {
+    const position = new Map(order.map((lane, index) => [lane, index]))
+    children.sort((left: any, right: any) => {
+      const leftLane = left.attrs?.['aria-label']
+      const rightLane = right.attrs?.['aria-label']
+      if (!kanbanDefaultLanes.includes(leftLane)) return 0
+      if (!kanbanDefaultLanes.includes(rightLane)) return 0
+      return (position.get(leftLane) ?? 0) - (position.get(rightLane) ?? 0)
+    })
+  }
+  return { ...node, attrs, children }
+}
+const kanbanLiveNode = (announcement: string) => ({
+  tag: 'div',
+  className: 'min-w-0',
+  attrs: {
+    'aria-live': 'assertive',
+    style:
+      'clip: rect(0px, 0px, 0px, 0px); height: 1px; margin: -1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px;',
+  },
+  children: announcement === '' ? [] : [announcement],
+})
 const transformBlockPreviewDom = (
   nodes: readonly any[],
   path: string,
@@ -2747,10 +2804,13 @@ const transformBlockPreviewDom = (
   sortDirection: string,
   catalogKind: string,
   catalogQuery: string,
+  kanbanOrder: readonly string[],
+  kanbanMoving: string,
+  kanbanAnnouncement: string,
   mailFilter: string,
   mailThread: string,
 ) =>
-  nodes.map(node => {
+  nodes.flatMap(node => {
     const transformed = transformBlockPreviewNode(
       node,
       collapsed,
@@ -2771,6 +2831,11 @@ const transformBlockPreviewDom = (
         page,
         { row: 0 },
       )
+    if (path.includes('kanban-board'))
+      return [
+        transformKanbanNode(transformed, kanbanOrder, kanbanMoving),
+        kanbanLiveNode(kanbanAnnouncement),
+      ]
     if (path.includes('card-grid'))
       return transformCardGridNode(transformed, catalogKind, catalogQuery)
     return path.includes('inbox-table')
@@ -4503,6 +4568,10 @@ const Docs = Html.component({
     blockSortDirection: Schema.String,
     blockCatalogKind: Schema.String,
     blockCatalogQuery: Schema.String,
+    blockKanbanOrder: Schema.Array(Schema.String),
+    blockKanbanOriginalOrder: Schema.Array(Schema.String),
+    blockKanbanMoving: Schema.String,
+    blockKanbanAnnouncement: Schema.String,
     blockMailFilter: Schema.String,
     blockMailThread: Schema.String,
     openBlockCodes: Schema.Array(Schema.String),
@@ -4572,6 +4641,10 @@ const Docs = Html.component({
     blockSortDirection: 'ascending',
     blockCatalogKind: 'all',
     blockCatalogQuery: '',
+    blockKanbanOrder: ['Backlog', 'In progress', 'Review', 'Done'],
+    blockKanbanOriginalOrder: [],
+    blockKanbanMoving: '',
+    blockKanbanAnnouncement: '',
     blockMailFilter: 'all',
     blockMailThread: 'nora',
     openBlockCodes: [],
@@ -4681,6 +4754,46 @@ const Docs = Html.component({
       $.evolve({ blockCatalogKind: value }),
     ClickedBlockCatalogClear: $ =>
       $.evolve({ blockCatalogQuery: '', blockCatalogKind: 'all' }),
+    ClickedBlockKanbanLane: ($, { lane }) => {
+      if ($.model.blockKanbanMoving === lane)
+        return $.evolve({
+          blockKanbanMoving: '',
+          blockKanbanAnnouncement: `Dropped ${lane} at position ${String($.model.blockKanbanOrder.indexOf(lane) + 1)} of 4.`,
+        })
+      return $.evolve({
+        blockKanbanMoving: lane,
+        blockKanbanOriginalOrder: $.model.blockKanbanOrder,
+        blockKanbanAnnouncement: `Picked up ${lane}, position ${String($.model.blockKanbanOrder.indexOf(lane) + 1)} of 4.`,
+      })
+    },
+    KeyedBlockKanbanLane: ($, { key }) => {
+      const moving = $.model.blockKanbanMoving
+      if (moving === '') return $
+      if (key === 'ArrowLeft' || key === 'ArrowRight') {
+        const order = [...$.model.blockKanbanOrder]
+        const from = order.indexOf(moving)
+        const to = key === 'ArrowLeft' ? from - 1 : from + 1
+        if (from < 0 || to < 0 || to >= order.length) return $
+        order.splice(from, 1)
+        order.splice(to, 0, moving)
+        return $.evolve({
+          blockKanbanOrder: order,
+          blockKanbanAnnouncement: `${moving}, position ${String(to + 1)} of 4.`,
+        })
+      }
+      if (key === ' ' || key === 'Enter')
+        return $.evolve({
+          blockKanbanMoving: '',
+          blockKanbanAnnouncement: `Dropped ${moving} at position ${String($.model.blockKanbanOrder.indexOf(moving) + 1)} of 4.`,
+        })
+      if (key === 'Escape')
+        return $.evolve({
+          blockKanbanMoving: '',
+          blockKanbanOrder: $.model.blockKanbanOriginalOrder,
+          blockKanbanAnnouncement: `Cancelled moving ${moving}.`,
+        })
+      return $
+    },
     SelectedBlockMailFilter: ($, { value }) =>
       $.evolve({ blockMailFilter: value }),
     SelectedBlockMailThread: ($, { value }) =>
@@ -5186,6 +5299,9 @@ const Docs = Html.component({
       blockSortDirection,
       blockCatalogKind,
       blockCatalogQuery,
+      blockKanbanOrder,
+      blockKanbanMoving,
+      blockKanbanAnnouncement,
       blockMailFilter,
       blockMailThread,
       openBlockCodes,
@@ -5265,6 +5381,9 @@ const Docs = Html.component({
                     blockSortDirection,
                     blockCatalogKind,
                     blockCatalogQuery,
+                    blockKanbanOrder,
+                    blockKanbanMoving,
+                    blockKanbanAnnouncement,
                     blockMailFilter,
                     blockMailThread,
                   ).map(node => renderSerialized(h, node) as never)

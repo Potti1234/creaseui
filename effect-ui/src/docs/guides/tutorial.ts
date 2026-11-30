@@ -523,6 +523,17 @@ export const renderSerialized = (
         value: node.attrs?.['data-block-catalog-kind'] ?? 'all',
       }),
     )
+  if (node.attrs?.['data-block-kanban-lane'] !== undefined) {
+    const lane = node.attrs?.['data-block-kanban-lane'] ?? ''
+    element = element.on('click', () =>
+      DocsMessage.ClickedBlockKanbanLane({ lane }),
+    )
+    element = element.on(
+      'keydown',
+      ({ key }: { key: string }) => DocsMessage.KeyedBlockKanbanLane({ key }),
+      { preventDefault: true },
+    )
+  }
   if (node.attrs?.['data-block-catalog-clear'] !== undefined)
     element = element.on('click', () => {
       const input = document.querySelector<HTMLInputElement>('#catalog-search')

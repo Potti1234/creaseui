@@ -21,6 +21,8 @@ export const DocsMessage = UiSchema.TaggedEnum({
   ChangedBlockCatalogQuery: { value: Schema.String },
   SelectedBlockCatalogKind: { value: Schema.String },
   ClickedBlockCatalogClear: {},
+  ClickedBlockKanbanLane: { lane: Schema.String },
+  KeyedBlockKanbanLane: { key: Schema.String },
   SelectedBlockMailFilter: { value: Schema.String },
   SelectedBlockMailThread: { value: Schema.String },
   ToggledBlockCode: { id: Schema.String },
