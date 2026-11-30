@@ -1,8 +1,10 @@
 import { Component, Mount } from '@effect/ui'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
+import { EChart } from '#components'
 import { TUTORIAL_CHAPTERS } from '../../../../src/docs/tutorial/chapter-meta'
 import { DocsMessage, type DocsGuide } from '../types'
+import { LANDING_CHART_ID } from './landing-chart'
 import { section } from './setup'
 import { tutorialChapterDom, type SerializedNode } from './tutorial-static'
 
@@ -305,6 +307,17 @@ export const renderSerialized = (
     return h.span
       .attr('style', 'display: contents;')
       .onMount(RenderSerializedSvg({ markup: serializedSvgMarkup(node) }))
+  if (node.attrs?.['data-landing-chart-variant'] !== undefined)
+    return EChart(h, {
+      hostId: LANDING_CHART_ID,
+      variant: node.attrs['data-landing-chart-variant'],
+      ariaLabel:
+        node.attrs['data-landing-chart-label'] ??
+        'Visitors and signups over 30 days',
+      accessibleAlternative: h.p.children('Chart data'),
+      toMessage: () => DocsMessage.ChartEvent(),
+      className: node.className,
+    })
   const builder = (h as unknown as Record<string, any>)[node.tag]
   if (builder === undefined) return undefined
   let element = builder
@@ -357,6 +370,31 @@ export const renderSerialized = (
           : DocsMessage.ClosedLandingStateDialog()
         : undefined,
     )
+  if (node.tag === 'button') {
+    const text = serializedText(node)
+    if (text === '7 days' || text === '30 days' || text === '90 days')
+      element = element.on('click', () =>
+        DocsMessage.SelectedLandingChartPeriod({
+          value:
+            text === '7 days'
+              ? 'week'
+              : text === '30 days'
+                ? 'month'
+                : 'quarter',
+        }),
+      )
+    if (text === 'Both series' || text === 'Visitors' || text === 'Signups')
+      element = element.on('click', () =>
+        DocsMessage.SelectedLandingChartSeries({
+          value:
+            text === 'Both series'
+              ? 'both'
+              : text === 'Visitors'
+                ? 'visitors'
+                : 'signups',
+        }),
+      )
+  }
   const showcaseTab = node.attrs?.id?.match(/^landing-showcase-tab-(\d)$/)
   if (
     node.tag === 'button' &&

@@ -51,6 +51,7 @@ import { createDom } from './guides/create-static'
 import { createSectionDom } from './guides/create-sections-static'
 import { tablePlaygroundDom } from './guides/table-playground-static'
 import { guideDom } from './guides/guide-static'
+import { LANDING_CHART_DATA } from './guides/landing-chart'
 import { landingDom } from './guides/landing-static'
 import type { SerializedNode } from './guides/tutorial-static'
 import { renderSerialized } from './guides/tutorial'
@@ -2830,6 +2831,8 @@ type LandingDemoState = Readonly<{
   formEmail: string
   formStatus: string
   playgroundDialogOpen: boolean
+  chartPeriod: string
+  chartSeries: string
 }>
 const landingEventRow = (event: string, active: boolean): SerializedNode => ({
   tag: 'li',
@@ -2996,6 +2999,51 @@ const replaceInspectorValue = (
       : child,
   )
 }
+
+const landingText = (node: SerializedNode): string =>
+  typeof node === 'string'
+    ? node
+    : (node.children ?? []).map(landingText).join('')
+const replaceClassEnding = (
+  className: string,
+  from: string,
+  to: string,
+): string =>
+  className.endsWith(from)
+    ? `${className.slice(0, className.length - from.length)}${to}`
+    : className
+const pressedLandingClass = (
+  className: string,
+  active: boolean,
+  selected: string,
+  idle: string,
+): string =>
+  active
+    ? replaceClassEnding(
+        replaceClassEnding(className, selected, selected),
+        idle,
+        selected,
+      )
+    : replaceClassEnding(
+        replaceClassEnding(className, idle, idle),
+        selected,
+        idle,
+      )
+const landingChartTableRow = (
+  label: string,
+  visitors: number,
+  signups: number,
+): SerializedNode => ({
+  tag: 'tr',
+  className: '',
+  attrs: {},
+  children: [label, String(visitors), String(signups)].map(value => ({
+    tag: 'td',
+    className: '',
+    attrs: {},
+    children: [value],
+  })),
+})
 
 const transformLandingNode = (
   node: SerializedNode,
@@ -3285,6 +3333,117 @@ const transformLandingNode = (
       children = []
     }
   }
+  if (
+    node.tag === 'button' &&
+    node.children?.length === 1 &&
+    typeof node.children[0] === 'string'
+  ) {
+    const text = node.children[0]
+    if (text === '7 days' || text === '30 days' || text === '90 days') {
+      const period =
+        text === '7 days' ? 'week' : text === '30 days' ? 'month' : 'quarter'
+      const active = state.chartPeriod === period
+      attrs['aria-pressed'] = String(active)
+      return {
+        ...node,
+        attrs,
+        className: pressedLandingClass(
+          node.className ?? '',
+          active,
+          'bg-background text-foreground shadow-sm',
+          'text-foreground/75 hover:text-foreground',
+        ),
+        children,
+      }
+    }
+    if (text === 'Both series' || text === 'Visitors' || text === 'Signups') {
+      const series =
+        text === 'Both series'
+          ? 'both'
+          : text === 'Visitors'
+            ? 'visitors'
+            : 'signups'
+      const active = state.chartSeries === series
+      attrs['aria-pressed'] = String(active)
+      return {
+        ...node,
+        attrs,
+        className: pressedLandingClass(
+          node.className ?? '',
+          active,
+          'bg-muted text-foreground',
+          'text-foreground/75 hover:bg-muted/50',
+        ),
+        children,
+      }
+    }
+  }
+  if (
+    node.tag === 'p' &&
+    node.className === 'text-sm text-muted-foreground' &&
+    (node.children?.[0] === 'Total visitors' ||
+      node.children?.[0] === 'Total signups')
+  )
+    children = [
+      state.chartSeries === 'signups' ? 'Total signups' : 'Total visitors',
+    ]
+  if (
+    node.tag === 'p' &&
+    node.className?.includes('mt-2 text-3xl font-semibold tracking-tight') ===
+      true
+  ) {
+    const data =
+      LANDING_CHART_DATA[
+        state.chartPeriod as keyof typeof LANDING_CHART_DATA
+      ] ?? LANDING_CHART_DATA.month
+    const values =
+      state.chartSeries === 'signups' ? data.signups : data.visitors
+    children = [
+      values.reduce((sum, value) => sum + value, 0).toLocaleString('en-US'),
+    ]
+  }
+  if (node.attrs?.['data-slot'] === 'echart-region') {
+    const days =
+      state.chartPeriod === 'week'
+        ? '7'
+        : state.chartPeriod === 'month'
+          ? '30'
+          : '90'
+    attrs['data-landing-chart-variant'] =
+      `${state.chartPeriod}:${state.chartSeries}`
+    attrs['data-landing-chart-label'] = `Visitors and signups over ${days} days`
+  }
+  if (
+    node.tag === 'div' &&
+    node.attrs?.['data-slot'] === 'echart-accessible-alternative'
+  ) {
+    const data =
+      LANDING_CHART_DATA[
+        state.chartPeriod as keyof typeof LANDING_CHART_DATA
+      ] ?? LANDING_CHART_DATA.month
+    const table = children[0]
+    if (
+      table !== undefined &&
+      typeof table !== 'string' &&
+      table.children !== undefined
+    ) {
+      const nextTableChildren = table.children.map(sectionNode => {
+        if (typeof sectionNode === 'string' || sectionNode.tag !== 'tbody')
+          return sectionNode
+        return {
+          ...sectionNode,
+          children: data.labels.map((label, index) =>
+            landingChartTableRow(
+              label,
+              data.visitors[index] ?? 0,
+              data.signups[index] ?? 0,
+            ),
+          ),
+        }
+      })
+      children = [{ ...table, children: nextTableChildren } as SerializedNode]
+    }
+  }
   const labels = landingApps.map(app => app.label)
   const descriptions = landingApps.map(app => app.description)
   if (
@@ -3397,6 +3556,8 @@ const Docs = Html.component({
     landingFormEmail: Schema.String,
     landingFormStatus: Schema.String,
     landingPlaygroundDialogOpen: Schema.Boolean,
+    landingChartPeriod: Schema.String,
+    landingChartSeries: Schema.String,
   }),
   message: DocsMessage,
 }).make({
@@ -3443,6 +3604,8 @@ const Docs = Html.component({
     landingFormEmail: '',
     landingFormStatus: 'idle',
     landingPlaygroundDialogOpen: false,
+    landingChartPeriod: 'month',
+    landingChartSeries: 'both',
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -3884,6 +4047,10 @@ const Docs = Html.component({
       $.evolve({ landingPlaygroundDialogOpen: true }),
     ClosedLandingPlaygroundDialog: $ =>
       $.evolve({ landingPlaygroundDialogOpen: false }),
+    SelectedLandingChartPeriod: ($, { value }) =>
+      $.evolve({ landingChartPeriod: value }),
+    SelectedLandingChartSeries: ($, { value }) =>
+      $.evolve({ landingChartSeries: value }),
     SelectedChartVariant: ($, { hostId, variant }) =>
       $.evolve({
         chartOpenSelect: '',
@@ -3957,6 +4124,8 @@ const Docs = Html.component({
       landingFormEmail,
       landingFormStatus,
       landingPlaygroundDialogOpen,
+      landingChartPeriod,
+      landingChartSeries,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -4001,6 +4170,8 @@ const Docs = Html.component({
                   formEmail: landingFormEmail,
                   formStatus: landingFormStatus,
                   playgroundDialogOpen: landingPlaygroundDialogOpen,
+                  chartPeriod: landingChartPeriod,
+                  chartSeries: landingChartSeries,
                 }).map(node => renderSerialized(h, node) as never),
               )
           : (guide !== undefined &&
