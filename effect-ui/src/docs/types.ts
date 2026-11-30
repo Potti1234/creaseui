@@ -7,6 +7,7 @@ export const DocsMessage = UiSchema.TaggedEnum({
   Filtered: { query: Schema.String },
   SearchFiltered: { query: Schema.String },
   SelectedBlockCategory: { category: Schema.String },
+  ToggledBlockPreviewSidebar: {},
   ToggledBlockCode: { id: Schema.String },
   SelectedBlockCodeFile: { id: Schema.String, path: Schema.String },
   RequestedBlockCodeCopy: { id: Schema.String, path: Schema.String },

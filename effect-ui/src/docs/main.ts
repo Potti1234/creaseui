@@ -1932,6 +1932,47 @@ const visibleBlocksDom = (
         blockCategoryMatches(category, node.attrs?.id ?? ''),
     )
 
+const transformBlockPreviewNode = (
+  node: any,
+  collapsed: boolean,
+  collapsible: string,
+): any => {
+  if (typeof node === 'string') return node
+  const attrs = { ...(node.attrs ?? {}) }
+  if (attrs['data-slot'] === 'sidebar-wrapper')
+    attrs.style =
+      '--sidebar-width:16rem;--sidebar-width-mobile:18rem;--sidebar-width-icon:3rem;'
+  if (attrs['data-slot'] === 'sidebar') {
+    attrs['data-state'] = collapsed ? 'collapsed' : 'expanded'
+    attrs['data-collapsible'] = collapsed ? collapsible : ''
+  }
+  return {
+    ...node,
+    attrs,
+    children: (node.children ?? []).map((child: any) =>
+      transformBlockPreviewNode(child, collapsed, collapsible),
+    ),
+  }
+}
+const blockPreviewSidebarCollapsible = (path: string) =>
+  path.includes('sidebar-07') ||
+  path.includes('sidebar-09') ||
+  path.includes('sidebar-16')
+    ? 'icon'
+    : 'offcanvas'
+const transformBlockPreviewDom = (
+  nodes: readonly any[],
+  path: string,
+  collapsed: boolean,
+) =>
+  nodes.map(node =>
+    transformBlockPreviewNode(
+      node,
+      collapsed,
+      blockPreviewSidebarCollapsible(path),
+    ),
+  )
+
 const slugify = (value: string) => value.toLowerCase().replaceAll(' ', '-')
 
 const docsMain = (h: DocHtml, className = '') =>
@@ -3641,6 +3682,7 @@ const Docs = Html.component({
     searchOpen: Schema.Boolean,
     search: Schema.String,
     blockCategory: Schema.String,
+    blockPreviewSidebarCollapsed: Schema.Boolean,
     openBlockCodes: Schema.Array(Schema.String),
     blockCodeFiles: Schema.Array(Schema.String),
     copiedBlockCode: Schema.String,
@@ -3695,6 +3737,7 @@ const Docs = Html.component({
     searchOpen: false,
     search: '',
     blockCategory: 'all',
+    blockPreviewSidebarCollapsed: false,
     openBlockCodes: [],
     blockCodeFiles: [],
     copiedBlockCode: '',
@@ -3744,6 +3787,10 @@ const Docs = Html.component({
     SearchFiltered: ($, { query }) => $.evolve({ search: query }),
     SelectedBlockCategory: ($, { category }) =>
       $.evolve({ blockCategory: category }),
+    ToggledBlockPreviewSidebar: $ =>
+      $.evolve({
+        blockPreviewSidebarCollapsed: current => !current,
+      }),
     ToggledBlockCode: ($, { id }) =>
       $.evolve({
         openBlockCodes: ids =>
@@ -4232,6 +4279,7 @@ const Docs = Html.component({
       searchOpen,
       search,
       blockCategory,
+      blockPreviewSidebarCollapsed,
       openBlockCodes,
       blockCodeFiles,
       copiedBlockCode,
@@ -4293,9 +4341,11 @@ const Docs = Html.component({
             .attrs({ id: 'docs-main', tabindex: '-1' })
             .children(
               ...(blockPreviewDom[guidePath] !== undefined
-                ? (blockPreviewDom[guidePath] ?? []).map(
-                    node => renderSerialized(h, node) as never,
-                  )
+                ? transformBlockPreviewDom(
+                    blockPreviewDom[guidePath] ?? [],
+                    guidePath,
+                    blockPreviewSidebarCollapsed,
+                  ).map(node => renderSerialized(h, node) as never)
                 : [
                     guide.view(h, {
                       blockCategory,

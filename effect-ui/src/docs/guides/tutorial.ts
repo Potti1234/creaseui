@@ -503,6 +503,14 @@ export const renderSerialized = (
     node.attrs?.['aria-label'] === 'Install command copied'
   )
     element = element.on('click', () => DocsMessage.ClickedLandingCopyInstall())
+  if (
+    node.tag === 'button' &&
+    (node.attrs?.['data-sidebar'] === 'trigger' ||
+      node.attrs?.['data-sidebar'] === 'rail')
+  )
+    element = element.on('click', () =>
+      DocsMessage.ToggledBlockPreviewSidebar(),
+    )
   if (node.tag === 'button') {
     const text = serializedText(node)
     if (text === '7 days' || text === '30 days' || text === '90 days')
