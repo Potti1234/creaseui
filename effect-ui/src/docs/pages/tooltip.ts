@@ -39,12 +39,20 @@ const tip = (
     props: { side: spec.side },
     trigger:
       spec.icon === true
-        ? Button(h, { variant: 'outline', size: 'icon' }).children(
-            Icon(h, { name: 'save' }),
-          )
+        ? Button(h, {
+            variant: 'outline',
+            size: 'icon',
+            element: h.button.attr('aria-label', 'Save'),
+          }).children(Icon(h, { name: 'save' }))
         : Button(h, {
             variant: 'outline',
-            ...(spec.disabled === true ? { disabled: true } : {}),
+            ...(spec.disabled === true
+              ? {
+                  disabled: true,
+                  focusableWhenDisabled: true,
+                  className: 'pointer-events-auto! cursor-not-allowed!',
+                }
+              : {}),
           }).children(spec.label),
     content:
       spec.kbd === undefined

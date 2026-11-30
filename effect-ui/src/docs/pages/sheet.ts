@@ -1,8 +1,21 @@
-import { UiSchema } from '@effect/ui'
+import { UiSchema, type View } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
 
-import { Button, Input, Label, Sheet } from '#components'
+import {
+  Button,
+  Checkbox,
+  Input,
+  Label,
+  RadioGroup,
+  Separator,
+  Sheet,
+  SheetSwitcher,
+} from '#components'
+import type {
+  SheetSwitcherLayoutParts,
+  SheetSwitcherPane,
+} from '../../ui/sheet'
 import {
   defineComponentDocs,
   type DocsExampleImplementation,
@@ -13,6 +26,11 @@ import { exampleApplicationSource } from './source'
 const Message = UiSchema.TaggedEnum({
   ChangedSheetOpen: { id: Schema.String, open: Schema.Boolean },
   ChangedSheetValue: { id: Schema.String, value: Schema.String },
+  InteractedBehindSheet: {},
+})
+const SwitcherMessage = UiSchema.TaggedEnum({
+  ChangedFrequency: { value: Schema.String },
+  ToggledChannel: { id: Schema.String, checked: Schema.Boolean },
 })
 type SheetSpec = {
   readonly id: string
@@ -22,15 +40,13 @@ type SheetSpec = {
   readonly description?: string
   readonly rtl?: boolean
   readonly close?: boolean
-  readonly kind?:
-    | 'profile'
-    | 'lorem'
-    | 'bottom'
-    | 'directions'
-    | 'keyboard'
-    | 'switcher'
+  readonly kind?: 'profile' | 'lorem' | 'bottom' | 'directions' | 'keyboard'
   readonly snapPoints?: readonly (number | string)[]
   readonly modal?: boolean
+  readonly disablePointerDismissal?: boolean
+  readonly panelStyle?: Html.Style
+  readonly bodyText?: string
+  readonly primaryLabel?: string
 }
 const SheetDemo = Html.component({
   name: 'DocsSheetDemo',
@@ -38,15 +54,18 @@ const SheetDemo = Html.component({
   model: Schema.Struct({
     open: Schema.Record(Schema.String, Schema.Boolean),
     values: Schema.Record(Schema.String, Schema.String),
+    backgroundClicks: Schema.Number,
   }),
   message: Message,
 }).make({
-  init: () => ({ open: {}, values: {} }),
+  init: () => ({ open: {}, values: {}, backgroundClicks: 0 }),
   update: {
     ChangedSheetOpen: ($, { id, open }) =>
       $.evolve({ open: value => ({ ...value, [id]: open }) }),
     ChangedSheetValue: ($, { id, value }) =>
       $.evolve({ values: values => ({ ...values, [id]: value }) }),
+    InteractedBehindSheet: $ =>
+      $.evolve({ backgroundClicks: value => value + 1 }),
   },
   view: (h, model) => {
     const prefix = h.props.idPrefix
@@ -66,6 +85,8 @@ const SheetDemo = Html.component({
         }) as never,
       )
     const content = (spec: SheetSpec) => () => {
+      if (spec.bodyText !== undefined)
+        return h.p.class('text-sm').children(spec.bodyText)
       if (spec.kind === 'lorem')
         return h.div
           .class(
@@ -101,7 +122,7 @@ const SheetDemo = Html.component({
                 ),
             ),
           )
-      if (spec.kind === 'keyboard' || spec.kind === 'switcher')
+      if (spec.kind === 'keyboard')
         return h.div
           .class('grid flex-1 auto-rows-min gap-4 overflow-y-auto px-4')
           .children(
@@ -140,30 +161,41 @@ const SheetDemo = Html.component({
       Sheet(h, {
         key: `${prefix}-${spec.id}`,
         side: spec.side,
-        direction: spec.rtl === true ? 'rtl' : undefined,
-        closeLabel: spec.close === false ? false : 'Close',
+        ...(spec.rtl === true ? { direction: 'rtl' as const } : {}),
+        closeLabel: false,
+        ...(spec.panelStyle === undefined
+          ? {}
+          : { panelStyle: spec.panelStyle }),
         props: {
           open: model.open[spec.id] === true,
+          ...(spec.kind === 'keyboard' ? { virtualKeyboard: true } : {}),
           ...(spec.snapPoints === undefined
             ? {}
             : { snapPoints: spec.snapPoints }),
           ...(spec.modal === undefined ? {} : { modal: spec.modal }),
+          ...(spec.disablePointerDismissal === true
+            ? { disablePointerDismissal: true }
+            : {}),
         },
         title: spec.title,
-        description: spec.description,
+        ...(spec.description === undefined
+          ? {}
+          : { description: spec.description }),
         trigger: Button(h, { variant: 'outline' }).children(spec.trigger),
         content: content(spec),
-        footer: () =>
-          h.div
-            .class('flex gap-2')
+        footer: parts => [
+          spec.close === false
+            ? undefined
+            : parts
+                .close(Button(h, { variant: 'outline' }))
+                .children(spec.rtl === true ? 'إغلاق' : 'Cancel'),
+          parts
+            .close(Button(h, {}))
             .children(
-              Button(h, {}).children(
-                spec.rtl === true ? 'حفظ التغييرات' : 'Save changes',
-              ),
-              Button(h, { variant: 'outline' }).children(
-                spec.rtl === true ? 'إغلاق' : 'Cancel',
-              ),
+              spec.primaryLabel ??
+                (spec.rtl === true ? 'حفظ التغييرات' : 'Save changes'),
             ),
+        ],
         onEmit: {
           RequestedOpen: () =>
             Message.ChangedSheetOpen({ id: spec.id, open: true }),
@@ -172,7 +204,7 @@ const SheetDemo = Html.component({
           Settled: () => undefined,
           Snapped: () => undefined,
         },
-      } as any)
+      })
     const baseDescription =
       "Make changes to your profile here. Click save when you're done."
     const specs: Record<string, readonly SheetSpec[]> = {
@@ -227,28 +259,46 @@ const SheetDemo = Html.component({
           kind: 'bottom',
         },
       ],
-      heights: [
-        {
-          id: 'heights',
-          side: 'bottom',
-          trigger: 'Open heights',
-          title: 'Choose a height',
-          description:
-            'Hug fits short, bounded content. Capped starts at a comfortable mid-height.',
-          kind: 'bottom',
-          snapPoints: ['35%', '65%', '92%'],
-        },
-      ],
+      heights: (
+        [
+          ['hug', 'Hug fits short, bounded content.', undefined],
+          [
+            'capped',
+            'Capped starts at a comfortable mid-height for lists and filters.',
+            'min(65dvh, 36rem)',
+          ],
+          [
+            'tall',
+            'Tall reserves most of the viewport for long or changing content.',
+            '92dvh',
+          ],
+        ] as const
+      ).map(([height, bodyText, blockSize]) => ({
+        id: height,
+        side: 'bottom',
+        trigger: `Open ${height}`,
+        title: `${height[0]!.toUpperCase()}${height.slice(1)} height`,
+        bodyText,
+        ...(blockSize === undefined
+          ? {}
+          : {
+              panelStyle: { blockSize, gridTemplateRows: 'auto auto 1fr auto' },
+            }),
+        close: false,
+        primaryLabel: 'Close',
+      })),
       noScrim: [
         {
           id: 'no-scrim',
           side: 'bottom',
           trigger: 'Show place details',
           title: 'Place details',
-          description:
-            'Keeps the page visible and interactive behind a non-modal bottom sheet.',
-          kind: 'bottom',
+          bodyText:
+            'Central Park. The page remains visible and interactive behind this sheet.',
           modal: false,
+          disablePointerDismissal: true,
+          close: false,
+          primaryLabel: 'Close details',
         },
       ],
       snapPoints: [
@@ -275,36 +325,186 @@ const SheetDemo = Html.component({
           snapPoints: ['92%'],
         },
       ],
-      switcher: [
-        {
-          id: 'switcher',
-          side: 'bottom',
-          trigger: 'Set up notifications',
-          title: 'Set up notifications',
-          description: 'A three-step flow inside one shared dialog.',
-          kind: 'switcher',
-          snapPoints: ['45%', '70%'],
-        },
-      ],
-      reviewflow: [
-        {
-          id: 'reviewflow',
-          side: 'bottom',
-          trigger: 'Review settings',
-          title: 'Review settings',
-          description:
-            'Review settings, confirm them, or move back without replacing the shared dialog.',
-          kind: 'switcher',
-          snapPoints: ['45%', '70%'],
-        },
-      ],
     }
+    if (h.props.kind === 'noScrim')
+      return h.div.class('grid justify-items-start gap-3').children(
+        h.h3.class('text-base font-semibold').children('Nearby places'),
+        h.p
+          .class('text-sm')
+          .children(`Background interactions: ${model.backgroundClicks}`),
+        Button(h, {
+          variant: 'secondary',
+          onPress: Message.InteractedBehindSheet(),
+        }).children('Interact with page'),
+        sheet(specs.noScrim![0]!),
+      )
     return h.div
       .class('flex flex-wrap items-center justify-center gap-2')
       .attrs({ dir: h.props.kind === 'rtl' ? 'rtl' : undefined })
       .children(
         (specs[h.props.kind] ?? specs.basic!).map(spec => sheet(spec) as never),
       )
+  },
+})
+
+const channels = [
+  { id: 'email', label: 'Email' },
+  { id: 'push', label: 'Push notifications' },
+  { id: 'text', label: 'Text messages' },
+]
+
+const SheetSwitcherDemo = Html.component({
+  name: 'DocsSheetSwitcherDemo',
+  props: Schema.Struct({ review: Schema.Boolean, idPrefix: Schema.String }),
+  model: Schema.Struct({
+    frequency: Schema.String,
+    channels: Schema.Record(Schema.String, Schema.Boolean),
+  }),
+  message: SwitcherMessage,
+}).make({
+  init: () => ({ frequency: 'daily', channels: { email: true } }),
+  update: {
+    ChangedFrequency: ($, { value }) => $.evolve({ frequency: value }),
+    ToggledChannel: ($, { id, checked }) =>
+      $.evolve({ channels: channels => ({ ...channels, [id]: checked }) }),
+  },
+  view: (h, model) => {
+    type Pane = SheetSwitcherPane<typeof SwitcherMessage.Type>
+    const pane = (
+      id: string,
+      title: string,
+      description: string,
+      controls: (
+        parts: SheetSwitcherLayoutParts<typeof SwitcherMessage.Type>,
+      ) => View.Input<typeof SwitcherMessage.Type>,
+      body?: View.Input<typeof SwitcherMessage.Type>,
+      isFirst = false,
+    ): Pane => ({
+      id,
+      title,
+      description,
+      ...(isFirst ? { trigger: Button(h, {}).children(title) } : {}),
+      ...(id === 'review' ? { purpose: 'form' as const } : {}),
+      layout: parts =>
+        h.div
+          .class('mx-auto grid w-full max-w-lg gap-4')
+          .children(
+            parts.header([parts.title(title), parts.description(description)]),
+            Separator(h, {}),
+            body === undefined ? undefined : parts.content(body),
+            parts.footer(controls(parts)),
+          ),
+    })
+    const back = () => Button(h, { variant: 'secondary' }).children('Back')
+    const next = () => Button(h, {}).children('Continue')
+    const review = h.props.review
+    const overview = h.div.class('grid gap-3').children(
+      h.p
+        .class('text-xs text-muted-foreground')
+        .children(
+          'Stay informed about activity that matters without checking back throughout the day.',
+        ),
+      [
+        [
+          'Important activity',
+          'Know when someone mentions you or needs your attention.',
+        ],
+        [
+          'Timely reminders',
+          'Get a reminder before work reaches its due date.',
+        ],
+        ['Useful summaries', 'Catch up on anything you may have missed.'],
+      ].map(([label, text]) =>
+        h.div
+          .class('grid gap-1')
+          .children(
+            h.p.class('text-sm font-medium').children(label),
+            h.p.class('text-xs text-muted-foreground').children(text),
+          ),
+      ),
+    )
+    const sheets = review
+      ? [
+          pane(
+            'review',
+            'Review settings',
+            'Daily summaries will be sent by email.',
+            parts => [parts.close('Cancel'), parts.select(next(), 'confirm')],
+            undefined,
+            true,
+          ),
+          pane(
+            'confirm',
+            'Confirm settings',
+            'Your notification settings are ready to save.',
+            parts => [
+              parts.select(back(), 'review'),
+              parts.drawer.close(Button(h, {})).children('Save'),
+            ],
+          ),
+        ]
+      : [
+          pane(
+            'overview',
+            'Set up notifications',
+            'Step 1 of 3',
+            parts => [parts.close('Cancel'), parts.select(next(), 'frequency')],
+            overview,
+            true,
+          ),
+          pane(
+            'frequency',
+            'How often?',
+            'Step 2 of 3',
+            parts => [
+              parts.select(back(), 'overview'),
+              parts.select(next(), 'channels'),
+            ],
+            RadioGroup(h, {
+              id: `${h.props.idPrefix}-frequency`,
+              ariaLabel: 'Notification frequency',
+              props: { value: model.frequency },
+              items: [
+                { value: 'immediately', label: 'Immediately' },
+                { value: 'daily', label: 'Daily' },
+                { value: 'weekly', label: 'Weekly' },
+              ],
+              onEmit: {
+                Picked: ({ value }) =>
+                  SwitcherMessage.ChangedFrequency({ value }),
+              },
+            }),
+          ),
+          pane(
+            'channels',
+            'Where should we notify you?',
+            'Step 3 of 3',
+            parts => [
+              parts.select(back(), 'frequency'),
+              parts.drawer.close(Button(h, {})).children('Finish'),
+            ],
+            h.div.class('grid gap-3').children(
+              h.p
+                .class('text-xs text-muted-foreground')
+                .children(
+                  'Choose any combination. You can change these preferences later.',
+                ),
+              channels.map(({ id, label }) =>
+                Checkbox(h, {
+                  key: id,
+                  id: `${h.props.idPrefix}-channel-${id}`,
+                  label,
+                  props: { checked: model.channels[id] === true },
+                  onEmit: {
+                    Toggled: ({ checked }) =>
+                      SwitcherMessage.ToggledChannel({ id, checked }),
+                  },
+                }),
+              ),
+            ),
+          ),
+        ]
+    return SheetSwitcher(h, { sheets })
   },
 })
 const view =
@@ -314,8 +514,32 @@ const view =
       key: `${context.idPrefix}-${kind}`,
       props: { kind, idPrefix: context.idPrefix },
     }) as never
+const switcherView =
+  (review: boolean): DocsExampleImplementation['view'] =>
+  (h: Html.H<DocsMessage>, context) =>
+    SheetSwitcherDemo(h, {
+      key: context.idPrefix,
+      props: { review, idPrefix: context.idPrefix },
+    }) as never
 const source = exampleApplicationSource({
   imports: `import { Button, Input, Sheet } from '@/ui/effect/ui'`,
+  state: {
+    declarations: `import { UiSchema } from '@effect/ui'
+const Message = UiSchema.TaggedEnum({
+  ChangedOpen: { open: Schema.Boolean },
+  ChangedName: { name: Schema.String },
+  ChangedUsername: { username: Schema.String },
+})`,
+    model:
+      'Schema.Struct({ open: Schema.Boolean, name: Schema.String, username: Schema.String })',
+    message: 'Message',
+    init: "() => ({ open: false, name: 'Pedro Duarte', username: '@peduarte' })",
+    update: `{
+    ChangedOpen: ($, { open }) => $.evolve({ open }),
+    ChangedName: ($, { name }) => $.evolve({ name }),
+    ChangedUsername: ($, { username }) => $.evolve({ username }),
+  }`,
+  },
   body: `Sheet(h, {
   key: 'profile',
   side: 'right',
@@ -323,8 +547,66 @@ const source = exampleApplicationSource({
   title: 'Edit profile',
   description: 'Make changes to your profile here.',
   trigger: Button(h, { variant: 'outline' }).children('Open'),
-  content: () => ProfileFields(h),
-  onEmit,
+  content: () => h.div.class('grid gap-6').children(
+    Input(h, {
+      id: 'profile-name', label: 'Name', props: { value: model.name },
+      onUpdate: ({ value }) => Message.ChangedName({ name: value }),
+    }),
+    Input(h, {
+      id: 'profile-username', label: 'Username', props: { value: model.username },
+      onUpdate: ({ value }) => Message.ChangedUsername({ username: value }),
+    }),
+  ),
+  footer: parts => [
+    parts.close(Button(h, { variant: 'outline' })).children('Cancel'),
+    parts.close(Button(h, {})).children('Save changes'),
+  ],
+  closeLabel: false,
+  onEmit: event => {
+    if (event._tag === 'RequestedOpen') return Message.ChangedOpen({ open: true })
+    if (event._tag === 'RequestedClose') return Message.ChangedOpen({ open: false })
+    return undefined
+  },
+})`,
+})
+
+const reviewSource = exampleApplicationSource({
+  imports: `import { Button, Separator, SheetSwitcher } from '@/ui/effect/ui'`,
+  body: `SheetSwitcher(h, {
+  sheets: [
+    {
+      id: 'review',
+      title: 'Review settings',
+      purpose: 'form',
+      trigger: Button(h, {}).children('Review settings'),
+      layout: parts => h.div.class('mx-auto grid w-full max-w-lg gap-4').children(
+        parts.header([
+          parts.title('Review settings'),
+          parts.description('Daily summaries will be sent by email.'),
+        ]),
+        Separator(h, {}),
+        parts.footer([
+          parts.close('Cancel'),
+          parts.select(Button(h, {}).children('Continue'), 'confirm'),
+        ]),
+      ),
+    },
+    {
+      id: 'confirm',
+      title: 'Confirm settings',
+      layout: parts => h.div.class('mx-auto grid w-full max-w-lg gap-4').children(
+        parts.header([
+          parts.title('Confirm settings'),
+          parts.description('Your notification settings are ready to save.'),
+        ]),
+        Separator(h, {}),
+        parts.footer([
+          parts.select(Button(h, { variant: 'secondary' }).children('Back'), 'review'),
+          parts.drawer.close(Button(h, {})).children('Save'),
+        ]),
+      ),
+    },
+  ],
 })`,
 })
 export const componentDocs = defineComponentDocs({
@@ -339,7 +621,11 @@ export const componentDocs = defineComponentDocs({
     { title: 'Bottom — No Scrim', view: view('noScrim'), source },
     { title: 'Bottom — Snap Points', view: view('snapPoints'), source },
     { title: 'Bottom — Mobile Keyboard', view: view('keyboard'), source },
-    { title: 'Switcher', view: view('switcher'), source },
-    { title: 'Switcher — Review Flow', view: view('reviewflow'), source },
+    { title: 'Switcher', view: switcherView(false), source: reviewSource },
+    {
+      title: 'Switcher — Review Flow',
+      view: switcherView(true),
+      source: reviewSource,
+    },
   ],
 })

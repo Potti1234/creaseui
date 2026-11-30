@@ -1,8 +1,8 @@
-import { UiSchema } from '@effect/ui'
+import { UiSchema, type View } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
 
-import { Button, Drawer, Input, Label } from '#components'
+import { Button, Dialog, Drawer, Input, Label } from '#components'
 import {
   defineComponentDocs,
   type DocsExampleImplementation,
@@ -13,6 +13,10 @@ import { exampleApplicationSource } from './source'
 const Message = UiSchema.TaggedEnum({
   ChangedDrawerOpen: { id: Schema.String, open: Schema.Boolean },
   ChangedCalories: { delta: Schema.Number },
+  ChangedProfile: {
+    field: Schema.Literals(['name', 'username']),
+    value: Schema.String,
+  },
 })
 type Side = 'top' | 'right' | 'bottom' | 'left'
 type Spec = {
@@ -26,7 +30,8 @@ type Spec = {
   readonly snap?: readonly (number | string)[]
   readonly modal?: boolean
   readonly rtl?: boolean
-  readonly nested?: boolean
+  readonly child?: Spec
+  readonly panelStyle?: Html.Style
 }
 const DrawerDemo = Html.component({
   name: 'DocsDrawerDemo',
@@ -34,10 +39,17 @@ const DrawerDemo = Html.component({
   model: Schema.Struct({
     open: Schema.Record(Schema.String, Schema.Boolean),
     calories: Schema.Number,
+    name: Schema.String,
+    username: Schema.String,
   }),
   message: Message,
 }).make({
-  init: () => ({ open: {}, calories: 350 }),
+  init: () => ({
+    open: {},
+    calories: 350,
+    name: 'Pedro Duarte',
+    username: '@peduarte',
+  }),
   update: {
     ChangedDrawerOpen: ($, { id, open }) =>
       $.evolve({ open: value => ({ ...value, [id]: open }) }),
@@ -45,6 +57,7 @@ const DrawerDemo = Html.component({
       $.evolve({
         calories: value => Math.max(200, Math.min(500, value + delta)),
       }),
+    ChangedProfile: ($, { field, value }) => $.evolve({ [field]: value }),
   },
   view: (h, model) => {
     const prefix = h.props.idPrefix
@@ -79,17 +92,36 @@ const DrawerDemo = Html.component({
           h.div
             .class('flex h-24 w-full items-end justify-center gap-2')
             .children(
-              [350, 350, 350, 350, 350, 350, 350].map((value, index) =>
+              [18, 25, 22, 31, 26, 36, 30].map((value, index) =>
                 h.div
                   .key(String(index))
-                  .class('w-6 rounded-t-md bg-muted')
+                  .class('w-6 rounded-t-md bg-primary/70')
                   .style({
-                    height: `${36 + index * 7}%`,
-                    opacity: index < 5 ? '1' : '.35',
+                    height: `${Math.min(100, (value * model.calories) / 175)}%`,
                   }),
               ),
             ),
         )
+    const profileFields = (presentation: string) =>
+      h.div.class('grid gap-5 px-4').children(
+        (['name', 'username'] as const).map(field => {
+          const id = `${prefix}-${presentation}-${field}`
+          return h.div
+            .key(field)
+            .class('grid gap-2')
+            .children(
+              Label(h, { for: id }).children(
+                field === 'name' ? 'Name' : 'Username',
+              ),
+              Input(h, {
+                id,
+                props: { value: model[field] },
+                onUpdate: ({ value }) =>
+                  Message.ChangedProfile({ field, value }),
+              }),
+            )
+        }),
+      )
     const content = (spec: Spec) => () => {
       if (spec.kind === 'goal') return goal(spec.rtl === true)
       if (spec.kind === 'scroll')
@@ -103,29 +135,7 @@ const DrawerDemo = Html.component({
                 .children(lorem),
             ),
           )
-      if (spec.kind === 'form')
-        return h.div.class('grid flex-1 auto-rows-min gap-5 px-4').children(
-          h.div.class('grid gap-2').children(
-            Label(h, { for: `${prefix}-drawer-name` }).children(
-              'Name',
-            ) as never,
-            Input(h, {
-              id: `${prefix}-drawer-name`,
-              props: { value: 'Pedro Duarte' },
-              onUpdate: () => undefined,
-            }) as never,
-          ),
-          h.div.class('grid gap-2').children(
-            Label(h, { for: `${prefix}-drawer-email` }).children(
-              'Email',
-            ) as never,
-            Input(h, {
-              id: `${prefix}-drawer-email`,
-              props: { value: 'pedro@example.com' },
-              onUpdate: () => undefined,
-            }) as never,
-          ),
-        )
+      if (spec.kind === 'form') return profileFields(spec.id)
       return h.div
         .class('px-4')
         .children(
@@ -134,36 +144,52 @@ const DrawerDemo = Html.component({
             .children(lorem),
         )
     }
-    const drawer = (spec: Spec) =>
+    const drawer = (spec: Spec): View.Input<typeof Message.Type> =>
       Drawer(h, {
         key: `${prefix}-${spec.id}`,
         side: spec.side,
-        direction: spec.rtl === true ? 'rtl' : undefined,
-        showSwipeHandle: spec.handle,
+        ...(spec.rtl === true ? { direction: 'rtl' as const } : {}),
+        ...(spec.handle === undefined ? {} : { showSwipeHandle: spec.handle }),
+        ...(spec.panelStyle === undefined
+          ? {}
+          : { panelStyle: spec.panelStyle }),
+        closeLabel: false,
         props: {
           open: model.open[spec.id] === true,
           ...(spec.snap === undefined ? {} : { snapPoints: spec.snap }),
           ...(spec.modal === undefined ? {} : { modal: spec.modal }),
-          ...(spec.nested === true ? { nested: true } : {}),
         },
         title: spec.title,
-        description: spec.description,
+        ...(spec.description === undefined
+          ? {}
+          : { description: spec.description }),
         trigger: Button(h, { variant: 'outline' }).children(spec.trigger),
         content: content(spec),
-        footer: () =>
+        footer: parts =>
           h.div
-            .class('flex gap-2')
+            .class('flex flex-wrap justify-end gap-2')
             .children(
-              Button(h, {}).children(
-                spec.rtl === true
-                  ? 'حفظ'
-                  : spec.kind === 'form'
-                    ? 'Save changes'
-                    : 'Submit',
-              ),
-              Button(h, { variant: 'outline' }).children(
-                spec.rtl === true ? 'إلغاء' : 'Cancel',
-              ),
+              spec.child === undefined ? undefined : drawer(spec.child),
+              spec.kind === 'goal' || spec.kind === 'form'
+                ? parts
+                    .close(Button(h, {}))
+                    .children(
+                      spec.rtl === true
+                        ? 'حفظ'
+                        : spec.kind === 'form'
+                          ? 'Save changes'
+                          : 'Save goal',
+                    )
+                : undefined,
+              parts
+                .close(Button(h, { variant: 'outline' }))
+                .children(
+                  spec.rtl === true
+                    ? 'إلغاء'
+                    : spec.kind === 'goal' || spec.kind === 'form'
+                      ? 'Cancel'
+                      : 'Close',
+                ),
             ),
         onEmit: {
           RequestedOpen: () =>
@@ -173,7 +199,7 @@ const DrawerDemo = Html.component({
           Settled: () => undefined,
           Snapped: () => undefined,
         },
-      } as any)
+      })
     const directions: readonly Side[] = ['top', 'right', 'bottom', 'left']
     const sideSet = (
       kind: Spec['kind'],
@@ -212,7 +238,15 @@ const DrawerDemo = Html.component({
       ],
       sides: sideSet('text', 'sides', 'Drawer from any edge'),
       swipe: sideSet('text', 'swipe', 'Swipe handle drawer', { handle: true }),
-      custom: sideSet('text', 'custom', 'Custom dimensions'),
+      custom: sideSet('scroll', 'custom', 'Custom dimensions').map(spec => ({
+        ...spec,
+        panelStyle: {
+          top: { height: '50dvh' },
+          right: { width: '20rem', maxWidth: '100%' },
+          bottom: { height: '16rem' },
+          left: { width: '36rem', maxWidth: '100%' },
+        }[spec.side],
+      })),
       scroll: sideSet('scroll', 'scroll', 'Scrollable content'),
       snap: [
         {
@@ -225,7 +259,26 @@ const DrawerDemo = Html.component({
           snap: ['31rem', '100%'],
         },
       ],
-      nested: sideSet('text', 'nested', 'Nested drawer', { nested: true }),
+      nested: sideSet('text', 'nested', 'Drawer').map(spec => ({
+        ...spec,
+        description: 'Open another drawer from the same direction.',
+        child: {
+          id: `${spec.id}-child`,
+          side: spec.side,
+          trigger: 'Open nested drawer',
+          title: 'Nested drawer',
+          description: 'The parent drawer stays mounted behind this one.',
+          kind: 'text',
+          child: {
+            id: `${spec.id}-third`,
+            side: spec.side,
+            trigger: 'Open third drawer',
+            title: 'Third drawer',
+            description: 'This is the frontmost drawer in the stack.',
+            kind: 'text',
+          },
+        },
+      })),
       nonmodal: [
         {
           id: 'nonmodal',
@@ -243,7 +296,8 @@ const DrawerDemo = Html.component({
           side: 'bottom',
           trigger: 'Edit Profile',
           title: 'Edit profile',
-          description: 'Drawer presentation for smaller viewports.',
+          description:
+            "Make changes to your profile here. Click save when you're done.",
           kind: 'form',
         },
       ],
@@ -258,6 +312,42 @@ const DrawerDemo = Html.component({
           rtl: true,
         },
       ],
+    }
+    if (h.props.kind === 'responsive') {
+      const spec = specs.responsive![0]!
+      const closed = Message.ChangedDrawerOpen({
+        id: 'profile-dialog',
+        open: false,
+      })
+      return h.div.children(
+        h.div.class('md:hidden').children(drawer(spec)),
+        h.div.class('hidden md:block').children(
+          Dialog(h, {
+            key: `${prefix}-profile-dialog`,
+            title: spec.title,
+            description:
+              "Make changes to your profile here. Click save when you're done.",
+            trigger: Button(h, { variant: 'outline' }).children(spec.trigger),
+            props: { open: model.open['profile-dialog'] === true },
+            onEmit: {
+              Opened: () =>
+                Message.ChangedDrawerOpen({ id: 'profile-dialog', open: true }),
+              Closed: () => closed,
+            },
+            content: [
+              profileFields('profile-dialog'),
+              h.div
+                .class('flex justify-end gap-2')
+                .children(
+                  Button(h, { variant: 'outline', onPress: closed }).children(
+                    'Cancel',
+                  ),
+                  Button(h, { onPress: closed }).children('Save changes'),
+                ),
+            ],
+          }),
+        ),
+      )
     }
     return h.div
       .class('flex flex-wrap items-center justify-center gap-2')
@@ -276,6 +366,21 @@ const view =
     }) as never
 const source = exampleApplicationSource({
   imports: `import { Button, Drawer } from '@/ui/effect/ui'`,
+  state: {
+    declarations: `import { UiSchema } from '@effect/ui'
+const Message = UiSchema.TaggedEnum({
+  ChangedOpen: { open: Schema.Boolean },
+  ChangedGoal: { delta: Schema.Number },
+})`,
+    model: 'Schema.Struct({ open: Schema.Boolean, goal: Schema.Number })',
+    message: 'Message',
+    init: '() => ({ open: false, goal: 350 })',
+    update: `{
+    ChangedOpen: ($, { open }) => $.evolve({ open }),
+    ChangedGoal: ($, { delta }) =>
+      $.evolve({ goal: value => Math.max(200, Math.min(500, value + delta)) }),
+  }`,
+  },
   body: `Drawer(h, {
   key: 'goal',
   side: 'bottom',
@@ -283,8 +388,24 @@ const source = exampleApplicationSource({
   title: 'Move Goal',
   description: 'Set your daily activity goal.',
   trigger: Button(h, { variant: 'outline' }).children('Open Drawer'),
-  content: () => GoalControls(h),
-  onEmit,
+  content: () => h.div.class('flex items-center justify-center gap-4').children(
+    Button(h, { variant: 'outline', size: 'icon', onPress: Message.ChangedGoal({ delta: -10 }) }).children('−'),
+    h.div.class('text-center').children(
+      h.div.class('text-7xl font-semibold tracking-tighter').children(String(model.goal)),
+      h.div.class('text-sm text-muted-foreground').children('Calories per day'),
+    ),
+    Button(h, { variant: 'outline', size: 'icon', onPress: Message.ChangedGoal({ delta: 10 }) }).children('+'),
+  ),
+  closeLabel: false,
+  footer: parts => [
+    parts.close(Button(h, {})).children('Save goal'),
+    parts.close(Button(h, { variant: 'outline' })).children('Cancel'),
+  ],
+  onEmit: event => {
+    if (event._tag === 'RequestedOpen') return Message.ChangedOpen({ open: true })
+    if (event._tag === 'RequestedClose') return Message.ChangedOpen({ open: false })
+    return undefined
+  },
 })`,
 })
 export const componentDocs = defineComponentDocs({

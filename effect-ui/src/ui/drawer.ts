@@ -231,7 +231,13 @@ export const Drawer = <Msg, R = never>(
       swipeDirection: props.swipeDirection ?? drawerSwipeDirections[side],
     },
     view: drawer =>
-      drawerView(h, drawer, { ...viewOptions, side }, styles, slot),
+      drawerView(
+        h,
+        drawer,
+        { ...viewOptions, side, nonModal: props.modal === false },
+        styles,
+        slot,
+      ),
   })
 
 export const drawerView = <Msg, R>(
@@ -245,8 +251,9 @@ export const drawerView = <Msg, R>(
     swipeArea,
     className,
     panelStyle,
+    nonModal = false,
     ...layoutOptions
-  }: DrawerViewOptions<Msg, R>,
+  }: DrawerViewOptions<Msg, R> & { readonly nonModal?: boolean },
   styles: typeof drawerClasses,
   slot: 'drawer' | 'sheet' | 'mobile-nav' | 'sheet-switcher',
   triggers?: View.Input<NoInfer<Msg>, R>,
@@ -256,38 +263,47 @@ export const drawerView = <Msg, R>(
     trigger === undefined ? undefined : drawer.trigger(trigger),
     triggers,
     swipeArea?.(drawer),
-    drawer.portal(h.dialog.attr('data-slot', slot))?.children(
-      drawer.backdrop(
-        h.div.class(styles.backdrop).attr('data-slot', `${slot}-overlay`),
-      ),
-      drawer
-        .viewport(h.div.class(styles.viewport).attr('data-side', side))
-        .children(
-          drawer
-            .popup(
-              h.div
-                .class(styles.popup, className)
-                .attrs({
-                  'data-side': side,
-                  'data-slot': `${slot}-content`,
-                })
-                .style({
-                  ...panelStyle,
-                  '--crease-drawer-translate': translated[side].open,
-                  '--crease-drawer-exit': translated[side].exit,
-                }),
-            )
-            .children(
-              showSwipeHandle
-                ? h.div.class(styles.handle).attrs({
-                    'aria-hidden': 'true',
-                    'data-slot': `${slot}-handle`,
-                  })
-                : undefined,
-              body === undefined
-                ? drawerLayout(h, drawer, layoutOptions, styles, slot)
-                : body(drawer),
+    drawer
+      .portal(
+        h.dialog
+          .attr('data-slot', slot)
+          .style(nonModal ? { pointerEvents: 'none' } : {}),
+      )
+      ?.children(
+        nonModal
+          ? undefined
+          : drawer.backdrop(
+              h.div.class(styles.backdrop).attr('data-slot', `${slot}-overlay`),
             ),
-        ),
-    ),
+        drawer
+          .viewport(h.div.class(styles.viewport).attr('data-side', side))
+          .children(
+            drawer
+              .popup(
+                h.div
+                  .class(styles.popup, className)
+                  .attrs({
+                    'data-side': side,
+                    'data-slot': `${slot}-content`,
+                  })
+                  .style({
+                    ...panelStyle,
+                    ...(nonModal ? { pointerEvents: 'auto' } : {}),
+                    '--crease-drawer-translate': translated[side].open,
+                    '--crease-drawer-exit': translated[side].exit,
+                  }),
+              )
+              .children(
+                showSwipeHandle
+                  ? h.div.class(styles.handle).attrs({
+                      'aria-hidden': 'true',
+                      'data-slot': `${slot}-handle`,
+                    })
+                  : undefined,
+                body === undefined
+                  ? drawerLayout(h, drawer, layoutOptions, styles, slot)
+                  : body(drawer),
+              ),
+          ),
+      ),
   )

@@ -52,6 +52,7 @@ export const Sheet = <Msg, R = never>(
           closeLabel: side === 'bottom' ? false : 'Close',
           ...viewOptions,
           side,
+          nonModal: props.modal === false,
         },
         styles,
         'sheet',
@@ -161,6 +162,7 @@ export const SheetSwitcher = <Msg, R = never>(
             {
               title: active?.title ?? '',
               side: 'bottom',
+              nonModal: props?.modal === false,
               ...(className === undefined ? {} : { className }),
               ...(direction === undefined ? {} : { direction }),
               panelStyle: { ...panelStyle, ...active?.panelStyle },

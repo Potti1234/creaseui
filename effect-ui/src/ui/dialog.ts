@@ -72,13 +72,16 @@ export const Dialog = <Msg, R = never>(
                         .children(description),
                 ),
               content,
-              dialog
-                .close(
-                  h.button
-                    .class(styles.close)
-                    .attr('data-slot', 'dialog-close'),
-                )
-                .children(IconBehavior(h, { name: 'x', size: 'sm' })),
+              showCloseButton
+                ? dialog
+                    .close(
+                      h.button.class(styles.close).attrs({
+                        'data-slot': 'dialog-close',
+                        'aria-label': 'Close',
+                      }),
+                    )
+                    .children(IconBehavior(h, { name: 'x', size: 'sm' }))
+                : undefined,
             ),
           ),
         ),
