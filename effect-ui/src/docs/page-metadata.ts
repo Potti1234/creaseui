@@ -2515,9 +2515,9 @@ export const pageMetadata = {
     architecture:
       'The application owns rows and typed column definitions. DataGrid.Model stores interaction state—focused and editing cells, draft values, selection ranges, sorting, filters, hidden columns, and viewport metrics—and its pure update is delegated by the parent with the same column config. Undo history defaults to 100 commits; set config.history.limit to customize capacity (0 disables history). Grid commits are ungrouped.',
     styling:
-      'Give the grid a flex column parent with a bounded height—it fills the remaining space and keeps the add-row footer pinned while rows scroll.',
+      'The grid scrolls within its viewport when the columns exceed its available width. Column menus open above the viewport and sorting returns to the first sorted row.',
     accessibility:
-      'The grid exposes grid/row/columnheader/gridcell roles with roving aria-selected state. Cells activate on Enter and editors commit on Enter, cancel on Escape, and move on Tab.',
+      'The grid exposes grid, row, columnheader, and gridcell roles with roving focus and selection. Editors commit on Enter, cancel on Escape, and move on Tab. Invalid numeric drafts stay open with an error message.',
     keyboard: [
       ['Arrow keys', 'Moves the focused cell.'],
       ['Shift + Arrow keys', 'Extends the selection range.'],
@@ -2600,7 +2600,7 @@ export const pageMetadata = {
       {
         title: 'Row action menu',
         description:
-          'Each row gets a three-dots menu with Edit, a value submenu, and Delete. AppliedColumnValue and ConfirmedDelete stay page-owned: the page applies them to its rows with the exported helpers.',
+          'Each row has actions to edit the payment amount, change its status, or delete it. The example applies updates to the selected payment by its row key.',
         previewClass: 'justify-stretch',
       },
       {

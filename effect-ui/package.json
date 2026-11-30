@@ -12,6 +12,7 @@
     "migration:status": "node scripts/migration-status.mjs",
     "docs:validate": "tsx scripts/validate-docs-pages.ts",
     "docs:validate:guides": "tsx scripts/validate-docs-guides.ts",
+    "docs:validate:data": "tsx scripts/validate-data-views.ts",
     "registry:build": "npx --yes shadcn@latest build registry.json --cwd .. --output effect-ui/.registry"
   },
   "dependencies": {
