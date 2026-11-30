@@ -2085,6 +2085,25 @@ const blockVersionMenu = (triggerId: string, selected: string): any => ({
     blockVersionMenuItem(version, selected),
   ),
 })
+const replaceCollapsibleChevron = (node: any, open: boolean): any => {
+  if (typeof node === 'string') return node
+  const isChevron = node.className?.includes('lucide-chevron-right') === true
+  return {
+    ...node,
+    ...(isChevron
+      ? {
+          className: open
+            ? node.className.includes('rotate-90')
+              ? node.className
+              : `${node.className} rotate-90`
+            : node.className.replace(' rotate-90', ''),
+        }
+      : {}),
+    children: (node.children ?? []).map((child: any) =>
+      replaceCollapsibleChevron(child, open),
+    ),
+  }
+}
 const transformBlockPreviewNode = (
   node: any,
   collapsed: boolean,
@@ -2092,6 +2111,7 @@ const transformBlockPreviewNode = (
   mobileOpen: boolean,
   versionMenuOpen: boolean,
   selectedVersion: string,
+  collapsibleToggles: readonly string[],
 ): any => {
   if (typeof node === 'string') return node
   const attrs = { ...(node.attrs ?? {}) }
@@ -2126,6 +2146,24 @@ const transformBlockPreviewNode = (
       ]
     }
   }
+  const collapsibleTrigger = attrs['data-slot'] === 'collapsible-trigger'
+  const collapsibleContent = attrs['data-slot'] === 'collapsible-content'
+  let collapsibleOpen = false
+  if (collapsibleTrigger || collapsibleContent) {
+    const triggerId = collapsibleTrigger
+      ? attrs.id
+      : (attrs.id ?? '').replace(/-panel$/, '-button')
+    const initialOpen = attrs['data-open'] !== undefined
+    collapsibleOpen = collapsibleToggles.includes(triggerId)
+      ? !initialOpen
+      : initialOpen
+    if (collapsibleOpen) attrs['data-open'] = ''
+    else delete attrs['data-open']
+    if (collapsibleTrigger) {
+      attrs['aria-expanded'] = collapsibleOpen ? 'true' : 'false'
+      attrs['data-block-collapsible'] = triggerId
+    }
+  }
   let transformedChildren = children.map((child: any) =>
     transformBlockPreviewNode(
       child,
@@ -2134,8 +2172,13 @@ const transformBlockPreviewNode = (
       mobileOpen,
       versionMenuOpen,
       selectedVersion,
+      collapsibleToggles,
     ),
   )
+  if (collapsibleTrigger)
+    transformedChildren = transformedChildren.map((child: any) =>
+      replaceCollapsibleChevron(child, collapsibleOpen),
+    )
   if (
     versionMenuOpen &&
     attrs['data-slot'] === 'dropdown-menu' &&
@@ -2174,6 +2217,7 @@ const transformBlockPreviewDom = (
   mobileOpen: boolean,
   versionMenuOpen: boolean,
   selectedVersion: string,
+  collapsibleToggles: readonly string[],
 ) =>
   nodes.map(node =>
     transformBlockPreviewNode(
@@ -2183,6 +2227,7 @@ const transformBlockPreviewDom = (
       mobileOpen,
       versionMenuOpen,
       selectedVersion,
+      collapsibleToggles,
     ),
   )
 
@@ -3899,6 +3944,7 @@ const Docs = Html.component({
     blockPreviewSidebarMobileOpen: Schema.Boolean,
     blockVersionMenuOpen: Schema.Boolean,
     blockSelectedVersion: Schema.String,
+    blockCollapsibleToggles: Schema.Array(Schema.String),
     openBlockCodes: Schema.Array(Schema.String),
     blockCodeFiles: Schema.Array(Schema.String),
     copiedBlockCode: Schema.String,
@@ -3957,6 +4003,7 @@ const Docs = Html.component({
     blockPreviewSidebarMobileOpen: false,
     blockVersionMenuOpen: false,
     blockSelectedVersion: '1.0.1',
+    blockCollapsibleToggles: [],
     openBlockCodes: [],
     blockCodeFiles: [],
     copiedBlockCode: '',
@@ -4020,6 +4067,13 @@ const Docs = Html.component({
       $.evolve({ blockVersionMenuOpen: current => !current }),
     SelectedBlockVersion: ($, { value }) =>
       $.evolve({ blockSelectedVersion: value, blockVersionMenuOpen: false }),
+    ToggledBlockCollapsible: ($, { id }) =>
+      $.evolve({
+        blockCollapsibleToggles: entries =>
+          entries.includes(id)
+            ? entries.filter(entry => entry !== id)
+            : [...entries, id],
+      }),
     ToggledBlockCode: ($, { id }) =>
       $.evolve({
         openBlockCodes: ids =>
@@ -4512,6 +4566,7 @@ const Docs = Html.component({
       blockPreviewSidebarMobileOpen,
       blockVersionMenuOpen,
       blockSelectedVersion,
+      blockCollapsibleToggles,
       openBlockCodes,
       blockCodeFiles,
       copiedBlockCode,
@@ -4580,6 +4635,7 @@ const Docs = Html.component({
                     blockPreviewSidebarMobileOpen,
                     blockVersionMenuOpen,
                     blockSelectedVersion,
+                    blockCollapsibleToggles,
                   ).map(node => renderSerialized(h, node) as never)
                 : [
                     guide.view(h, {
