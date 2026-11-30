@@ -2837,6 +2837,7 @@ type LandingDemoState = Readonly<{
   framework: string | null
   command: string | null
   dateRange: { readonly start: string; readonly end: string } | null
+  dark: boolean
 }>
 const landingEventRow = (event: string, active: boolean): SerializedNode => ({
   tag: 'li',
@@ -3537,6 +3538,8 @@ const transformLandingNode = (
   )
     attrs['data-landing-date-range'] =
       state.dateRange === null ? '' : JSON.stringify(state.dateRange)
+  if (node.attrs?.['data-slot'] === 'map')
+    attrs['data-landing-map-theme'] = state.dark ? 'dark' : 'light'
   const labels = landingApps.map(app => app.label)
   const descriptions = landingApps.map(app => app.description)
   if (
@@ -4322,6 +4325,7 @@ const Docs = Html.component({
                   framework: landingFramework,
                   command: landingCommand,
                   dateRange: landingDateRange,
+                  dark,
                 }).map(node => renderSerialized(h, node) as never),
               )
           : (guide !== undefined &&

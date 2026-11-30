@@ -6,6 +6,12 @@ import {
   Command as CommandPalette,
   DateRangeInput,
   EChart,
+  Map,
+  MapControls,
+  MapMarker,
+  MapMarkerContent,
+  MapMarkerTooltip,
+  MapRoute,
 } from '#components'
 import { TUTORIAL_CHAPTERS } from '../../../../src/docs/tutorial/chapter-meta'
 import { DocsMessage, type DocsGuide } from '../types'
@@ -382,6 +388,52 @@ export const renderSerialized = (
         Picked: ({ value }: { value: { start: string; end: string } | null }) =>
           DocsMessage.PickedLandingDateRange({ value }),
       },
+    } as any)
+  if (node.attrs?.['data-landing-map-theme'] !== undefined)
+    return Map(h, {
+      key: 'landing-map',
+      ariaLabel: 'Map of central Munich, Germany',
+      center: [11.576124, 48.137154],
+      zoom: 13,
+      theme: node.attrs['data-landing-map-theme'] === 'dark' ? 'dark' : 'light',
+      language: 'en',
+      toMessage: () => DocsMessage.ChartEvent(),
+      children: [
+        MapControls(h, {
+          position: 'top-right',
+          showFullscreen: true,
+          language: 'en',
+        }),
+        MapRoute(h, {
+          id: 'landing-munich-route',
+          coordinates: [
+            [11.576124, 48.137154],
+            [11.577248, 48.142751],
+          ],
+          color: '#0f766e',
+          width: 4,
+        }),
+        MapMarker(h, {
+          id: 'landing-marienplatz',
+          longitude: 11.576124,
+          latitude: 48.137154,
+          ariaLabel: 'Marienplatz, Munich',
+          children: [
+            MapMarkerContent(h, { children: ['1'] }),
+            MapMarkerTooltip(h, { children: ['Marienplatz'] }),
+          ],
+        }),
+        MapMarker(h, {
+          id: 'landing-odeonsplatz',
+          longitude: 11.577248,
+          latitude: 48.142751,
+          ariaLabel: 'Odeonsplatz, Munich',
+          children: [
+            MapMarkerContent(h, { children: ['2'] }),
+            MapMarkerTooltip(h, { children: ['Odeonsplatz'] }),
+          ],
+        }),
+      ],
     } as any)
   if (node.attrs?.['data-landing-chart-variant'] !== undefined)
     return EChart(h, {
