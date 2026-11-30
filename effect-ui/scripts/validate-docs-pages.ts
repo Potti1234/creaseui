@@ -1010,6 +1010,60 @@ const validateSidebarAlignment = async (page: Page) => {
     .waitFor({ timeout: 5_000 })
 }
 
+const validateMobileNavAlignment = async (page: Page) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  const hero = page.locator('.docs-hero [data-slot="mobile-nav-toggle"]')
+  const end = page.getByRole('button', { name: 'Open settings', exact: true })
+  const titleless = page
+    .locator('.docs-example-section')
+    .filter({
+      has: page.getByRole('heading', {
+        name: 'MobileNav — Without Title',
+        exact: true,
+      }),
+    })
+    .locator('[data-slot="mobile-nav-toggle"]')
+  const popup = page.locator('[data-slot="mobile-nav-content"]')
+  const body = popup.locator('[data-slot="mobile-nav-body"]')
+  for (const [trigger, label] of [
+    [hero, 'Dashboard'],
+    [end, 'General'],
+    [titleless, 'Dashboard'],
+  ] as const) {
+    await trigger.click({ timeout: 5_000 })
+    const firstLink = popup.getByRole('link', { name: label, exact: true })
+    await firstLink.waitFor({ timeout: 5_000 })
+    const offset = await firstLink.evaluate(link => {
+      const panel = link.closest('[data-slot="mobile-nav-content"]')!
+      const pane = panel.getBoundingClientRect()
+      return {
+        top: pane.top,
+        bottom: pane.bottom,
+        linkTop: link.getBoundingClientRect().top - pane.top,
+      }
+    })
+    assert.ok(Math.abs(offset.top) < 1)
+    assert.ok(Math.abs(offset.bottom - 800) < 1)
+    assert.ok(
+      offset.linkTop < 120,
+      `First navigation link starts ${offset.linkTop}px from the top`,
+    )
+
+    if (trigger === hero) {
+      await page.setViewportSize({ width: 390, height: 250 })
+      const scroll = await body.evaluate(element => {
+        element.scrollTop = element.scrollHeight
+        return element.scrollTop
+      })
+      assert.ok(scroll > 0, 'Navigation links can scroll on a short screen')
+      await page.setViewportSize({ width: 390, height: 800 })
+    }
+
+    await page.keyboard.press('Escape')
+    await popup.waitFor({ state: 'hidden', timeout: 5_000 })
+  }
+}
+
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
 const reports: Array<PageReport> = []
@@ -1111,6 +1165,7 @@ for (const entry of catalogOrder) {
       await validateToastPositions(page)
     }
     if (entry.slug === 'menubar') await validateMenubar(page)
+    if (entry.slug === 'mobile-nav') await validateMobileNavAlignment(page)
     if (entry.slug === 'multi-selector') await validateMultiSelectorChecks(page)
     if (entry.slug === 'overflow-list') await validateOverflowActions(page)
     if (entry.slug === 'sidebar') await validateSidebarAlignment(page)

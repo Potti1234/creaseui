@@ -37,7 +37,10 @@ export const MobileNav = <Msg, R = never>(
               direction,
               side: nav.edge,
               showSwipeHandle: false,
-              panelStyle: { maxWidth: `min(100vw, ${Math.max(0, width)}px)` },
+              panelStyle: {
+                alignContent: 'start',
+                maxWidth: `min(100vw, ${Math.max(0, width)}px)`,
+              },
               ...(trigger === undefined
                 ? {}
                 : { trigger: trigger.attr('data-slot', 'mobile-nav-toggle') }),
