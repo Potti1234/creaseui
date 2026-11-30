@@ -507,6 +507,14 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.ClosedBlockPreviewMobileSidebar(),
     )
+  if (node.attrs?.['data-block-version-trigger'] !== undefined)
+    element = element.on('click', () => DocsMessage.ToggledBlockVersionMenu())
+  if (node.attrs?.['data-block-version'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.SelectedBlockVersion({
+        value: node.attrs?.['data-block-version'] ?? '1.0.1',
+      }),
+    )
   if (
     node.tag === 'button' &&
     (node.attrs?.['data-sidebar'] === 'trigger' ||

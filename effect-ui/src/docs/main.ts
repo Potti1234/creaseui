@@ -2006,17 +2006,109 @@ const sidebarMobileDialog = (children: readonly any[], side: string): any => ({
     },
   ],
 })
+const replaceBlockVersionLabel = (node: any, selected: string): any => {
+  if (typeof node === 'string') return /^v\d/.test(node) ? `v${selected}` : node
+  return {
+    ...node,
+    children: (node.children ?? []).map((child: any) =>
+      replaceBlockVersionLabel(child, selected),
+    ),
+  }
+}
+const hasBlockVersionTrigger = (node: any): boolean => {
+  if (typeof node === 'string') return false
+  return (
+    node.attrs?.id?.endsWith('version-switcher-trigger') === true ||
+    (node.children ?? []).some((child: any) => hasBlockVersionTrigger(child))
+  )
+}
+const blockVersionCheck = {
+  tag: 'svg',
+  className: 'lucide lucide-check ml-auto size-4',
+  attrs: {
+    xmlns: 'http://www.w3.org/2000/svg',
+    viewBox: '0 0 24 24',
+    width: '1em',
+    height: '1em',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '2',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    display: 'block',
+    'aria-hidden': 'true',
+  },
+  children: [{ tag: 'path', attrs: { d: 'M20 6 9 17l-5-5' }, children: [] }],
+}
+const blockVersionMenuItem = (version: string, selected: string): any => ({
+  tag: 'div',
+  className:
+    "relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[active=true]:bg-accent data-[active=true]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  attrs: {
+    role: 'menuitem',
+    'data-active': version === selected ? 'true' : 'false',
+    tabindex: version === selected ? '0' : '-1',
+    'data-block-version': version,
+  },
+  children: [
+    {
+      tag: 'span',
+      className: 'flex-1',
+      attrs: {},
+      children: [
+        {
+          tag: 'span',
+          className: 'contents',
+          attrs: {},
+          children: [
+            `v${version}`,
+            ...(version === selected ? [blockVersionCheck] : []),
+          ],
+        },
+      ],
+    },
+  ],
+})
+const blockVersionMenu = (triggerId: string, selected: string): any => ({
+  tag: 'div',
+  className:
+    'absolute z-50 min-w-[8rem] overflow-visible rounded-md border bg-popover p-1 text-popover-foreground shadow-md top-full mt-1 left-0',
+  attrs: {
+    role: 'menu',
+    'aria-label': 'Select documentation version',
+    'data-slot': 'dropdown-menu-content',
+    id: triggerId.replace('trigger', 'content'),
+    tabindex: '-1',
+    style: `position: fixed; position-anchor: --${triggerId.replace('-trigger', '-menu')}; left: anchor(left); top: calc(0.25rem + anchor(bottom)); width: max-content; height: max-content; max-width: calc(-8px + 100vw); position-try: flip-block; max-height: calc(-8px + 100vh); overflow-y: auto;`,
+  },
+  children: ['1.0.1', '1.1.0-alpha', '2.0.0-beta1'].map(version =>
+    blockVersionMenuItem(version, selected),
+  ),
+})
 const transformBlockPreviewNode = (
   node: any,
   collapsed: boolean,
   collapsible: string,
   mobileOpen: boolean,
+  versionMenuOpen: boolean,
+  selectedVersion: string,
 ): any => {
   if (typeof node === 'string') return node
   const attrs = { ...(node.attrs ?? {}) }
   if (attrs['data-slot'] === 'sidebar-wrapper')
     attrs.style =
       '--sidebar-width:16rem;--sidebar-width-mobile:18rem;--sidebar-width-icon:3rem;'
+  const isVersionTrigger =
+    attrs.id?.endsWith('version-switcher-trigger') === true
+  if (isVersionTrigger) {
+    attrs['aria-haspopup'] = 'menu'
+    attrs['aria-expanded'] = versionMenuOpen ? 'true' : 'false'
+    attrs['aria-controls'] = attrs.id.replace('trigger', 'content')
+    attrs.style = `anchor-name: --${attrs.id.replace('-trigger', '-menu')};`
+    attrs['data-block-version-trigger'] = ''
+    if (versionMenuOpen) attrs['data-open'] = ''
+    else delete attrs['data-open']
+  }
   let children = node.children ?? []
   if (attrs['data-slot'] === 'sidebar') {
     attrs['data-state'] = collapsed ? 'collapsed' : 'expanded'
@@ -2034,12 +2126,39 @@ const transformBlockPreviewNode = (
       ]
     }
   }
+  let transformedChildren = children.map((child: any) =>
+    transformBlockPreviewNode(
+      child,
+      collapsed,
+      collapsible,
+      mobileOpen,
+      versionMenuOpen,
+      selectedVersion,
+    ),
+  )
+  if (
+    versionMenuOpen &&
+    attrs['data-slot'] === 'dropdown-menu' &&
+    hasBlockVersionTrigger(node)
+  ) {
+    const triggerId = findSerializedSlot(node, 'dropdown-menu-trigger')?.attrs
+      ?.id
+    transformedChildren = [
+      ...transformedChildren,
+      blockVersionMenu(
+        triggerId ?? 'sidebar-01-version-switcher-trigger',
+        selectedVersion,
+      ),
+    ]
+  }
+  if (isVersionTrigger)
+    transformedChildren = transformedChildren.map((child: any) =>
+      replaceBlockVersionLabel(child, selectedVersion),
+    )
   return {
     ...node,
     attrs,
-    children: children.map((child: any) =>
-      transformBlockPreviewNode(child, collapsed, collapsible, mobileOpen),
-    ),
+    children: transformedChildren,
   }
 }
 const blockPreviewSidebarCollapsible = (path: string) =>
@@ -2053,6 +2172,8 @@ const transformBlockPreviewDom = (
   path: string,
   collapsed: boolean,
   mobileOpen: boolean,
+  versionMenuOpen: boolean,
+  selectedVersion: string,
 ) =>
   nodes.map(node =>
     transformBlockPreviewNode(
@@ -2060,6 +2181,8 @@ const transformBlockPreviewDom = (
       collapsed,
       blockPreviewSidebarCollapsible(path),
       mobileOpen,
+      versionMenuOpen,
+      selectedVersion,
     ),
   )
 
@@ -3774,6 +3897,8 @@ const Docs = Html.component({
     blockCategory: Schema.String,
     blockPreviewSidebarCollapsed: Schema.Boolean,
     blockPreviewSidebarMobileOpen: Schema.Boolean,
+    blockVersionMenuOpen: Schema.Boolean,
+    blockSelectedVersion: Schema.String,
     openBlockCodes: Schema.Array(Schema.String),
     blockCodeFiles: Schema.Array(Schema.String),
     copiedBlockCode: Schema.String,
@@ -3830,6 +3955,8 @@ const Docs = Html.component({
     blockCategory: 'all',
     blockPreviewSidebarCollapsed: false,
     blockPreviewSidebarMobileOpen: false,
+    blockVersionMenuOpen: false,
+    blockSelectedVersion: '1.0.1',
     openBlockCodes: [],
     blockCodeFiles: [],
     copiedBlockCode: '',
@@ -3889,6 +4016,10 @@ const Docs = Html.component({
       }),
     ClosedBlockPreviewMobileSidebar: $ =>
       $.evolve({ blockPreviewSidebarMobileOpen: false }),
+    ToggledBlockVersionMenu: $ =>
+      $.evolve({ blockVersionMenuOpen: current => !current }),
+    SelectedBlockVersion: ($, { value }) =>
+      $.evolve({ blockSelectedVersion: value, blockVersionMenuOpen: false }),
     ToggledBlockCode: ($, { id }) =>
       $.evolve({
         openBlockCodes: ids =>
@@ -4379,6 +4510,8 @@ const Docs = Html.component({
       blockCategory,
       blockPreviewSidebarCollapsed,
       blockPreviewSidebarMobileOpen,
+      blockVersionMenuOpen,
+      blockSelectedVersion,
       openBlockCodes,
       blockCodeFiles,
       copiedBlockCode,
@@ -4445,6 +4578,8 @@ const Docs = Html.component({
                     guidePath,
                     blockPreviewSidebarCollapsed,
                     blockPreviewSidebarMobileOpen,
+                    blockVersionMenuOpen,
+                    blockSelectedVersion,
                   ).map(node => renderSerialized(h, node) as never)
                 : [
                     guide.view(h, {

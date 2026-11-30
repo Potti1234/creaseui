@@ -10,6 +10,8 @@ export const DocsMessage = UiSchema.TaggedEnum({
   ToggledBlockPreviewSidebar: {},
   ToggledBlockPreviewMobileSidebar: {},
   ClosedBlockPreviewMobileSidebar: {},
+  ToggledBlockVersionMenu: {},
+  SelectedBlockVersion: { value: Schema.String },
   ToggledBlockCode: { id: Schema.String },
   SelectedBlockCodeFile: { id: Schema.String, path: Schema.String },
   RequestedBlockCodeCopy: { id: Schema.String, path: Schema.String },
