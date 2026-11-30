@@ -824,6 +824,7 @@ export const dataGrid = stylex.create({
     },
   },
   selectCell: {
+    position: 'relative',
     width: 48,
     borderInlineEndWidth: 1,
     borderInlineEndStyle: 'solid',
@@ -954,6 +955,36 @@ export const dataGrid = stylex.create({
       default: null,
       ':disabled': 0.5,
     },
+  },
+  rowCheck: {
+    justifyContent: 'center',
+    whiteSpace: 'nowrap',
+    fontVariantNumeric: 'tabular-nums',
+    fontSize: {
+      default: null,
+      ':is([aria-checked="false"])': '0.75rem',
+    },
+    color: {
+      default: null,
+      ':is([aria-checked="false"]):is(:hover,:focus-visible)': 'transparent',
+      ':is([aria-checked="false"]):not(:hover,:focus-visible)':
+        'var(--muted-foreground)',
+    },
+    backgroundColor: {
+      default: null,
+      ':is([aria-checked="false"]):not(:hover,:focus-visible)': 'transparent',
+    },
+    borderColor: {
+      default: null,
+      ':is([aria-checked="false"]):not(:hover,:focus-visible)': 'transparent',
+    },
+    boxShadow: {
+      default: null,
+      ':is([aria-checked="false"]):not(:hover,:focus-visible)': 'none',
+    },
+    content: { default: null, '::before': '""' },
+    position: { default: null, '::before': 'absolute' },
+    inset: { default: null, '::before': 0 },
   },
   editor: {
     position: 'absolute',

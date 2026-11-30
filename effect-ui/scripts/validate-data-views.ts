@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { chromium, type Page } from 'playwright'
+import { chromium, type Locator, type Page } from 'playwright'
 
 const base =
   process.argv.find(arg => arg.startsWith('--base-url='))?.slice(11) ??
@@ -9,6 +9,77 @@ const openDocs = (page: Page, slug: string) =>
   page.goto(`${base}/docs/components/${slug}`, {
     waitUntil: 'domcontentloaded',
   })
+
+const checkSelectionAlignment = async (root: Locator) => {
+  const header = root.getByRole('checkbox', {
+    name: 'Select all rows',
+    exact: true,
+  })
+  const marker = root.locator('tbody tr[data-row-key] td:first-child').first()
+  const row = marker.getByRole('checkbox', {
+    name: 'Select row 1',
+    exact: true,
+  })
+  const center = (control: Locator) =>
+    control.evaluate(button => {
+      const box = button.getBoundingClientRect()
+      const cell = button.closest('td, th')!.getBoundingClientRect()
+      const x = box.left + box.width / 2
+      return {
+        x,
+        dx: x - (cell.left + cell.width / 2),
+        dy: box.top + box.height / 2 - (cell.top + cell.height / 2),
+      }
+    })
+  const assertCentered = async () => {
+    const head = await center(header)
+    const body = await center(row)
+    assert.ok(
+      Math.abs(head.dx) <= 1 && Math.abs(head.dy) <= 1,
+      'Select-all checkbox should be centered',
+    )
+    assert.ok(
+      Math.abs(body.dx) <= 1 && Math.abs(body.dy) <= 1,
+      'Row checkbox should be centered',
+    )
+    assert.ok(
+      Math.abs(head.x - body.x) <= 1,
+      'Selection checkboxes should line up',
+    )
+  }
+  const background = () =>
+    row.evaluate(button => getComputedStyle(button).backgroundColor)
+  await header.hover()
+  assert.equal(await row.innerText(), '1')
+  const restingBackground = await background()
+  await assertCentered()
+
+  const markerEdge = { x: 4, y: 4 }
+  await marker.hover({ position: markerEdge })
+  assert.notEqual(
+    await background(),
+    restingBackground,
+    'Hovering the marker should reveal its checkbox',
+  )
+  await assertCentered()
+  await marker.click({ position: markerEdge })
+  assert.equal(await row.getAttribute('aria-checked'), 'true')
+  assert.equal(await header.getAttribute('aria-checked'), 'mixed')
+
+  await header.hover()
+  assert.notEqual(
+    await background(),
+    restingBackground,
+    'A selected checkbox should stay visible',
+  )
+  await assertCentered()
+  await row.press('Space')
+  assert.equal(await row.getAttribute('aria-checked'), 'false')
+  await header.click()
+  assert.equal(await row.getAttribute('aria-checked'), 'true')
+  await header.click()
+  assert.equal(await row.getAttribute('aria-checked'), 'false')
+}
 
 const checkGrid = async (page: Page, mobile = false) => {
   await openDocs(page, 'data-grid')
@@ -44,6 +115,7 @@ const checkGrid = async (page: Page, mobile = false) => {
   }
 
   await cell('p-1', 'name').waitFor()
+  await checkSelectionAlignment(root)
   const initial = await keys()
   const start = await viewport.evaluate(element => ({
     client: element.clientWidth,
@@ -202,6 +274,7 @@ const checkGrid = async (page: Page, mobile = false) => {
   assert.equal(await value('p-1', 'age'), '43')
   const rtl = page.locator('#rtl [data-slot="data-grid"]')
   assert.equal(await rtl.getAttribute('dir'), 'rtl')
+  await checkSelectionAlignment(rtl)
   await rtl.getByRole('button', { name: 'Name column menu' }).click()
   await rtl
     .getByRole('menu', { name: 'Name column menu' })

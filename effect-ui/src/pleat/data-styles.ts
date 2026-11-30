@@ -727,6 +727,7 @@ export const dataGrid = {
     }),
   ),
   selectCell: Style.make({
+    position: 'relative',
     width: 48,
     borderInlineEndWidth: 1,
     borderInlineEndStyle: 'solid',
@@ -844,6 +845,31 @@ export const dataGrid = {
       opacity: 0.5,
       cursor: 'default',
     }),
+  ),
+  rowCheck: Style.make({
+    justifyContent: 'center',
+    whiteSpace: 'nowrap',
+    fontVariantNumeric: 'tabular-nums',
+  }).pipe(
+    Style.when(When.pseudo(':is([aria-checked="false"])'), {
+      fontSize: '0.75rem',
+    }),
+    Style.when(
+      When.pseudo(':is([aria-checked="false"]):is(:hover,:focus-visible)'),
+      {
+        color: 'transparent',
+      },
+    ),
+    Style.when(
+      When.pseudo(':is([aria-checked="false"]):not(:hover,:focus-visible)'),
+      {
+        backgroundColor: 'transparent',
+        borderColor: 'transparent',
+        boxShadow: 'none',
+        color: 'var(--muted-foreground)',
+      },
+    ),
+    Style.when(When.before, { content: '""', position: 'absolute', inset: 0 }),
   ),
   editor: Style.make({
     position: 'absolute',

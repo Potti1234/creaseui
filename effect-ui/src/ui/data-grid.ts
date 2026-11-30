@@ -150,8 +150,7 @@ export const dataGridClasses = {
   head: 'relative h-9 border-e border-b bg-muted px-2 text-start align-middle font-medium whitespace-nowrap text-foreground last:border-e-0',
   selectHead: 'w-12',
   row: 'aria-selected:bg-muted/70',
-  selectCell:
-    'group/marker relative w-12 border-e border-b px-0 text-center align-middle',
+  selectCell: 'relative w-12 border-e border-b px-0 align-middle',
   cell: 'relative max-w-0 border-e border-b p-0 align-middle outline-none select-none last:border-e-0 data-range:bg-primary/10 data-current:ring-2 data-current:ring-inset data-current:ring-primary data-match:bg-accent data-match-current:bg-yellow-100 data-match-current:text-black focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
   value: 'flex min-w-0 items-center gap-1.5 overflow-hidden px-2 py-1',
   text: 'truncate',
@@ -159,6 +158,8 @@ export const dataGridClasses = {
   link: 'truncate text-primary underline underline-offset-2',
   check:
     'grid size-4 shrink-0 place-items-center rounded-sm border border-input bg-background p-0 text-[10px] leading-none shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[checked=true]:border-primary aria-[checked=true]:bg-primary aria-[checked=true]:text-primary-foreground aria-[checked=mixed]:border-primary aria-[checked=mixed]:bg-primary aria-[checked=mixed]:text-primary-foreground disabled:opacity-50',
+  rowCheck:
+    'justify-center whitespace-nowrap tabular-nums before:absolute before:inset-0 aria-[checked=false]:text-xs aria-[checked=false]:text-transparent aria-[checked=false]:[&:not(:hover,:focus-visible)]:border-transparent aria-[checked=false]:[&:not(:hover,:focus-visible)]:bg-transparent aria-[checked=false]:[&:not(:hover,:focus-visible)]:text-muted-foreground aria-[checked=false]:[&:not(:hover,:focus-visible)]:shadow-none',
   editor:
     'absolute inset-inline-start-0 top-0 z-30 grid w-max min-w-full max-w-[min(22rem,80vw)] gap-2 overflow-auto rounded-md border border-ring bg-popover p-2 text-popover-foreground shadow-md',
   editorInput: 'min-w-0 w-full',
@@ -169,7 +170,9 @@ export const dataGridClasses = {
   pill: 'mx-auto flex w-fit max-w-full flex-wrap items-center gap-2 rounded-full border bg-popover px-2 py-1 text-sm text-popover-foreground shadow-sm',
   empty: 'h-24 text-center text-muted-foreground',
 }
-export type DataGridClasses = typeof dataGridClasses
+export type DataGridClasses = Omit<typeof dataGridClasses, 'rowCheck'> & {
+  rowCheck?: string
+}
 
 const safeLink = (value: string, file = false) => {
   const href = value.trim()
@@ -286,15 +289,34 @@ export const DataGrid = <Row, Msg, R = never>(
         parts
           .button(h.button.class(styles.button).disabled(disabled), message)
           .children(label)
-      const check = (value: boolean | 'mixed', label: string, className = '') =>
+      const centerSelection = (control: View.Content<Msg>) =>
+        h.div.style({ display: 'grid', placeItems: 'center' }).children(control)
+      const check = (
+        value: boolean | 'mixed',
+        label: string,
+        rowNumber?: number,
+      ) =>
         h.button
-          .class(styles.check, className)
+          .class(
+            styles.check,
+            rowNumber === undefined
+              ? undefined
+              : (styles.rowCheck ?? dataGridClasses.rowCheck),
+          )
           .attrs({
             role: 'checkbox',
             'aria-checked': String(value),
             'aria-label': label,
           })
-          .children(value === true ? '✓' : value === 'mixed' ? '−' : undefined)
+          .children(
+            value === true
+              ? '✓'
+              : value === 'mixed'
+                ? '−'
+                : rowNumber === undefined
+                  ? undefined
+                  : String(rowNumber),
+          )
       const add = () => {
         const key = parts.nextKey
         const original = createRow?.(key)
@@ -841,16 +863,18 @@ export const DataGrid = <Row, Msg, R = never>(
                       .class(styles.head, styles.selectHead)
                       .attrs({ scope: 'col', 'aria-label': 'Row selection' })
                       .children(
-                        parts.button(
-                          check(
-                            allRows
-                              ? true
-                              : selectedVisible > 0
-                                ? 'mixed'
-                                : false,
-                            'Select all rows',
+                        centerSelection(
+                          parts.button(
+                            check(
+                              allRows
+                                ? true
+                                : selectedVisible > 0
+                                  ? 'mixed'
+                                  : false,
+                              'Select all rows',
+                            ),
+                            Message.RowsToggled(),
                           ),
-                          Message.RowsToggled(),
                         ),
                       ),
                     parts.columns.map(column => {
@@ -937,22 +961,15 @@ export const DataGrid = <Row, Msg, R = never>(
                             h.td
                               .class(styles.selectCell)
                               .children(
-                                h.span
-                                  .class(
-                                    rowSelected
-                                      ? 'hidden text-xs text-muted-foreground tabular-nums'
-                                      : 'text-xs text-muted-foreground tabular-nums group-hover/marker:hidden',
-                                  )
-                                  .children(String(index + 1)),
-                                parts.toggleRow(
-                                  check(
-                                    rowSelected,
-                                    `Select row ${index + 1}`,
-                                    rowSelected
-                                      ? 'absolute inset-x-0 mx-auto'
-                                      : 'absolute inset-x-0 mx-auto hidden group-hover/marker:grid',
+                                centerSelection(
+                                  parts.toggleRow(
+                                    check(
+                                      rowSelected,
+                                      `Select row ${index + 1}`,
+                                      index + 1,
+                                    ),
+                                    row.key,
                                   ),
-                                  row.key,
                                 ),
                               ),
                             parts.columns.map((column, columnIndex) => {
