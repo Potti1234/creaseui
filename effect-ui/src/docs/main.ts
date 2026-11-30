@@ -2272,6 +2272,23 @@ const blockPreviewSidebarCollapsible = (path: string) =>
   path.includes('sidebar-16')
     ? 'icon'
     : 'offcanvas'
+const fixDashboardPageSizeNode = (node: any): any => {
+  if (typeof node === 'string') return node
+  const isPageSize = node.attrs?.id === 'data-table-document-sections-page-size'
+  return {
+    ...node,
+    children: (node.children ?? []).map((child: any) => {
+      const fixed = fixDashboardPageSizeNode(child)
+      if (isPageSize && typeof fixed !== 'string' && fixed.tag === 'option') {
+        const attrs = { ...(fixed.attrs ?? {}) }
+        if (attrs.value === '10') attrs.selected = ''
+        else delete attrs.selected
+        return { ...fixed, attrs }
+      }
+      return fixed
+    }),
+  }
+}
 const transformBlockPreviewDom = (
   nodes: readonly any[],
   path: string,
@@ -2283,8 +2300,8 @@ const transformBlockPreviewDom = (
   delivery: string,
   selectedRows: readonly string[],
 ) =>
-  nodes.map(node =>
-    transformBlockPreviewNode(
+  nodes.map(node => {
+    const transformed = transformBlockPreviewNode(
       node,
       collapsed,
       blockPreviewSidebarCollapsible(path),
@@ -2294,8 +2311,11 @@ const transformBlockPreviewDom = (
       collapsibleToggles,
       delivery,
       selectedRows,
-    ),
-  )
+    )
+    return path.includes('dashboard-01')
+      ? fixDashboardPageSizeNode(transformed)
+      : transformed
+  })
 
 const slugify = (value: string) => value.toLowerCase().replaceAll(' ', '-')
 
