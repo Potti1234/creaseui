@@ -1,9 +1,18 @@
-import { UiSchema } from '@effect/ui'
+import { Command } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
 
-import { Button, DataTable } from '#components'
-import { initDataTable } from '../../behaviors/data-table'
+import { DataTable } from '#components'
+import {
+  applyBulkValue,
+  DataTableEvents,
+  DataTableState,
+  downloadRowsCsv,
+  initDataTable,
+  projectDataTable,
+  removeRowsByKeys,
+  type DataTableConfig,
+} from '../../behaviors/data-table'
 import {
   defineComponentDocs,
   type DocsExampleImplementation,
@@ -11,7 +20,15 @@ import {
 } from '../types'
 import { exampleApplicationSource } from './source'
 
-const rows = [
+const Payment = Schema.Struct({
+  id: Schema.String,
+  status: Schema.String,
+  email: Schema.String,
+  amount: Schema.Number,
+})
+type Payment = typeof Payment.Type
+
+const rows: readonly Payment[] = [
   { id: '728ed52f', status: 'success', email: 'm@example.com', amount: 100 },
   { id: '489e1d42', status: 'pending', email: 'a@example.com', amount: 125 },
   { id: 'f7a4b3c2', status: 'processing', email: 's@example.com', amount: 250 },
@@ -29,87 +46,158 @@ const rows = [
   { id: '72d8f4a1', status: 'failed', email: 'o@example.com', amount: 48 },
   { id: 'a9c35b76', status: 'pending', email: 'u@example.com', amount: 132 },
 ]
-const Message = UiSchema.TaggedEnum({ TableEvent: {} })
+const statusOptions = [
+  { value: 'success', label: 'Success' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'processing', label: 'Processing' },
+  { value: 'failed', label: 'Failed' },
+]
+const rowKey = (row: Payment) => row.id
+const columns = [
+  {
+    key: 'status',
+    header: 'Status',
+    get: (row: Payment) => row.status,
+    sortValue: (row: Payment) => row.status,
+    set: (row: Payment, status: string) => ({ ...row, status }),
+  },
+  {
+    key: 'email',
+    header: 'Email',
+    get: (row: Payment) => row.email,
+    sortValue: (row: Payment) => row.email,
+  },
+  {
+    key: 'amount',
+    header: 'Amount',
+    get: (row: Payment) => String(row.amount),
+    sortValue: (row: Payment) => row.amount,
+    getNumber: (row: Payment) => row.amount,
+  },
+] as const satisfies DataTableConfig<Payment>['columns']
+const config = { rowKey, columns }
+
 const DataTableDemo = Html.component({
   name: 'DocsDataTableDemo',
   props: Schema.Struct({ kind: Schema.String, idPrefix: Schema.String }),
-  model: Schema.Null,
-  message: Message,
+  model: Schema.Struct({ rows: Schema.Array(Payment), state: DataTableState }),
+  message: DataTableEvents,
 }).make({
-  init: () => null,
-  update: { TableEvent: $ => $ },
-  view: h => {
+  init: ({ props }) => ({
+    rows: ['sortable', 'filter', 'rtl'].includes(props.kind)
+      ? rows.slice(0, 6)
+      : rows,
+    state: initDataTable(props.kind === 'pagination' ? 4 : 5),
+  }),
+  update: {
+    Changed: ($, { state }) => $.evolve({ state }),
+    Deleted: ($, { keys }) =>
+      $.evolve({
+        rows: removeRowsByKeys($.model.rows, config, keys),
+        state: {
+          ...$.model.state,
+          page: 0,
+          selectedRowKeys: $.model.state.selectedRowKeys.filter(
+            key => !keys.includes(key),
+          ),
+          anchorKey: null,
+        },
+      }),
+    ValueApplied: ($, { keys, column, value }) =>
+      $.evolve({
+        rows: applyBulkValue($.model.rows, config, keys, column, value),
+      }),
+    ExportRequested: ($, { keys }) =>
+      $.run(
+        downloadRowsCsv(
+          $.model.rows.filter(row => keys.includes(row.id)),
+          config,
+          'payments.csv',
+        ).pipe(Command.asNoop),
+      ),
+    Edited: $ => $,
+  },
+  view: (h, model) => {
     const kind = h.props.kind
     const styled = kind === 'styling'
+    const faceted = [
+      'faceted',
+      'actions',
+      'bulk',
+      'pagination',
+      'styling',
+    ].includes(kind)
+    const rtl = kind === 'rtl'
+    const filter = kind === 'filter' || rtl
+    const serverPage =
+      kind === 'server'
+        ? projectDataTable({ rows: model.rows, state: model.state, config })
+        : undefined
+    const [status, email, amount] = columns
     return DataTable(h, {
       id: `${h.props.idPrefix}-${kind}`,
-      ariaLabel: 'Payments',
-      rows: ['sortable', 'filter', 'server', 'rtl'].includes(kind)
-        ? rows.slice(0, 6)
-        : rows,
-      rowKey: (row: any) => row.id,
+      ariaLabel: rtl ? 'المدفوعات' : 'Payments',
+      rows: serverPage?.rows ?? model.rows,
+      rowKey,
       columns: [
         {
-          key: 'status',
-          header: 'Status',
-          get: (row: any) => row.status,
-          sortValue: (row: any) => row.status,
-          filterVariant: 'options',
-          options: ['success', 'pending', 'processing', 'failed'].map(
-            value => ({
-              value,
-              label: value,
-            }),
-          ),
-          cell: (row: any) =>
+          ...status,
+          header: rtl ? 'الحالة' : status.header,
+          filterVariant: 'options' as const,
+          options: statusOptions,
+          cell: (row: Payment) =>
             styled
               ? h.span
-                  .class('rounded-full bg-muted px-2 py-0.5 text-xs capitalize')
+                  .class(
+                    'inline-flex rounded-full border px-2 py-0.5 text-xs font-medium',
+                  )
                   .children(row.status)
               : row.status,
         },
         {
-          key: 'email',
-          header: 'Email',
-          get: (row: any) => row.email,
-          sortValue: (row: any) => row.email,
-          cell: (row: any) => row.email,
+          ...email,
+          header: rtl ? 'البريد الإلكتروني' : email.header,
+          cell: email.get,
         },
         {
-          key: 'amount',
-          header: 'Amount',
-          get: (row: any) => String(row.amount),
-          sortValue: (row: any) => String(row.amount),
+          ...amount,
+          header: rtl ? 'المبلغ' : amount.header,
+          filterVariant: 'range' as const,
           align: 'right',
-          className: styled ? 'font-mono text-primary' : undefined,
-          cell: (row: any) => `$${row.amount.toFixed(2)}`,
+          cell: (row: Payment) => `$${row.amount.toFixed(2)}`,
         },
       ],
-      variant: kind === 'faceted' ? 'faceted' : undefined,
-      props: { defaultState: initDataTable(5) },
-      mode: kind === 'server' ? 'server' : undefined,
-      rowCount: kind === 'server' ? 100 : undefined,
-      enableRowSelection: kind !== 'styling',
-      enableColumnVisibility: kind !== 'styling',
-      rowMenu: kind === 'actions',
-      ...(kind === 'filter'
+      ...(faceted
+        ? { variant: 'faceted' as const, searchColumnKey: 'email' }
+        : {}),
+      props: { state: model.state },
+      ...(serverPage === undefined
+        ? {}
+        : { mode: 'server' as const, rowCount: serverPage.filteredRowCount }),
+      enableRowSelection: true,
+      enableColumnVisibility: true,
+      rowMenu: kind === 'actions' || kind === 'bulk',
+      ...(filter
         ? {
-            filterText: (row: any) => `${row.status} ${row.email}`,
-            searchColumnKey: 'email',
-            searchPlaceholder: 'Filter payments…',
+            filterText: (row: Payment) => `${row.status} ${row.email}`,
+            searchPlaceholder: rtl ? 'بحث في المدفوعات...' : 'Filter payments…',
           }
         : {}),
-      pageSizeOptions: [5, 10, 20],
-      direction: kind === 'rtl' ? 'rtl' : undefined,
-      toolbarContent: kind === 'filter' ? undefined : undefined,
-      actionBar: (selection: any) =>
-        Button(h, {
-          variant: 'destructive',
-          size: 'sm',
-          onPress: Message.TableEvent(),
-        }).children(`Delete ${selection.length} selected`),
-      onEmit: () => Message.TableEvent(),
-    } as any)
+      pageSizeOptions: kind === 'pagination' ? [4, 8, 16] : [5, 10, 20],
+      ...(rtl ? { direction: 'rtl' as const } : {}),
+      ...(kind === 'actions' || kind === 'bulk'
+        ? {
+            valueMenu: {
+              key: 'status',
+              header: 'Set status',
+              options: statusOptions,
+              get: (row: Payment) => row.status,
+            },
+            deleteItemLabel: 'payment',
+          }
+        : {}),
+      onEmit: event => event,
+    })
   },
 })
 const view =
@@ -119,29 +207,158 @@ const view =
       key: `${context.idPrefix}-${kind}`,
       props: { kind, idPrefix: context.idPrefix },
     }) as never
-const source = exampleApplicationSource({
-  imports: `import { DataTable } from '@/ui/effect/ui'`,
-  body: `DataTable(h, {
-  id: 'payments',
-  ariaLabel: 'Payments',
-  rows,
-  rowKey: (row: any) => row.id,
-  columns,
-  props: { defaultState: initDataTable(10) },
-  onEmit,
-})`,
+const source = (kind: string) =>
+  exampleApplicationSource({
+    imports: `import { Command } from '@effect/ui'
+import { DataTable } from '@/ui/effect/ui'
+import {
+  applyBulkValue, DataTableEvents, DataTableState, downloadRowsCsv,
+  initDataTable, projectDataTable, removeRowsByKeys,
+} from '@/ui/effect/behaviors/data-table'`,
+    state: {
+      declarations: `const Payment = Schema.Struct({
+  id: Schema.String, status: Schema.String, email: Schema.String, amount: Schema.Number,
 })
+type Payment = typeof Payment.Type
+const rows: readonly Payment[] = ${JSON.stringify(
+        ['sortable', 'filter', 'rtl'].includes(kind) ? rows.slice(0, 6) : rows,
+        null,
+        2,
+      )}
+const statusOptions = ${JSON.stringify(statusOptions, null, 2)}
+const columns = [
+  {
+    key: 'status',
+    header: '${kind === 'rtl' ? 'الحالة' : 'Status'}',
+    get: (row: Payment) => row.status,
+    sortValue: (row: Payment) => row.status,
+    set: (row: Payment, status: string) => ({ ...row, status }),
+  },
+  {
+    key: 'email',
+    header: '${kind === 'rtl' ? 'البريد الإلكتروني' : 'Email'}',
+    get: (row: Payment) => row.email,
+    sortValue: (row: Payment) => row.email,
+  },
+  {
+    key: 'amount',
+    header: '${kind === 'rtl' ? 'المبلغ' : 'Amount'}',
+    get: (row: Payment) => String(row.amount),
+    getNumber: (row: Payment) => row.amount,
+    sortValue: (row: Payment) => row.amount,
+  },
+] as const
+const config = { columns, rowKey: (row: Payment) => row.id }`,
+      model:
+        'Schema.Struct({ rows: Schema.Array(Payment), state: DataTableState })',
+      message: 'DataTableEvents',
+      init: `() => ({ rows, state: initDataTable(${kind === 'pagination' ? 4 : 5}) })`,
+      update: `{
+    Changed: ($, { state }) => $.evolve({ state }),
+    Deleted: ($, { keys }) => $.evolve({
+      rows: removeRowsByKeys($.model.rows, config, keys),
+      state: {
+        ...$.model.state,
+        page: 0,
+        selectedRowKeys: $.model.state.selectedRowKeys.filter(key => !keys.includes(key)),
+        anchorKey: null,
+      },
+    }),
+    ValueApplied: ($, { keys, column, value }) => $.evolve({
+      rows: applyBulkValue($.model.rows, config, keys, column, value),
+    }),
+    ExportRequested: ($, { keys }) => $.run(
+      downloadRowsCsv($.model.rows.filter(row => keys.includes(row.id)), config, 'payments.csv').pipe(Command.asNoop),
+    ),
+    Edited: $ => $,
+  }`,
+    },
+    body: `(() => {
+  const serverPage = ${kind === 'server'}
+    ? projectDataTable({ rows: model.rows, state: model.state, config })
+    : undefined
+  const [status, email, amount] = columns
+  return DataTable(h, {
+    id: 'payments',
+    ariaLabel: '${kind === 'rtl' ? 'المدفوعات' : 'Payments'}',
+    rows: serverPage?.rows ?? model.rows,
+    rowKey: config.rowKey,
+    columns: [
+      {
+        ...status,
+        filterVariant: 'options',
+        options: statusOptions,
+        cell: row => ${kind === 'styling' ? "h.span.class('inline-flex rounded-full border px-2 py-0.5 text-xs font-medium').children(row.status)" : 'row.status'},
+      },
+      { ...email, cell: email.get },
+      {
+        ...amount,
+        align: 'right',
+        filterVariant: 'range',
+        cell: row => '$' + row.amount.toFixed(2),
+      },
+    ],
+    props: { state: model.state },
+    ...(serverPage ? { mode: 'server' as const, rowCount: serverPage.filteredRowCount } : {}),
+    ${['faceted', 'actions', 'bulk', 'pagination', 'styling'].includes(kind) ? "variant: 'faceted', searchColumnKey: 'email'," : ''}
+    ${kind === 'rtl' ? "direction: 'rtl'," : ''}
+    ${
+      kind === 'filter' || kind === 'rtl'
+        ? `filterText: row => row.status + ' ' + row.email,
+    searchPlaceholder: '${kind === 'rtl' ? 'بحث في المدفوعات...' : 'Filter payments…'}',`
+        : ''
+    }
+    enableRowSelection: true,
+    enableColumnVisibility: true,
+    rowMenu: ${kind === 'actions' || kind === 'bulk'},
+    ${
+      kind === 'actions' || kind === 'bulk'
+        ? `valueMenu: {
+      key: 'status', header: 'Set status', options: statusOptions, get: status.get,
+    },
+    deleteItemLabel: 'payment',`
+        : ''
+    }
+    pageSizeOptions: ${kind === 'pagination' ? '[4, 8, 16]' : '[5, 10, 20]'},
+    onEmit: event => event,
+  })
+})()`,
+  })
 export const componentDocs = defineComponentDocs({
   usage: `import { DataTable } from '@/ui/effect/ui'\n\nDataTable(h, { rows, rowKey, columns, onEmit })`,
   examples: [
-    { title: 'Sortable payments', view: view('sortable'), source },
-    { title: 'Filter and paginate', view: view('filter'), source },
-    { title: 'Server-owned query', view: view('server'), source },
-    { title: 'RTL', view: view('rtl'), source },
-    { title: 'Faceted filters', view: view('faceted'), source },
-    { title: 'Row action menu', view: view('actions'), source },
-    { title: 'Bulk actions', view: view('bulk'), source },
-    { title: 'Pagination', view: view('pagination'), source },
-    { title: 'Cell styling', view: view('styling'), source },
+    {
+      title: 'Sortable payments',
+      view: view('sortable'),
+      source: source('sortable'),
+    },
+    {
+      title: 'Filter and paginate',
+      view: view('filter'),
+      source: source('filter'),
+    },
+    {
+      title: 'Server-owned query',
+      view: view('server'),
+      source: source('server'),
+    },
+    { title: 'RTL', view: view('rtl'), source: source('rtl') },
+    {
+      title: 'Faceted filters',
+      view: view('faceted'),
+      source: source('faceted'),
+    },
+    {
+      title: 'Row action menu',
+      view: view('actions'),
+      source: source('actions'),
+    },
+    { title: 'Bulk actions', view: view('bulk'), source: source('bulk') },
+    {
+      title: 'Pagination',
+      view: view('pagination'),
+      source: source('pagination'),
+    },
+    { title: 'Cell styling', view: view('styling'), source: source('styling') },
   ],
 })

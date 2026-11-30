@@ -2,7 +2,7 @@ import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
 
-import { Icon, NativeSelect, Pagination } from '#components'
+import { Icon, Pagination, Select } from '#components'
 import {
   defineComponentDocs,
   type DocsExampleImplementation,
@@ -59,7 +59,7 @@ const link =
       boundaryCount: 1,
       navigation: {
         kind: 'link',
-        href: target => `/invoices?page=${String(target)}`,
+        href: () => '#',
       },
       ariaLabel: 'Invoice pages',
     })
@@ -126,10 +126,11 @@ const rtl: DocsExampleImplementation['view'] = h =>
 
 const RowsSelect = Html.component({
   name: 'DocsPaginationRowsSelect',
+  props: Schema.Struct({ id: Schema.String }),
   model: Schema.Struct({ value: Schema.String }),
   message: Message,
 }).make({
-  init: () => ({ value: '10' }),
+  init: () => ({ value: '25' }),
   update: {
     ChangedPage: $ => $.model,
     ChangedRows: ($, { value }) => $.evolve({ value }),
@@ -139,17 +140,24 @@ const RowsSelect = Html.component({
       h.div.class('pagination-docs-field').children(
         h.label
           .class('pagination-docs-label')
-          .attr('for', 'select-rows-per-page')
+          .attr('for', h.props.id)
           .children('Rows per page'),
         h.div.class('pagination-docs-select-wrap').children(
-          NativeSelect(h, {
-            id: 'select-rows-per-page',
-            value: model.value,
-            onChange: value => Message.ChangedRows({ value }),
-            options: ['10', '25', '50', '100'].map(value => ({
-              value,
-              label: value,
-            })),
+          Select(h, {
+            ariaLabel: 'Rows per page',
+            className: 'w-full!',
+            props: {
+              id: h.props.id,
+              value: model.value,
+              items: ['10', '25', '50', '100'].map(value => ({
+                value,
+                label: value,
+              })),
+            },
+            onEmit: event =>
+              event._tag === 'Picked' && typeof event.value === 'string'
+                ? Message.ChangedRows({ value: event.value })
+                : undefined,
           }),
         ),
       ),
@@ -176,7 +184,10 @@ const RowsSelect = Html.component({
 })
 
 const icons: DocsExampleImplementation['view'] = (h, context) =>
-  RowsSelect(h, { key: `${context.idPrefix}-rows` })
+  RowsSelect(h, {
+    key: `${context.idPrefix}-rows`,
+    props: { id: `${context.idPrefix}-rows` },
+  })
 
 const source = exampleApplicationSource({
   imports: `import { Pagination } from '@/ui/effect/ui'
@@ -191,6 +202,41 @@ import './pagination.css'`,
 })`,
 })
 
+const rowsSource = exampleApplicationSource({
+  imports: `import { UiSchema } from '@effect/ui'
+import { Icon, Select } from '@/ui/effect/ui'`,
+  state: {
+    declarations: `const Message = UiSchema.TaggedEnum({ ChangedRows: { value: Schema.String } })`,
+    model: 'Schema.Struct({ value: Schema.String })',
+    message: 'Message',
+    init: "() => ({ value: '25' })",
+    update: '{ ChangedRows: ($, { value }) => $.evolve({ value }) }',
+  },
+  body: `h.div.class('flex items-center justify-between gap-4').children(
+  h.div.class('flex items-center gap-2').children(
+    h.label.attr('for', 'rows-per-page').children('Rows per page'),
+    Select(h, {
+      ariaLabel: 'Rows per page',
+      props: {
+        id: 'rows-per-page',
+        value: model.value,
+        items: ['10', '25', '50', '100'].map(value => ({ value, label: value })),
+      },
+      onEmit: event =>
+        event._tag === 'Picked' && typeof event.value === 'string'
+          ? Message.ChangedRows({ value: event.value })
+          : undefined,
+    }),
+  ),
+  h.nav.attr('aria-label', 'Pagination').class('flex items-center gap-1').children(
+    h.a.attrs({ href: '#', 'aria-label': 'Previous' })
+      .children(Icon(h, { name: 'chevron-left', size: 'sm' })),
+    h.a.attrs({ href: '#', 'aria-label': 'Next' })
+      .children(Icon(h, { name: 'chevron-right', size: 'sm' })),
+  ),
+)`,
+})
+
 export const componentDocs = defineComponentDocs({
   usage: `import { Pagination } from '@/ui/effect/ui'
 
@@ -201,7 +247,7 @@ Pagination(h, { page: 1, totalPages: 5, navigation: { kind: 'link', href: page =
     { title: 'Compact neighborhood', view: link(6, 12, 0), source },
     { title: 'Disabled boundary', view: action(1), source },
     { title: 'Simple', view: simple, source },
-    { title: 'Icons Only', view: icons, source },
+    { title: 'Icons Only', view: icons, source: rowsSource },
     { title: 'RTL', view: rtl, source },
   ],
 })
