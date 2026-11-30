@@ -523,6 +523,10 @@ export const renderSerialized = (
         value: node.attrs?.['data-block-catalog-kind'] ?? 'all',
       }),
     )
+  if (node.attrs?.['data-block-table-direction'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.ToggledBlockTableDirection(),
+    )
   if (node.attrs?.['data-block-checkout-field'] !== undefined) {
     const name = node.attrs?.['data-block-checkout-field'] ?? ''
     element = element.on(

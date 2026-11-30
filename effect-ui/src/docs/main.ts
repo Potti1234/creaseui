@@ -2839,6 +2839,28 @@ const transformCheckoutNode = (node: any, encoded: string): any => {
   })
   return { ...node, attrs, children }
 }
+const transformTableDirectionNode = (node: any, rtl: boolean): any => {
+  if (typeof node === 'string') return node
+  const attrs = { ...(node.attrs ?? {}) }
+  if (node.className === 'flex h-full w-full flex-col gap-2.5 p-1')
+    attrs.dir = rtl ? 'rtl' : 'ltr'
+  if (node.tag === 'button' && attrs['aria-label'] !== undefined) {
+    const label = attrs['aria-label']
+    if (label === 'Switch to RTL layout' || label === 'Switch to LTR layout') {
+      attrs['aria-label'] = rtl
+        ? 'Switch to LTR layout'
+        : 'Switch to RTL layout'
+      attrs['data-block-table-direction'] = ''
+    }
+  }
+  return {
+    ...node,
+    attrs,
+    children: (node.children ?? []).map((child: any) =>
+      transformTableDirectionNode(child, rtl),
+    ),
+  }
+}
 const transformBlockPreviewDom = (
   nodes: readonly any[],
   path: string,
@@ -2859,6 +2881,7 @@ const transformBlockPreviewDom = (
   kanbanMoving: string,
   kanbanAnnouncement: string,
   checkoutFieldsEncoded: string,
+  tableRtl: boolean,
   mailFilter: string,
   mailThread: string,
 ) =>
@@ -2888,6 +2911,8 @@ const transformBlockPreviewDom = (
         transformKanbanNode(transformed, kanbanOrder, kanbanMoving),
         kanbanLiveNode(kanbanAnnouncement),
       ]
+    if (path.includes('tablecn'))
+      return transformTableDirectionNode(transformed, tableRtl)
     if (path.includes('checkout-form'))
       return transformCheckoutNode(transformed, checkoutFieldsEncoded)
     if (path.includes('card-grid'))
@@ -4627,6 +4652,7 @@ const Docs = Html.component({
     blockKanbanMoving: Schema.String,
     blockKanbanAnnouncement: Schema.String,
     blockCheckoutFields: Schema.String,
+    blockTableRtl: Schema.Boolean,
     blockMailFilter: Schema.String,
     blockMailThread: Schema.String,
     openBlockCodes: Schema.Array(Schema.String),
@@ -4701,6 +4727,7 @@ const Docs = Html.component({
     blockKanbanMoving: '',
     blockKanbanAnnouncement: '',
     blockCheckoutFields: '{}',
+    blockTableRtl: false,
     blockMailFilter: 'all',
     blockMailThread: 'nora',
     openBlockCodes: [],
@@ -4855,6 +4882,7 @@ const Docs = Html.component({
       fields[name] = value
       return $.evolve({ blockCheckoutFields: JSON.stringify(fields) })
     },
+    ToggledBlockTableDirection: $ => $.evolve({ blockTableRtl: rtl => !rtl }),
     SelectedBlockMailFilter: ($, { value }) =>
       $.evolve({ blockMailFilter: value }),
     SelectedBlockMailThread: ($, { value }) =>
@@ -5364,6 +5392,7 @@ const Docs = Html.component({
       blockKanbanMoving,
       blockKanbanAnnouncement,
       blockCheckoutFields,
+      blockTableRtl,
       blockMailFilter,
       blockMailThread,
       openBlockCodes,
@@ -5447,6 +5476,7 @@ const Docs = Html.component({
                     blockKanbanMoving,
                     blockKanbanAnnouncement,
                     blockCheckoutFields,
+                    blockTableRtl,
                     blockMailFilter,
                     blockMailThread,
                   ).map(node => renderSerialized(h, node) as never)
