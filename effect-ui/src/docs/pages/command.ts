@@ -84,6 +84,7 @@ const shortcut = (keys: string) => {
 const Message = UiSchema.TaggedEnum({
   OpenedDialog: {},
   ClosedDialog: {},
+  EditedQuery: { query: Schema.String },
   PickedCommand: { value: Schema.String },
 })
 const CommandDemo = Html.component({
@@ -91,15 +92,17 @@ const CommandDemo = Html.component({
   props: Schema.Struct({ kind: Schema.String, idPrefix: Schema.String }),
   model: Schema.Struct({
     open: Schema.Boolean,
+    query: Schema.String,
     value: Schema.NullOr(Schema.String),
   }),
   message: Message,
 }).make({
-  init: () => ({ open: false, value: null }),
+  init: () => ({ open: false, query: '', value: null }),
   update: {
     OpenedDialog: $ => $.evolve({ open: true }),
     ClosedDialog: $ => $.evolve({ open: false }),
-    PickedCommand: ($, { value }) => $.evolve({ open: false, value }),
+    EditedQuery: ($, { query }) => $.evolve({ query }),
+    PickedCommand: ($, { value }) => $.evolve({ value }),
   },
   view: (h, model) => {
     const kind = h.props.kind
@@ -116,10 +119,16 @@ const CommandDemo = Html.component({
         return {
           ...(source?.icon === undefined
             ? {}
-            : { leadingContent: Icon(h, { name: source.icon, size: 'sm' }) }),
+            : {
+                leadingContent: Icon(h, {
+                  name: source.icon,
+                  size: 'sm',
+                  tone: 'muted',
+                }),
+              }),
           ...(source?.keys === undefined
             ? {}
-            : { shortcut: shortcut(source.keys), keys: source.keys }),
+            : { shortcut: shortcut(source.keys) }),
         }
       },
       props: {
@@ -128,33 +137,31 @@ const CommandDemo = Html.component({
           label: item.value,
           group: item.group,
         })),
+        query: model.query,
         value: model.value,
         ...(rtl ? { dir: 'rtl' as const } : {}),
       },
       onEmit: {
-        Edited: () => undefined,
+        Edited: ({ query }) => Message.EditedQuery({ query }),
         Picked: ({ value }) => Message.PickedCommand({ value }),
       },
     })
-    return h.div
-      .attrs({ dir: rtl ? 'rtl' : undefined })
-      .class('flex flex-col gap-4')
-      .children(
-        Dialog(h, {
-          key: `${h.props.idPrefix}-dialog`,
-          title: rtl ? 'قائمة الأوامر' : 'Command menu',
-          trigger: Button(h, {
-            variant: 'outline',
-            className: 'w-fit',
-          }).children('Open Menu'),
-          content: palette,
-          props: { open: model.open },
-          onEmit: {
-            Opened: () => Message.OpenedDialog(),
-            Closed: () => Message.ClosedDialog(),
-          },
-        }),
-      )
+    return h.div.attrs({ dir: rtl ? 'rtl' : undefined }).children(
+      Dialog(h, {
+        key: `${h.props.idPrefix}-dialog`,
+        title: rtl ? 'قائمة الأوامر' : 'Command menu',
+        trigger: Button(h, {
+          variant: 'outline',
+          className: 'w-fit',
+        }).children('Open Menu'),
+        content: palette,
+        props: { open: model.open },
+        onEmit: {
+          Opened: () => Message.OpenedDialog(),
+          Closed: () => Message.ClosedDialog(),
+        },
+      }),
+    )
   },
 })
 
@@ -166,31 +173,95 @@ const view =
       props: { kind, idPrefix: `${context.idPrefix}-${kind}` },
     }) as never
 
-const source = exampleApplicationSource({
-  imports: `import { Button, Command, Dialog } from '@/ui/effect/ui'`,
-  body: `Dialog(h, {
-  key: 'command-dialog',
-  title: 'Command menu',
-  trigger: Button(h, { variant: 'outline' }).children('Open Menu'),
-  content: Command(h, {
-    key: 'command-menu',
-    placeholder: 'Type a command or search...',
-    props: { items, value },
-    onEmit: { Picked: ({ value }) => PickedCommand({ value }) },
-  }),
-  props: { open },
-  onEmit: { Opened: () => OpenedDialog(), Closed: () => ClosedDialog() },
-})`,
+const source = (kind: string) =>
+  exampleApplicationSource({
+    imports: `import { UiSchema } from '@effect/ui'
+import { Button, Command, Dialog, Icon } from '@/ui/effect/ui'`,
+    state: {
+      declarations: `const items: ReadonlyArray<{
+  value: string
+  icon?: Parameters<typeof Icon>[1]['name']
+  keys?: string
+  group: string
+}> = ${JSON.stringify(itemsFor(kind), null, 2)}
+
+const Message = UiSchema.TaggedEnum({
+  OpenedDialog: {},
+  ClosedDialog: {},
+  EditedQuery: { query: Schema.String },
+  PickedCommand: { value: Schema.String },
 })
+const rtl = ${kind === 'rtl'}
+const label = rtl ? 'قائمة الأوامر' : 'Command menu'`,
+      model: `Schema.Struct({
+    open: Schema.Boolean,
+    query: Schema.String,
+    value: Schema.NullOr(Schema.String),
+  })`,
+      message: 'Message',
+      init: "() => ({ open: false, query: '', value: null })",
+      update: `{
+    OpenedDialog: $ => $.evolve({ open: true }),
+    ClosedDialog: $ => $.evolve({ open: false }),
+    EditedQuery: ($, { query }) => $.evolve({ query }),
+    PickedCommand: ($, { value }) => $.evolve({ value }),
+  }`,
+    },
+    body: `h.div.attrs({ dir: rtl ? 'rtl' : undefined }).children(
+    Dialog(h, {
+      key: 'command-dialog',
+      title: label,
+      trigger: Button(h, { variant: 'outline' }).children('Open Menu'),
+      content: Command(h, {
+        key: 'command-menu',
+        label,
+        placeholder: rtl ? 'اكتب أمرًا أو ابحث...' : 'Type a command or search...',
+        decorateItem: ({ value }) => {
+          const apple = /Mac|iPhone|iPad|iPod/u.test(navigator.platform || navigator.userAgent)
+          const item = items.find(entry => entry.value === value)
+          const keys = item?.keys
+          const shortcut = keys?.split('+').map(key =>
+            key === 'mod' ? (apple ? '⌘' : 'Ctrl') :
+            key === 'shift' ? (apple ? '⇧' : 'Shift') : key.toUpperCase(),
+          ).join(apple ? '' : '+')
+          return {
+            ...(item?.icon ? { leadingContent: Icon(h, { name: item.icon, size: 'sm', tone: 'muted' }) } : {}),
+            ...(shortcut ? { shortcut: '\\u2066' + shortcut + '\\u2069' } : {}),
+          }
+        },
+        props: {
+          items: items.map(({ value, group }) => ({ value, label: value, group })),
+          query: model.query,
+          value: model.value,
+          ...(rtl ? { dir: 'rtl' as const } : {}),
+        },
+        onEmit: {
+          Edited: ({ query }) => Message.EditedQuery({ query }),
+          Picked: ({ value }) => Message.PickedCommand({ value }),
+        },
+      }),
+      props: { open: model.open },
+      onEmit: { Opened: () => Message.OpenedDialog(), Closed: () => Message.ClosedDialog() },
+    }),
+  )`,
+  })
 
 export const componentDocs = defineComponentDocs({
   usage: `import { Command } from '@/ui/effect/ui'\n\nCommand(h, { key, placeholder, props, onEmit })`,
   examples: [
-    { title: 'Demo', view: view('basic'), source },
-    { title: 'Basic', view: view('basic'), source },
-    { title: 'Shortcuts', view: view('shortcuts'), source },
-    { title: 'Groups', view: view('groups'), source },
-    { title: 'Scrollable', view: view('scrollable'), source },
-    { title: 'RTL', view: view('rtl'), source },
+    { title: 'Demo', view: view('basic'), source: source('basic') },
+    { title: 'Basic', view: view('basic'), source: source('basic') },
+    {
+      title: 'Shortcuts',
+      view: view('shortcuts'),
+      source: source('shortcuts'),
+    },
+    { title: 'Groups', view: view('groups'), source: source('groups') },
+    {
+      title: 'Scrollable',
+      view: view('scrollable'),
+      source: source('scrollable'),
+    },
+    { title: 'RTL', view: view('rtl'), source: source('rtl') },
   ],
 })

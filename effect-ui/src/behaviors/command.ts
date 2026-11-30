@@ -113,7 +113,8 @@ export const CommandBehavior = Html.component({
         filteredItems: visible,
         value,
         inputValue: query,
-        open: true,
+        // Inline keeps the list navigable without consuming the parent dialog's Escape.
+        open: false,
         inline: true,
         autoHighlight: true,
         disabled,

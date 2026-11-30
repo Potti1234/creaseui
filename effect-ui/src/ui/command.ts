@@ -38,13 +38,13 @@ const tailwind = {
   input:
     'h-10 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
   searchIcon: 'size-4 shrink-0 text-muted-foreground',
-  list: 'max-h-[300px] overflow-x-hidden overflow-y-auto p-1',
+  list: 'max-h-[300px] scroll-py-1 overflow-x-hidden overflow-y-auto p-1',
   group: 'overflow-hidden p-1 text-foreground',
   groupHeading: 'px-2 py-1.5 text-xs font-medium text-muted-foreground',
   separator: '-mx-1 h-px bg-border',
   item: 'relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50',
   label: 'min-w-0 flex-1',
-  match: 'bg-transparent font-semibold text-inherit',
+  match: 'font-bold',
   shortcut: 'ms-auto shrink-0 text-xs tracking-widest text-muted-foreground',
   empty: 'px-2 py-6 text-center text-sm text-muted-foreground',
   more: 'px-3 py-2 text-xs text-muted-foreground',
@@ -129,8 +129,9 @@ export const Command = <Msg, R = never>(
                               commandLabelSegments(item.label, query).map(
                                 segment =>
                                   segment.match
-                                    ? h.mark
+                                    ? h.strong
                                         .class(styles.match)
+                                        .attr('data-slot', 'command-match')
                                         .children(segment.text)
                                     : segment.text,
                               ),
@@ -166,13 +167,13 @@ export const Command = <Msg, R = never>(
                           })
                           .children(
                             combobox
-                              .groupLabel({ element: h.div, group: key })
-                              .children(
-                                h.span
+                              .groupLabel({
+                                element: h.div
                                   .class(styles.groupHeading)
-                                  .attr('data-slot', 'command-group-heading')
-                                  .children(groupHeading?.(key) ?? key),
-                              ),
+                                  .attr('data-slot', 'command-group-heading'),
+                                group: key,
+                              })
+                              .children(groupHeading?.(key) ?? key),
                             contents,
                           ),
                       )

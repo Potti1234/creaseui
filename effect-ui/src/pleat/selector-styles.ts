@@ -14,6 +14,7 @@ export const command = {
   inputGroup: Style.make({
     display: 'flex',
     alignItems: 'center',
+    height: 36,
     minWidth: 0,
     gap: 8,
     paddingInline: 12,
@@ -22,7 +23,7 @@ export const command = {
   input: Style.make({
     fontSize: '0.875rem',
     outline: 'none',
-    height: 44,
+    height: 40,
     width: '100%',
     minWidth: 0,
     borderWidth: 0,
@@ -54,10 +55,12 @@ export const command = {
   }),
   group: Style.make({
     overflow: 'hidden',
+    padding: 4,
     color: 'var(--foreground)',
   }),
   groupHeading: Style.make({
     fontSize: '0.75rem',
+    lineHeight: '1rem',
     color: 'var(--muted-foreground)',
     fontWeight: 500,
     paddingBlock: 6,
@@ -73,6 +76,7 @@ export const command = {
     alignItems: 'center',
     minWidth: 0,
     fontSize: '0.875rem',
+    lineHeight: '1.25rem',
     gap: 8,
     borderRadius: 'calc(var(--radius) - 4px)',
     cursor: 'default',
@@ -95,9 +99,7 @@ export const command = {
     flexGrow: 1,
   }),
   match: Style.make({
-    backgroundColor: 'transparent',
-    color: 'inherit',
-    fontWeight: 600,
+    fontWeight: 700,
   }),
   shortcut: Style.make({
     marginInlineStart: 'auto',
