@@ -1,0 +1,12 @@
+@media (prefers-reduced-motion: no-preference) {
+  .docs-message-scroller-entry {
+    animation: docs-message-scroller-enter 300ms ease-out;
+  }
+
+  @keyframes docs-message-scroller-enter {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
+}
