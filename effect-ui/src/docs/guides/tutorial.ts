@@ -1,7 +1,7 @@
 import { Component, Mount } from '@effect/ui'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
-import { Combobox, EChart } from '#components'
+import { Combobox, Command as CommandPalette, EChart } from '#components'
 import { TUTORIAL_CHAPTERS } from '../../../../src/docs/tutorial/chapter-meta'
 import { DocsMessage, type DocsGuide } from '../types'
 import { LANDING_CHART_ID } from './landing-chart'
@@ -11,6 +11,12 @@ import { tutorialChapterDom, type SerializedNode } from './tutorial-static'
 const LANDING_FRAMEWORKS = ['Foldkit', 'Elm', 'React', 'Vue', 'Svelte'].map(
   value => ({ value, label: value }),
 )
+const LANDING_COMMANDS = [
+  'Create project',
+  'Invite a teammate',
+  'Open settings',
+  'View documentation',
+].map(value => ({ value, label: value }))
 const DEMO_REPO = 'https://github.com/Potti1234/creaseui-demo'
 const tagHref = (tag: string | null) =>
   tag === null ? undefined : `${DEMO_REPO}/releases/tag/${tag}`
@@ -332,6 +338,25 @@ export const renderSerialized = (
           },
         } as any) as never,
       )
+  if (node.attrs?.['data-landing-command-value'] !== undefined)
+    return CommandPalette(h, {
+      key: 'landing-command',
+      label: 'Find an action',
+      placeholder: 'Find an action…',
+      props: {
+        items: LANDING_COMMANDS,
+        value:
+          node.attrs['data-landing-command-value'] === ''
+            ? null
+            : node.attrs['data-landing-command-value'],
+      },
+      onEmit: {
+        Edited: () => undefined,
+        Picked: ({ value }: { value: string | null }) =>
+          DocsMessage.PickedLandingCommand({ value }),
+      },
+      ...(node.className === undefined ? {} : { className: node.className }),
+    } as any)
   if (node.attrs?.['data-landing-chart-variant'] !== undefined)
     return EChart(h, {
       hostId: LANDING_CHART_ID,
