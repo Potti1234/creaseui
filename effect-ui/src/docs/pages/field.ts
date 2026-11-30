@@ -229,12 +229,12 @@ const FieldDemo = Html.component({
             .class('m-0 flex min-w-0 flex-col gap-6 border-0 p-0')
             .children(
               h.legend
-                .class('mb-0 text-base font-medium')
+                .class('mb-1.5 text-base font-medium')
                 .children(copy.paymentMethod),
               h.p
-                .class('m-0 -mt-4 text-sm text-muted-foreground')
+                .class('m-0 text-sm text-muted-foreground')
                 .children(copy.secureTransactions),
-              h.div.class('mt-6 flex w-full flex-col gap-7').children(
+              h.div.class('flex w-full flex-col gap-7').children(
                 field('card-name', copy.nameOnCard, parts =>
                   input('card-name', 'Evil Rabbit', { required: true }, parts),
                 ),
@@ -279,10 +279,10 @@ const FieldDemo = Html.component({
             .class('m-0 flex min-w-0 flex-col gap-6 border-0 p-0')
             .children(
               h.legend
-                .class('mb-0 text-base font-medium')
+                .class('mb-1.5 text-base font-medium')
                 .children(copy.billingAddress),
               h.p
-                .class('m-0 -mt-4 text-sm text-muted-foreground')
+                .class('m-0 text-sm text-muted-foreground')
                 .children(copy.billingAddressDescription),
               checkbox('sameAsShipping', copy.sameAsShipping),
             ),
@@ -513,11 +513,11 @@ const FieldDemo = Html.component({
           .children(
             h.legend
               .class(
-                'flex w-fit items-center gap-2 text-sm leading-snug font-medium',
+                'mb-1.5 flex w-fit items-center gap-2 text-sm leading-snug font-medium',
               )
               .children(title),
             h.p
-              .class('m-0 -mt-4 text-sm leading-normal text-muted-foreground')
+              .class('m-0 text-sm leading-normal text-muted-foreground')
               .children(description),
             h.div.class('flex w-full flex-col gap-3').children(...children),
           )

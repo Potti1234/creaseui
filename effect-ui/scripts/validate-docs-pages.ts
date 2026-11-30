@@ -512,6 +512,47 @@ const validateColorPicker = async (page: Page) => {
   }
 }
 
+const validateFieldsetSpacing = async (page: Page) => {
+  const legends = page.locator('.docs-example-stage fieldset > legend')
+  await legends.first().waitFor()
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    const measured = await legends.evaluateAll(elements =>
+      elements.flatMap(legend => {
+        const description = legend.nextElementSibling
+        if (!description?.matches('p')) return []
+        return [
+          {
+            name: legend.textContent,
+            gap:
+              description.getBoundingClientRect().top -
+              legend.getBoundingClientRect().bottom,
+          },
+        ]
+      }),
+    )
+    for (const name of [
+      'Payment Method',
+      'Billing Address',
+      'طريقة الدفع',
+      'عنوان الفوترة',
+      'Responses',
+      'Tasks',
+    ]) {
+      assert.ok(
+        measured.some(fieldset => fieldset.name === name),
+        `Missing ${name} fieldset`,
+      )
+    }
+    for (const { name, gap } of measured) {
+      assert.ok(
+        gap >= 0,
+        `${name} overlaps its description at ${width}px by ${-gap}px`,
+      )
+    }
+  }
+}
+
 const validateOverflowActions = async (page: Page) => {
   for (const id of ['capped-toolbar', 'dropdown-actions']) {
     const section = page.locator(`[id="overflowlist-—-${id}"]`)
@@ -633,6 +674,7 @@ for (const entry of catalogOrder) {
     if (entry.slug === 'time-input') await validateTimeInputPicker(page)
     if (entry.slug === 'date-time-input') await validateTimeSuggestions(page)
     if (entry.slug === 'color-picker') await validateColorPicker(page)
+    if (entry.slug === 'field') await validateFieldsetSpacing(page)
     if (entry.slug === 'toast') {
       await validateToasts(page)
       await validateToastPositions(page)
