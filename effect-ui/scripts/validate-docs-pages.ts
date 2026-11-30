@@ -1209,6 +1209,107 @@ const validateNavigationMenu = async (page: Page) => {
   assert.deepEqual(documentLoads, [])
 }
 
+const validatePagination = async (page: Page) => {
+  const timeout = 5_000
+  await page.evaluate(async () => {
+    await document.fonts.ready
+  })
+  const example = (name: string) =>
+    page.locator('.docs-example-section').filter({
+      has: page.getByRole('heading', { name, exact: true }),
+    })
+  const documentLoads: string[] = []
+  page.on('request', request => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame())
+      documentLoads.push(request.url())
+  })
+  const locationState = () =>
+    page.evaluate(() => ({
+      url: window.location.href,
+      top: window.scrollY,
+      timeOrigin: performance.timeOrigin,
+      historySize: window.history.length,
+    }))
+  const activate = async (
+    button: Locator,
+    expected: Locator,
+    key?: 'Enter' | 'Space',
+  ) => {
+    await button.evaluate(
+      element => element.scrollIntoView({ block: 'center' }),
+      undefined,
+      { timeout },
+    )
+    const before = await locationState()
+    if (key === undefined) await button.click({ timeout })
+    else await button.press(key, { timeout })
+    await expected.waitFor({ timeout })
+    assert.deepEqual(
+      await locationState(),
+      before,
+      `Page changed after activating ${await button.getAttribute('aria-label')}`,
+    )
+  }
+  const button = (scope: Locator, name: string) =>
+    scope.getByRole('button', { name, exact: true })
+  const current = (scope: Locator, name: string) =>
+    button(scope, name).and(scope.locator('[aria-current="page"]'))
+  for (const [scope, label] of [
+    [page.locator('.docs-hero'), 'Page 7'],
+    [example('Addressable pages'), 'Page 5'],
+    [example('In-place results'), 'Page 3'],
+    [example('Compact neighborhood'), 'Page 12'],
+    [example('Simple'), 'Page 3'],
+  ] as const) {
+    await activate(button(scope, label), current(scope, label))
+    assert.equal(await scope.locator('[aria-current="page"]').count(), 1)
+  }
+
+  const boundary = example('Disabled boundary')
+  const previous = button(boundary, 'Previous')
+  assert.ok(await previous.isDisabled())
+  await activate(button(boundary, 'Next'), current(boundary, 'Page 2'), 'Space')
+  await activate(previous, current(boundary, 'Page 1'), 'Enter')
+  assert.ok(await previous.isDisabled())
+
+  const rtl = example('RTL')
+  assert.equal(await rtl.getByRole('navigation').getAttribute('dir'), 'rtl')
+  await activate(button(rtl, 'التالي'), current(rtl, 'الصفحة 3'))
+  await activate(button(rtl, 'السابق'), current(rtl, 'الصفحة 2'))
+
+  const icons = example('Icons Only')
+  const count = icons.getByRole('status')
+  await activate(
+    button(icons, 'Next'),
+    count.getByText('Page 3 of 5', { exact: true }),
+  )
+  await activate(
+    button(icons, 'Previous'),
+    count.getByText('Page 2 of 5', { exact: true }),
+  )
+  const rows = icons.getByRole('combobox', {
+    name: 'Rows per page',
+    exact: true,
+  })
+  await rows.evaluate(
+    element => element.scrollIntoView({ block: 'center' }),
+    undefined,
+    { timeout },
+  )
+  const beforeRows = await locationState()
+  await rows.click({ timeout })
+  await page.getByRole('option', { name: '50', exact: true }).click({ timeout })
+  await count.getByText('Page 1 of 5', { exact: true }).waitFor({ timeout })
+  assert.match(await rows.innerText(), /50/u)
+  assert.ok(await button(icons, 'Previous').isDisabled())
+  assert.deepEqual(
+    await locationState(),
+    beforeRows,
+    'Page changed after selecting rows per page',
+  )
+  assert.deepEqual(documentLoads, [])
+}
+
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
 const reports: Array<PageReport> = []
@@ -1314,6 +1415,7 @@ for (const entry of catalogOrder) {
     if (entry.slug === 'multi-selector') await validateMultiSelectorChecks(page)
     if (entry.slug === 'navigation-menu') await validateNavigationMenu(page)
     if (entry.slug === 'overflow-list') await validateOverflowActions(page)
+    if (entry.slug === 'pagination') await validatePagination(page)
     if (entry.slug === 'sidebar') await validateSidebarAlignment(page)
     if (entry.slug === 'slider') await validateSliderCrossing(page)
     reports.push({

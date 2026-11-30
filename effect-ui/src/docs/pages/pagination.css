@@ -35,7 +35,7 @@
 .pagination-docs-link[aria-current='page'] {
   border-color: var(--input);
 }
-.pagination-docs-link[aria-disabled='true'] {
+.pagination-docs-link:disabled {
   pointer-events: none;
   opacity: 0.5;
 }

@@ -4591,7 +4591,7 @@ export const pageMetadata = {
       {
         title: 'Addressable pages',
         description:
-          'The router-owned page generates real URLs and a finite current neighborhood.',
+          'The code example generates page URLs from the current page. The live preview updates in place.',
       },
       {
         title: 'In-place results',
