@@ -2834,6 +2834,7 @@ type LandingDemoState = Readonly<{
   chartPeriod: string
   chartSeries: string
   copiedInstall: boolean
+  framework: string | null
 }>
 const landingEventRow = (event: string, active: boolean): SerializedNode => ({
   tag: 'li',
@@ -3479,6 +3480,28 @@ const transformLandingNode = (
       ]
     }
   }
+  if (
+    node.attrs?.['data-slot'] === 'command' &&
+    landingText(node).includes('Search frameworks') === false &&
+    node.children?.some(
+      child =>
+        typeof child !== 'string' &&
+        child.attrs?.id === 'landing-framework-input-wrapper',
+    ) === true
+  )
+    attrs['data-landing-framework-value'] = state.framework ?? ''
+  if (
+    node.tag === 'p' &&
+    node.className === 'text-xs text-muted-foreground' &&
+    (node.children?.[0] === 'Try typing “Effect UI”.' ||
+      (typeof node.children?.[0] === 'string' &&
+        node.children[0].endsWith(' selected.')))
+  )
+    children = [
+      state.framework === null
+        ? 'Try typing “Effect UI”.'
+        : `${state.framework} selected.`,
+    ]
   const labels = landingApps.map(app => app.label)
   const descriptions = landingApps.map(app => app.description)
   if (
@@ -3620,6 +3643,7 @@ const Docs = Html.component({
     landingChartPeriod: Schema.String,
     landingChartSeries: Schema.String,
     landingCopiedInstall: Schema.Boolean,
+    landingFramework: Schema.NullOr(Schema.String),
   }),
   message: DocsMessage,
 }).make({
@@ -3669,6 +3693,7 @@ const Docs = Html.component({
     landingChartPeriod: 'month',
     landingChartSeries: 'both',
     landingCopiedInstall: false,
+    landingFramework: null,
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -4122,6 +4147,8 @@ const Docs = Html.component({
           )
         : $,
     ClearedLandingCopyInstall: $ => $.evolve({ landingCopiedInstall: false }),
+    PickedLandingFramework: ($, { value }) =>
+      $.evolve({ landingFramework: value }),
     SelectedChartVariant: ($, { hostId, variant }) =>
       $.evolve({
         chartOpenSelect: '',
@@ -4198,6 +4225,7 @@ const Docs = Html.component({
       landingChartPeriod,
       landingChartSeries,
       landingCopiedInstall,
+      landingFramework,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -4245,6 +4273,7 @@ const Docs = Html.component({
                   chartPeriod: landingChartPeriod,
                   chartSeries: landingChartSeries,
                   copiedInstall: landingCopiedInstall,
+                  framework: landingFramework,
                 }).map(node => renderSerialized(h, node) as never),
               )
           : (guide !== undefined &&

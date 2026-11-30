@@ -83,6 +83,7 @@ export const DocsMessage = UiSchema.TaggedEnum({
   ClickedLandingCopyInstall: {},
   CompletedLandingCopyInstall: { success: Schema.Boolean },
   ClearedLandingCopyInstall: {},
+  PickedLandingFramework: { value: Schema.NullOr(Schema.String) },
 })
 export type DocsMessage = typeof DocsMessage.Type
 

@@ -1,13 +1,16 @@
 import { Component, Mount } from '@effect/ui'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
-import { EChart } from '#components'
+import { Combobox, EChart } from '#components'
 import { TUTORIAL_CHAPTERS } from '../../../../src/docs/tutorial/chapter-meta'
 import { DocsMessage, type DocsGuide } from '../types'
 import { LANDING_CHART_ID } from './landing-chart'
 import { section } from './setup'
 import { tutorialChapterDom, type SerializedNode } from './tutorial-static'
 
+const LANDING_FRAMEWORKS = ['Foldkit', 'Elm', 'React', 'Vue', 'Svelte'].map(
+  value => ({ value, label: value }),
+)
 const DEMO_REPO = 'https://github.com/Potti1234/creaseui-demo'
 const tagHref = (tag: string | null) =>
   tag === null ? undefined : `${DEMO_REPO}/releases/tag/${tag}`
@@ -307,6 +310,28 @@ export const renderSerialized = (
     return h.span
       .attr('style', 'display: contents;')
       .onMount(RenderSerializedSvg({ markup: serializedSvgMarkup(node) }))
+  if (node.attrs?.['data-landing-framework-value'] !== undefined)
+    return h.div
+      .class(node.className)
+      .attrs({ 'data-slot': 'command' })
+      .children(
+        Combobox(h, {
+          key: 'landing-framework',
+          label: 'Search frameworks',
+          placeholder: 'Search frameworks…',
+          props: {
+            items: LANDING_FRAMEWORKS,
+            value:
+              node.attrs['data-landing-framework-value'] === ''
+                ? null
+                : node.attrs['data-landing-framework-value'],
+          },
+          onEmit: {
+            Picked: ({ value }: { value: string | null }) =>
+              DocsMessage.PickedLandingFramework({ value }),
+          },
+        } as any) as never,
+      )
   if (node.attrs?.['data-landing-chart-variant'] !== undefined)
     return EChart(h, {
       hostId: LANDING_CHART_ID,
