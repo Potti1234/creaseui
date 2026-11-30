@@ -2840,9 +2840,15 @@ const transformCheckoutNode = (node: any, encoded: string): any => {
   return { ...node, attrs, children }
 }
 const transformTableDirectionNode = (node: any, rtl: boolean): any => {
-  if (typeof node === 'string') return node
+  if (typeof node === 'string') {
+    if (node === 'LTR' || node === 'RTL') return rtl ? 'RTL' : 'LTR'
+    return node
+  }
   const attrs = { ...(node.attrs ?? {}) }
-  if (node.className === 'flex h-full w-full flex-col gap-2.5 p-1')
+  if (
+    node.className === 'flex h-full w-full flex-col gap-2.5 p-1' ||
+    node.className === 'relative flex h-dvh w-full flex-col gap-2 p-1'
+  )
     attrs.dir = rtl ? 'rtl' : 'ltr'
   if (node.tag === 'button' && attrs['aria-label'] !== undefined) {
     const label = attrs['aria-label']
@@ -2850,6 +2856,10 @@ const transformTableDirectionNode = (node: any, rtl: boolean): any => {
       attrs['aria-label'] = rtl
         ? 'Switch to LTR layout'
         : 'Switch to RTL layout'
+      attrs['data-block-table-direction'] = ''
+    }
+    if (label === 'LTR' || label === 'RTL') {
+      attrs['aria-label'] = rtl ? 'RTL' : 'LTR'
       attrs['data-block-table-direction'] = ''
     }
   }
