@@ -247,6 +247,7 @@ export const ColorPicker = <Msg>(
             : picker.popup.trigger({
                 element: h.button
                   .attrs({
+                    id: `${id}-trigger`,
                     'data-slot': 'color-picker-trigger',
                     'aria-label': `${label}, ${picker.hex}`,
                   })

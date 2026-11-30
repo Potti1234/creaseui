@@ -391,15 +391,17 @@ const validateToastPositions = async (page: Page) => {
 const openColorPicker = async (page: Page, trigger: Locator, touch = false) => {
   await trigger.scrollIntoViewIfNeeded()
   const frames = await trigger.evaluateHandle(anchor => {
+    const anchorId = anchor.id
     const failures: string[] = []
     let painted = 0
     const initialPageWidth = document.documentElement.scrollWidth
     const frames = {
       sample() {
-        const panel = anchor.parentElement?.querySelector(
+        const current = document.getElementById(anchorId)
+        const panel = current?.parentElement?.querySelector(
           'dialog [data-slot="color-picker-content"]',
         )
-        if (panel) {
+        if (current && panel) {
           const box = panel.getBoundingClientRect()
           const style = getComputedStyle(panel)
           if (
@@ -408,7 +410,7 @@ const openColorPicker = async (page: Page, trigger: Locator, touch = false) => {
             Number(style.opacity) > 0
           ) {
             painted += 1
-            const button = anchor.getBoundingClientRect()
+            const button = current.getBoundingClientRect()
             const gap = Math.min(
               Math.abs(box.top - button.bottom),
               Math.abs(button.top - box.bottom),
@@ -440,9 +442,14 @@ const openColorPicker = async (page: Page, trigger: Locator, touch = false) => {
       },
     }
     let frame = requestAnimationFrame(frames.sample)
-    return () => {
-      cancelAnimationFrame(frame)
-      return { failures, painted }
+    return {
+      get painted() {
+        return painted
+      },
+      stop() {
+        cancelAnimationFrame(frame)
+        return failures
+      },
     }
   })
 
@@ -450,17 +457,11 @@ const openColorPicker = async (page: Page, trigger: Locator, touch = false) => {
   else await trigger.click()
   const panel = page.locator('dialog [data-slot="color-picker-content"]')
   await panel.waitFor({ timeout: 5_000 })
-  await page.waitForFunction(
-    node => getComputedStyle(node).opacity === '1',
-    await panel.elementHandle(),
-    { timeout: 5_000 },
-  )
-  await page.evaluate(
-    () => new Promise<void>(resolve => requestAnimationFrame(() => resolve())),
-  )
-  const { failures, painted } = await frames.evaluate(stop => stop())
+  await page.waitForFunction(sample => sample.painted >= 2, frames, {
+    timeout: 5_000,
+  })
+  const failures = await frames.evaluate(sample => sample.stop())
   await frames.dispose()
-  assert.ok(painted > 0)
   assert.deepEqual(failures, [])
   return panel
 }
