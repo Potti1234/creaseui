@@ -123,7 +123,7 @@ export const applyDataGridRows = <Row>(
 }
 
 export const dataGridClasses = {
-  root: 'relative grid min-w-0 gap-3 text-sm',
+  root: 'relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 text-sm',
   toolbar: 'flex flex-wrap items-center justify-end gap-2',
   toolbarGroup: 'flex flex-wrap items-center gap-1.5',
   button:
@@ -137,7 +137,7 @@ export const dataGridClasses = {
   panelRow: 'flex items-center justify-between gap-2',
   panelLabel: 'px-2 py-1.5 text-xs font-medium text-muted-foreground',
   columnMenu:
-    'absolute start-0 top-full z-50 grid w-60 gap-0.5 rounded-md border bg-popover p-1 text-sm text-popover-foreground shadow-md',
+    'grid w-60 gap-0.5 rounded-md border bg-popover p-1 text-sm text-popover-foreground shadow-md data-ending-style:invisible',
   columnMenuItem:
     'relative flex min-h-8 w-full items-center gap-2 rounded-sm py-1.5 pe-8 ps-2 text-start text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring',
   columnMenuSeparator: 'my-1 h-px bg-border',
@@ -320,93 +320,48 @@ export const DataGrid = <Row, Msg, R = never>(
       )
 
       const effectiveDirection = state.directionOverride ?? direction
-      const columnMenuItem = (
-        label: string,
-        message: typeof Message.Type,
-        iconName: 'chevron-up' | 'chevron-down' | 'x' | 'eye-off',
-        checked = false,
-      ) =>
-        parts
-          .button(
-            h.button
-              .key(label)
-              .class(styles.columnMenuItem)
-              .attrs({
-                role: 'menuitemcheckbox',
-                'aria-checked': String(checked),
-              }),
-            message,
-          )
-          .children(
-            Icon(h, {
-              name: iconName,
+      const columnMenu = MenuPopup(
+        h,
+        parts.columnMenu,
+        parts.columnMenuItems,
+        {
+          label:
+            parts.currentColumn === undefined
+              ? 'Column actions'
+              : `${parts.currentColumn.header} column menu`,
+          className: styles.columnMenu,
+          decorateItem: ({ value }) => {
+            const icon = Icon(h, {
+              name:
+                value === 'asc'
+                  ? 'chevron-up'
+                  : value === 'desc'
+                    ? 'chevron-down'
+                    : value === 'reset'
+                      ? 'x'
+                      : 'eye-off',
               size: 'sm',
-              className: 'size-4 shrink-0 text-muted-foreground',
-            }),
-            label,
-            checked
-              ? Icon(h, {
-                  name: 'check',
-                  size: 'sm',
-                  className: 'ms-auto size-4 shrink-0 text-foreground',
-                })
-              : undefined,
-          )
-      const columnMenu = (
-        column: GridColumn,
-        sort: (typeof state.sorting)[number] | undefined,
-      ) =>
-        state.columnMenu === column.id
-          ? [
-              parts.button(
-                h.button
-                  .key(`${column.id}-menu-backdrop`)
-                  .class('fixed inset-0 z-40 cursor-default bg-transparent')
-                  .attrs({
-                    'aria-hidden': 'true',
-                    tabindex: '-1',
-                  }),
-                Message.ColumnMenuClosed(),
-              ),
-              h.div
-                .key(`${column.id}-menu`)
-                .class(styles.columnMenu)
-                .attr('data-slot', 'data-grid-column-menu')
-                .children(
-                  columnMenuItem(
-                    'Sort asc',
-                    Message.SortDirectionPicked({
-                      column: column.id,
-                      desc: false,
-                    }),
-                    'chevron-up',
-                    sort !== undefined && !sort.desc,
-                  ),
-                  columnMenuItem(
-                    'Sort desc',
-                    Message.SortDirectionPicked({
-                      column: column.id,
-                      desc: true,
-                    }),
-                    'chevron-down',
-                    sort !== undefined && sort.desc,
-                  ),
-                  sort === undefined
-                    ? undefined
-                    : columnMenuItem(
-                        'Remove sort',
-                        Message.SortRemoved({ column: column.id }),
-                        'x',
-                      ),
-                  h.div.class(styles.columnMenuSeparator),
-                  columnMenuItem(
-                    'Hide column',
-                    Message.ColumnToggled({ column: column.id }),
-                    'eye-off',
-                  ),
-                ),
-            ]
-          : undefined
+            })
+            return value === 'asc' || value === 'desc'
+              ? {
+                  kind: 'checkbox',
+                  checked:
+                    parts.columnSort !== undefined &&
+                    parts.columnSort.desc === (value === 'desc'),
+                  icon,
+                  inset: true,
+                  closeOnClick: false,
+                }
+              : { icon, separatorBefore: value === 'hide', closeOnClick: false }
+          },
+        },
+        {
+          ...contextStyles,
+          item: `${contextStyles.item} ${styles.columnMenuItem}`,
+          separator: styles.columnMenuSeparator,
+        },
+        true,
+      )
       const toolbar = h.div
         .class(styles.toolbar)
         .attr('data-slot', 'data-grid-toolbar')
@@ -547,6 +502,8 @@ export const DataGrid = <Row, Msg, R = never>(
             )
       const editorFor = (row: DataGridRow, column: GridColumn) => {
         const value = state.editing?.value ?? ''
+        const error = state.editing?.error
+        const errorId = `${id}-editor-error`
         const file = column.variant === 'file'
         const label = `Edit ${column.header}`
         if (column.variant === 'date')
@@ -716,8 +673,19 @@ export const DataGrid = <Row, Msg, R = never>(
                         column.numberStep === undefined
                           ? undefined
                           : String(column.numberStep),
+                      'data-grid-number-input':
+                        column.variant === 'number' ? '' : undefined,
+                      'aria-invalid': error === undefined ? undefined : 'true',
+                      'aria-describedby':
+                        error === undefined ? undefined : errorId,
                     })
-                    .value(value),
+                    .forward(element =>
+                      // Leave incomplete native number drafts in the field while typing.
+                      column.variant === 'number'
+                        ? element.attr('value', value)
+                        : element.value(value),
+                    ),
+                  column.variant === 'number',
                 )
         return parts
           .fitEditor(
@@ -727,10 +695,25 @@ export const DataGrid = <Row, Msg, R = never>(
           )
           .children(
             input,
+            error === undefined
+              ? undefined
+              : h.p
+                  .class('text-sm')
+                  .attrs({ id: errorId, role: 'alert' })
+                  .style({ color: 'var(--destructive)' })
+                  .children(error),
             h.div
               .class(styles.toolbarGroup)
               .children(
-                button(file ? 'Done' : 'Save', Message.Saved({ move: 'none' })),
+                column.variant === 'number'
+                  ? h.button
+                      .class(styles.button)
+                      .attrs({ type: 'button', 'data-grid-number-save': '' })
+                      .children('Save')
+                  : button(
+                      file ? 'Done' : 'Save',
+                      Message.Saved({ move: 'none' }),
+                    ),
                 file ? undefined : button('Cancel', Message.Canceled()),
               ),
           )
@@ -875,9 +858,12 @@ export const DataGrid = <Row, Msg, R = never>(
                         sort => sort.id === column.id,
                       )
                       const sort = state.sorting[order]
+                      const definition = byId.get(column.id)
+                      const compact = (definition?.width ?? 120) < 80
                       return h.th
                         .key(column.id)
                         .class(styles.head)
+                        .style({ paddingInline: '0' })
                         .attrs({
                           scope: 'col',
                           'aria-sort':
@@ -888,35 +874,38 @@ export const DataGrid = <Row, Msg, R = never>(
                               : undefined,
                         })
                         .children(
-                          parts
-                            .button(
-                              h.button.class(styles.quietButton).attrs({
-                                'aria-label': `${column.header} column menu`,
-                                'aria-haspopup': 'menu',
-                                'aria-expanded': String(
-                                  state.columnMenu === column.id,
-                                ),
-                              }),
-                              Message.ColumnMenuToggled({ column: column.id }),
-                            )
+                          parts.columnMenu
+                            .trigger({
+                              element: h.button
+                                .class(styles.quietButton)
+                                .style({
+                                  gap: compact ? '0' : '0.25rem',
+                                  paddingInline: compact
+                                    ? '0.125rem'
+                                    : '0.25rem',
+                                })
+                                .attrs({
+                                  id: parts.columnTriggerId(column.id),
+                                  'aria-label': `${column.header} column menu`,
+                                  title: column.header,
+                                }),
+                            })
                             .children(
-                              byId.get(column.id)?.icon,
+                              compact ? undefined : definition?.icon,
                               h.span
-                                .class('min-w-0 truncate')
+                                .class('min-w-0 flex-1 truncate')
                                 .children(column.header),
-                              sort === undefined
-                                ? undefined
-                                : h.span
-                                    .attr('aria-hidden', 'true')
-                                    .children(sort.desc ? '↓' : '↑'),
                               Icon(h, {
-                                name: 'chevron-down',
+                                name:
+                                  sort === undefined
+                                    ? 'chevron-down'
+                                    : sort.desc
+                                      ? 'arrow-down'
+                                      : 'arrow-up',
                                 size: '2xs',
-                                className:
-                                  'ms-auto size-3.5 shrink-0 text-muted-foreground',
+                                className: 'shrink-0 text-muted-foreground',
                               }),
                             ),
-                          columnMenu(column, sort),
                         )
                     }),
                   ),
@@ -1052,6 +1041,7 @@ export const DataGrid = <Row, Msg, R = never>(
                 .attr('role', 'status')
                 .children(state.status),
           context.contextTrigger(h.div).children(frame),
+          columnMenu,
           MenuPopup(
             h,
             context,

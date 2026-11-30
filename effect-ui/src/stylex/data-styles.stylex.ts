@@ -534,6 +534,7 @@ export const dataGrid = stylex.create({
   root: {
     position: 'relative',
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     minWidth: 0,
     gap: 12,
     fontSize: '0.875rem',
@@ -714,10 +715,6 @@ export const dataGrid = stylex.create({
     color: 'var(--muted-foreground)',
   },
   columnMenu: {
-    position: 'absolute',
-    insetInlineStart: 0,
-    top: '100%',
-    zIndex: 50,
     display: 'grid',
     width: 240,
     gap: 2,
@@ -729,6 +726,7 @@ export const dataGrid = stylex.create({
     backgroundColor: 'var(--popover)',
     color: 'var(--popover-foreground)',
     boxShadow: 'var(--shadow-md)',
+    visibility: { default: null, ':is([data-ending-style])': 'hidden' },
   },
   columnMenuItem: {
     position: 'relative',

@@ -85,6 +85,8 @@ const State = Schema.Struct({
     Schema.Struct({
       cell: CellAddress,
       value: Schema.String,
+      badInput: Schema.optional(Schema.Boolean),
+      error: Schema.optional(Schema.String),
       optionQuery: Schema.optional(Schema.String),
     }),
   ),
@@ -93,6 +95,9 @@ const State = Schema.Struct({
   selectedRows: Schema.Array(Schema.String),
   rowAnchor: Schema.NullOr(Schema.String),
   sorting: Schema.Array(Sort),
+  sortScroll: Schema.optional(
+    Schema.Struct({ version: Schema.Number, focusVersion: Schema.Number }),
+  ),
   hidden: Schema.Array(Schema.String),
   columnMenu: Schema.String,
   directionOverride: Schema.NullOr(Schema.Literals(['ltr', 'rtl'])),
@@ -131,6 +136,17 @@ const Message = UiSchema.TaggedEnum({
   Keyed: { key: Schema.String, shift: Schema.Boolean, mod: Schema.Boolean },
   Started: { cell: CellAddress, seed: Schema.NullOr(Schema.String) },
   Drafted: { value: Schema.String },
+  NumberDrafted: {
+    cell: CellAddress,
+    value: Schema.String,
+    badInput: Schema.Boolean,
+  },
+  NumberSaved: {
+    cell: CellAddress,
+    value: Schema.String,
+    badInput: Schema.Boolean,
+    move: Motion,
+  },
   OptionQueryChanged: { value: Schema.String },
   ValuePicked: { value: Schema.String },
   Saved: { move: Motion },
@@ -150,7 +166,7 @@ const Message = UiSchema.TaggedEnum({
   SortDirectionPicked: { column: Schema.String, desc: Schema.Boolean },
   SortRemoved: { column: Schema.String },
   ColumnMenuToggled: { column: Schema.String },
-  ColumnMenuClosed: {},
+  ColumnMenuClosed: { column: Schema.optional(Schema.String) },
   DirectionToggled: {},
   Filtered: { column: Schema.String, value: Schema.String },
   ColumnToggled: { column: Schema.String },
@@ -233,8 +249,24 @@ const shownColumns = (state: State, props: Props) => {
   })
 }
 
-const displayRows = (rows: readonly DataGridRow[], state: State) =>
-  rows
+const parseNumber = (input: string) => {
+  const text = input.trim()
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu.test(text)) return
+  const number = Number(text)
+  return Number.isFinite(number) ? number : undefined
+}
+
+const displayRows = (
+  rows: readonly DataGridRow[],
+  state: State,
+  props: Props,
+) => {
+  const numeric = new Set(
+    props.columns
+      .filter(column => column.variant === 'number')
+      .map(column => column.id),
+  )
+  return rows
     .filter(row =>
       Object.entries(state.filters).every(([column, filter]) =>
         folded(rowValue(row, column)).includes(folded(filter).trim()),
@@ -242,14 +274,25 @@ const displayRows = (rows: readonly DataGridRow[], state: State) =>
     )
     .sort((left, right) => {
       for (const { id, desc } of state.sorting) {
-        const compared = collator.compare(
-          rowValue(left, id),
-          rowValue(right, id),
-        )
-        if (compared !== 0) return desc ? -compared : compared
+        const a = rowValue(left, id)
+        const b = rowValue(right, id)
+        if (numeric.has(id)) {
+          const first = parseNumber(a)
+          const second = parseNumber(b)
+          // Keep empty numeric cells below populated cells in either direction.
+          if (first === undefined || second === undefined) {
+            if (first !== second) return first === undefined ? 1 : -1
+          } else if (first !== second) {
+            return (first < second ? -1 : 1) * (desc ? -1 : 1)
+          }
+        } else {
+          const compared = collator.compare(a, b)
+          if (compared !== 0) return desc ? -compared : compared
+        }
       }
       return 0
     })
+}
 
 const coordinates = (
   cell: CellAddress,
@@ -390,9 +433,9 @@ const acceptedValue = (
 ): string | undefined => {
   if (value === '') return value
   if (column.variant === 'number') {
-    const number = Number(value)
+    const number = parseNumber(value)
     if (
-      !Number.isFinite(number) ||
+      number === undefined ||
       number < (column.numberMin ?? -Infinity) ||
       number > (column.numberMax ?? Infinity)
     )
@@ -418,6 +461,24 @@ const acceptedValue = (
     return /^(true|1|yes|✓)$/i.test(value) ? 'true' : 'false'
   return value
 }
+
+const numberError = (column: GridColumn) => {
+  const { numberMin: min, numberMax: max } = column
+  if (min !== undefined && max !== undefined)
+    return `Enter a number from ${min} to ${max}.`
+  if (min !== undefined) return `Enter a number of at least ${min}.`
+  if (max !== undefined) return `Enter a number of at most ${max}.`
+  return 'Enter a number.'
+}
+
+const withSorting = (state: State, sorting: State['sorting']): State => ({
+  ...state,
+  sorting,
+  sortScroll: {
+    version: (state.sortScroll?.version ?? 0) + 1,
+    focusVersion: state.focusVersion,
+  },
+})
 
 const setValue = (
   data: Values,
@@ -634,7 +695,7 @@ const step = (
       )
         return state
       const edited =
-        state.editing === null
+        state.editing === null || state.editing.badInput === true
           ? state
           : updatedCell(state, props, state.editing.cell, state.editing.value)
       return {
@@ -654,6 +715,38 @@ const step = (
       return state.editing === null
         ? state
         : { ...state, editing: { ...state.editing, value: message.value } }
+    case 'NumberDrafted':
+      return state.editing === null ||
+        !sameCell(state.editing.cell, message.cell)
+        ? state
+        : {
+            ...state,
+            editing: {
+              ...state.editing,
+              // A native number input reports an empty value for an unfinished edit.
+              value: message.badInput ? state.editing.value : message.value,
+              badInput: message.badInput,
+              error: undefined,
+            },
+          }
+    case 'NumberSaved':
+      return state.editing === null ||
+        !sameCell(state.editing.cell, message.cell)
+        ? state
+        : step(
+            {
+              ...state,
+              editing: {
+                ...state.editing,
+                value: message.value,
+                badInput: message.badInput,
+              },
+            },
+            Message.Saved({ move: message.move }),
+            props,
+            rows,
+            columns,
+          )
     case 'OptionQueryChanged':
       return state.editing === null
         ? state
@@ -674,6 +767,15 @@ const step = (
       if (state.editing === null) return state
       const { cell, value } = state.editing
       const column = columns.find(column => column.id === cell.column)
+      if (
+        column?.variant === 'number' &&
+        (state.editing.badInput === true ||
+          acceptedValue(value, column) === undefined)
+      )
+        return {
+          ...state,
+          editing: { ...state.editing, error: numberError(column) },
+        }
       if (column !== undefined && acceptedValue(value, column) === undefined)
         return state
       const next = updatedCell(
@@ -747,32 +849,31 @@ const step = (
       const sorting = message.extend
         ? state.sorting.filter(entry => entry.id !== message.column)
         : []
-      return {
-        ...state,
-        sorting: current?.desc
+      return withSorting(
+        state,
+        current?.desc
           ? sorting
           : [...sorting, { id: message.column, desc: current !== undefined }],
-      }
+      )
     }
     case 'SortDirectionPicked':
-      return {
-        ...state,
-        sorting: [{ id: message.column, desc: message.desc }],
-        columnMenu: '',
-      }
+      return withSorting({ ...state, columnMenu: '' }, [
+        { id: message.column, desc: message.desc },
+      ])
     case 'SortRemoved':
-      return {
-        ...state,
-        sorting: state.sorting.filter(entry => entry.id !== message.column),
-        columnMenu: '',
-      }
+      return withSorting(
+        { ...state, columnMenu: '' },
+        state.sorting.filter(entry => entry.id !== message.column),
+      )
     case 'ColumnMenuToggled':
       return {
         ...state,
         columnMenu: state.columnMenu === message.column ? '' : message.column,
       }
     case 'ColumnMenuClosed':
-      return { ...state, columnMenu: '' }
+      return message.column === undefined || state.columnMenu === message.column
+        ? { ...state, columnMenu: '' }
+        : state
     case 'DirectionToggled':
       return {
         ...state,
@@ -1117,9 +1218,40 @@ const GridMount = Mount.makeStream(
               }),
             )
         }
+        const numericDraft = (input: EventTarget | null) => {
+          if (
+            !(input instanceof HTMLInputElement) ||
+            !input.hasAttribute('data-grid-number-input')
+          )
+            return
+          const hit = pointerCell(root, input)
+          if (hit !== null)
+            return {
+              cell: hit.address,
+              value: input.value,
+              badInput: input.validity.badInput,
+            }
+        }
         const keyboard = (event: KeyboardEvent) => {
           if (event.defaultPrevented || event.isComposing || event.altKey)
             return
+          if (event.key === 'Tab' || event.key === 'Enter') {
+            // Read the live numeric value even if the last draft message is still queued.
+            const draft = numericDraft(event.target)
+            if (draft !== undefined) {
+              event.preventDefault()
+              const move =
+                event.key === 'Tab'
+                  ? event.shiftKey
+                    ? 'left'
+                    : 'right'
+                  : event.shiftKey
+                    ? 'up'
+                    : 'down'
+              notify(Message.NumberSaved({ ...draft, move }))
+              return
+            }
+          }
           if (
             args.editing &&
             event.key === 'Escape' &&
@@ -1211,6 +1343,22 @@ const GridMount = Mount.makeStream(
             Message.Pasted({ text: event.clipboardData.getData('text/plain') }),
           )
         }
+        const numberInput = (event: Event) => {
+          const draft = numericDraft(event.target)
+          if (draft !== undefined) notify(Message.NumberDrafted(draft))
+        }
+        const numberSave = (event: MouseEvent) => {
+          if (
+            !(event.target instanceof Element) ||
+            event.target.closest('[data-grid-number-save]') === null
+          )
+            return
+          const draft = numericDraft(
+            root.querySelector('[data-grid-number-input]'),
+          )
+          if (draft !== undefined)
+            notify(Message.NumberSaved({ ...draft, move: 'none' }))
+        }
         const fileChange = (event: Event) => {
           const input = event.target
           if (
@@ -1252,6 +1400,8 @@ const GridMount = Mount.makeStream(
             root.addEventListener('copy', copy)
             root.addEventListener('cut', copy)
             root.addEventListener('paste', paste)
+            root.addEventListener('input', numberInput)
+            root.addEventListener('click', numberSave)
             root.addEventListener('change', fileChange)
           }),
           () =>
@@ -1265,6 +1415,8 @@ const GridMount = Mount.makeStream(
               root.removeEventListener('copy', copy)
               root.removeEventListener('cut', copy)
               root.removeEventListener('paste', paste)
+              root.removeEventListener('input', numberInput)
+              root.removeEventListener('click', numberSave)
               root.removeEventListener('change', fileChange)
               for (const url of urls) URL.revokeObjectURL(url)
             }),
@@ -1368,7 +1520,7 @@ const FitEditor = Mount.makeStream(
 )
 
 const reduceGrid = (state: State, message: Message, props: Props) => {
-  const rows = displayRows(dataRows(state.baseRows, state.data), state)
+  const rows = displayRows(dataRows(state.baseRows, state.data), state, props)
   const columns = shownColumns(state, props)
   return {
     state:
@@ -1445,7 +1597,11 @@ export const DataGridBehavior = Html.component({
   },
   parts: (p, state) => {
     const columns = shownColumns(state, p.props)
-    const rows = displayRows(dataRows(state.baseRows, state.data), state)
+    const rows = displayRows(
+      dataRows(state.baseRows, state.data),
+      state,
+      p.props,
+    )
     const focus =
       state.focus === null
         ? cellAt(0, 0, rows, columns)
@@ -1517,12 +1673,15 @@ export const DataGridBehavior = Html.component({
       if (key === 'Enter' && !multiline)
         return Message.Saved({ move: shift ? 'up' : 'down' })
     }
-    const input = p.part('input', element =>
+    const input = p.part('input', (element, number = false) =>
       element
-        .on('input', ({ value }) => Message.Drafted({ value }))
+        .on('input', ({ value }) =>
+          number ? undefined : Message.Drafted({ value }),
+        )
         .on(
           'keydown',
-          ({ key, shift, composing }) => editKeys(key, shift, composing, false),
+          ({ key, shift, composing }) =>
+            number ? undefined : editKeys(key, shift, composing, false),
           { preventDefault: true },
         ),
     )
@@ -1574,14 +1733,21 @@ export const DataGridBehavior = Html.component({
     const fitEditor = p.part('div', (element, floating = false) =>
       element.onMount(FitEditor({ floating })),
     )
+    // VirtualList otherwise anchors the current row key when a sort reorders it.
+    const scrollId = state.focusVersion + (state.sortScroll?.version ?? 0)
     const scroll =
-      focus === null || state.focusVersion === 0
-        ? undefined
-        : {
-            target: VirtualListScrollTarget.Key({ key: focus.row }),
-            align: 'nearest' as const,
-            id: state.focusVersion,
+      state.sortScroll?.focusVersion === state.focusVersion
+        ? {
+            target: VirtualListScrollTarget.Offset({ offset: 0 }),
+            id: scrollId,
           }
+        : focus === null || state.focusVersion === 0
+          ? undefined
+          : {
+              target: VirtualListScrollTarget.Key({ key: focus.row }),
+              align: 'nearest' as const,
+              id: scrollId,
+            }
     const menuItems = contextActions.map(item => ({
       ...item,
       disabled: p.props.disableEditing === true && item.value !== 'copy',
@@ -1599,6 +1765,19 @@ export const DataGridBehavior = Html.component({
       editingDate !== null && Schema.is(CalendarDate)(editingDate.value)
         ? editingDate.value
         : null
+    const columnTriggerId = (column: string) => p.id('column-menu', column)
+    const currentColumn = columns.find(column => column.id === state.columnMenu)
+    const columnSort = state.sorting.find(
+      entry => entry.id === currentColumn?.id,
+    )
+    const columnMenuItems = [
+      { value: 'asc', label: 'Sort asc' },
+      { value: 'desc', label: 'Sort desc' },
+      ...(columnSort === undefined
+        ? []
+        : [{ value: 'reset', label: 'Remove sort' }]),
+      { value: 'hide', label: 'Hide column', disabled: columns.length <= 1 },
+    ]
     return p.child(VirtualList, {
       props: {
         count: rows.length,
@@ -1638,35 +1817,87 @@ export const DataGridBehavior = Html.component({
               onEmit: {
                 Picked: ({ date }) => Message.ValuePicked({ value: date }),
               },
-              parts: dateCalendar => ({
-                state,
-                rows,
-                columns,
-                focus,
-                found,
-                searchMatch,
-                selection,
-                menuItems,
-                nextKey: nextId(state, p.props).key,
-                root,
-                button,
-                addRow,
-                sort,
-                toggleRow,
-                cell,
-                input,
-                textarea,
-                select,
-                date,
-                dateCalendar,
-                search,
-                optionSearch,
-                filter,
-                rowHeight,
-                fitEditor,
-                virtual,
-                context,
-              }),
+              parts: dateCalendar =>
+                p.child(Menu, {
+                  key: 'column-actions',
+                  props: {
+                    open: currentColumn !== undefined,
+                    triggerId:
+                      currentColumn === undefined
+                        ? undefined
+                        : columnTriggerId(currentColumn.id),
+                    items: columnMenuItems,
+                    align: 'start',
+                    sideOffset: 4,
+                    modal: false,
+                  },
+                  onEmit: {
+                    RequestedOpen: ({ triggerId }) => {
+                      const target = columns.find(
+                        column => columnTriggerId(column.id) === triggerId,
+                      )
+                      return target === undefined ||
+                        target.id === currentColumn?.id
+                        ? undefined
+                        : Message.ColumnMenuToggled({ column: target.id })
+                    },
+                    RequestedClose: () =>
+                      Message.ColumnMenuClosed({ column: currentColumn?.id }),
+                    Picked: ({ value }) => {
+                      if (currentColumn === undefined) return
+                      const column = currentColumn.id
+                      switch (value) {
+                        case 'asc':
+                        case 'desc':
+                          return Message.SortDirectionPicked({
+                            column,
+                            desc: value === 'desc',
+                          })
+                        case 'reset':
+                          return Message.SortRemoved({ column })
+                        case 'hide':
+                          return Message.ColumnToggled({ column })
+                      }
+                    },
+                    Highlighted: () => undefined,
+                    RequestedQuery: () => undefined,
+                    Settled: () => undefined,
+                  },
+                  parts: columnMenu => ({
+                    state,
+                    rows,
+                    columns,
+                    columnMenu,
+                    columnMenuItems,
+                    columnTriggerId,
+                    currentColumn,
+                    columnSort,
+                    focus,
+                    found,
+                    searchMatch,
+                    selection,
+                    menuItems,
+                    nextKey: nextId(state, p.props).key,
+                    root,
+                    button,
+                    addRow,
+                    sort,
+                    toggleRow,
+                    cell,
+                    input,
+                    textarea,
+                    select,
+                    date,
+                    dateCalendar,
+                    search,
+                    optionSearch,
+                    filter,
+                    rowHeight,
+                    fitEditor,
+                    virtual,
+                    context,
+                  }),
+                }),
             }),
         }),
     })

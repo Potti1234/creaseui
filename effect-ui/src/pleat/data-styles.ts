@@ -477,6 +477,7 @@ export const dataGrid = {
   root: Style.make({
     position: 'relative',
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     minWidth: 0,
     gap: 12,
     fontSize: '0.875rem',
@@ -624,10 +625,6 @@ export const dataGrid = {
     color: 'var(--muted-foreground)',
   }),
   columnMenu: Style.make({
-    position: 'absolute',
-    insetInlineStart: 0,
-    top: '100%',
-    zIndex: 50,
     display: 'grid',
     width: 240,
     gap: 2,
@@ -639,7 +636,11 @@ export const dataGrid = {
     backgroundColor: 'var(--popover)',
     color: 'var(--popover-foreground)',
     boxShadow: 'var(--shadow-md)',
-  }),
+  }).pipe(
+    Style.when(When.pseudo(':is([data-ending-style])'), {
+      visibility: 'hidden',
+    }),
+  ),
   columnMenuItem: Style.make({
     position: 'relative',
     display: 'flex',

@@ -2,6 +2,7 @@ import { Html } from '@effect/ui/html'
 
 import { DataGrid, Icon } from '#components'
 import type { FileCellData } from '../../behaviors/data-grid'
+import type { IconName } from '../../behaviors/icon'
 import {
   defineComponentDocs,
   type DocsExampleImplementation,
@@ -162,7 +163,7 @@ const skills = [
 ]
 
 const grid = (h: Html.H<DocsMessage>, key: string, rtl: boolean) => {
-  const icon = (name: any) => Icon(h, { name, size: 'sm' })
+  const icon = (name: IconName) => Icon(h, { name, size: 'sm' })
   return DataGrid(h, {
     key,
     id: key,
@@ -176,7 +177,7 @@ const grid = (h: Html.H<DocsMessage>, key: string, rtl: boolean) => {
       {
         id: 'name',
         header: 'Name',
-        icon: icon('text'),
+        icon: icon('type'),
         width: 85,
         variant: 'text',
         get: row => row.name ?? '',
@@ -192,7 +193,8 @@ const grid = (h: Html.H<DocsMessage>, key: string, rtl: boolean) => {
         numberMax: 100,
         numberStep: 1,
         get: row => (row.age === undefined ? '' : String(row.age)),
-        set: (row, v) => ({ ...row, age: Number(v) || undefined }) as Person,
+        set: ({ age: _age, ...row }, value) =>
+          value === '' ? row : { ...row, age: Number(value) },
       },
       {
         id: 'email',
@@ -221,7 +223,8 @@ const grid = (h: Html.H<DocsMessage>, key: string, rtl: boolean) => {
         numberMin: 0,
         numberStep: 1000,
         get: row => (row.salary === undefined ? '' : String(row.salary)),
-        set: (row, v) => ({ ...row, salary: Number(v) || undefined }) as Person,
+        set: ({ salary: _salary, ...row }, value) =>
+          value === '' ? row : { ...row, salary: Number(value) },
       },
       {
         id: 'department',
@@ -305,21 +308,37 @@ const view =
         ) as never,
       )
 
-const source = exampleApplicationSource({
-  imports: `import { DataGrid } from '@/ui/effect/ui'`,
-  body: `DataGrid(h, {
+const source = (rtl: boolean) =>
+  exampleApplicationSource({
+    imports: `import { DataGrid } from '@/ui/effect/ui'`,
+    body: `DataGrid(h, {
   id: 'people-grid',
   label: 'People data grid',
-  rows: people,
+  rows: [
+    { id: 'p-1', name: 'Ada Lovelace', age: 36, salary: 95000 },
+    { id: 'p-2', name: 'Grace Hopper', age: 85, salary: 100000 },
+  ],
   rowKey: row => row.id,
-  height: 500,
-  columns,
+  ${rtl ? "direction: 'rtl',\n  " : ''}height: 420,
+  columns: [
+    { id: 'name', header: 'Name', width: 150, variant: 'text', get: row => row.name },
+    {
+      id: 'age', header: 'Age', width: 85, variant: 'number',
+      numberMin: 18, numberMax: 100, numberStep: 1,
+      get: row => String(row.age),
+    },
+    {
+      id: 'salary', header: 'Salary', width: 110, variant: 'number',
+      numberMin: 0, numberStep: 1000,
+      get: row => String(row.salary),
+    },
+  ],
 })`,
-})
+  })
 export const componentDocs = defineComponentDocs({
   usage: `import { DataGrid } from '@/ui/effect/ui'\n\nDataGrid(h, { id, rows, columns, rowKey })`,
   examples: [
-    { title: 'Editable grid', view: view(false), source },
-    { title: 'RTL', view: view(true), source },
+    { title: 'Editable grid', view: view(false), source: source(false) },
+    { title: 'RTL', view: view(true), source: source(true) },
   ],
 })
