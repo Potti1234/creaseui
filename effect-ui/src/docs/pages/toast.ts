@@ -4,6 +4,7 @@ import { Schema } from 'effect'
 
 import { Button, Toast } from '#components'
 import { ToastBehavior } from '../../behaviors/toast'
+import type { ToastPosition } from '../../ui/toast'
 import {
   defineComponentDocs,
   type DocsExampleImplementation,
@@ -20,14 +21,15 @@ type Spec = Readonly<{
   numbered?: boolean
   sticky?: boolean
   dismissAll?: boolean
-  position?:
-    | 'top-left'
-    | 'top-center'
-    | 'top-right'
-    | 'bottom-left'
-    | 'bottom-center'
-    | 'bottom-right'
 }>
+const positionButtons = [
+  ['top-start', 'Top Left'],
+  ['top-center', 'Top Center'],
+  ['top-end', 'Top Right'],
+  ['bottom-start', 'Bottom Left'],
+  ['bottom-center', 'Bottom Center'],
+  ['bottom-end', 'Bottom Right'],
+] as const satisfies readonly (readonly [ToastPosition, string])[]
 const title = (variant: Spec['variant']) =>
   variant === 'default' || variant === 'success' || variant === 'promise'
     ? 'Event has been created'
@@ -42,7 +44,7 @@ const examples: Record<
     buttons: readonly Spec[]
     stacked?: boolean
     limit?: number
-    center?: boolean
+    position?: ToastPosition
   }
 > = {
   basic: {
@@ -123,17 +125,12 @@ const examples: Record<
       { label: 'Clear toasts', variant: 'default', dismissAll: true },
     ],
   },
-  position: {
-    center: true,
-    buttons: [
-      { label: 'Top Left', variant: 'default', position: 'top-left' },
-      { label: 'Top Center', variant: 'default', position: 'top-center' },
-      { label: 'Top Right', variant: 'default', position: 'top-right' },
-      { label: 'Bottom Left', variant: 'default', position: 'bottom-left' },
-      { label: 'Bottom Center', variant: 'default', position: 'bottom-center' },
-      { label: 'Bottom Right', variant: 'default', position: 'bottom-right' },
-    ],
-  },
+  ...Object.fromEntries(
+    positionButtons.map(([position, label]) => [
+      position,
+      { position, buttons: [{ label, variant: 'default' as const }] },
+    ]),
+  ),
 }
 const Message = UiSchema.TaggedEnum({
   ClickedToastButton: { index: Schema.Number },
@@ -200,33 +197,26 @@ const ToastDemo = Html.component({
   },
   view: h => {
     const fixture = examples[h.props.kind] ?? examples.basic!
-    return h.div
-      .class(
-        fixture.center === true
-          ? 'flex flex-wrap justify-center gap-2'
-          : 'flex flex-wrap gap-2',
-      )
-      .children(
-        fixture.buttons.map((spec, index) =>
-          Button(h, { variant: 'outline' })
-            .on('click', () =>
-              spec.dismissAll === true
-                ? Message.ClearedToasts()
-                : Message.ClickedToastButton({ index }),
-            )
-            .children(spec.label),
-        ),
-      )
+    return h.div.class('flex flex-wrap gap-2').children(
+      fixture.buttons.map((spec, index) =>
+        Button(h, { variant: 'outline' })
+          .on('click', () =>
+            spec.dismissAll === true
+              ? Message.ClearedToasts()
+              : Message.ClickedToastButton({ index }),
+          )
+          .children(spec.label),
+      ),
+    )
   },
 })
-const view =
-  (kind: string): DocsExampleImplementation['view'] =>
-  (h: Html.H<DocsMessage>, context) => {
+const view = (kind: string) =>
+  ((h: Html.H<DocsMessage>, context) => {
     const fixture = examples[kind] ?? examples.basic!
     return Toast(h, {
       key: `${context.idPrefix}-${kind}-provider`,
       props: { limit: fixture.limit ?? 3 },
-      position: 'bottom-end',
+      position: fixture.position ?? 'bottom-end',
       stacked: fixture.stacked !== false,
       expanded: fixture.stacked === false,
       children: [
@@ -236,7 +226,12 @@ const view =
         }) as never,
       ],
     })
-  }
+  }) satisfies DocsExampleImplementation['view']
+const positionView: DocsExampleImplementation['view'] = (h, context) =>
+  h.div
+    .class('flex flex-wrap justify-center gap-2')
+    .attr('dir', 'ltr')
+    .children(positionButtons.map(([position]) => view(position)(h, context)))
 const source = exampleApplicationSource({
   imports: `import { Button, Toast } from '@/ui/effect/ui'\nimport { ToastBehavior } from '@/ui/effect/behaviors/toast'`,
   body: `Toast(h, {
@@ -251,6 +246,39 @@ $.send(ToastBehavior, {
   toast: { id, title: 'Event has been created' },
 })`,
 })
+const positionSource = exampleApplicationSource({
+  imports: `import { UiSchema } from '@effect/ui'
+import { Button, Toast } from '@/ui/effect/ui'
+import { ToastBehavior } from '@/ui/effect/behaviors/toast'
+
+const positions = ${JSON.stringify(positionButtons, null, 2)} as const
+const Message = UiSchema.TaggedEnum({ Show: {} })
+const Trigger = Html.component({
+  name: 'PositionToastTrigger',
+  props: Schema.Struct({ label: Schema.String }),
+  model: Schema.Number,
+  message: Message,
+}).make({
+  init: () => 0,
+  update: {
+    Show: $ => $.set($.model + 1).send(ToastBehavior, {
+      _tag: 'RequestedAdd',
+      toast: { id: String($.model + 1), title: 'Event has been created' },
+    }),
+  },
+  view: h => Button(h, { variant: 'outline' })
+    .on('click', () => Message.Show())
+    .children(h.props.label),
+})`,
+  body: `h.div.class('flex flex-wrap justify-center gap-2').attr('dir', 'ltr').children(
+  positions.map(([position, label]) => Toast(h, {
+    key: position,
+    props: { limit: 3 },
+    position,
+    children: [Trigger(h, { props: { label } })],
+  })),
+)`,
+})
 export const componentDocs = defineComponentDocs({
   usage: `import { Toast } from '@/ui/effect/ui'\n\nToast(h, { props: {}, position: 'bottom-end', children })`,
   examples: [
@@ -260,6 +288,6 @@ export const componentDocs = defineComponentDocs({
     { title: 'Stacking and queue', view: view('stacking'), source },
     { title: 'Expanded', view: view('expanded'), source },
     { title: 'Visible limit', view: view('limit'), source },
-    { title: 'Position', view: view('position'), source },
+    { title: 'Position', view: positionView, source: positionSource },
   ],
 })

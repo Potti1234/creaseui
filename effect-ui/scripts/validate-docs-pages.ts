@@ -331,6 +331,63 @@ const validateToasts = async (page: Page) => {
   }
 }
 
+const validateToastPositions = async (page: Page) => {
+  const example = page.locator('#position-6')
+  for (const [label, position] of [
+    ['Top Left', 'top-start'],
+    ['Top Center', 'top-center'],
+    ['Top Right', 'top-end'],
+    ['Bottom Left', 'bottom-start'],
+    ['Bottom Center', 'bottom-center'],
+    ['Bottom Right', 'bottom-end'],
+  ] as const) {
+    await example.getByRole('button', { name: label, exact: true }).click()
+    const viewport = example.locator(
+      `[data-slot="toast-viewport"][data-position="${position}"]`,
+    )
+    await viewport
+      .getByRole('dialog', { name: 'Event has been created' })
+      .waitFor({ timeout: 5_000 })
+    const { vertical, horizontal } = await viewport.evaluate(node => {
+      const box = node.getBoundingClientRect()
+      const inset = Number.parseFloat(
+        getComputedStyle(document.documentElement).fontSize,
+      )
+      return {
+        vertical: {
+          top: box.top - inset,
+          bottom: innerHeight - box.bottom - inset,
+        },
+        horizontal: {
+          start: box.left - inset,
+          center: box.left + box.width / 2 - innerWidth / 2,
+          end: innerWidth - box.right - inset,
+        },
+      }
+    })
+    const [edge, alignment] = position.split('-') as [
+      keyof typeof vertical,
+      keyof typeof horizontal,
+    ]
+    assert.ok(
+      Math.abs(vertical[edge]) <= 1,
+      `${label} should align to the ${edge} edge`,
+    )
+    assert.ok(
+      Math.abs(horizontal[alignment]) <= 1,
+      `${label} should align to ${alignment}`,
+    )
+    if (position === 'top-center') {
+      assert.equal(
+        await example
+          .locator('[data-position="top-start"] [data-slot="toast"]')
+          .count(),
+        1,
+      )
+    }
+  }
+}
+
 const validateOverflowActions = async (page: Page) => {
   for (const id of ['capped-toolbar', 'dropdown-actions']) {
     const section = page.locator(`[id="overflowlist-—-${id}"]`)
@@ -451,7 +508,10 @@ for (const entry of catalogOrder) {
     if (entry.slug === 'date-picker') await validateDatePickerTime(page)
     if (entry.slug === 'time-input') await validateTimeInputPicker(page)
     if (entry.slug === 'date-time-input') await validateTimeSuggestions(page)
-    if (entry.slug === 'toast') await validateToasts(page)
+    if (entry.slug === 'toast') {
+      await validateToasts(page)
+      await validateToastPositions(page)
+    }
     if (entry.slug === 'menubar') await validateMenubar(page)
     if (entry.slug === 'overflow-list') await validateOverflowActions(page)
     reports.push({
