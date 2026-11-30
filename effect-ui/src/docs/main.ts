@@ -2289,6 +2289,67 @@ const fixDashboardPageSizeNode = (node: any): any => {
     }),
   }
 }
+const hasDashboardRowControl = (node: any): boolean => {
+  if (typeof node === 'string') return false
+  const marker = node.attrs?.['data-block-table-row']
+  return (
+    (marker !== undefined && marker !== 'all') ||
+    (node.children ?? []).some((child: any) => hasDashboardRowControl(child))
+  )
+}
+const transformDashboardPaginationNode = (
+  node: any,
+  pageSize: number,
+  page: number,
+  counter: { row: number },
+): any => {
+  if (typeof node === 'string') {
+    if (node.startsWith('Page 1 of'))
+      return `Page ${String(page)} of ${String(Math.ceil(8 / pageSize))}`
+    return node
+  }
+  if (node.tag === 'tr' && hasDashboardRowControl(node)) {
+    counter.row += 1
+    const start = (page - 1) * pageSize + 1
+    const end = page * pageSize
+    if (counter.row < start || counter.row > end) return undefined
+  }
+  const attrs = { ...(node.attrs ?? {}) }
+  if (attrs['aria-label'] === 'Go to previous page') {
+    attrs['data-block-pagination'] = 'previous'
+    if (page === 1) attrs.disabled = ''
+    else delete attrs.disabled
+  }
+  if (attrs['aria-label'] === 'Go to next page') {
+    attrs['data-block-pagination'] = 'next'
+    if (page >= Math.ceil(8 / pageSize)) attrs.disabled = ''
+    else delete attrs.disabled
+  }
+  const isPageSize = attrs.id === 'data-table-document-sections-page-size'
+  const children = (node.children ?? [])
+    .map((child: any) => {
+      const fixed = transformDashboardPaginationNode(
+        child,
+        pageSize,
+        page,
+        counter,
+      )
+      if (
+        isPageSize &&
+        typeof fixed !== 'string' &&
+        fixed !== undefined &&
+        fixed.tag === 'option'
+      ) {
+        const optionAttrs = { ...(fixed.attrs ?? {}) }
+        if (optionAttrs.value === String(pageSize)) optionAttrs.selected = ''
+        else delete optionAttrs.selected
+        return { ...fixed, attrs: optionAttrs }
+      }
+      return fixed
+    })
+    .filter((child: any) => child !== undefined)
+  return { ...node, attrs, children }
+}
 const transformBlockPreviewDom = (
   nodes: readonly any[],
   path: string,
@@ -2299,6 +2360,8 @@ const transformBlockPreviewDom = (
   collapsibleToggles: readonly string[],
   delivery: string,
   selectedRows: readonly string[],
+  pageSize: number,
+  page: number,
 ) =>
   nodes.map(node => {
     const transformed = transformBlockPreviewNode(
@@ -2313,7 +2376,9 @@ const transformBlockPreviewDom = (
       selectedRows,
     )
     return path.includes('dashboard-01')
-      ? fixDashboardPageSizeNode(transformed)
+      ? transformDashboardPaginationNode(transformed, pageSize, page, {
+          row: 0,
+        })
       : transformed
   })
 
@@ -4033,6 +4098,8 @@ const Docs = Html.component({
     blockCollapsibleToggles: Schema.Array(Schema.String),
     blockDelivery: Schema.String,
     blockSelectedRows: Schema.Array(Schema.String),
+    blockPageSize: Schema.Number,
+    blockPage: Schema.Number,
     openBlockCodes: Schema.Array(Schema.String),
     blockCodeFiles: Schema.Array(Schema.String),
     copiedBlockCode: Schema.String,
@@ -4094,6 +4161,8 @@ const Docs = Html.component({
     blockCollapsibleToggles: [],
     blockDelivery: 'standard',
     blockSelectedRows: [],
+    blockPageSize: 10,
+    blockPage: 1,
     openBlockCodes: [],
     blockCodeFiles: [],
     copiedBlockCode: '',
@@ -4175,6 +4244,15 @@ const Docs = Html.component({
             : rows.includes(id)
               ? rows.filter(row => row !== id)
               : [...rows, id],
+      }),
+    ChangedBlockPageSize: ($, { value }) =>
+      $.evolve({ blockPageSize: Number(value), blockPage: 1 }),
+    ClickedBlockPagination: ($, { direction }) =>
+      $.evolve({
+        blockPage: page =>
+          direction === 'next'
+            ? Math.min(page + 1, Math.ceil(8 / $.model.blockPageSize))
+            : Math.max(page - 1, 1),
       }),
     ToggledBlockCode: ($, { id }) =>
       $.evolve({
@@ -4671,6 +4749,8 @@ const Docs = Html.component({
       blockCollapsibleToggles,
       blockDelivery,
       blockSelectedRows,
+      blockPageSize,
+      blockPage,
       openBlockCodes,
       blockCodeFiles,
       copiedBlockCode,
@@ -4742,6 +4822,8 @@ const Docs = Html.component({
                     blockCollapsibleToggles,
                     blockDelivery,
                     blockSelectedRows,
+                    blockPageSize,
+                    blockPage,
                   ).map(node => renderSerialized(h, node) as never)
                 : [
                     guide.view(h, {

@@ -15,6 +15,8 @@ export const DocsMessage = UiSchema.TaggedEnum({
   ToggledBlockCollapsible: { id: Schema.String },
   SelectedBlockDelivery: { value: Schema.String },
   ToggledBlockTableRow: { id: Schema.String },
+  ChangedBlockPageSize: { value: Schema.String },
+  ClickedBlockPagination: { direction: Schema.String },
   ToggledBlockCode: { id: Schema.String },
   SelectedBlockCodeFile: { id: Schema.String, path: Schema.String },
   RequestedBlockCodeCopy: { id: Schema.String, path: Schema.String },
