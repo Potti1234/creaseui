@@ -507,6 +507,12 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.ClosedBlockPreviewMobileSidebar(),
     )
+  if (node.attrs?.['data-block-delivery'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.SelectedBlockDelivery({
+        value: node.attrs?.['data-block-delivery'] ?? 'standard',
+      }),
+    )
   if (node.attrs?.['data-block-collapsible'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.ToggledBlockCollapsible({

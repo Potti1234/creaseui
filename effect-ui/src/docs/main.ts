@@ -2112,8 +2112,15 @@ const transformBlockPreviewNode = (
   versionMenuOpen: boolean,
   selectedVersion: string,
   collapsibleToggles: readonly string[],
+  delivery: string,
 ): any => {
-  if (typeof node === 'string') return node
+  if (typeof node === 'string') {
+    if (delivery === 'express')
+      return node.replaceAll('$8.00', '$12.00').replaceAll('$268.40', '$272.40')
+    if (delivery === 'pickup')
+      return node.replaceAll('$8.00', '$0.00').replaceAll('$268.40', '$260.40')
+    return node
+  }
   const attrs = { ...(node.attrs ?? {}) }
   if (attrs['data-slot'] === 'sidebar-wrapper')
     attrs.style =
@@ -2146,6 +2153,21 @@ const transformBlockPreviewNode = (
       ]
     }
   }
+  const deliveryMatch = attrs.id?.match(/^checkout-delivery-option-(\d)$/)
+  if (deliveryMatch !== null && deliveryMatch !== undefined) {
+    const values = ['standard', 'express', 'pickup']
+    const value = values[Number(deliveryMatch[1] ?? 0)] ?? 'standard'
+    attrs['data-block-delivery'] = value
+    if (value === delivery) {
+      attrs['data-checked'] = ''
+      attrs['data-active'] = ''
+      attrs.tabindex = '0'
+    } else {
+      delete attrs['data-checked']
+      delete attrs['data-active']
+      attrs.tabindex = '-1'
+    }
+  }
   const collapsibleTrigger = attrs['data-slot'] === 'collapsible-trigger'
   const collapsibleContent = attrs['data-slot'] === 'collapsible-content'
   let collapsibleOpen = false
@@ -2173,6 +2195,7 @@ const transformBlockPreviewNode = (
       versionMenuOpen,
       selectedVersion,
       collapsibleToggles,
+      delivery,
     ),
   )
   if (collapsibleTrigger)
@@ -2218,6 +2241,7 @@ const transformBlockPreviewDom = (
   versionMenuOpen: boolean,
   selectedVersion: string,
   collapsibleToggles: readonly string[],
+  delivery: string,
 ) =>
   nodes.map(node =>
     transformBlockPreviewNode(
@@ -2228,6 +2252,7 @@ const transformBlockPreviewDom = (
       versionMenuOpen,
       selectedVersion,
       collapsibleToggles,
+      delivery,
     ),
   )
 
@@ -3945,6 +3970,7 @@ const Docs = Html.component({
     blockVersionMenuOpen: Schema.Boolean,
     blockSelectedVersion: Schema.String,
     blockCollapsibleToggles: Schema.Array(Schema.String),
+    blockDelivery: Schema.String,
     openBlockCodes: Schema.Array(Schema.String),
     blockCodeFiles: Schema.Array(Schema.String),
     copiedBlockCode: Schema.String,
@@ -4004,6 +4030,7 @@ const Docs = Html.component({
     blockVersionMenuOpen: false,
     blockSelectedVersion: '1.0.1',
     blockCollapsibleToggles: [],
+    blockDelivery: 'standard',
     openBlockCodes: [],
     blockCodeFiles: [],
     copiedBlockCode: '',
@@ -4074,6 +4101,7 @@ const Docs = Html.component({
             ? entries.filter(entry => entry !== id)
             : [...entries, id],
       }),
+    SelectedBlockDelivery: ($, { value }) => $.evolve({ blockDelivery: value }),
     ToggledBlockCode: ($, { id }) =>
       $.evolve({
         openBlockCodes: ids =>
@@ -4567,6 +4595,7 @@ const Docs = Html.component({
       blockVersionMenuOpen,
       blockSelectedVersion,
       blockCollapsibleToggles,
+      blockDelivery,
       openBlockCodes,
       blockCodeFiles,
       copiedBlockCode,
@@ -4636,6 +4665,7 @@ const Docs = Html.component({
                     blockVersionMenuOpen,
                     blockSelectedVersion,
                     blockCollapsibleToggles,
+                    blockDelivery,
                   ).map(node => renderSerialized(h, node) as never)
                 : [
                     guide.view(h, {
