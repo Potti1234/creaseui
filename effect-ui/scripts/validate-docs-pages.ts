@@ -1310,6 +1310,56 @@ const validatePagination = async (page: Page) => {
   assert.deepEqual(documentLoads, [])
 }
 
+const validateLineTabs = async (page: Page) => {
+  const list = page.locator('#line-1').getByRole('tablist')
+  await list.waitFor({ timeout: 5_000 })
+  await page.evaluate(async () => {
+    await document.fonts.ready
+  })
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    const tab = list.getByRole('tab', {
+      name: width === 1280 ? 'Analytics' : 'Overview',
+      exact: true,
+    })
+    await tab.click({ timeout: 5_000 })
+    await tab
+      .and(list.locator('[aria-selected="true"]'))
+      .waitFor({ timeout: 5_000 })
+    const overflow = await list.evaluate(element => [
+      element.scrollWidth - element.clientWidth,
+      element.scrollHeight - element.clientHeight,
+    ])
+    assert.deepEqual(overflow, [0, 0], `Line tabs overflow at ${width}px`)
+  }
+
+  await page.setViewportSize({ width: 240, height: 900 })
+  const first = list.getByRole('tab', { name: 'Overview', exact: true })
+  const last = list.getByRole('tab', { name: 'Reports', exact: true })
+  assert.ok(
+    await list.evaluate(element => element.scrollWidth > element.clientWidth),
+  )
+  assert.equal(
+    await list.evaluate(element => element.scrollHeight - element.clientHeight),
+    0,
+  )
+  const contained = (tab: Locator) =>
+    tab.evaluate(element => {
+      const list = element.closest('[role="tablist"]')!.getBoundingClientRect()
+      const bounds = element.getBoundingClientRect()
+      return bounds.left >= list.left && bounds.right <= list.right
+    })
+  assert.ok(await contained(first))
+  await first.press('End', { timeout: 5_000 })
+  await last
+    .and(list.locator('[aria-selected="true"]'))
+    .waitFor({ timeout: 5_000 })
+  await list.evaluate(element => {
+    element.scrollLeft = element.scrollWidth
+  })
+  assert.ok(await contained(last))
+}
+
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
 const reports: Array<PageReport> = []
@@ -1418,6 +1468,7 @@ for (const entry of catalogOrder) {
     if (entry.slug === 'pagination') await validatePagination(page)
     if (entry.slug === 'sidebar') await validateSidebarAlignment(page)
     if (entry.slug === 'slider') await validateSliderCrossing(page)
+    if (entry.slug === 'tabs') await validateLineTabs(page)
     reports.push({
       slug: entry.slug,
       title: entry.title,
