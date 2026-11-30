@@ -334,13 +334,28 @@ export const renderSerialized = (
     element = element.on('input', ({ value }: { value: string }) =>
       DocsMessage.ChangedLandingFormEmail({ value }),
     )
+  if (node.tag === 'button' && serializedText(node) === 'Try a dialog')
+    element = element.on('click', () =>
+      DocsMessage.OpenedLandingPlaygroundDialog(),
+    )
   if (node.attrs?.['aria-label'] === 'Email validation demo')
     element = element.on('submit', () => DocsMessage.SubmittedLandingForm())
   if (node.attrs?.['data-landing-dialog-close'] !== undefined)
-    element = element.on('click', () => DocsMessage.ClosedLandingStateDialog())
-  if (node.attrs?.id === 'landing-state-dialog')
+    element = element.on('click', () =>
+      node.attrs?.['data-landing-playground-close'] !== undefined
+        ? DocsMessage.ClosedLandingPlaygroundDialog()
+        : DocsMessage.ClosedLandingStateDialog(),
+    )
+  if (
+    node.attrs?.id === 'landing-state-dialog' ||
+    node.attrs?.id === 'landing-playground-dialog'
+  )
     element = element.on('keydown', ({ key }: { key: string }) =>
-      key === 'Escape' ? DocsMessage.ClosedLandingStateDialog() : undefined,
+      key === 'Escape'
+        ? node.attrs?.id === 'landing-playground-dialog'
+          ? DocsMessage.ClosedLandingPlaygroundDialog()
+          : DocsMessage.ClosedLandingStateDialog()
+        : undefined,
     )
   const showcaseTab = node.attrs?.id?.match(/^landing-showcase-tab-(\d)$/)
   if (

@@ -2829,6 +2829,7 @@ type LandingDemoState = Readonly<{
   sortDescending: boolean
   formEmail: string
   formStatus: string
+  playgroundDialogOpen: boolean
 }>
 const landingEventRow = (event: string, active: boolean): SerializedNode => ({
   tag: 'li',
@@ -2849,7 +2850,17 @@ const landingEventRow = (event: string, active: boolean): SerializedNode => ({
     },
   ],
 })
-const landingDialogDom = (projectName: string): readonly SerializedNode[] => [
+type LandingDialogOptions = Readonly<{
+  id: 'landing-state-dialog' | 'landing-playground-dialog'
+  title: string
+  description: string
+  content: readonly SerializedNode[]
+  closeLabel: string
+  playground?: boolean
+}>
+const landingDialogDom = (
+  options: LandingDialogOptions,
+): readonly SerializedNode[] => [
   {
     tag: 'div',
     className:
@@ -2857,6 +2868,9 @@ const landingDialogDom = (projectName: string): readonly SerializedNode[] => [
     attrs: {
       style: 'min-height: 100vh;',
       'data-landing-dialog-close': '',
+      ...(options.playground === true
+        ? { 'data-landing-playground-close': '' }
+        : {}),
     },
     children: [],
   },
@@ -2868,7 +2882,7 @@ const landingDialogDom = (projectName: string): readonly SerializedNode[] => [
       'data-foldkit-dialog-initial-focus': '',
       tabindex: '-1',
       'data-slot': 'dialog-content',
-      id: 'landing-state-dialog-panel',
+      id: `${options.id}-panel`,
     },
     children: [
       {
@@ -2881,29 +2895,22 @@ const landingDialogDom = (projectName: string): readonly SerializedNode[] => [
             className: 'text-lg leading-none font-semibold',
             attrs: {
               'data-slot': 'dialog-title',
-              id: 'landing-state-dialog-dialog-title',
+              id: `${options.id}-dialog-title`,
             },
-            children: [projectName.trim() || 'Your project'],
+            children: [options.title],
           },
           {
             tag: 'p',
             className: 'text-muted-foreground text-sm',
             attrs: {
               'data-slot': 'dialog-description',
-              id: 'landing-state-dialog-dialog-description',
+              id: `${options.id}-dialog-description`,
             },
-            children: [
-              'This dialog is part of your model, too. Press Escape to close it and watch the state change.',
-            ],
+            children: [options.description],
           },
         ],
       },
-      {
-        tag: 'pre',
-        className: 'rounded-lg bg-muted p-4 font-mono text-xs',
-        attrs: {},
-        children: ['dialog.isOpen: true'],
-      },
+      ...options.content,
       {
         tag: 'div',
         className: 'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
@@ -2916,8 +2923,11 @@ const landingDialogDom = (projectName: string): readonly SerializedNode[] => [
             attrs: {
               type: 'button',
               'data-landing-dialog-close': '',
+              ...(options.playground === true
+                ? { 'data-landing-playground-close': '' }
+                : {}),
             },
-            children: ['Back to the model'],
+            children: [options.closeLabel],
           },
         ],
       },
@@ -2930,6 +2940,9 @@ const landingDialogDom = (projectName: string): readonly SerializedNode[] => [
           'aria-label': 'Close',
           type: 'button',
           'data-landing-dialog-close': '',
+          ...(options.playground === true
+            ? { 'data-landing-playground-close': '' }
+            : {}),
         },
         children: [
           {
@@ -3085,6 +3098,8 @@ const transformLandingNode = (
     children = state.events.map((event, index) =>
       landingEventRow(event, index === 0),
     )
+  if (node.attrs?.['aria-label'] === 'Email validation demo')
+    attrs.novalidate = ''
   if (node.attrs?.id === 'landing-form-email') {
     attrs.value = state.formEmail
     if (state.formStatus === 'error') attrs['aria-invalid'] = 'true'
@@ -3105,7 +3120,7 @@ const transformLandingNode = (
         state.formStatus === 'error'
           ? 'text-xs text-destructive'
           : state.formStatus === 'success'
-            ? 'text-xs text-emerald-600 dark:text-emerald-400'
+            ? 'text-xs text-emerald-700 dark:text-emerald-400'
             : 'text-xs text-muted-foreground',
       children,
     }
@@ -3187,7 +3202,82 @@ const transformLandingNode = (
       attrs.open = ''
       attrs.style =
         'width: 100%; height: 100%; max-width: 100%; max-height: 100%; padding: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; position: fixed; inset: 0px; z-index: 2147483601;'
-      children = [...landingDialogDom(state.projectName)]
+      children = [
+        ...landingDialogDom({
+          id: 'landing-state-dialog',
+          title: state.projectName.trim() || 'Your project',
+          description:
+            'This dialog is part of your model, too. Press Escape to close it and watch the state change.',
+          content: [
+            {
+              tag: 'pre',
+              className: 'rounded-lg bg-muted p-4 font-mono text-xs',
+              attrs: {},
+              children: ['dialog.isOpen: true'],
+            },
+          ],
+          closeLabel: 'Back to the model',
+        }),
+      ]
+    } else {
+      delete attrs['data-open']
+      delete attrs.open
+      delete attrs['aria-modal']
+      children = []
+    }
+  }
+  if (node.attrs?.id === 'landing-playground-dialog') {
+    if (state.playgroundDialogOpen) {
+      attrs['aria-labelledby'] = 'landing-playground-dialog-dialog-title'
+      attrs['aria-describedby'] = 'landing-playground-dialog-dialog-description'
+      attrs['aria-modal'] = 'true'
+      attrs['data-open'] = ''
+      attrs.open = ''
+      attrs.style =
+        'width: 100%; height: 100%; max-width: 100%; max-height: 100%; padding: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; position: fixed; inset: 0px; z-index: 2147483601;'
+      children = [
+        ...landingDialogDom({
+          id: 'landing-playground-dialog',
+          title: 'A little room to focus.',
+          description:
+            'The rest of the page can wait. Your keyboard focus stays here until you close the dialog.',
+          content: [
+            {
+              tag: 'div',
+              className: 'grid gap-2',
+              attrs: { 'data-slot': 'input-field', 'data-state': 'valid' },
+              children: [
+                {
+                  tag: 'label',
+                  className:
+                    'flex items-center gap-2 text-sm leading-none font-medium select-none',
+                  attrs: {
+                    'data-slot': 'input-label',
+                    for: 'landing-dialog-note',
+                  },
+                  children: ['A read-only example'],
+                },
+                {
+                  tag: 'input',
+                  className:
+                    'file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-8 w-full min-w-0 rounded-md border bg-transparent px-2.5 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
+                  attrs: {
+                    'data-readonly': '',
+                    'data-slot': 'input',
+                    id: 'landing-dialog-note',
+                    type: 'text',
+                    readonly: '',
+                    value: 'Hello from crease/ui',
+                  },
+                  children: [],
+                },
+              ],
+            },
+          ],
+          closeLabel: 'Done',
+          playground: true,
+        }),
+      ]
     } else {
       delete attrs['data-open']
       delete attrs.open
@@ -3306,6 +3396,7 @@ const Docs = Html.component({
     landingSortDescending: Schema.Boolean,
     landingFormEmail: Schema.String,
     landingFormStatus: Schema.String,
+    landingPlaygroundDialogOpen: Schema.Boolean,
   }),
   message: DocsMessage,
 }).make({
@@ -3351,6 +3442,7 @@ const Docs = Html.component({
     landingSortDescending: true,
     landingFormEmail: '',
     landingFormStatus: 'idle',
+    landingPlaygroundDialogOpen: false,
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -3788,6 +3880,10 @@ const Docs = Html.component({
           ? 'success'
           : 'error',
       }),
+    OpenedLandingPlaygroundDialog: $ =>
+      $.evolve({ landingPlaygroundDialogOpen: true }),
+    ClosedLandingPlaygroundDialog: $ =>
+      $.evolve({ landingPlaygroundDialogOpen: false }),
     SelectedChartVariant: ($, { hostId, variant }) =>
       $.evolve({
         chartOpenSelect: '',
@@ -3860,6 +3956,7 @@ const Docs = Html.component({
       landingSortDescending,
       landingFormEmail,
       landingFormStatus,
+      landingPlaygroundDialogOpen,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -3903,6 +4000,7 @@ const Docs = Html.component({
                   sortDescending: landingSortDescending,
                   formEmail: landingFormEmail,
                   formStatus: landingFormStatus,
+                  playgroundDialogOpen: landingPlaygroundDialogOpen,
                 }).map(node => renderSerialized(h, node) as never),
               )
           : (guide !== undefined &&

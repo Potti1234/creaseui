@@ -76,6 +76,8 @@ export const DocsMessage = UiSchema.TaggedEnum({
   ToggledLandingSort: {},
   ChangedLandingFormEmail: { value: Schema.String },
   SubmittedLandingForm: {},
+  OpenedLandingPlaygroundDialog: {},
+  ClosedLandingPlaygroundDialog: {},
 })
 export type DocsMessage = typeof DocsMessage.Type
 
