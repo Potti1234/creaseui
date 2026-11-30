@@ -3,7 +3,15 @@ import type { View } from '@effect/ui'
 import type { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
 
+export const DocsLocation = Schema.Struct({
+  href: Schema.String,
+  scrollTop: Schema.NullOr(Schema.Number),
+  focusPage: Schema.Boolean,
+})
+export type DocsLocation = typeof DocsLocation.Type
+
 export const DocsMessage = UiSchema.TaggedEnum({
+  Navigated: DocsLocation.fields,
   Filtered: { query: Schema.String },
   SearchFiltered: { query: Schema.String },
   SelectedBlockCategory: { category: Schema.String },

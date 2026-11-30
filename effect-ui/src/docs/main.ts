@@ -1,4 +1,4 @@
-import { Command, Component, Mount, Subscription, type View } from '@effect/ui'
+import { Command, Subscription, type View } from '@effect/ui'
 import type { Html as HtmlTypes } from '@effect/ui/html'
 import { BrowserHost, Html, HtmlSubscription } from '@effect/ui/html'
 import { Element as HtmlElement } from '@effect/ui/html/Html'
@@ -54,6 +54,13 @@ import type { SerializedNode } from './guides/tutorial-static'
 import { renderSerialized } from './guides/tutorial'
 import { pageMetadata } from './metadata'
 import {
+  initialDocsLocation,
+  isBlockPreviewPath,
+  SetDocsPage,
+  watchDocsNavigation,
+} from './navigation'
+import {
+  DocsLocation,
   DocsMessage,
   type DocsExampleImplementation,
   type DocsGuide,
@@ -74,20 +81,10 @@ import './create-board-generated.css'
 import './table-playground-generated.css'
 import './styles.css'
 
-const location = new URL(window.location.href)
-const route = docsRoute(location.pathname)
-const guidePath = location.pathname.replace(/\/+$/, '')
-const guide = guides[guidePath]
-const isDocsGuide = guide !== undefined && guidePath.startsWith('/docs/')
-const isTutorial =
-  guidePath === '/docs/tutorial' || guidePath.startsWith('/docs/tutorial/')
-const isBlockPreview = guidePath.startsWith('/blocks/preview/')
-const isBlocksGallery =
-  guidePath === '/blocks' ||
-  guidePath === '/blocks/sidebar' ||
-  guidePath === '/blocks-stylex'
-const isTablePlayground = guidePath === '/blocks-stylex/table'
-const isHome = guidePath === '' || guidePath === '/'
+const initialLocation = initialDocsLocation()
+const isBlockPreview = isBlockPreviewPath(
+  new URL(initialLocation.href).pathname,
+)
 const renderer = docsRenderer(import.meta.env.MODE)
 const rendererIndex = rendererChoices.findIndex(
   choice => choice.value === renderer,
@@ -95,26 +92,6 @@ const rendererIndex = rendererChoices.findIndex(
 const otherRenderer =
   rendererChoices[(rendererIndex + 1) % rendererChoices.length] ??
   rendererChoices[0]
-const otherRendererPath = rendererPath(location, renderer, otherRenderer.value)
-if (
-  route.tag === 'component' &&
-  location.pathname !== componentPath(route.slug)
-) {
-  location.pathname = componentPath(route.slug)
-  history.replaceState(history.state, '', location)
-}
-
-const pageTitle = isHome
-  ? 'CreaseUI'
-  : (guide?.title ??
-    (route.tag === 'component'
-      ? route.title
-      : route.tag === 'catalog'
-        ? 'Components'
-        : 'Page not found'))
-document.title = isHome
-  ? 'CreaseUI for Effect UI'
-  : `${pageTitle} · CreaseUI for Effect UI`
 
 type DocHtml = HtmlTypes.H<DocsMessage>
 
@@ -2910,31 +2887,11 @@ const transformBlockPreviewDom = (
 
 const slugify = (value: string) => value.toLowerCase().replaceAll(' ', '-')
 
-const ScrollToDocsAnchor = Mount.make(
-  'ScrollToDocsAnchor',
-  { args: { fragment: Schema.String } },
-  (main: HTMLElement, { fragment }) =>
-    Effect.sync(() => {
-      let id = fragment
-      try {
-        id = decodeURIComponent(fragment)
-      } catch {
-        // A malformed fragment can still be looked up by its literal text.
-      }
-      const target = main.ownerDocument.getElementById(id)
-      if (target !== null && main.contains(target)) target.scrollIntoView()
-      return Component.noop
-    }),
-)
-
-const docsMain = (h: DocHtml, className = '') => {
-  const main = h.main
+const docsMain = (h: DocHtml, pageKey: string, className = '') =>
+  h.main
+    .key(pageKey)
     .class(`docs-main${className === '' ? '' : ` ${className}`}`)
     .attrs({ id: 'docs-main', tabindex: '-1' })
-  return location.hash.length < 2
-    ? main
-    : main.onMount(ScrollToDocsAnchor({ fragment: location.hash.slice(1) }))
-}
 
 const guideLinks = [
   { href: '/docs/getting-started', label: 'Get Started' },
@@ -2946,13 +2903,13 @@ const guideLinks = [
 const componentLink = (
   h: DocHtml,
   { title, slug }: (typeof catalogOrder)[number],
+  currentPath: string,
 ) =>
   h.a
     .class('docs-nav-link')
     .attrs({
       href: componentPath(slug),
-      'aria-current':
-        route.tag === 'component' && route.slug === slug ? 'page' : undefined,
+      'aria-current': currentPath === componentPath(slug) ? 'page' : undefined,
     })
     .children(title)
 
@@ -2968,18 +2925,23 @@ const groupedEntries = (query: string) => {
   })
 }
 
-const guideNavLink = (h: DocHtml, href: string, label: string) =>
+const guideNavLink = (
+  h: DocHtml,
+  href: string,
+  label: string,
+  currentPath: string,
+) =>
   h.li.key(href).children(
     h.a
       .class('docs-nav-link')
       .attrs({
         href,
-        'aria-current': guidePath === href ? 'page' : undefined,
+        'aria-current': currentPath === href ? 'page' : undefined,
       })
       .children(label),
   )
 
-const tutorialNavigation = (h: DocHtml) =>
+const tutorialNavigation = (h: DocHtml, currentPath: string) =>
   h.nav
     .class('docs-component-nav')
     .attr('aria-label', 'Tutorial navigation')
@@ -2999,13 +2961,19 @@ const tutorialNavigation = (h: DocHtml) =>
                 path === '/docs/tutorial'
                   ? 'Overview: the short version'
                   : entry.title,
+                currentPath,
               ),
             ),
         ),
       ),
     )
 
-const sidebar = (h: DocHtml, groups: ReturnType<typeof groupedEntries>) =>
+const sidebar = (
+  h: DocHtml,
+  groups: ReturnType<typeof groupedEntries>,
+  currentPath: string,
+  isDocsGuide: boolean,
+) =>
   h.nav
     .class('docs-component-nav')
     .attr('aria-label', 'Documentation')
@@ -3014,7 +2982,9 @@ const sidebar = (h: DocHtml, groups: ReturnType<typeof groupedEntries>) =>
         .class('docs-nav-group')
         .children(
           h.ul.children(
-            guideLinks.map(({ href, label }) => guideNavLink(h, href, label)),
+            guideLinks.map(({ href, label }) =>
+              guideNavLink(h, href, label, currentPath),
+            ),
           ),
         ),
       groups.map(({ label, entries }) =>
@@ -3025,7 +2995,9 @@ const sidebar = (h: DocHtml, groups: ReturnType<typeof groupedEntries>) =>
             h.h2.class('docs-nav-group-title').children(label),
             h.ul.children(
               entries.map(entry =>
-                h.li.key(entry.slug).children(componentLink(h, entry)),
+                h.li
+                  .key(entry.slug)
+                  .children(componentLink(h, entry, currentPath)),
               ),
             ),
           ),
@@ -3039,7 +3011,12 @@ const sidebar = (h: DocHtml, groups: ReturnType<typeof groupedEntries>) =>
                 h.h2.class('docs-nav-group-title').children(group.label),
                 h.ul.children(
                   group.rules.map(rule =>
-                    guideNavLink(h, `/docs/lint/${rule.id}`, rule.title),
+                    guideNavLink(
+                      h,
+                      `/docs/lint/${rule.id}`,
+                      rule.title,
+                      currentPath,
+                    ),
                   ),
                 ),
               ),
@@ -3056,6 +3033,9 @@ const docsHeader = (
   h: DocHtml,
   dark: boolean,
   groups: ReturnType<typeof groupedEntries>,
+  location: URL,
+  guidePath: string,
+  isDocsGuide: boolean,
 ) =>
   h.header.class('docs-header').children(
     h.div.class('docs-frame', 'docs-header-content').children(
@@ -3102,7 +3082,9 @@ const docsHeader = (
         h.a
           .class('docs-renderer-link')
           .attrs({
-            href: otherRendererPath ?? location.href,
+            href:
+              rendererPath(location, renderer, otherRenderer.value) ??
+              location.href,
             'aria-label': `View this page in ${otherRenderer.label}`,
           })
           .children(
@@ -3139,19 +3121,24 @@ const docsHeader = (
         isDocsGuide
           ? undefined
           : h.details
+              .key(guidePath)
               .class('docs-mobile-nav')
               .children(
                 h.summary
                   .attr('aria-label', 'Browse docs')
                   .children(Icon(h, { name: 'menu', size: 'sm' })),
-                sidebar(h, groups),
+                sidebar(h, groups, guidePath, false),
               ),
       ),
     ),
   )
 
-const catalog = (h: DocHtml, groups: ReturnType<typeof groupedEntries>) =>
-  docsMain(h).children(
+const catalog = (
+  h: DocHtml,
+  groups: ReturnType<typeof groupedEntries>,
+  pageKey: string,
+) =>
+  docsMain(h, pageKey).children(
     h.h1.children('Components'),
     h.p
       .class('docs-description')
@@ -3166,7 +3153,7 @@ const catalog = (h: DocHtml, groups: ReturnType<typeof groupedEntries>) =>
             .class('docs-directory')
             .children(
               entries.map(entry =>
-                h.li.key(entry.slug).children(componentLink(h, entry)),
+                h.li.key(entry.slug).children(componentLink(h, entry, '')),
               ),
             ),
         ),
@@ -3258,7 +3245,12 @@ const migrationNotice = (h: DocHtml, missing: number, expected: number) =>
           ),
         )
 
-const component = (h: DocHtml, slug: string, title: string) => {
+const component = (
+  h: DocHtml,
+  slug: string,
+  title: string,
+  pageKey: string,
+) => {
   const metadata = metadataBySlug[slug]
   const docs = componentDocsPages[slug]
   const entries = (metadata?.examples ?? []).map((meta, index) => {
@@ -3290,7 +3282,7 @@ const component = (h: DocHtml, slug: string, title: string) => {
           )
 
   if (metadata === undefined) {
-    return docsMain(h).children(
+    return docsMain(h, pageKey).children(
       h.h1.children(title),
       h.div
         .class('docs-pending')
@@ -3334,7 +3326,7 @@ const component = (h: DocHtml, slug: string, title: string) => {
     `// Effect UI usage documentation for ${title} is being migrated.\n// The live examples below are the authoritative reference.`
 
   return h.div.class('docs-component-grid').children(
-    docsMain(h).children(
+    docsMain(h, pageKey).children(
       h.nav
         .class('docs-breadcrumb')
         .attr('aria-label', 'Breadcrumb')
@@ -3611,30 +3603,35 @@ const guideLayout = (
             ),
         )
 
-const guideBreadcrumb = (h: DocHtml, title: string) =>
+const guideBreadcrumb = (h: DocHtml, title: string, currentPath: string) =>
   h.nav
     .class('docs-breadcrumb')
     .attr('aria-label', 'Breadcrumb')
     .children(
       h.a.attr('href', '/docs/getting-started').children('Docs'),
       h.span.attr('aria-hidden', 'true').children('/'),
-      guidePath.startsWith('/docs/lint/')
+      currentPath.startsWith('/docs/lint/')
         ? h.a.attr('href', '/docs/lint').children('Lint rules')
         : undefined,
-      guidePath.startsWith('/docs/lint/')
+      currentPath.startsWith('/docs/lint/')
         ? h.span.attr('aria-hidden', 'true').children('/')
         : undefined,
       h.span.attr('aria-current', 'page').children(title),
     )
 
-const guidePage = (h: DocHtml, { title, description, toc, view }: DocsGuide) =>
+const guidePage = (
+  h: DocHtml,
+  { title, description, toc, view }: DocsGuide,
+  currentPath: string,
+  pageKey: string,
+) =>
   guideLayout(
     h,
-    docsMain(h, 'guide-main').children(
+    docsMain(h, pageKey, 'guide-main').children(
       h.header
         .class('guide-header')
         .children(
-          guideBreadcrumb(h, title),
+          guideBreadcrumb(h, title, currentPath),
           h.h1.children(title),
           description === undefined
             ? undefined
@@ -3645,20 +3642,25 @@ const guidePage = (h: DocHtml, { title, description, toc, view }: DocsGuide) =>
     toc,
   )
 
-const tutorialPage = (h: DocHtml, guide: DocsGuide) =>
+const tutorialPage = (
+  h: DocHtml,
+  guide: DocsGuide,
+  currentPath: string,
+  pageKey: string,
+) =>
   guideLayout(
     h,
-    docsMain(h, 'guide-main tutorial-main').children(
-      guidePath === '/docs/tutorial'
-        ? guideBreadcrumb(h, 'Tutorial')
+    docsMain(h, pageKey, 'guide-main tutorial-main').children(
+      currentPath === '/docs/tutorial'
+        ? guideBreadcrumb(h, 'Tutorial', currentPath)
         : undefined,
       guide.view(h),
     ),
     guide.toc,
   )
 
-const notFound = (h: DocHtml) =>
-  docsMain(h).children(
+const notFound = (h: DocHtml, pageKey: string) =>
+  docsMain(h, pageKey).children(
     h.h1.children('Page not found'),
     h.p.children(h.a.attr('href', catalogPath).children('Browse components')),
   )
@@ -4641,9 +4643,13 @@ const dismissOnEscape = (message: DocsMessage) =>
     ),
   )
 
+const root = document.getElementById('root')
+if (root === null) throw new Error('Missing docs root')
+
 const Docs = Html.component({
   name: 'CreaseEffectDocs',
   model: Schema.Struct({
+    location: DocsLocation,
     query: Schema.String,
     dark: Schema.Boolean,
     themeLabOpen: Schema.Boolean,
@@ -4721,6 +4727,7 @@ const Docs = Html.component({
   message: DocsMessage,
 }).make({
   init: () => ({
+    location: initialLocation,
     query: '',
     dark: initialDark,
     themeLabOpen: false,
@@ -4794,6 +4801,14 @@ const Docs = Html.component({
     landingDateRange: null,
   }),
   update: {
+    Navigated: ($, { href, scrollTop, focusPage }) =>
+      $.evolve({
+        location: { href, scrollTop, focusPage },
+        searchOpen: false,
+        search: '',
+        createOpenPicker: '',
+        chartOpenSelect: '',
+      }),
     Filtered: ($, { query }) => $.evolve({ query }),
     SearchFiltered: ($, { query }) => $.evolve({ search: query }),
     SelectedBlockCategory: ($, { category }) =>
@@ -5394,6 +5409,7 @@ const Docs = Html.component({
           ? DocsMessage.ClosedThemeLab()
           : undefined
     return [
+      !isBlockPreview && watchDocsNavigation(root),
       !isBlockPreview &&
         persistThemeLab(model.createPresetCode, model.themeLabApplied),
       HtmlSubscription.shortcuts([
@@ -5410,6 +5426,7 @@ const Docs = Html.component({
   view: (
     h,
     {
+      location: { href, scrollTop, focusPage },
       query,
       dark,
       themeLabOpen,
@@ -5482,6 +5499,30 @@ const Docs = Html.component({
       landingDateRange,
     },
   ) => {
+    const location = new URL(href)
+    const pageKey = location.pathname + location.search
+    const route = docsRoute(location.pathname)
+    const guidePath = location.pathname.replace(/\/+$/, '')
+    const guide = guides[guidePath]
+    const isDocsGuide = guide !== undefined && guidePath.startsWith('/docs/')
+    const isTutorial =
+      guidePath === '/docs/tutorial' || guidePath.startsWith('/docs/tutorial/')
+    const isBlocksGallery =
+      guidePath === '/blocks' ||
+      guidePath === '/blocks/sidebar' ||
+      guidePath === '/blocks-stylex'
+    const isTablePlayground = guidePath === '/blocks-stylex/table'
+    const isHome = guidePath === ''
+    const pageTitle =
+      guide?.title ??
+      (route.tag === 'component'
+        ? route.title
+        : route.tag === 'catalog'
+          ? 'Components'
+          : 'Page not found')
+    const title = isHome
+      ? 'CreaseUI for Effect UI'
+      : `${pageTitle} · CreaseUI for Effect UI`
     const groups = groupedEntries(query)
     const createEditor = (drawer = false) => [
       ...createPageDom(
@@ -5570,7 +5611,10 @@ const Docs = Html.component({
                     ]
                   : []),
     ]
-    return h.div.class('effect-docs', dark ? 'dark' : 'light').children(
+    const shell = h.div
+      .class('effect-docs', dark ? 'dark' : 'light')
+      .onMount(SetDocsPage({ title, url: href, scrollTop, focusPage }))
+    return shell.children(
       themeLabApplied
         ? (createSiteThemeStyle(createPresetCode) as never)
         : undefined,
@@ -5583,10 +5627,13 @@ const Docs = Html.component({
             .class('docs-skip')
             .attr('href', '#docs-main')
             .children('Skip to content'),
-      isBlockPreview ? undefined : docsHeader(h, dark, groups),
+      isBlockPreview
+        ? undefined
+        : docsHeader(h, dark, groups, location, guidePath, isDocsGuide),
       !isBlockPreview && searchOpen ? searchDialog(h, search) : undefined,
       isBlockPreview && guide !== undefined
         ? h.main
+            .key(pageKey)
             .class('block-preview-page')
             .attrs({ id: 'docs-main', tabindex: '-1' })
             .children(
@@ -5625,6 +5672,7 @@ const Docs = Html.component({
             )
         : isHome
           ? h.main
+              .key(pageKey)
               .class('site-page')
               .attrs({ id: 'docs-main', tabindex: '-1' })
               .children(
@@ -5654,6 +5702,7 @@ const Docs = Html.component({
               isBlocksGallery ||
               isTablePlayground
             ? h.main
+                .key(pageKey)
                 .class(
                   guidePath === '/create'
                     ? 'relative min-h-[calc(100vh-3.5rem)]'
@@ -5693,44 +5742,43 @@ const Docs = Html.component({
                             ]),
                 )
             : route.tag === 'not-found' && guide === undefined
-              ? notFound(h)
-              : h.div
-                  .class('docs-layout')
-                  .children(
-                    isDocsGuide
-                      ? h.details
-                          .class('guide-mobile-nav')
-                          .children(
-                            h.summary.children(
-                              'Browse docs',
-                              Icon(h, { name: 'chevron-down', size: 'sm' }),
-                            ),
-                            isTutorial
-                              ? tutorialNavigation(h)
-                              : sidebar(h, groups),
-                          )
-                      : undefined,
-                    h.aside
-                      .class('docs-sidebar')
-                      .children(
-                        isTutorial ? tutorialNavigation(h) : sidebar(h, groups),
-                      ),
-                    guide !== undefined
-                      ? isTutorial
-                        ? tutorialPage(h, guide)
-                        : guidePage(h, guide)
-                      : route.tag === 'catalog'
-                        ? catalog(h, groups)
-                        : route.tag === 'component'
-                          ? component(h, route.slug, route.title)
-                          : notFound(h),
-                  ),
+              ? notFound(h, pageKey)
+              : h.div.class('docs-layout').children(
+                  isDocsGuide
+                    ? h.details
+                        .key(pageKey)
+                        .class('guide-mobile-nav')
+                        .children(
+                          h.summary.children(
+                            'Browse docs',
+                            Icon(h, { name: 'chevron-down', size: 'sm' }),
+                          ),
+                          isTutorial
+                            ? tutorialNavigation(h, guidePath)
+                            : sidebar(h, groups, guidePath, isDocsGuide),
+                        )
+                    : undefined,
+                  h.aside
+                    .class('docs-sidebar')
+                    .children(
+                      isTutorial
+                        ? tutorialNavigation(h, guidePath)
+                        : sidebar(h, groups, guidePath, isDocsGuide),
+                    ),
+                  guide !== undefined
+                    ? isTutorial
+                      ? tutorialPage(h, guide, guidePath, pageKey)
+                      : guidePage(h, guide, guidePath, pageKey)
+                    : route.tag === 'catalog'
+                      ? catalog(h, groups, pageKey)
+                      : route.tag === 'component'
+                        ? component(h, route.slug, route.title, pageKey)
+                        : notFound(h, pageKey),
+                ),
     )
   },
 })
 
-const root = document.getElementById('root')
-if (root === null) throw new Error('Missing docs root')
 const app = BrowserHost.mount(Docs, {}, root)
 const docsHost =
   import.meta.env.DEV && window === window.top
