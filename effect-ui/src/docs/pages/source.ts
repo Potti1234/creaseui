@@ -2,9 +2,11 @@ export const exampleApplicationSource = ({
   imports,
   body,
   state,
+  mainClassName = 'mx-auto flex min-h-screen w-full max-w-xl items-center p-8',
 }: Readonly<{
   imports: string
   body: string
+  mainClassName?: string | false
   state?: Readonly<{
     declarations: string
     model: string
@@ -24,7 +26,7 @@ const App = Html.component({
   init: ${state?.init ?? '() => null'},
   update: ${state?.update ?? '$ => $.model'},
   view: ${state === undefined ? 'h' : '(h, model)'} =>
-    h.main.class('mx-auto flex min-h-screen w-full max-w-xl items-center p-8').children(
+    h.main${mainClassName === false ? '' : `.class('${mainClassName}')`}.children(
       ${body},
     ),
 })

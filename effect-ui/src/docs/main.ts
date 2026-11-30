@@ -1,17 +1,10 @@
-import { Command, Subscription } from '@effect/ui'
+import { Command, Component, Mount, Subscription, type View } from '@effect/ui'
 import type { Html as HtmlTypes } from '@effect/ui/html'
 import { BrowserHost, Html, HtmlSubscription } from '@effect/ui/html'
 import { Element as HtmlElement } from '@effect/ui/html/Html'
 import { Effect, Layer, Option, Queue, Schema, Stream } from 'effect'
 
 import { CodeBlock, Icon } from '#components'
-import {
-  behaviors,
-  componentBehaviors,
-  type BehaviorEntry,
-} from '../../../src/docs/generated-behavior-docs'
-import { LINT_RULE_GROUPS } from '../../../src/docs/lint/rules'
-import { TUTORIAL_CHAPTERS } from '../../../src/docs/tutorial/chapter-meta'
 import {
   DEFAULT_CONFIG,
   accentToken,
@@ -39,7 +32,6 @@ import {
 } from '../../../src/demo/create-preset'
 import { componentDocsPages } from './component-pages'
 import { guides } from './guides'
-import { behaviorDom } from './guides/behavior-static'
 import { blockPreviewDom } from './guides/block-previews-static'
 import { BlockSourcePanel, readBlockSource } from './guides/blocks-code'
 import { blocksDom } from './guides/blocks-static'
@@ -49,7 +41,7 @@ import { createPickerPopoverDom } from './guides/create-picker-popovers-static'
 import { createDom } from './guides/create-static'
 import { createSectionDom } from './guides/create-sections-static'
 import { tablePlaygroundDom } from './guides/table-playground-static'
-import { guideDom } from './guides/guide-static'
+import { lintRuleGroups } from './guides/lint'
 import {
   LANDING_CHART_DATA,
   LANDING_CHART_ID,
@@ -86,6 +78,9 @@ const location = new URL(window.location.href)
 const route = docsRoute(location.pathname)
 const guidePath = location.pathname.replace(/\/+$/, '')
 const guide = guides[guidePath]
+const isDocsGuide = guide !== undefined && guidePath.startsWith('/docs/')
+const isTutorial =
+  guidePath === '/docs/tutorial' || guidePath.startsWith('/docs/tutorial/')
 const isBlockPreview = guidePath.startsWith('/blocks/preview/')
 const isBlocksGallery =
   guidePath === '/blocks' ||
@@ -111,7 +106,12 @@ if (
 
 const pageTitle = isHome
   ? 'CreaseUI'
-  : (guide?.title ?? (route.tag === 'component' ? route.title : 'Components'))
+  : (guide?.title ??
+    (route.tag === 'component'
+      ? route.title
+      : route.tag === 'catalog'
+        ? 'Components'
+        : 'Page not found'))
 document.title = isHome
   ? 'CreaseUI for Effect UI'
   : `${pageTitle} · CreaseUI for Effect UI`
@@ -148,7 +148,6 @@ type PageMetadata = Readonly<{
 }>
 
 const metadataBySlug = pageMetadata as unknown as Record<string, PageMetadata>
-const behaviorBySlug = new Map(behaviors.map(entry => [entry.slug, entry]))
 const searchEntries = catalogOrder
   .map(({ slug, title }) => ({
     href: componentPath(slug),
@@ -156,28 +155,13 @@ const searchEntries = catalogOrder
     description: metadataBySlug[slug]?.description ?? '',
   }))
   .concat(
-    behaviors
-      .filter(entry => entry.kind === 'primitive')
-      .map(entry => ({
-        href: entry.docs,
-        title: `${entry.title} (behavior)`,
-        description: entry.description,
+    Object.entries(guides)
+      .filter(([href]) => href.startsWith('/docs/'))
+      .map(([href, entry]) => ({
+        href,
+        title: entry.title,
+        description: entry.description ?? '',
       })),
-    LINT_RULE_GROUPS.flatMap(group =>
-      group.rules.map(rule => ({
-        href: `/docs/lint#${rule.id}`,
-        title: `${rule.title} (lint)`,
-        description: rule.summary,
-      })),
-    ),
-    TUTORIAL_CHAPTERS.map(chapter => ({
-      href:
-        chapter.id === 'short'
-          ? '/docs/tutorial'
-          : `/docs/tutorial/${chapter.id}`,
-      title: `${chapter.title} (tutorial)`,
-      description: chapter.summary,
-    })),
   )
   .sort((left, right) => left.title.localeCompare(right.title, 'en'))
 const effectText = (value: string): string =>
@@ -2926,10 +2910,31 @@ const transformBlockPreviewDom = (
 
 const slugify = (value: string) => value.toLowerCase().replaceAll(' ', '-')
 
-const docsMain = (h: DocHtml, className = '') =>
-  h.main
+const ScrollToDocsAnchor = Mount.make(
+  'ScrollToDocsAnchor',
+  { args: { fragment: Schema.String } },
+  (main: HTMLElement, { fragment }) =>
+    Effect.sync(() => {
+      let id = fragment
+      try {
+        id = decodeURIComponent(fragment)
+      } catch {
+        // A malformed fragment can still be looked up by its literal text.
+      }
+      const target = main.ownerDocument.getElementById(id)
+      if (target !== null && main.contains(target)) target.scrollIntoView()
+      return Component.noop
+    }),
+)
+
+const docsMain = (h: DocHtml, className = '') => {
+  const main = h.main
     .class(`docs-main${className === '' ? '' : ` ${className}`}`)
     .attrs({ id: 'docs-main', tabindex: '-1' })
+  return location.hash.length < 2
+    ? main
+    : main.onMount(ScrollToDocsAnchor({ fragment: location.hash.slice(1) }))
+}
 
 const guideLinks = [
   { href: '/docs/getting-started', label: 'Get Started' },
@@ -2963,63 +2968,55 @@ const groupedEntries = (query: string) => {
   })
 }
 
-const behaviorLinks = (h: DocHtml) => {
-  const primitives = behaviors
-    .filter(entry => entry.kind === 'primitive')
-    .slice()
-    .sort((left, right) => left.title.localeCompare(right.title, 'en'))
-  return h.div.class('docs-nav-group').children(
-    h.h2.class('docs-nav-group-title').children('Behaviors'),
-    h.ul.children(
-      h.li.key('all-behaviors').children(
-        h.a
-          .class('docs-nav-link')
-          .attrs({
-            href: '/docs/behaviors',
-            'aria-current':
-              guidePath === '/docs/behaviors' ? 'page' : undefined,
-          })
-          .children('All Behaviors'),
-      ),
-      primitives.map(entry =>
-        h.li.key(entry.slug).children(
-          h.a
-            .class('docs-nav-link')
-            .attrs({
-              href: entry.docs,
-              'aria-current': guidePath === entry.docs ? 'page' : undefined,
-            })
-            .children(entry.title),
+const guideNavLink = (h: DocHtml, href: string, label: string) =>
+  h.li.key(href).children(
+    h.a
+      .class('docs-nav-link')
+      .attrs({
+        href,
+        'aria-current': guidePath === href ? 'page' : undefined,
+      })
+      .children(label),
+  )
+
+const tutorialNavigation = (h: DocHtml) =>
+  h.nav
+    .class('docs-component-nav')
+    .attr('aria-label', 'Tutorial navigation')
+    .children(
+      h.div.class('docs-nav-group').children(
+        h.h2.class('docs-nav-group-title').children('Tutorial'),
+        h.ul.children(
+          Object.entries(guides)
+            .filter(
+              ([path]) =>
+                path === '/docs/tutorial' || path.startsWith('/docs/tutorial/'),
+            )
+            .map(([path, entry]) =>
+              guideNavLink(
+                h,
+                path,
+                path === '/docs/tutorial'
+                  ? 'Overview: the short version'
+                  : entry.title,
+              ),
+            ),
         ),
       ),
-    ),
-  )
-}
+    )
 
-const sidebar = (
-  h: DocHtml,
-  query: string,
-  groups: ReturnType<typeof groupedEntries>,
-) =>
+const sidebar = (h: DocHtml, groups: ReturnType<typeof groupedEntries>) =>
   h.nav
     .class('docs-component-nav')
     .attr('aria-label', 'Documentation')
     .children(
-      h.div.class('docs-nav-group').children(
-        h.ul.children(
-          guideLinks.map(({ href, label }) =>
-            h.li.key(href).children(
-              h.a
-                .class('docs-nav-link')
-                .attrs({
-                  href,
-                  'aria-current': guidePath === href ? 'page' : undefined,
-                })
-                .children(label),
-            ),
+      h.div
+        .class('docs-nav-group')
+        .children(
+          h.ul.children(
+            guideLinks.map(({ href, label }) => guideNavLink(h, href, label)),
           ),
         ),
-      ),
       groups.map(({ label, entries }) =>
         h.div
           .key(label)
@@ -3033,7 +3030,21 @@ const sidebar = (
             ),
           ),
       ),
-      behaviorLinks(h),
+      isDocsGuide
+        ? lintRuleGroups.map(group =>
+            h.div
+              .class('docs-nav-group')
+              .key(group.id)
+              .children(
+                h.h2.class('docs-nav-group-title').children(group.label),
+                h.ul.children(
+                  group.rules.map(rule =>
+                    guideNavLink(h, `/docs/lint/${rule.id}`, rule.title),
+                  ),
+                ),
+              ),
+          )
+        : undefined,
       groups.length === 0
         ? h.p
             .attr('role', 'status')
@@ -3044,7 +3055,6 @@ const sidebar = (
 const docsHeader = (
   h: DocHtml,
   dark: boolean,
-  query: string,
   groups: ReturnType<typeof groupedEntries>,
 ) =>
   h.header.class('docs-header').children(
@@ -3126,14 +3136,16 @@ const docsHeader = (
             return DocsMessage.ToggledTheme()
           })
           .children(Icon(h, { name: dark ? 'sun' : 'moon', size: 'sm' })),
-        h.details
-          .class('docs-mobile-nav')
-          .children(
-            h.summary
-              .attr('aria-label', 'Browse docs')
-              .children(Icon(h, { name: 'menu', size: 'sm' })),
-            sidebar(h, query, groups),
-          ),
+        isDocsGuide
+          ? undefined
+          : h.details
+              .class('docs-mobile-nav')
+              .children(
+                h.summary
+                  .attr('aria-label', 'Browse docs')
+                  .children(Icon(h, { name: 'menu', size: 'sm' })),
+                sidebar(h, groups),
+              ),
       ),
     ),
   )
@@ -3235,58 +3247,6 @@ const exampleCardWithSource = (
     )
 }
 
-const behaviorListFor = (h: DocHtml, slug: string) => {
-  const keys = componentBehaviors[slug]?.[renderer] ?? []
-  const related = keys.flatMap(key => {
-    const entry = behaviorBySlug.get(key)
-    return entry?.kind === 'primitive' ? [entry] : []
-  })
-  return related.length === 0
-    ? h.p.class('docs-muted').children('No shared behaviors.')
-    : h.ul
-        .class('docs-compact-list')
-        .children(
-          related.map(entry =>
-            h.li
-              .key(entry.slug)
-              .children(
-                h.a
-                  .class('docs-inline-link')
-                  .attr('href', entry.docs)
-                  .children(entry.title),
-                h.span.class('docs-muted').children(` ${entry.description}`),
-              ),
-          ),
-        )
-}
-
-const implementationSections = (h: DocHtml, slug: string) => {
-  const entries = behaviors.filter(entry => entry.owner === slug)
-  if (entries.length === 0) return undefined
-  return h.section
-    .attr('id', 'implementation')
-    .class('docs-section')
-    .children(
-      sectionHeading(h, 'implementation', 'Implementation'),
-      entries.map((entry: BehaviorEntry) =>
-        h.article
-          .key(entry.slug)
-          .class('docs-implementation-entry')
-          .children(
-            h.h3.children(entry.title),
-            h.p.class('docs-muted').children(entry.description),
-            h.a
-              .class('docs-inline-link')
-              .attr(
-                'href',
-                `https://github.com/Potti1234/creaseui/blob/codex/effect-ui-port/effect-ui/src/behaviors/${entry.slug}.ts`,
-              )
-              .children('View implementation source'),
-          ),
-      ),
-    )
-}
-
 const migrationNotice = (h: DocHtml, missing: number, expected: number) =>
   missing === 0
     ? undefined
@@ -3338,13 +3298,8 @@ const component = (h: DocHtml, slug: string, title: string) => {
     )
   }
 
-  const hasImplementation = behaviors.some(entry => entry.owner === slug)
   const toc = [
     ['architecture', 'Architecture'],
-    ['behaviors', 'Behaviors'],
-    ...(hasImplementation
-      ? [['implementation', 'Implementation'] as const]
-      : []),
     ['installation', 'Installation'],
     ['usage', 'Usage'],
     ...(metadata.sections ?? []).map(
@@ -3456,14 +3411,6 @@ const component = (h: DocHtml, slug: string, title: string) => {
           ),
           h.code.children(metadata.kind),
         ),
-      h.section
-        .attr('id', 'behaviors')
-        .class('docs-section')
-        .children(
-          sectionHeading(h, 'behaviors', 'Behaviors'),
-          behaviorListFor(h, slug),
-        ),
-      implementationSections(h, slug),
       h.section
         .attr('id', 'installation')
         .class('docs-section')
@@ -3635,18 +3582,12 @@ const component = (h: DocHtml, slug: string, title: string) => {
   )
 }
 
-const guidePage = (
+const guideLayout = (
   h: DocHtml,
-  { title, description, toc, view }: DocsGuide,
-) => {
-  const content = docsMain(h, 'guide-main').children(
-    h.h1.children(title),
-    description === undefined
-      ? undefined
-      : h.p.class('docs-description').children(description),
-    h.div.class('docs-article').children(view(h)),
-  )
-  return toc === undefined
+  content: View.Content<DocsMessage>,
+  toc: DocsGuide['toc'],
+) =>
+  toc === undefined || toc.length === 0
     ? content
     : h.div
         .class('docs-component-grid')
@@ -3669,23 +3610,51 @@ const guidePage = (
                 ),
             ),
         )
-}
+
+const guideBreadcrumb = (h: DocHtml, title: string) =>
+  h.nav
+    .class('docs-breadcrumb')
+    .attr('aria-label', 'Breadcrumb')
+    .children(
+      h.a.attr('href', '/docs/getting-started').children('Docs'),
+      h.span.attr('aria-hidden', 'true').children('/'),
+      guidePath.startsWith('/docs/lint/')
+        ? h.a.attr('href', '/docs/lint').children('Lint rules')
+        : undefined,
+      guidePath.startsWith('/docs/lint/')
+        ? h.span.attr('aria-hidden', 'true').children('/')
+        : undefined,
+      h.span.attr('aria-current', 'page').children(title),
+    )
+
+const guidePage = (h: DocHtml, { title, description, toc, view }: DocsGuide) =>
+  guideLayout(
+    h,
+    docsMain(h, 'guide-main').children(
+      h.header
+        .class('guide-header')
+        .children(
+          guideBreadcrumb(h, title),
+          h.h1.children(title),
+          description === undefined
+            ? undefined
+            : h.p.class('docs-description').children(description),
+        ),
+      h.div.class('docs-article').children(view(h)),
+    ),
+    toc,
+  )
 
 const tutorialPage = (h: DocHtml, guide: DocsGuide) =>
-  docsMain(h, 'guide-main tutorial-main').children(
-    h.header
-      .class('tutorial-breadcrumb')
-      .children(
-        h.a.attr('href', '/docs/getting-started').children('Docs'),
-        h.span.attr('aria-hidden', 'true').children('/'),
-        h.span.attr('aria-current', 'page').children('Tutorial'),
-      ),
-    h.span
-      .class('tutorial-intro')
-      .children(
-        'The condensed overview — the full fifteen-chapter guide walks through every step.',
-      ),
-    h.div.class('tutorial-shell').children(guide.view(h)),
+  guideLayout(
+    h,
+    docsMain(h, 'guide-main tutorial-main').children(
+      guidePath === '/docs/tutorial'
+        ? guideBreadcrumb(h, 'Tutorial')
+        : undefined,
+      guide.view(h),
+    ),
+    guide.toc,
   )
 
 const notFound = (h: DocHtml) =>
@@ -3718,7 +3687,7 @@ const searchDialog = (h: DocHtml, query: string) => {
           .children(
             h.div.children(
               h.h2.children('Search documentation'),
-              h.p.children('Find a component by name or what it does.'),
+              h.p.children('Find a component, guide, lesson, or lint rule.'),
             ),
             h.button
               .class('docs-search-close')
@@ -5614,7 +5583,7 @@ const Docs = Html.component({
             .class('docs-skip')
             .attr('href', '#docs-main')
             .children('Skip to content'),
-      isBlockPreview ? undefined : docsHeader(h, dark, query, groups),
+      isBlockPreview ? undefined : docsHeader(h, dark, groups),
       !isBlockPreview && searchOpen ? searchDialog(h, search) : undefined,
       isBlockPreview && guide !== undefined
         ? h.main
@@ -5723,70 +5692,39 @@ const Docs = Html.component({
                               }),
                             ]),
                 )
-            : route.tag === 'not-found'
-              ? h.main
-                  .class('mx-auto max-w-xl px-8 py-16 text-muted-foreground')
-                  .attrs({ id: 'docs-main', tabindex: '-1' })
-                  .children(`No page at ${guidePath}.`)
-              : h.div.class('docs-layout').children(
-                  h.aside.class('docs-sidebar').children(
-                    guidePath.startsWith('/docs/tutorial')
-                      ? h.nav.class('docs-component-nav').children(
-                          h.div.children(
-                            h.p
-                              .class('docs-nav-group-title')
-                              .children('Tutorial'),
-                            h.ul.children(
-                              Object.entries(guides)
-                                .filter(([path]) =>
-                                  path.startsWith('/docs/tutorial'),
-                                )
-                                .map(([path, entry]) =>
-                                  h.li.key(path).children(
-                                    h.a
-                                      .class('docs-nav-link')
-                                      .attrs({
-                                        href: path,
-                                        'aria-current':
-                                          guidePath === path
-                                            ? 'page'
-                                            : undefined,
-                                      })
-                                      .children(
-                                        path === '/docs/tutorial'
-                                          ? 'Overview: the short version'
-                                          : entry.title,
-                                      ),
-                                  ),
-                                ),
+            : route.tag === 'not-found' && guide === undefined
+              ? notFound(h)
+              : h.div
+                  .class('docs-layout')
+                  .children(
+                    isDocsGuide
+                      ? h.details
+                          .class('guide-mobile-nav')
+                          .children(
+                            h.summary.children(
+                              'Browse docs',
+                              Icon(h, { name: 'chevron-down', size: 'sm' }),
                             ),
-                          ),
-                        )
-                      : sidebar(h, query, groups),
-                  ),
-                  guide !== undefined
-                    ? guidePath === '/docs/tutorial'
-                      ? tutorialPage(h, guide)
-                      : guidePath.startsWith('/docs/tutorial/')
-                        ? docsMain(h, 'guide-main tutorial-main').children(
-                            guide.view(h),
+                            isTutorial
+                              ? tutorialNavigation(h)
+                              : sidebar(h, groups),
                           )
-                        : (guideDom[guidePath] ?? behaviorDom[guidePath]) !==
-                            undefined
-                          ? docsMain(h, 'guide-main').children(
-                              ...(
-                                guideDom[guidePath] ??
-                                behaviorDom[guidePath] ??
-                                []
-                              ).map(node => renderSerialized(h, node) as never),
-                            )
-                          : guidePage(h, guide)
-                    : route.tag === 'catalog'
-                      ? catalog(h, groups)
-                      : route.tag === 'component'
-                        ? component(h, route.slug, route.title)
-                        : notFound(h),
-                ),
+                      : undefined,
+                    h.aside
+                      .class('docs-sidebar')
+                      .children(
+                        isTutorial ? tutorialNavigation(h) : sidebar(h, groups),
+                      ),
+                    guide !== undefined
+                      ? isTutorial
+                        ? tutorialPage(h, guide)
+                        : guidePage(h, guide)
+                      : route.tag === 'catalog'
+                        ? catalog(h, groups)
+                        : route.tag === 'component'
+                          ? component(h, route.slug, route.title)
+                          : notFound(h),
+                  ),
     )
   },
 })

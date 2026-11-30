@@ -117,7 +117,8 @@
       "type": "registry:ui",
       "registryDependencies": [
         "@crease-effect/crease-theme",
-        "@crease-effect/effect-dialog-behavior"
+        "@crease-effect/effect-dialog-behavior",
+        "@crease-effect/effect-icon-behavior"
       ],
       "files": [
         {
