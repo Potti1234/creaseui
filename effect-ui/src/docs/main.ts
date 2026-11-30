@@ -2104,6 +2104,13 @@ const replaceCollapsibleChevron = (node: any, open: boolean): any => {
     ),
   }
 }
+const hasSelectedBlockRow = (node: any): boolean => {
+  if (typeof node === 'string') return false
+  return (
+    node.attrs?.['data-block-row-selected'] === 'true' ||
+    (node.children ?? []).some((child: any) => hasSelectedBlockRow(child))
+  )
+}
 const transformBlockPreviewNode = (
   node: any,
   collapsed: boolean,
@@ -2113,12 +2120,15 @@ const transformBlockPreviewNode = (
   selectedVersion: string,
   collapsibleToggles: readonly string[],
   delivery: string,
+  selectedRows: readonly string[],
 ): any => {
   if (typeof node === 'string') {
     if (delivery === 'express')
       return node.replaceAll('$8.00', '$12.00').replaceAll('$268.40', '$272.40')
     if (delivery === 'pickup')
       return node.replaceAll('$8.00', '$0.00').replaceAll('$268.40', '$260.40')
+    if (node === '0 of 8 rows selected.')
+      return `${String(selectedRows.length)} of 8 rows selected.`
     return node
   }
   const attrs = { ...(node.attrs ?? {}) }
@@ -2152,6 +2162,26 @@ const transformBlockPreviewNode = (
         ...children,
       ]
     }
+  }
+  const rowMatch = attrs['aria-label']?.match(/^Select row (\d+)$/)
+  const allRows = attrs['aria-label'] === 'Select all rows on this page'
+  if (rowMatch !== null && rowMatch !== undefined) {
+    const rowId = rowMatch[1] ?? ''
+    const selected = selectedRows.includes(rowId)
+    attrs['data-block-table-row'] = rowId
+    attrs['aria-checked'] = selected ? 'true' : 'false'
+    attrs['data-block-row-selected'] = selected ? 'true' : 'false'
+    if (selected) attrs['data-checked'] = ''
+    else delete attrs['data-checked']
+  }
+  if (allRows) {
+    const pageRows = ['1', '2', '3', '4', '5']
+    const selected = pageRows.every(row => selectedRows.includes(row))
+    attrs['data-block-table-row'] = 'all'
+    attrs['aria-checked'] = selected ? 'true' : 'false'
+    attrs['data-block-row-selected'] = selected ? 'true' : 'false'
+    if (selected) attrs['data-checked'] = ''
+    else delete attrs['data-checked']
   }
   const deliveryMatch = attrs.id?.match(/^checkout-delivery-option-(\d)$/)
   if (deliveryMatch !== null && deliveryMatch !== undefined) {
@@ -2196,6 +2226,7 @@ const transformBlockPreviewNode = (
       selectedVersion,
       collapsibleToggles,
       delivery,
+      selectedRows,
     ),
   )
   if (collapsibleTrigger)
@@ -2221,6 +2252,14 @@ const transformBlockPreviewNode = (
     transformedChildren = transformedChildren.map((child: any) =>
       replaceBlockVersionLabel(child, selectedVersion),
     )
+  if (node.tag === 'tr' && transformedChildren.some(hasSelectedBlockRow)) {
+    attrs['data-selected'] = ''
+    if (
+      typeof node.className === 'string' &&
+      !node.className.includes('bg-muted/50')
+    )
+      node = { ...node, className: `${node.className} bg-muted/50` }
+  }
   return {
     ...node,
     attrs,
@@ -2242,6 +2281,7 @@ const transformBlockPreviewDom = (
   selectedVersion: string,
   collapsibleToggles: readonly string[],
   delivery: string,
+  selectedRows: readonly string[],
 ) =>
   nodes.map(node =>
     transformBlockPreviewNode(
@@ -2253,6 +2293,7 @@ const transformBlockPreviewDom = (
       selectedVersion,
       collapsibleToggles,
       delivery,
+      selectedRows,
     ),
   )
 
@@ -3971,6 +4012,7 @@ const Docs = Html.component({
     blockSelectedVersion: Schema.String,
     blockCollapsibleToggles: Schema.Array(Schema.String),
     blockDelivery: Schema.String,
+    blockSelectedRows: Schema.Array(Schema.String),
     openBlockCodes: Schema.Array(Schema.String),
     blockCodeFiles: Schema.Array(Schema.String),
     copiedBlockCode: Schema.String,
@@ -4031,6 +4073,7 @@ const Docs = Html.component({
     blockSelectedVersion: '1.0.1',
     blockCollapsibleToggles: [],
     blockDelivery: 'standard',
+    blockSelectedRows: [],
     openBlockCodes: [],
     blockCodeFiles: [],
     copiedBlockCode: '',
@@ -4102,6 +4145,17 @@ const Docs = Html.component({
             : [...entries, id],
       }),
     SelectedBlockDelivery: ($, { value }) => $.evolve({ blockDelivery: value }),
+    ToggledBlockTableRow: ($, { id }) =>
+      $.evolve({
+        blockSelectedRows: rows =>
+          id === 'all'
+            ? ['1', '2', '3', '4', '5'].every(row => rows.includes(row))
+              ? []
+              : ['1', '2', '3', '4', '5']
+            : rows.includes(id)
+              ? rows.filter(row => row !== id)
+              : [...rows, id],
+      }),
     ToggledBlockCode: ($, { id }) =>
       $.evolve({
         openBlockCodes: ids =>
@@ -4596,6 +4650,7 @@ const Docs = Html.component({
       blockSelectedVersion,
       blockCollapsibleToggles,
       blockDelivery,
+      blockSelectedRows,
       openBlockCodes,
       blockCodeFiles,
       copiedBlockCode,
@@ -4666,6 +4721,7 @@ const Docs = Html.component({
                     blockSelectedVersion,
                     blockCollapsibleToggles,
                     blockDelivery,
+                    blockSelectedRows,
                   ).map(node => renderSerialized(h, node) as never)
                 : [
                     guide.view(h, {

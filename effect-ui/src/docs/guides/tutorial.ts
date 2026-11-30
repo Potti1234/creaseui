@@ -507,6 +507,12 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.ClosedBlockPreviewMobileSidebar(),
     )
+  if (node.attrs?.['data-block-table-row'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.ToggledBlockTableRow({
+        id: node.attrs?.['data-block-table-row'] ?? '',
+      }),
+    )
   if (node.attrs?.['data-block-delivery'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.SelectedBlockDelivery({
