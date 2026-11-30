@@ -1374,6 +1374,9 @@ const validateIconTabsLayout = async (page: Page) => {
     await tabs.evaluate(element => element.scrollIntoView({ block: 'center' }))
     const boxes = await tabs.evaluate(async (root, label) => {
       const list = root.querySelector('[role="tablist"]')!
+      const stage = root
+        .closest('[data-example-preview]')!
+        .getBoundingClientRect()
       const triggers = Array.from(
         list.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
       )
@@ -1384,15 +1387,24 @@ const validateIconTabsLayout = async (page: Page) => {
       for (let frame = 0; frame < 8; frame += 1) {
         if (frame > 0)
           await new Promise(resolve => requestAnimationFrame(resolve))
+        const position = list.getBoundingClientRect()
         samples.push({
           height: root.getBoundingClientRect().height,
-          position: list.getBoundingClientRect().toJSON(),
+          position: position.toJSON(),
           scroll: window.scrollY,
+          centerOffset: [
+            position.x + position.width / 2 - (stage.x + stage.width / 2),
+            position.y + position.height / 2 - (stage.y + stage.height / 2),
+          ],
         })
         if (frame === 0) target.click()
       }
       return samples
     }, label)
+    assert.ok(
+      boxes[0]?.centerOffset.every(offset => Math.abs(offset) < 1),
+      `Icons tabs are off-center at ${width}px`,
+    )
     for (const box of boxes.slice(1)) {
       assert.deepEqual(
         box,

@@ -228,11 +228,18 @@ const TabsDemo = Html.component({
     const fixture = (fixtures[h.props.kind] ?? fixtures.demo) as NonNullable<
       (typeof fixtures)[string]
     >
+    const stripOnly = fixture.tabs.every(
+      tab => tab.content === '' && tab.card === undefined,
+    )
     return Tabs(h, {
       ariaLabel: fixture.aria,
       ...(fixture.variant === undefined ? {} : { variant: fixture.variant }),
       ...(fixture.rtl === true ? { direction: 'rtl' as const } : {}),
-      ...(h.props.kind === 'demo' ? { className: 'w-100' } : {}),
+      ...(h.props.kind === 'demo'
+        ? { className: 'w-100' }
+        : stripOnly
+          ? { className: 'docs-tabs-strip-only' }
+          : {}),
       props: {
         value: model.value,
         activateOnFocus: fixture.manual !== true,

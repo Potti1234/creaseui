@@ -826,6 +826,11 @@ body:has(.effect-docs) {
   padding: clamp(1.5rem, 4vw, 2.5rem);
 }
 
+.docs-tabs-strip-only[data-slot='tabs'] {
+  /* Empty panels stay linked to their triggers. Override the renderer gap. */
+  gap: 0 !important;
+}
+
 @layer base {
   :where(.docs-example-stage) > * {
     max-width: 100%;
