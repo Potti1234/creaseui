@@ -2,8 +2,7 @@ import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
 
-import { Button, Dialog, Input } from '#components'
-import { buttonClasses } from '../../ui/button'
+import { Button, Dialog, Field, Form, Input } from '#components'
 import {
   defineComponentDocs,
   type DocsExampleImplementation,
@@ -147,37 +146,36 @@ const DialogDemo = Html.component({
             h.p.key(String(index)).class('mb-4 leading-normal').children(lorem),
           ),
         )
-    const inviteForm = h.form
-      .class('grid gap-6')
-      .attrs({
-        id: `${h.props.idPrefix}-invite-form`,
-        'aria-label': 'Invite member',
-      })
-      .on('submit', Message.SubmittedInvite())
-      .children(
-        h.div.class('grid gap-2').children(
-          h.label
-            .class('text-sm leading-none font-medium')
-            .attr('for', `${h.props.idPrefix}-invite-email`)
-            .children('Email'),
-          Input(h, {
-            id: `${h.props.idPrefix}-invite-email`,
-            element: h.input.attrs({
-              type: 'email',
-              name: 'email',
-              autocomplete: 'email',
-              required: '',
-            }),
-            props: { value: model.inviteEmail },
-            onUpdate: ({ value }) => Message.ChangedInviteEmail({ value }),
+    const inviteFormId = `${h.props.idPrefix}-invite-form`
+    const inviteEmailId = `${h.props.idPrefix}-invite-email`
+    const inviteForm = () =>
+      Form(h, {
+        element: h.form.attrs({
+          id: inviteFormId,
+          'aria-label': 'Invite member',
+        }),
+        validate: false,
+        onSubmit: () => Message.SubmittedInvite(),
+        children: [
+          Field(h, {
+            props: { id: inviteEmailId, invalid: model.inviteError !== null },
+            label: 'Email',
+            error: model.inviteError ?? undefined,
+            control: field =>
+              Input(h, {
+                id: inviteEmailId,
+                element: field.control(h.input).attrs({
+                  type: 'email',
+                  name: 'email',
+                  autocomplete: 'email',
+                  required: '',
+                }),
+                props: { value: model.inviteEmail },
+                onUpdate: ({ value }) => Message.ChangedInviteEmail({ value }),
+              }),
           }),
-          model.inviteError === null
-            ? undefined
-            : h.p
-                .class('m-0 text-sm text-destructive')
-                .children(model.inviteError),
-        ),
-      )
+        ],
+      })
     const spec = (() => {
       switch (kind) {
         case 'compact':
@@ -272,17 +270,13 @@ const DialogDemo = Html.component({
             description: 'They get an email with a link to join.',
             className: 'sm:max-w-md',
             content: [
-              inviteForm,
+              inviteForm(),
               footer([
                 closeButton('Cancel'),
-                h.button
-                  .class(buttonClasses({}))
-                  .attrs({
-                    type: 'submit',
-                    form: `${h.props.idPrefix}-invite-form`,
-                    'data-slot': 'button',
-                  })
-                  .children('Send invite'),
+                Button(h, {
+                  type: 'submit',
+                  element: h.button.attr('form', inviteFormId),
+                }).children('Send invite'),
               ]),
             ],
           }
@@ -359,6 +353,42 @@ const source = exampleApplicationSource({
 })`,
 })
 
+const inviteSource = `import { Button, Field, Form, Input } from '@/ui/effect/ui'
+
+// In the dialog's view. SubmittedInvite validates the email in update
+// and stores any message in model.inviteError.
+const formId = 'invite-member-form'
+const emailId = 'invite-member-email'
+const inviteForm = Form(h, {
+  element: h.form.attrs({ id: formId, 'aria-label': 'Invite member' }),
+  validate: false,
+  onSubmit: () => Message.SubmittedInvite(),
+  children: [
+    Field(h, {
+      props: { id: emailId, invalid: model.inviteError !== null },
+      label: 'Email',
+      error: model.inviteError ?? undefined,
+      control: field => Input(h, {
+        id: emailId,
+        element: field.control(h.input).attrs({
+          type: 'email',
+          name: 'email',
+          autocomplete: 'email',
+          required: '',
+        }),
+        props: { value: model.inviteEmail },
+        onUpdate: ({ value }) => Message.ChangedInviteEmail({ value }),
+      }),
+    }),
+  ],
+})
+
+// Put inviteForm in the dialog body and sendInvite in its footer.
+const sendInvite = Button(h, {
+  type: 'submit',
+  element: h.button.attr('form', formId),
+}).children('Send invite')`
+
 export const componentDocs = defineComponentDocs({
   usage: `import { Dialog } from '@/ui/effect/ui'\n\nDialog(h, { key, title, trigger, content, props, onEmit })`,
   examples: [
@@ -369,6 +399,6 @@ export const componentDocs = defineComponentDocs({
     { title: 'Sticky Footer', view: view('sticky'), source },
     { title: 'Scrollable Content', view: view('scroll'), source },
     { title: 'RTL', view: view('rtl'), source },
-    { title: 'Invite member form', view: view('invite'), source },
+    { title: 'Invite member form', view: view('invite'), source: inviteSource },
   ],
 })

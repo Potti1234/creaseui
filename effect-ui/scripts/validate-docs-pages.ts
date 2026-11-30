@@ -1480,6 +1480,59 @@ const validateDialogTitleAlignment = async (page: Page) => {
   }
 }
 
+const validateDialogInviteForm = async (page: Page) => {
+  const section = page.locator('#invite-member-form-7')
+  const open = section.getByRole('button', {
+    name: 'Invite member',
+    exact: true,
+  })
+  const form = page.getByRole('form', { name: 'Invite member', exact: true })
+  const email = form.getByRole('textbox', { name: 'Email', exact: true })
+  const send = page.getByRole('button', { name: 'Send invite', exact: true })
+  const address = 'teammate@example.com'
+  const url = page.url()
+
+  await open.click()
+  assert.ok(
+    await form.evaluate(element => (element as HTMLFormElement).noValidate),
+  )
+  await send.click()
+  const required = form
+    .getByRole('alert')
+    .filter({ hasText: 'Enter an email address.' })
+  await required.waitFor({ timeout: 5_000 })
+  await email.and(form.locator(':focus')).waitFor({ timeout: 5_000 })
+  assert.equal(await email.getAttribute('aria-invalid'), 'true')
+  assert.equal(
+    await email.getAttribute('aria-describedby'),
+    await required.getAttribute('id'),
+  )
+
+  await email.fill('invalid-address')
+  await email.press('Enter')
+  await form
+    .getByRole('alert')
+    .filter({ hasText: 'Enter a valid email address.' })
+    .waitFor({ timeout: 5_000 })
+
+  await email.fill(address)
+  await form.getByRole('alert').waitFor({ state: 'hidden', timeout: 5_000 })
+  await email.press('Enter')
+  await form.waitFor({ state: 'hidden', timeout: 5_000 })
+  await section
+    .getByText(`Invited: ${address}`, { exact: true })
+    .waitFor({ timeout: 5_000 })
+
+  await open.click()
+  await email.fill(address)
+  await send.click()
+  await form
+    .getByRole('alert')
+    .filter({ hasText: `${address} is already invited.` })
+    .waitFor({ timeout: 5_000 })
+  assert.equal(page.url(), url)
+}
+
 const validateSideDrawerHandle = async (page: Page) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const [width, section, trigger, side] of [
@@ -1600,7 +1653,10 @@ for (const entry of catalogOrder) {
       )
     }
     if (entry.slug === 'alert-dialog') await validateAlertDialogMedia(page)
-    if (entry.slug === 'dialog') await validateDialogTitleAlignment(page)
+    if (entry.slug === 'dialog') {
+      await validateDialogTitleAlignment(page)
+      await validateDialogInviteForm(page)
+    }
     if (entry.slug === 'drawer') await validateSideDrawerHandle(page)
     if (entry.slug === 'calendar') {
       await validateCalendarRange(page)

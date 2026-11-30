@@ -2,6 +2,18 @@ import { pageMetadata as foldkitPages } from './page-metadata'
 
 export const pageMetadata = {
   ...foldkitPages,
+  dialog: {
+    ...foldkitPages.dialog,
+    examples: foldkitPages.dialog.examples.map(example =>
+      example.title === 'Invite member form'
+        ? {
+            ...example,
+            description:
+              'Send invite and Enter both submit through Form. The dialog checks for an empty, malformed, or duplicate address and shows the error on the Email field.',
+          }
+        : example,
+    ),
+  },
   fieldset: {
     slug: 'fieldset',
     title: 'Fieldset',
