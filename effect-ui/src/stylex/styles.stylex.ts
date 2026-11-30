@@ -4945,7 +4945,6 @@ export const navigationMenu = stylex.create({
     overflowX: {
       default: null,
       ':is([data-layout=scroll])': 'auto',
-      '@media (max-width: 767px)': 'auto',
     },
   },
   list: {
@@ -4955,20 +4954,24 @@ export const navigationMenu = stylex.create({
     alignItems: {
       default: 'center',
       ':is([data-orientation=vertical])': 'stretch',
+      '@media (max-width: 47.999rem)': {
+        default: null,
+        ':is([data-layout=responsive])': 'stretch',
+      },
     },
     gap: 4,
     padding: 0,
     flexDirection: {
       default: null,
       ':is([data-orientation=vertical])': 'column',
+      '@media (max-width: 47.999rem)': {
+        default: null,
+        ':is([data-layout=responsive])': 'column',
+      },
     },
     width: {
       default: null,
       ':is([data-layout=scroll])': 'max-content',
-    },
-    flexWrap: {
-      default: null,
-      ':is([data-layout=responsive])': 'wrap',
     },
   },
   item: {
@@ -5010,12 +5013,8 @@ export const navigationMenu = stylex.create({
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: 'var(--border)',
-    display: {
-      default: 'grid',
-      ':is([hidden])': 'none',
-    },
-    minWidth: 144,
-    gap: 8,
+    display: 'grid',
+    gap: 4,
     borderRadius: 'calc(var(--radius) - 2px)',
     backgroundColor: 'var(--popover)',
     color: 'var(--popover-foreground)',

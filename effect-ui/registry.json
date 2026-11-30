@@ -3088,8 +3088,9 @@
       "name": "effect-navigation-menu",
       "type": "registry:ui",
       "registryDependencies": [
-        "@crease-effect/effect-collapsible-behavior",
+        "@crease-effect/effect-icon-behavior",
         "@crease-effect/effect-link-behavior",
+        "@crease-effect/effect-popover-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-navigation-menu-behavior"
       ],

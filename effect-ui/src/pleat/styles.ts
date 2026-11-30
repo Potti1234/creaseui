@@ -4732,9 +4732,6 @@ export const navigationMenu = {
     Style.when(When.pseudo(':is([data-layout=scroll])'), {
       overflowX: 'auto',
     }),
-    Style.when(When.media('(max-width: 767px)'), {
-      overflowX: 'auto',
-    }),
   ),
   list: Style.make({
     margin: 0,
@@ -4751,9 +4748,10 @@ export const navigationMenu = {
     Style.when(When.pseudo(':is([data-layout=scroll])'), {
       width: 'max-content',
     }),
-    Style.when(When.pseudo(':is([data-layout=responsive])'), {
-      flexWrap: 'wrap',
-    }),
+    Style.when(
+      When.all(When.data('layout', 'responsive'), When.maxWidth('47.999rem')),
+      { flexDirection: 'column', alignItems: 'stretch' },
+    ),
   ),
   item: Style.make({
     flexShrink: 0,
@@ -4795,18 +4793,13 @@ export const navigationMenu = {
     borderStyle: 'solid',
     borderColor: 'var(--border)',
     display: 'grid',
-    minWidth: 144,
-    gap: 8,
+    gap: 4,
     borderRadius: 'calc(var(--radius) - 2px)',
     backgroundColor: 'var(--popover)',
     color: 'var(--popover-foreground)',
     padding: 8,
     boxShadow: '0 4px 12px rgb(0 0 0 / 12%)',
-  }).pipe(
-    Style.when(When.pseudo(':is([hidden])'), {
-      display: 'none',
-    }),
-  ),
+  }),
 }
 
 export const topNav = {
