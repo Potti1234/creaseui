@@ -29,7 +29,7 @@ const Message = UiSchema.TaggedEnum({
 })
 const ColorPickerDemo = Html.component({
   name: 'DocsColorPickerDemo',
-  props: Schema.Struct({ kind: Schema.String }),
+  props: Schema.Struct({ kind: Schema.String, idPrefix: Schema.String }),
   model: Schema.Struct({ value: Schema.String }),
   message: Message,
 }).make({
@@ -40,7 +40,7 @@ const ColorPickerDemo = Html.component({
   view: (h, model) => {
     const kind = h.props.kind
     const picker = ColorPicker(h, {
-      id: `${kind}-picker`,
+      id: `${h.props.idPrefix}-${kind}-picker`,
       label: 'Color',
       inline: kind === 'inline',
       presets: kind === 'swatch' ? presets : [],
@@ -52,10 +52,10 @@ const ColorPickerDemo = Html.component({
         disabled: kind === 'disabled',
       },
       onEmit: {
-        Picked: ({ color }: any) => Message.PickedColor({ color }),
+        Picked: ({ color }) => Message.PickedColor({ color }),
         OpenChanged: () => undefined,
       },
-    } as any)
+    })
     return h.div
       .class('flex items-center gap-3')
       .children(
@@ -73,7 +73,7 @@ const view =
   (h: Html.H<DocsMessage>, context) =>
     ColorPickerDemo(h, {
       key: `${context.idPrefix}-${kind}`,
-      props: { kind },
+      props: { kind, idPrefix: context.idPrefix },
     }) as never
 const source = exampleApplicationSource({
   imports: `import { ColorPicker } from '@/ui/effect/ui'`,

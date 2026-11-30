@@ -388,6 +388,129 @@ const validateToastPositions = async (page: Page) => {
   }
 }
 
+const openColorPicker = async (page: Page, trigger: Locator, touch = false) => {
+  await trigger.scrollIntoViewIfNeeded()
+  const frames = await trigger.evaluateHandle(anchor => {
+    const failures: string[] = []
+    let painted = 0
+    const initialPageWidth = document.documentElement.scrollWidth
+    const frames = {
+      sample() {
+        const panel = anchor.parentElement?.querySelector(
+          'dialog [data-slot="color-picker-content"]',
+        )
+        if (panel) {
+          const box = panel.getBoundingClientRect()
+          const style = getComputedStyle(panel)
+          if (
+            box.width > 0 &&
+            style.visibility === 'visible' &&
+            Number(style.opacity) > 0
+          ) {
+            painted += 1
+            const button = anchor.getBoundingClientRect()
+            const gap = Math.min(
+              Math.abs(box.top - button.bottom),
+              Math.abs(button.top - box.bottom),
+            )
+            if (
+              gap > 8 ||
+              box.left < 0 ||
+              box.right > innerWidth + 1 ||
+              box.top < 0 ||
+              box.bottom > innerHeight + 1
+            ) {
+              failures.push(
+                'The picker painted outside the viewport or away from its trigger',
+              )
+            }
+            if (
+              panel.scrollWidth > panel.clientWidth + 1 ||
+              style.scrollbarWidth !== 'none'
+            ) {
+              failures.push(
+                'The picker has horizontal overflow or visible scrollbars',
+              )
+            }
+          }
+          if (document.documentElement.scrollWidth > initialPageWidth)
+            failures.push('The picker widened the page')
+        }
+        frame = requestAnimationFrame(frames.sample)
+      },
+    }
+    let frame = requestAnimationFrame(frames.sample)
+    return () => {
+      cancelAnimationFrame(frame)
+      return { failures, painted }
+    }
+  })
+
+  if (touch) await trigger.tap()
+  else await trigger.click()
+  const panel = page.locator('dialog [data-slot="color-picker-content"]')
+  await panel.waitFor({ timeout: 5_000 })
+  await page.waitForFunction(
+    node => getComputedStyle(node).opacity === '1',
+    await panel.elementHandle(),
+    { timeout: 5_000 },
+  )
+  await page.evaluate(
+    () => new Promise<void>(resolve => requestAnimationFrame(() => resolve())),
+  )
+  const { failures, painted } = await frames.evaluate(stop => stop())
+  await frames.dispose()
+  assert.ok(painted > 0)
+  assert.deepEqual(failures, [])
+  return panel
+}
+
+const validateColorPicker = async (page: Page) => {
+  const triggers = page.locator('[data-slot="color-picker-trigger"]:enabled')
+  const swatch = triggers.first()
+  const panel = await openColorPicker(page, swatch)
+  await panel.getByRole('button', { name: 'Forest green' }).click()
+  assert.equal(
+    await panel.getByRole('textbox', { name: 'Color value' }).inputValue(),
+    '#15803d',
+  )
+  const opacity = panel.getByRole('slider', { name: 'Opacity', exact: true })
+  await opacity.press('Home')
+  assert.equal(await opacity.inputValue(), '0')
+  await opacity.press('End')
+  assert.equal(await opacity.inputValue(), '100')
+  assert.ok(
+    await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1),
+  )
+  await page.keyboard.press('Escape')
+  await panel.waitFor({ state: 'hidden' })
+
+  const scrolled = triggers.nth(1)
+  await page.setViewportSize({ width: 1280, height: 580 })
+  const compact = await openColorPicker(page, scrolled)
+  assert.ok(
+    await compact.getByRole('textbox', { name: 'Color value' }).isVisible(),
+  )
+
+  const mobile = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  })
+  try {
+    await mobile.goto(page.url(), { waitUntil: 'domcontentloaded' })
+    const button = mobile.locator('[data-slot="color-picker-trigger"]').nth(1)
+    const picker = await openColorPicker(mobile, button, true)
+    await picker.getByRole('button', { name: 'Rose pink' }).tap()
+    assert.equal(
+      await picker.getByRole('textbox', { name: 'Color value' }).inputValue(),
+      '#be185d',
+    )
+  } finally {
+    await mobile.close()
+  }
+}
+
 const validateOverflowActions = async (page: Page) => {
   for (const id of ['capped-toolbar', 'dropdown-actions']) {
     const section = page.locator(`[id="overflowlist-—-${id}"]`)
@@ -508,6 +631,7 @@ for (const entry of catalogOrder) {
     if (entry.slug === 'date-picker') await validateDatePickerTime(page)
     if (entry.slug === 'time-input') await validateTimeInputPicker(page)
     if (entry.slug === 'date-time-input') await validateTimeSuggestions(page)
+    if (entry.slug === 'color-picker') await validateColorPicker(page)
     if (entry.slug === 'toast') {
       await validateToasts(page)
       await validateToastPositions(page)

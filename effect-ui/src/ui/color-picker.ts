@@ -39,9 +39,10 @@ const tailwind = {
   triggerSwatch:
     'size-5 shrink-0 overflow-hidden rounded-sm border border-input',
   swatch: 'block size-full',
+  positioner: 'data-anchor-hidden:invisible',
   panel:
-    'flex w-64 max-w-[min(var(--available-width,100vw),calc(100vw-2rem))] max-h-(--available-height) flex-col gap-3 overflow-auto text-sm outline-none data-ending-style:invisible',
-  area: 'relative h-44 w-full cursor-crosshair touch-none overflow-hidden rounded-md border border-input outline-none select-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-default aria-disabled:opacity-50',
+    'box-border flex w-[17.625rem] max-w-[min(var(--available-width,100vw),calc(100vw-2rem))] max-h-(--available-height) flex-col gap-3 overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-md outline-none [scrollbar-width:none] data-starting-style:opacity-0 data-ending-style:invisible',
+  area: 'relative h-44 min-h-12 w-full cursor-crosshair touch-none overflow-hidden rounded-md border border-input outline-none select-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-default aria-disabled:opacity-50',
   handle:
     'pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-sm',
   slider: 'relative h-4 w-full cursor-pointer touch-none select-none',
@@ -62,6 +63,9 @@ const tailwind = {
     'size-6 overflow-hidden rounded-sm border border-input p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-ring',
   error: 'text-xs text-destructive',
 }
+type ColorPickerStyles = Omit<typeof tailwind, 'positioner'> & {
+  readonly positioner?: string
+}
 
 export const ColorPicker = <Msg>(
   h: Html.H<Msg>,
@@ -78,7 +82,7 @@ export const ColorPicker = <Msg>(
     className,
     ...options
   }: ColorPickerProps<NoInfer<Msg>>,
-  styles: typeof tailwind = tailwind,
+  styles: ColorPickerStyles = tailwind,
 ) =>
   ColorPickerBehavior(h, {
     ...options,
@@ -118,11 +122,7 @@ export const ColorPicker = <Msg>(
           'data-inline': inline ? '' : undefined,
           'data-disabled': picker.disabled ? '' : undefined,
         })
-      const shell = h.div
-        .class(
-          'w-fit rounded-md border bg-popover p-3 text-popover-foreground shadow-md',
-        )
-        .attrs({ 'data-slot': 'color-picker' })
+      const shell = h.div.attr('data-slot', 'color-picker')
       const contents = [
         picker
           .area(
@@ -159,6 +159,7 @@ export const ColorPicker = <Msg>(
                 .children(IconBehavior(h, { name: 'pipette', size: 'sm' })),
           h.div
             .class('flex min-w-0 flex-1 flex-col gap-2')
+            .style({ paddingInline: '0.5rem' })
             .children(
               ramp(picker.hue, 'Hue', hueGradient),
               showAlpha
@@ -281,11 +282,15 @@ export const ColorPicker = <Msg>(
                 .portal(h.dialog.attr('aria-label', label))
                 ?.children(
                   picker.popup
-                    .positioner(h.div)
+                    .positioner(
+                      h.div
+                        .class(styles.positioner ?? tailwind.positioner)
+                        .attr('data-slot', 'color-picker-positioner'),
+                    )
                     .children(
-                      picker.popup
-                        .popup(shell)
-                        .children(panel.children(contents)),
+                      shell.children(
+                        picker.popup.popup(panel).children(contents),
+                      ),
                     ),
                 ),
           name === undefined

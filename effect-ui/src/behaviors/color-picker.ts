@@ -325,6 +325,8 @@ export const ColorPickerBehavior = Html.component({
         triggerId: model.triggerId,
         align: 'start',
         sideOffset: 6,
+        positionMethod: 'fixed',
+        collisionAvoidance: { fallbackAxisSide: 'none' },
       },
       onEmit: {
         RequestedOpen: ({ triggerId }) => Message.Opened({ triggerId }),
