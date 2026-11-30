@@ -749,6 +749,63 @@ const validateOverflowActions = async (page: Page) => {
   }
 }
 
+const validateMultiSelectorChecks = async (page: Page) => {
+  for (const [section, label] of [
+    ['.docs-hero', 'Name'],
+    ['#bottom-sheet-6', 'Design'],
+  ]) {
+    await page
+      .locator(`${section} [data-slot="multi-selector-trigger"]`)
+      .click({ timeout: 5_000 })
+    const option = page.getByRole('option', { name: label, exact: true })
+    const square = option.locator('[data-slot="multi-selector-check"]')
+    const glyph = square.locator('svg[aria-hidden="true"]')
+    await square.waitFor({ timeout: 5_000 })
+    const idleFill = await square.evaluate(
+      element => getComputedStyle(element).backgroundColor,
+    )
+    assert.equal(await square.locator('svg').count(), 0)
+
+    await option.click({ timeout: 5_000 })
+    await glyph.waitFor({ timeout: 5_000 })
+    assert.equal(await option.getAttribute('aria-selected'), 'true')
+    assert.equal(await option.textContent(), label)
+    const { boxSize, iconSize, offset, fill, color, stroke } =
+      await glyph.evaluate(icon => {
+        const square = icon.closest('[data-slot="multi-selector-check"]')!
+        const box = square.getBoundingClientRect()
+        const mark = icon.getBoundingClientRect()
+        const { backgroundColor, color } = getComputedStyle(square)
+        return {
+          boxSize: [box.width, box.height],
+          iconSize: [mark.width, mark.height],
+          offset: [
+            mark.left + mark.width / 2 - box.left - box.width / 2,
+            mark.top + mark.height / 2 - box.top - box.height / 2,
+          ],
+          fill: backgroundColor,
+          color,
+          stroke: getComputedStyle(icon).stroke,
+        }
+      })
+    assert.deepEqual(boxSize, [16, 16])
+    assert.deepEqual(iconSize, [14, 14])
+    assert.ok(offset.every(delta => Math.abs(delta) < 1))
+    assert.notEqual(fill, idleFill)
+    assert.equal(stroke, color)
+
+    await option.click({ timeout: 5_000 })
+    await glyph.waitFor({ state: 'detached', timeout: 5_000 })
+    assert.equal(await option.getAttribute('aria-selected'), 'false')
+    if (section === '.docs-hero') {
+      await page.keyboard.press('Escape')
+    } else {
+      await page.getByRole('button', { name: 'Done', exact: true }).click()
+    }
+    await option.waitFor({ state: 'hidden', timeout: 5_000 })
+  }
+}
+
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
 const reports: Array<PageReport> = []
@@ -849,6 +906,7 @@ for (const entry of catalogOrder) {
       await validateToastPositions(page)
     }
     if (entry.slug === 'menubar') await validateMenubar(page)
+    if (entry.slug === 'multi-selector') await validateMultiSelectorChecks(page)
     if (entry.slug === 'overflow-list') await validateOverflowActions(page)
     reports.push({
       slug: entry.slug,

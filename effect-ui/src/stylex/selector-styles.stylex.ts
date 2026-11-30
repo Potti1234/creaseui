@@ -339,15 +339,24 @@ export const multiSelector = stylex.create({
     },
   },
   check: {
+    boxSizing: 'border-box',
     borderWidth: 1,
     borderStyle: 'solid',
-    borderColor: 'var(--border)',
+    borderColor: {
+      default: 'var(--input)',
+      ':is([data-checked])': 'var(--primary)',
+    },
+    backgroundColor: { default: null, ':is([data-checked])': 'var(--primary)' },
+    color: {
+      default: null,
+      ':is([data-checked])': 'var(--primary-foreground)',
+    },
     display: 'inline-grid',
     placeItems: 'center',
     width: 16,
     height: 16,
     flexShrink: 0,
-    borderRadius: 'calc(var(--radius) - 4px)',
+    borderRadius: 4,
   },
   groupLabel: {
     fontSize: '0.75rem',

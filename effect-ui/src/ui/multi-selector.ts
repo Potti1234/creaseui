@@ -61,7 +61,7 @@ const tailwind = {
   list: 'grid min-w-0 overflow-y-auto p-1',
   item: 'flex min-w-0 cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50',
   check:
-    'inline-grid size-4 shrink-0 place-items-center rounded border border-input',
+    'inline-grid box-border size-4 shrink-0 place-items-center rounded-[4px] border border-input data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground',
   groupLabel: 'px-2 py-1.5 text-xs font-medium text-muted-foreground',
   empty: 'px-2 py-2 text-sm text-muted-foreground empty:hidden',
   status:
@@ -212,8 +212,15 @@ export const MultiSelector = <Msg>(
           )
           .children(
             ...combobox.groups.map(({ key, items }, index) => {
-              const elements = items.map(item =>
-                combobox
+              const elements = items.map(item => {
+                const indicator = combobox.itemIndicator({
+                  value: item.value,
+                  element: h.span.style({
+                    display: 'grid',
+                    placeContent: 'center',
+                  }),
+                })
+                return combobox
                   .item({
                     element: h.div
                       .key(item.value)
@@ -228,15 +235,20 @@ export const MultiSelector = <Msg>(
                   .children(
                     h.span
                       .class(styles.check)
-                      .attr('aria-hidden', 'true')
+                      .attrs({
+                        'aria-hidden': 'true',
+                        'data-slot': 'multi-selector-check',
+                        'data-checked':
+                          indicator === undefined ? undefined : '',
+                      })
                       .children(
-                        combobox
-                          .itemIndicator({ value: item.value, element: h.span })
-                          ?.children('✓'),
+                        indicator?.children(
+                          IconBehavior(h, { name: 'check', size: 'xs' }),
+                        ),
                       ),
                     h.span.class(styles.text).children(item.label),
-                  ),
-              )
+                  )
+              })
               return key === undefined
                 ? elements
                 : combobox

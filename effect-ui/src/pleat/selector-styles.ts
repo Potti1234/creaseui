@@ -331,16 +331,23 @@ export const multiSelector = {
     }),
   ),
   check: Style.make({
+    boxSizing: 'border-box',
     borderWidth: 1,
     borderStyle: 'solid',
-    borderColor: 'var(--border)',
+    borderColor: 'var(--input)',
     display: 'inline-grid',
     placeItems: 'center',
     width: 16,
     height: 16,
     flexShrink: 0,
-    borderRadius: 'calc(var(--radius) - 4px)',
-  }),
+    borderRadius: 4,
+  }).pipe(
+    Style.when(When.checked, {
+      borderColor: 'var(--primary)',
+      backgroundColor: 'var(--primary)',
+      color: 'var(--primary-foreground)',
+    }),
+  ),
   groupLabel: Style.make({
     fontSize: '0.75rem',
     color: 'var(--muted-foreground)',
