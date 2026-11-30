@@ -2,7 +2,7 @@ import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
 
-import { Button, ButtonGroup, Icon, Input } from '#components'
+import { Button, ButtonGroup, Icon, Input, Select } from '#components'
 import {
   defineComponentDocs,
   type DocsExampleImplementation,
@@ -13,6 +13,13 @@ import { exampleApplicationSource } from './source'
 const Message = UiSchema.TaggedEnum({
   ChangedValue: { field: Schema.String, value: Schema.String },
 })
+
+const currencies = [
+  { value: '$', label: '$ US Dollar' },
+  { value: '€', label: '€ Euro' },
+  { value: '£', label: '£ British Pound' },
+]
+
 type Node =
   | {
       t: 'button'
@@ -23,7 +30,7 @@ type Node =
     }
   | { t: 'group'; children: readonly Node[] }
   | { t: 'separator' }
-  | { t: 'input'; field: string; placeholder: string }
+  | { t: 'input'; field: 'query' | 'amount'; placeholder: string }
   | { t: 'inputGroup' }
   | { t: 'select' }
   | { t: 'dropdown' }
@@ -51,9 +58,9 @@ const ButtonGroupDemo = Html.component({
     }: Extract<Node, { t: 'button' }>) =>
       Button(h, {
         variant: 'outline',
-        size,
-        'aria-label': aria,
-      } as any).children(
+        size: size ?? 'default',
+        element: h.button.attr('aria-label', aria),
+      }).children(
         icon === undefined
           ? undefined
           : (Icon(h, {
@@ -63,10 +70,14 @@ const ButtonGroupDemo = Html.component({
             }) as never),
         label,
       )
-    const textInput = (field: string, placeholder: string) =>
+    const textInput = ({ field, placeholder }: Extract<Node, { t: 'input' }>) =>
       Input(h, {
         id: `${prefix}-${field}`,
-        element: h.input.attrs({ placeholder }).class('h-9'),
+        element: h.input.attrs({
+          placeholder,
+          'aria-label': field === 'amount' ? 'Amount' : 'Search',
+          inputmode: field === 'amount' ? 'decimal' : undefined,
+        }),
         props: { value: model.values[field] ?? '' },
         onUpdate: ({ value }) => Message.ChangedValue({ field, value }),
       })
@@ -78,15 +89,17 @@ const ButtonGroupDemo = Html.component({
     const render = (node: Node, index: number): unknown => {
       if (node.t === 'button') return button(node)
       if (node.t === 'separator') return null
-      if (node.t === 'input') return textInput(node.field, node.placeholder)
+      if (node.t === 'input') return textInput(node)
       if (node.t === 'select')
-        return h.select
-          .class('h-9 rounded-md border bg-transparent px-2 text-sm')
-          .children(
-            h.option.children('$'),
-            h.option.children('€'),
-            h.option.children('£'),
-          )
+        return Select(h, {
+          ariaLabel: 'Currency',
+          className: 'font-mono!',
+          props: { items: currencies, value: model.values.currency ?? '$' },
+          onEmit: event =>
+            event._tag === 'Picked' && typeof event.value === 'string'
+              ? Message.ChangedValue({ field: 'currency', value: event.value })
+              : undefined,
+        })
       if (node.t === 'dropdown') return dropdown
       if (node.t === 'popover')
         return Button(h, {
@@ -225,17 +238,21 @@ const ButtonGroupDemo = Html.component({
     if (kind === 'dropdown')
       return group([{ t: 'button', label: 'Follow' }, { t: 'dropdown' }])
     if (kind === 'select')
-      return h.div
-        .class('flex gap-2')
-        .children(
-          group([
+      return group([
+        {
+          t: 'group',
+          children: [
             { t: 'select' },
             { t: 'input', field: 'amount', placeholder: '10.00' },
-          ]) as never,
-          group([
+          ],
+        },
+        {
+          t: 'group',
+          children: [
             { t: 'button', icon: 'arrow-right', size: 'icon', aria: 'Send' },
-          ]) as never,
-        )
+          ],
+        },
+      ])
     return group([
       { t: 'button', label: 'Copilot', icon: 'bot' },
       { t: 'popover' },
@@ -259,6 +276,75 @@ const source = exampleApplicationSource({
   ],
 })`,
 })
+const selectSource = `import { UiSchema } from '@effect/ui'
+import { BrowserHost, Html } from '@effect/ui/html'
+import { Effect, Layer, Schema } from 'effect'
+import { Button, ButtonGroup, Icon, Input, Select } from '@/ui/effect/ui'
+
+const currencies = [
+  { value: '$', label: '$ US Dollar' },
+  { value: '€', label: '€ Euro' },
+  { value: '£', label: '£ British Pound' },
+]
+const Message = UiSchema.TaggedEnum({
+  PickedCurrency: { value: Schema.String },
+  ChangedAmount: { value: Schema.String },
+})
+
+const App = Html.component({
+  name: 'CurrencyButtonGroup',
+  model: Schema.Struct({ currency: Schema.String, amount: Schema.String }),
+  message: Message,
+}).make({
+  init: () => ({ currency: '$', amount: '' }),
+  update: {
+    PickedCurrency: ($, { value }) => $.evolve({ currency: value }),
+    ChangedAmount: ($, { value }) => $.evolve({ amount: value }),
+  },
+  view: (h, model) =>
+    ButtonGroup(h, {
+      ariaLabel: 'Send money',
+      children: [
+        ButtonGroup(h, {
+          children: [
+            Select(h, {
+              ariaLabel: 'Currency',
+              className: 'font-mono!',
+              props: { items: currencies, value: model.currency },
+              onEmit: event =>
+                event._tag === 'Picked' && typeof event.value === 'string'
+                  ? Message.PickedCurrency({ value: event.value })
+                  : undefined,
+            }),
+            Input(h, {
+              id: 'amount',
+              element: h.input.attrs({
+                placeholder: '10.00',
+                'aria-label': 'Amount',
+                inputmode: 'decimal',
+              }),
+              props: { value: model.amount },
+              onUpdate: ({ value }) => Message.ChangedAmount({ value }),
+            }),
+          ],
+        }),
+        ButtonGroup(h, {
+          children: [
+            Button(h, {
+              variant: 'outline',
+              size: 'icon',
+              element: h.button.attr('aria-label', 'Send'),
+            }).children(Icon(h, { name: 'arrow-right', size: 'sm' })),
+          ],
+        }),
+      ],
+    }),
+})
+
+const root = document.getElementById('root')
+if (root === null) throw new Error('Missing root')
+Layer.launch(BrowserHost.mount(App, {}, root)).pipe(Effect.runFork)`
+
 export const componentDocs = defineComponentDocs({
   usage: `import { ButtonGroup } from '@/ui/effect/ui'\n\nButtonGroup(h, { ariaLabel, children })`,
   examples: [
@@ -271,7 +357,7 @@ export const componentDocs = defineComponentDocs({
     { title: 'Input', view: view('input'), source },
     { title: 'Input Group', view: view('inputGroup'), source },
     { title: 'Dropdown Menu', view: view('dropdown'), source },
-    { title: 'Select', view: view('select'), source },
+    { title: 'Select', view: view('select'), source: selectSource },
     { title: 'Popover', view: view('popover'), source },
     { title: 'RTL', view: view('rtl'), source },
   ],
