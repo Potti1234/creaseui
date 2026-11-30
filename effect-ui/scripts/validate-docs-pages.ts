@@ -44,6 +44,32 @@ const dateTimeSlugs = new Set([
   'time-input',
 ])
 
+const mapPickers = new Map([
+  [
+    'map-styles',
+    {
+      section: 'basemap-styles',
+      label: 'Map style',
+      option: 'Dark',
+      config: {
+        styles: {
+          light: 'https://tiles.openfreemap.org/styles/dark',
+          dark: 'https://tiles.openfreemap.org/styles/dark',
+        },
+      },
+    },
+  ],
+  [
+    'map-localization',
+    {
+      section: 'localized-map',
+      label: 'Map language',
+      option: 'Deutsch',
+      config: { language: 'de' },
+    },
+  ],
+])
+
 const metadata = pageMetadata as Record<
   string,
   {
@@ -1644,6 +1670,59 @@ const validateSideDrawerHandle = async (page: Page) => {
   }
 }
 
+const validateMapPicker = async (
+  page: Page,
+  {
+    section,
+    label,
+    option,
+    config,
+  }: NonNullable<ReturnType<typeof mapPickers.get>>,
+) => {
+  const map = page.locator(`#${section} [data-slot="map"]`)
+  const trigger = map.getByRole('combobox', { name: label, exact: true })
+  await trigger.click({ trial: true, timeout: 10_000 })
+  const state = () =>
+    page.evaluate(() => ({
+      url: location.href,
+      document: performance.timeOrigin,
+      scrollY: window.scrollY,
+      bodyOverflow: document.body.style.overflow,
+    }))
+  const before = await state()
+  assert.ok(before.scrollY > 0)
+  const scrollTrace = await page.evaluateHandle(() => {
+    const positions: number[] = []
+    window.addEventListener('scroll', () => positions.push(window.scrollY))
+    return positions
+  })
+  await trigger.click()
+  const item = page.getByRole('option', { name: option, exact: true })
+  await item.waitFor({ timeout: 5_000 })
+  assert.deepEqual(
+    await state(),
+    before,
+    `${label} moved the page when it opened`,
+  )
+  await item.click()
+  await trigger.getByText(option, { exact: true }).waitFor({ timeout: 5_000 })
+  const result = JSON.parse((await map.getAttribute('data-map-config'))!)
+  for (const [key, value] of Object.entries(config)) {
+    assert.deepEqual(result[key], value)
+  }
+  assert.deepEqual(
+    await state(),
+    before,
+    `${label} moved the page after selection`,
+  )
+  assert.ok(
+    (await scrollTrace.jsonValue()).every(
+      position => position === before.scrollY,
+    ),
+    `${label} caused a transient scroll jump`,
+  )
+}
+
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
 const reports: Array<PageReport> = []
@@ -1651,6 +1730,7 @@ const reports: Array<PageReport> = []
 for (const entry of catalogOrder) {
   if (selected.size > 0 && !selected.has(entry.slug)) continue
   const page = await context.newPage()
+  const mapPicker = mapPickers.get(entry.slug)
   const runtimeErrors: Array<string> = []
   page.on('pageerror', error =>
     runtimeErrors.push(`pageerror: ${error.message}`),
@@ -1665,7 +1745,17 @@ for (const entry of catalogOrder) {
   const expectedTitles = visible.map(example => example.title)
 
   try {
-    await page.goto(`${baseUrl}${componentPath(entry.slug)}`, {
+    if (mapPicker !== undefined) {
+      // The controls can be verified independently of the hosted styles and tiles.
+      await page.route('https://tiles.openfreemap.org/styles/*', route =>
+        route.fulfill({
+          headers: { 'access-control-allow-origin': '*' },
+          json: { version: 8, sources: {}, layers: [] },
+        }),
+      )
+    }
+    const fragment = mapPicker === undefined ? '' : `#${mapPicker.section}`
+    await page.goto(`${baseUrl}${componentPath(entry.slug)}${fragment}`, {
       waitUntil: 'domcontentloaded',
       timeout: 20_000,
     })
@@ -1718,6 +1808,7 @@ for (const entry of catalogOrder) {
       await validateDialogInviteForm(page)
     }
     if (entry.slug === 'drawer') await validateSideDrawerHandle(page)
+    if (mapPicker !== undefined) await validateMapPicker(page, mapPicker)
     if (entry.slug === 'popover')
       await validateOverlayAnchor(
         page,

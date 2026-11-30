@@ -55,7 +55,11 @@ const Demo = createMapDemo('DocsMapStylesDemo', (h, model, kind, idPrefix) => {
               key: `${idPrefix}-style`,
               ariaLabel: 'Map style',
               props: {
+                id: `${idPrefix}-style-button`,
                 open: model.selectOpen,
+                alignItemWithTrigger: false,
+                modal: false,
+                positionMethod: 'fixed',
                 items: values.map(value => ({ value, label: labels[value]! })),
                 value: selected,
               },

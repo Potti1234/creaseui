@@ -51,7 +51,11 @@ const Demo = createMapDemo(
                 key: `${idPrefix}-language`,
                 ariaLabel: 'Map language',
                 props: {
+                  id: `${idPrefix}-language-button`,
                   open: model.selectOpen,
+                  alignItemWithTrigger: false,
+                  modal: false,
+                  positionMethod: 'fixed',
                   items: Object.keys(labels).map(value => ({
                     value,
                     label: labels[value]!,
