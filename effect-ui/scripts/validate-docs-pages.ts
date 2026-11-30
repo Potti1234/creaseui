@@ -553,6 +553,65 @@ const validateFieldsetSpacing = async (page: Page) => {
   }
 }
 
+const validatePaymentAlignment = async (page: Page) => {
+  const forms = page.getByRole('form', {
+    name: /^(Payment Method|طريقة الدفع)$/,
+  })
+  const checkRows = async () => {
+    const rows = await forms.evaluateAll(elements =>
+      elements.map(form =>
+        [
+          ...form.querySelectorAll(
+            '[data-slot="select-trigger"], input[id$="-cvv"]',
+          ),
+        ].map(control => {
+          const { top, height, width } = control.getBoundingClientRect()
+          const column = control
+            .closest('[data-slot="field"]')!
+            .getBoundingClientRect()
+          const value = control.querySelector('[data-slot="select-value"]')
+          return {
+            top,
+            height,
+            width,
+            columnWidth: column.width,
+            clippedText: value ? value.scrollWidth - value.clientWidth : 0,
+            fontSize: getComputedStyle(control).fontSize,
+          }
+        }),
+      ),
+    )
+    assert.equal(rows.length, 2)
+    for (const row of rows) {
+      assert.equal(row.length, 3)
+      const [month] = row
+      assert.ok(month)
+      for (const control of row) {
+        assert.ok(
+          Math.abs(control.top - month.top) < 1,
+          'Month, Year, and CVV should line up',
+        )
+        assert.equal(control.height, month.height)
+        assert.equal(control.fontSize, month.fontSize)
+        assert.ok(Math.abs(control.width - control.columnWidth) < 1)
+        assert.ok(control.clippedText <= 1)
+      }
+    }
+  }
+
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    await checkRows()
+  }
+  await forms
+    .first()
+    .getByText('Month', { exact: true })
+    .evaluate(label => {
+      label.textContent = 'Expiration month'
+    })
+  await checkRows()
+}
+
 const validateFieldReset = async (page: Page) => {
   for (const [
     formLabel,
@@ -752,6 +811,7 @@ for (const entry of catalogOrder) {
     if (entry.slug === 'field') {
       await validateFieldReset(page)
       await validateFieldsetSpacing(page)
+      await validatePaymentAlignment(page)
     }
     if (entry.slug === 'toast') {
       await validateToasts(page)

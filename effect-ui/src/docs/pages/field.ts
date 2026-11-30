@@ -45,6 +45,8 @@ const months = selectItems(
   Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0')),
 )
 const years = selectItems(['2024', '2025', '2026', '2027', '2028', '2029'])
+const expirySelectClass =
+  'w-full! text-base! md:text-sm! max-[359px]:gap-1! max-[359px]:px-1.5!'
 const departments = [
   { value: 'engineering', label: 'Engineering' },
   { value: 'design', label: 'Design' },
@@ -139,12 +141,13 @@ const FieldDemo = Html.component({
       label: string,
       placeholder: string,
       items: readonly { value: string; label: string }[],
+      className = 'w-full!',
     ) =>
       Select(h, {
         key,
         ariaLabel: label,
         direction: kind === 'rtl' ? 'rtl' : 'ltr',
-        className: 'w-full!',
+        className,
         props: {
           id: fieldId(key),
           items,
@@ -254,25 +257,39 @@ const FieldDemo = Html.component({
                     ),
                   copy.cardNumberDescription,
                 ),
-                h.div.class('grid grid-cols-3 gap-4').children(
-                  field('month', copy.month, () =>
-                    select('month', copy.month, 'MM', months),
-                  ),
-                  field('year', copy.year, () =>
-                    select('year', copy.year, 'YYYY', years),
-                  ),
-                  field('cvv', 'CVV', parts =>
-                    input(
-                      'cvv',
-                      '123',
-                      {
-                        required: true,
-                        inputmode: 'numeric',
-                      },
-                      parts,
+                h.div
+                  .class('grid grid-cols-3 items-end gap-4 max-[359px]:gap-2')
+                  .children(
+                    field('month', copy.month, () =>
+                      select(
+                        'month',
+                        copy.month,
+                        'MM',
+                        months,
+                        expirySelectClass,
+                      ),
+                    ),
+                    field('year', copy.year, () =>
+                      select(
+                        'year',
+                        copy.year,
+                        'YYYY',
+                        years,
+                        expirySelectClass,
+                      ),
+                    ),
+                    field('cvv', 'CVV', parts =>
+                      input(
+                        'cvv',
+                        '123',
+                        {
+                          required: true,
+                          inputmode: 'numeric',
+                        },
+                        parts,
+                      ),
                     ),
                   ),
-                ),
               ),
             ),
           h.hr.class('m-0 h-px border-0 bg-border'),
