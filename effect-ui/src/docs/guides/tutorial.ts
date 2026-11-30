@@ -513,6 +513,22 @@ export const renderSerialized = (
         value: node.attrs?.['data-block-mail-thread'] ?? 'nora',
       }),
     )
+  if (node.attrs?.id === 'catalog-search')
+    element = element.on('input', ({ value }: { value: string }) =>
+      DocsMessage.ChangedBlockCatalogQuery({ value }),
+    )
+  if (node.attrs?.['data-block-catalog-kind'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.SelectedBlockCatalogKind({
+        value: node.attrs?.['data-block-catalog-kind'] ?? 'all',
+      }),
+    )
+  if (node.attrs?.['data-block-catalog-clear'] !== undefined)
+    element = element.on('click', () => {
+      const input = document.querySelector<HTMLInputElement>('#catalog-search')
+      if (input !== null) input.value = ''
+      return DocsMessage.ClickedBlockCatalogClear()
+    })
   if (node.attrs?.['data-block-mail-filter'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.SelectedBlockMailFilter({

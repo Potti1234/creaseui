@@ -2577,6 +2577,160 @@ const transformInboxThreadNode = (
     ),
   }
 }
+const catalogProducts = [
+  { format: 'Template', name: 'Studio Portfolio' },
+  { format: 'Template', name: 'Field Notes Blog' },
+  { format: 'Icon set', name: 'Waypoint · 420 icons' },
+  { format: 'Icon set', name: 'Meridian · 260 icons' },
+  { format: 'Font', name: 'Copper Sans family' },
+  { format: 'Font', name: 'Ledger Mono' },
+  { format: 'Template', name: 'Atlas Docs theme' },
+  { format: 'Preset', name: 'Ember chart presets' },
+]
+const catalogKinds: Readonly<Record<string, string>> = {
+  all: 'All',
+  Template: 'Templates',
+  'Icon set': 'Icon sets',
+  Font: 'Fonts',
+  Preset: 'Presets',
+}
+const catalogProduct = (text: string) =>
+  catalogProducts.find(product => text.includes(product.name))
+const catalogVisible = (product: any, kind: string, query: string) => {
+  const normalized = query.trim().toLowerCase()
+  return (
+    (kind === 'all' || product.format === kind) &&
+    (normalized === '' ||
+      product.name.toLowerCase().includes(normalized) ||
+      product.format.toLowerCase().includes(normalized))
+  )
+}
+const catalogSearchIcon = {
+  tag: 'svg',
+  className: 'lucide lucide-search size-5 shrink-0',
+  attrs: {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '2',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+  },
+  children: [
+    { tag: 'path', attrs: { d: 'm21 21-4.34-4.34' }, children: [] },
+    { tag: 'circle', attrs: { cx: '11', cy: '11', r: '8' }, children: [] },
+  ],
+}
+const catalogEmptyNode = (query: string) => ({
+  tag: 'div',
+  className:
+    'flex min-w-0 flex-1 flex-col items-center justify-center gap-6 rounded-lg border-dashed p-6 text-center text-balance md:p-12',
+  attrs: { 'data-slot': 'empty' },
+  children: [
+    {
+      tag: 'div',
+      className:
+        "mb-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground [&_svg:not([class*='size-'])]:size-6",
+      attrs: { 'data-slot': 'empty-icon', 'data-variant': 'icon' },
+      children: [catalogSearchIcon],
+    },
+    {
+      tag: 'div',
+      className: 'flex max-w-sm flex-col items-center gap-2 text-center',
+      attrs: { 'data-slot': 'empty-header' },
+      children: [
+        {
+          tag: 'h2',
+          className: 'text-lg font-medium tracking-tight',
+          attrs: { 'data-slot': 'empty-title' },
+          children: ['No assets match'],
+        },
+        {
+          tag: 'div',
+          className:
+            'text-sm/relaxed text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary',
+          attrs: { 'data-slot': 'empty-description' },
+          children: [
+            `Nothing matches "${query}". Try a different search or clear the filter.`,
+          ],
+        },
+      ],
+    },
+    {
+      tag: 'div',
+      className:
+        'flex w-full max-w-sm min-w-0 flex-col items-center gap-4 text-sm text-balance',
+      attrs: { 'data-slot': 'empty-content' },
+      children: [
+        {
+          tag: 'button',
+          className: `group/button inline-flex shrink-0 items-center justify-center rounded-md border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px data-[disabled]:pointer-events-none data-[disabled]:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background shadow-xs hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-9 gap-1.5 px-2.5 in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2`,
+          attrs: {
+            'data-slot': 'button',
+            'data-state': 'idle',
+            'data-variant': 'outline',
+            'data-size': 'default',
+            type: 'button',
+            tabindex: '0',
+            'data-block-catalog-clear': '',
+          },
+          children: ['Clear search'],
+        },
+      ],
+    },
+  ],
+})
+const transformCardGridNode = (node: any, kind: string, query: string): any => {
+  if (typeof node === 'string') return node
+  const attrs = { ...(node.attrs ?? {}) }
+  let className = node.className
+  if (attrs.id === 'catalog-search') attrs.value = query
+  const text = serializedNodeText(node)
+  if (node.tag === 'button') {
+    const catalogKind = Object.entries(catalogKinds).find(
+      ([, label]) => label === text,
+    )?.[0]
+    if (catalogKind !== undefined) {
+      const selected = catalogKind === kind
+      attrs['data-block-catalog-kind'] = catalogKind
+      attrs['data-variant'] = selected ? 'secondary' : 'ghost'
+      if (typeof className === 'string')
+        className = inboxButtonClass(className, selected)
+    }
+  }
+  const children = (node.children ?? [])
+    .map((child: any) => {
+      const transformed = transformCardGridNode(child, kind, query)
+      if (
+        transformed !== undefined &&
+        typeof transformed !== 'string' &&
+        transformed.attrs?.['data-slot'] === 'card'
+      ) {
+        const product = catalogProduct(serializedNodeText(transformed))
+        if (product !== undefined && !catalogVisible(product, kind, query))
+          return undefined
+      }
+      return transformed
+    })
+    .filter((child: any) => child !== undefined)
+  if (
+    typeof className === 'string' &&
+    className.includes('grid-cols-1') &&
+    className.includes('min-[700px]') &&
+    !children.some(
+      (child: any) =>
+        typeof child !== 'string' && child.attrs?.['data-slot'] === 'card',
+    )
+  )
+    return catalogEmptyNode(query)
+  return {
+    ...node,
+    ...(className === node.className ? {} : { className }),
+    attrs,
+    children,
+  }
+}
 const transformBlockPreviewDom = (
   nodes: readonly any[],
   path: string,
@@ -2591,6 +2745,8 @@ const transformBlockPreviewDom = (
   page: number,
   sortColumn: string,
   sortDirection: string,
+  catalogKind: string,
+  catalogQuery: string,
   mailFilter: string,
   mailThread: string,
 ) =>
@@ -2615,6 +2771,8 @@ const transformBlockPreviewDom = (
         page,
         { row: 0 },
       )
+    if (path.includes('card-grid'))
+      return transformCardGridNode(transformed, catalogKind, catalogQuery)
     return path.includes('inbox-table')
       ? transformInboxThreadNode(
           transformInboxFilterNode(transformed, mailFilter),
@@ -4343,6 +4501,8 @@ const Docs = Html.component({
     blockPage: Schema.Number,
     blockSortColumn: Schema.String,
     blockSortDirection: Schema.String,
+    blockCatalogKind: Schema.String,
+    blockCatalogQuery: Schema.String,
     blockMailFilter: Schema.String,
     blockMailThread: Schema.String,
     openBlockCodes: Schema.Array(Schema.String),
@@ -4410,6 +4570,8 @@ const Docs = Html.component({
     blockPage: 1,
     blockSortColumn: '',
     blockSortDirection: 'ascending',
+    blockCatalogKind: 'all',
+    blockCatalogQuery: '',
     blockMailFilter: 'all',
     blockMailThread: 'nora',
     openBlockCodes: [],
@@ -4513,6 +4675,11 @@ const Docs = Html.component({
             : 'ascending',
         blockPage: 1,
       }),
+    ChangedBlockCatalogQuery: ($, { value }) =>
+      $.evolve({ blockCatalogQuery: value }),
+    SelectedBlockCatalogKind: ($, { value }) =>
+      $.evolve({ blockCatalogKind: value }),
+    ClickedBlockCatalogClear: $ => $.evolve({ blockCatalogQuery: '' }),
     SelectedBlockMailFilter: ($, { value }) =>
       $.evolve({ blockMailFilter: value }),
     SelectedBlockMailThread: ($, { value }) =>
@@ -5016,6 +5183,8 @@ const Docs = Html.component({
       blockPage,
       blockSortColumn,
       blockSortDirection,
+      blockCatalogKind,
+      blockCatalogQuery,
       blockMailFilter,
       blockMailThread,
       openBlockCodes,
@@ -5093,6 +5262,8 @@ const Docs = Html.component({
                     blockPage,
                     blockSortColumn,
                     blockSortDirection,
+                    blockCatalogKind,
+                    blockCatalogQuery,
                     blockMailFilter,
                     blockMailThread,
                   ).map(node => renderSerialized(h, node) as never)
