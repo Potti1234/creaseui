@@ -2555,14 +2555,22 @@ const transformInboxThreadNode = (
     return inTable ? node : replaceInboxDetailText(node, thread)
   const nowInTable = inTable || node.attrs?.['data-slot'] === 'table-container'
   const attrs = { ...(node.attrs ?? {}) }
+  let className = node.className
   if (nowInTable && node.tag === 'button') {
     const id = inboxThreadBySubject(serializedNodeText(node))
-    if (id !== undefined) attrs['data-block-mail-thread'] = id
+    if (id !== undefined) {
+      const isSelected = id === selected
+      attrs['data-block-mail-thread'] = id
+      attrs['data-variant'] = isSelected ? 'secondary' : 'ghost'
+      if (typeof className === 'string')
+        className = inboxButtonClass(className, isSelected)
+    }
   }
   if (!nowInTable && typeof attrs.placeholder === 'string')
     attrs.placeholder = replaceInboxDetailText(attrs.placeholder, thread)
   return {
     ...node,
+    ...(className === node.className ? {} : { className }),
     attrs,
     children: (node.children ?? []).map((child: any) =>
       transformInboxThreadNode(child, selected, nowInTable),
