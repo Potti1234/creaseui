@@ -27,6 +27,7 @@ export const Select = <Msg, R = never>(
   {
     label,
     ariaLabel = label,
+    ariaDescribedBy,
     invalid,
     variant = 'default',
     size = 'default',
@@ -39,6 +40,7 @@ export const Select = <Msg, R = never>(
   }: Omit<SelectOptions<Msg>, 'view' | 'fallback'> & {
     readonly label?: string
     readonly ariaLabel?: string
+    readonly ariaDescribedBy?: string | undefined
     readonly invalid?: boolean
     readonly variant?: 'default' | 'ghost'
     readonly size?: 'default' | 'sm'
@@ -106,6 +108,7 @@ export const Select = <Msg, R = never>(
               .class([styles.trigger, className].filter(Boolean).join(' '))
               .attrs({
                 'aria-label': ariaLabel,
+                'aria-describedby': ariaDescribedBy,
                 'aria-invalid': invalid ? 'true' : undefined,
                 'data-slot': 'select-trigger',
                 'data-size': size,

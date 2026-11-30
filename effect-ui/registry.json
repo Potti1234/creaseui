@@ -2319,7 +2319,8 @@
       "type": "registry:ui",
       "registryDependencies": [
         "@crease-effect/crease-theme",
-        "@crease-effect/effect-time-input-behavior"
+        "@crease-effect/effect-time-input-behavior",
+        "@crease-effect/effect-select"
       ],
       "files": [
         {

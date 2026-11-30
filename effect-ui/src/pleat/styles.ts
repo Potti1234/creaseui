@@ -3258,25 +3258,8 @@ export const timeInput = {
     color: 'var(--muted-foreground)',
   }),
   segment: Style.make({
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--input)',
-    borderRadius: 'calc(var(--radius) - 2px)',
-    backgroundColor: 'var(--background)',
-    height: 32,
-    minWidth: 0,
-    paddingInline: 8,
-    fontSize: '0.875rem',
-    outline: 'none',
-  }).pipe(
-    Style.when(When.focusVisible, {
-      borderColor: 'var(--ring)',
-      boxShadow: '0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent)',
-    }),
-    Style.when(When.disabled, {
-      opacity: 0.5,
-    }),
-  ),
+    fontVariantNumeric: 'tabular-nums',
+  }),
 }
 
 export const dateTimeInput = {

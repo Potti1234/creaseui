@@ -3373,28 +3373,7 @@ export const timeInput = stylex.create({
     color: 'var(--muted-foreground)',
   },
   segment: {
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: {
-      default: 'var(--input)',
-      ':focus-visible': 'var(--ring)',
-    },
-    borderRadius: 'calc(var(--radius) - 2px)',
-    backgroundColor: 'var(--background)',
-    height: 32,
-    minWidth: 0,
-    paddingInline: 8,
-    fontSize: '0.875rem',
-    outline: 'none',
-    boxShadow: {
-      default: null,
-      ':focus-visible':
-        '0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent)',
-    },
-    opacity: {
-      default: null,
-      ':disabled': 0.5,
-    },
+    fontVariantNumeric: 'tabular-nums',
   },
 })
 

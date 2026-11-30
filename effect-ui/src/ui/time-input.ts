@@ -4,12 +4,14 @@ import { Option } from 'effect'
 
 import {
   TimeInputBehavior,
+  resolveTimeDraft,
   resolveTimePart,
   timePartOptions,
   timePartValue,
   type TimeProps,
   type TimePart,
 } from '../behaviors/time-input'
+import { Select } from './select'
 
 export const timeInputClasses = {
   root: 'grid min-w-0 gap-1.5 text-sm',
@@ -18,8 +20,7 @@ export const timeInputClasses = {
   row: 'flex min-w-0 flex-wrap items-center gap-1',
   control:
     'h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive data-[size=sm]:h-7 data-[size=lg]:h-9 md:text-sm',
-  segment:
-    'h-8 min-w-0 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50',
+  segment: 'tabular-nums',
   clear:
     'grid size-7 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-muted focus-visible:outline-2',
   description: 'm-0 text-sm text-muted-foreground',
@@ -65,6 +66,7 @@ export const TimeInput = <Msg, R = never>(
     direction,
   }: TimeInputProps<NoInfer<Msg>, R>,
   styles: typeof timeInputClasses = timeInputClasses,
+  renderSelect: typeof Select = Select,
 ) =>
   TimeInputBehavior(h, {
     key,
@@ -82,7 +84,18 @@ export const TimeInput = <Msg, R = never>(
       const statusId = status === undefined ? undefined : `${id}-status`
       const describedBy =
         [descId, statusId].filter(Boolean).join(' ') || undefined
-      const optionsId = options === undefined ? undefined : `${id}-suggestions`
+      const disabled = Boolean(props.disabled || props.readOnly)
+      const resolveSuggestion = (text: string) =>
+        resolveTimeDraft(text, {
+          includeSeconds: hasSeconds,
+          min: props.min,
+          max: props.max,
+        })
+      const suggestions = options?.map(label => ({
+        label,
+        value: label,
+        disabled: Option.isNone(resolveSuggestion(label)),
+      }))
       return h.div
         .class(styles.root, className)
         .attrs({ 'data-slot': 'time-input', dir: direction })
@@ -94,50 +107,40 @@ export const TimeInput = <Msg, R = never>(
           h.div.class(styles.row).children(
             presentation === 'select'
               ? parts.map((part, index) => {
-                  const selected = Option.getOrElse(
-                    timePartValue(time.value, part, hourFormat),
-                    () => '',
-                  )
-                  return time
-                    .segment(
-                      h.select
-                        .key(part)
-                        .class(styles.segment)
-                        .attrs({
-                          id: index === 0 ? id : `${id}-${part}`,
-                          form: props.form,
-                          required: props.required ? '' : undefined,
-                          'aria-label': `${label}, ${part}`,
-                          'aria-describedby': describedBy,
-                          'aria-invalid': invalid ? 'true' : undefined,
-                        }),
-                      part,
-                    )
-                    .children(
-                      selected === ''
-                        ? h.option
-                            .attrs({ value: '', selected: '', disabled: '' })
-                            .children('–')
-                        : undefined,
-                      timePartOptions(part, hourFormat).map(value =>
-                        h.option
-                          .key(value)
-                          .attrs({
-                            value,
-                            selected: value === selected ? '' : undefined,
-                            disabled:
-                              resolveTimePart(
-                                time.value,
-                                part,
-                                value,
-                                time.pickerOptions,
-                              ) === null
-                                ? ''
-                                : undefined,
-                          })
-                          .children(value),
+                  const resolvePart = (value: string) =>
+                    resolveTimePart(time.value, part, value, time.pickerOptions)
+                  return renderSelect(h, {
+                    key: `${id}-${part}`,
+                    ariaLabel: `${label}, ${part}`,
+                    ariaDescribedBy: describedBy,
+                    className: styles.segment,
+                    invalid: invalid === true,
+                    props: {
+                      id: index === 0 ? id : `${id}-${part}`,
+                      form: props.form,
+                      required: props.required,
+                      disabled,
+                      placeholder: '–',
+                      positionMethod: 'fixed',
+                      value: Option.getOrUndefined(
+                        timePartValue(time.value, part, hourFormat),
                       ),
-                    )
+                      items: timePartOptions(part, hourFormat).map(value => ({
+                        value,
+                        label: value,
+                        disabled: resolvePart(value) === null,
+                      })),
+                    },
+                    onEmit: event => {
+                      if (
+                        event._tag !== 'Picked' ||
+                        typeof event.value !== 'string'
+                      )
+                        return undefined
+                      const next = resolvePart(event.value)
+                      return next === null ? undefined : onCommit(next)
+                    },
+                  })
                 })
               : time.input(
                   h.input.class(styles.control).attrs({
@@ -145,7 +148,6 @@ export const TimeInput = <Msg, R = never>(
                     placeholder:
                       placeholder ??
                       (hourFormat === '12h' ? 'h:mm AM' : 'HH:mm'),
-                    list: optionsId,
                     autocomplete: 'off',
                     'data-size': size,
                     'data-slot': 'time-input-control',
@@ -154,6 +156,26 @@ export const TimeInput = <Msg, R = never>(
                       invalid || time.invalid ? 'true' : undefined,
                   }),
                 ),
+            presentation === 'input' && suggestions?.length
+              ? renderSelect(h, {
+                  key: `${id}-suggestions`,
+                  ariaLabel: `${label} suggestions`,
+                  ariaDescribedBy: describedBy,
+                  props: {
+                    items: suggestions,
+                    disabled,
+                    placeholder: 'Choose a time',
+                    positionMethod: 'fixed',
+                  },
+                  onEmit: event =>
+                    event._tag === 'Picked' && typeof event.value === 'string'
+                      ? Option.map(
+                          resolveSuggestion(event.value),
+                          onCommit,
+                        ).pipe(Option.getOrUndefined)
+                      : undefined,
+                })
+              : undefined,
             clearable &&
               time.value !== null &&
               !props.disabled &&
@@ -167,15 +189,6 @@ export const TimeInput = <Msg, R = never>(
                   .children('×')
               : undefined,
           ),
-          optionsId === undefined
-            ? undefined
-            : h.datalist
-                .attr('id', optionsId)
-                .children(
-                  options?.map(value =>
-                    h.option.key(value).attr('value', value),
-                  ),
-                ),
           description === undefined
             ? undefined
             : h.p

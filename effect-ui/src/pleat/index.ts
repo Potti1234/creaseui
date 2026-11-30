@@ -648,7 +648,7 @@ export const DateInput = <Msg, R = never>(
 export const TimeInput = <Msg, R = never>(
   h: Html.H<Msg>,
   options: Parameters<typeof RenderTimeInput<Msg, R>>[1],
-) => RenderTimeInput(h, options, partClasses(timeInput))
+) => RenderTimeInput(h, options, partClasses(timeInput), Select)
 
 export const DateTimeInput = <Msg, R = never>(
   h: Html.H<Msg>,
