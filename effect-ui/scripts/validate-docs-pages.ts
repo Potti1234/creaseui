@@ -1480,6 +1480,57 @@ const validateDialogTitleAlignment = async (page: Page) => {
   }
 }
 
+const validateSideDrawerHandle = async (page: Page) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [width, section, trigger, side] of [
+    [1280, '#side-drawer-1', 'Open right drawer', 'right'],
+    [390, '#position-2', 'Left', 'left'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 })
+    await page
+      .locator(section)
+      .getByRole('button', { name: trigger, exact: true })
+      .click()
+    const panel = page.locator(
+      `[data-slot="drawer-content"][data-side="${side}"]`,
+    )
+    const handle = panel.locator('[data-slot="drawer-handle"]')
+    await handle.click({ trial: true, timeout: 5_000 })
+    const geometry = await handle.evaluate(element => {
+      const handle = element.getBoundingClientRect()
+      const panel = element.parentElement!.getBoundingClientRect()
+      const x = handle.x + handle.width / 2
+      const y = handle.y + handle.height / 2
+      const style = getComputedStyle(element)
+      return {
+        x,
+        y,
+        panelWidth: panel.width,
+        vertical: handle.height > handle.width,
+        centered: Math.abs(y - (panel.y + panel.height / 2)) < 1,
+        leftInset: handle.left - panel.left,
+        rightInset: panel.right - handle.right,
+        reachable: document.elementFromPoint(x, y) === element,
+        painted: style.backgroundColor !== 'rgba(0, 0, 0, 0)',
+      }
+    })
+    assert.ok(geometry.vertical && geometry.centered && geometry.painted)
+    assert.ok(geometry.reachable, `${side} drawer handle cannot receive a drag`)
+    assert.ok(
+      Math.abs(side === 'right' ? geometry.leftInset : geometry.rightInset) < 3,
+    )
+    await page.mouse.move(geometry.x, geometry.y)
+    await page.mouse.down()
+    await page.mouse.move(
+      geometry.x + (side === 'right' ? 1 : -1) * geometry.panelWidth * 0.7,
+      geometry.y,
+      { steps: 12 },
+    )
+    await page.mouse.up()
+    await panel.waitFor({ state: 'hidden', timeout: 5_000 })
+  }
+}
+
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
 const reports: Array<PageReport> = []
@@ -1550,6 +1601,7 @@ for (const entry of catalogOrder) {
     }
     if (entry.slug === 'alert-dialog') await validateAlertDialogMedia(page)
     if (entry.slug === 'dialog') await validateDialogTitleAlignment(page)
+    if (entry.slug === 'drawer') await validateSideDrawerHandle(page)
     if (entry.slug === 'calendar') {
       await validateCalendarRange(page)
       await validateCalendarTime(page)

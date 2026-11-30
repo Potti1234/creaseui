@@ -85,6 +85,7 @@ export type DrawerViewOptions<Msg, R = never> = {
   readonly description?: string
   readonly side?: DrawerSide
   readonly direction?: 'ltr' | 'rtl'
+  /** Drawers show a drag handle by default. Set false to hide it. */
   readonly showSwipeHandle?: boolean
   readonly closeLabel?: string | false
   readonly content?: PanelContent<Msg, R>
@@ -110,6 +111,18 @@ const visuallyHidden: Html.Style = {
   overflow: 'hidden',
   clipPath: 'inset(50%)',
   whiteSpace: 'nowrap',
+}
+
+const sideHandleStyle: Html.Style = {
+  position: 'absolute',
+  top: '50%',
+  translate: '0 -50%',
+  boxSizing: 'border-box',
+  width: '1.25rem',
+  height: '4rem',
+  marginInline: '0',
+  padding: '0.5rem 0.4375rem',
+  backgroundClip: 'content-box',
 }
 
 export const drawerLayout = <Msg, R>(
@@ -247,7 +260,7 @@ export const drawerView = <Msg, R>(
     trigger,
     side = 'bottom',
     direction,
-    showSwipeHandle = side === 'top' || side === 'bottom',
+    showSwipeHandle,
     swipeArea,
     className,
     panelStyle,
@@ -294,11 +307,25 @@ export const drawerView = <Msg, R>(
                   }),
               )
               .children(
-                showSwipeHandle
-                  ? h.div.class(styles.handle).attrs({
-                      'aria-hidden': 'true',
-                      'data-slot': `${slot}-handle`,
-                    })
+                (showSwipeHandle ??
+                  (slot === 'drawer' || side === 'top' || side === 'bottom'))
+                  ? h.div
+                      .class(styles.handle)
+                      .attrs({
+                        'aria-hidden': 'true',
+                        'data-slot': `${slot}-handle`,
+                      })
+                      .style({
+                        cursor: 'grab',
+                        touchAction: 'none',
+                        userSelect: 'none',
+                        ...(side === 'left' || side === 'right'
+                          ? {
+                              ...sideHandleStyle,
+                              [side === 'right' ? 'left' : 'right']: '0',
+                            }
+                          : {}),
+                      })
                   : undefined,
                 body === undefined
                   ? drawerLayout(h, drawer, layoutOptions, styles, slot)
