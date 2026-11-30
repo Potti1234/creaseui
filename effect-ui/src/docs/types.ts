@@ -80,6 +80,9 @@ export const DocsMessage = UiSchema.TaggedEnum({
   ClosedLandingPlaygroundDialog: {},
   SelectedLandingChartPeriod: { value: Schema.String },
   SelectedLandingChartSeries: { value: Schema.String },
+  ClickedLandingCopyInstall: {},
+  CompletedLandingCopyInstall: { success: Schema.Boolean },
+  ClearedLandingCopyInstall: {},
 })
 export type DocsMessage = typeof DocsMessage.Type
 

@@ -316,7 +316,7 @@ export const renderSerialized = (
         'Visitors and signups over 30 days',
       accessibleAlternative: h.p.children('Chart data'),
       toMessage: () => DocsMessage.ChartEvent(),
-      className: node.className,
+      ...(node.className === undefined ? {} : { className: node.className }),
     })
   const builder = (h as unknown as Record<string, any>)[node.tag]
   if (builder === undefined) return undefined
@@ -370,6 +370,11 @@ export const renderSerialized = (
           : DocsMessage.ClosedLandingStateDialog()
         : undefined,
     )
+  if (
+    node.attrs?.['aria-label'] === 'Copy install command' ||
+    node.attrs?.['aria-label'] === 'Install command copied'
+  )
+    element = element.on('click', () => DocsMessage.ClickedLandingCopyInstall())
   if (node.tag === 'button') {
     const text = serializedText(node)
     if (text === '7 days' || text === '30 days' || text === '90 days')

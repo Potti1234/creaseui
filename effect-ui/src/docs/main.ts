@@ -2833,6 +2833,7 @@ type LandingDemoState = Readonly<{
   playgroundDialogOpen: boolean
   chartPeriod: string
   chartSeries: string
+  copiedInstall: boolean
 }>
 const landingEventRow = (event: string, active: boolean): SerializedNode => ({
   tag: 'li',
@@ -3444,6 +3445,40 @@ const transformLandingNode = (
       children = [{ ...table, children: nextTableChildren } as SerializedNode]
     }
   }
+  if (
+    node.attrs?.['aria-label'] === 'Copy install command' ||
+    node.attrs?.['aria-label'] === 'Install command copied'
+  ) {
+    attrs['aria-label'] = state.copiedInstall
+      ? 'Install command copied'
+      : 'Copy install command'
+    const content = children[0]
+    if (
+      content !== undefined &&
+      typeof content !== 'string' &&
+      content.children !== undefined
+    ) {
+      const nextContentChildren = content.children.map(child => {
+        if (typeof child === 'string' || child.tag !== 'img') return child
+        const paths = state.copiedInstall
+          ? '<path d="M20 6 9 17l-5-5"></path>'
+          : '<rect height="14" rx="2" ry="2" width="14" x="8" y="8"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>'
+        const iconName = state.copiedInstall ? 'check' : 'copy'
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="oklch(0.145 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" display="block" aria-hidden="true" class="lucide lucide-${iconName} size-4" style="box-sizing: border-box; vertical-align: middle; flex-shrink: 0;">${paths}</svg>`
+        return {
+          ...child,
+          className: `lucide lucide-${iconName} size-4`,
+          attrs: {
+            ...child.attrs,
+            src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+          },
+        }
+      })
+      children = [
+        { ...content, children: nextContentChildren } as SerializedNode,
+      ]
+    }
+  }
   const labels = landingApps.map(app => app.label)
   const descriptions = landingApps.map(app => app.description)
   if (
@@ -3468,6 +3503,32 @@ const transformLandingNode = (
 const transformLandingDom = (state: LandingDemoState) =>
   landingDom.map(node => transformLandingNode(node, state))
 
+const LANDING_INSTALL =
+  'npx --yes shadcn@latest add Potti1234/creaseui/button --yes'
+const CopyLandingInstall = Command.make(
+  'CopyLandingInstall',
+  { args: {}, mode: 'switch' },
+  () =>
+    Effect.tryPromise(() =>
+      navigator.clipboard.writeText(LANDING_INSTALL),
+    ).pipe(
+      Effect.match({
+        onSuccess: () =>
+          DocsMessage.CompletedLandingCopyInstall({ success: true }),
+        onFailure: () =>
+          DocsMessage.CompletedLandingCopyInstall({ success: false }),
+      }),
+    ),
+)
+const ClearLandingCopyInstall = Command.make(
+  'ClearLandingCopyInstall',
+  { args: {}, mode: 'switch' },
+  () =>
+    Effect.as(
+      Effect.sleep('2 seconds'),
+      DocsMessage.ClearedLandingCopyInstall(),
+    ),
+)
 const CopyBlockCode = Command.make(
   'CopyBlockCode',
   {
@@ -3558,6 +3619,7 @@ const Docs = Html.component({
     landingPlaygroundDialogOpen: Schema.Boolean,
     landingChartPeriod: Schema.String,
     landingChartSeries: Schema.String,
+    landingCopiedInstall: Schema.Boolean,
   }),
   message: DocsMessage,
 }).make({
@@ -3606,6 +3668,7 @@ const Docs = Html.component({
     landingPlaygroundDialogOpen: false,
     landingChartPeriod: 'month',
     landingChartSeries: 'both',
+    landingCopiedInstall: false,
   }),
   update: {
     Filtered: ($, { query }) => $.evolve({ query }),
@@ -4051,6 +4114,14 @@ const Docs = Html.component({
       $.evolve({ landingChartPeriod: value }),
     SelectedLandingChartSeries: ($, { value }) =>
       $.evolve({ landingChartSeries: value }),
+    ClickedLandingCopyInstall: $ => $.run(CopyLandingInstall.make({})),
+    CompletedLandingCopyInstall: ($, { success }) =>
+      success
+        ? $.evolve({ landingCopiedInstall: true }).run(
+            ClearLandingCopyInstall.make({}),
+          )
+        : $,
+    ClearedLandingCopyInstall: $ => $.evolve({ landingCopiedInstall: false }),
     SelectedChartVariant: ($, { hostId, variant }) =>
       $.evolve({
         chartOpenSelect: '',
@@ -4126,6 +4197,7 @@ const Docs = Html.component({
       landingPlaygroundDialogOpen,
       landingChartPeriod,
       landingChartSeries,
+      landingCopiedInstall,
     },
   ) => {
     const groups = groupedEntries(query)
@@ -4172,6 +4244,7 @@ const Docs = Html.component({
                   playgroundDialogOpen: landingPlaygroundDialogOpen,
                   chartPeriod: landingChartPeriod,
                   chartSeries: landingChartSeries,
+                  copiedInstall: landingCopiedInstall,
                 }).map(node => renderSerialized(h, node) as never),
               )
           : (guide !== undefined &&
