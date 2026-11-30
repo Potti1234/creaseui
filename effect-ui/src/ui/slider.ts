@@ -48,7 +48,11 @@ export const Slider = <Msg>(
   const displayOnly = readOnly && props.disabled !== true
   return SliderBehavior(h, {
     ...options,
-    props: { ...props, disabled: readOnly || props.disabled === true },
+    props: {
+      ...props,
+      thumbCollisionBehavior: props.thumbCollisionBehavior ?? 'swap',
+      disabled: readOnly || props.disabled === true,
+    },
     view: slider =>
       slider
         .root(

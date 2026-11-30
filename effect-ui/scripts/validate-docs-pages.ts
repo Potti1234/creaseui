@@ -806,6 +806,75 @@ const validateMultiSelectorChecks = async (page: Page) => {
   }
 }
 
+const validateSliderCrossing = async (page: Page) => {
+  for (const [label, moves] of [
+    [
+      'range',
+      [
+        [0, 80, 24, [50, 80]],
+        [1, 10, 24, [10, 50]],
+      ],
+    ],
+    [
+      'multi',
+      [
+        [0, 90, 1, [20, 70, 90]],
+        [2, 10, 1, [10, 20, 70]],
+        [1, 90, 24, [10, 70, 90]],
+      ],
+    ],
+  ] as const) {
+    const slider = page.getByRole('group', { name: label, exact: true })
+    const thumbs = slider.locator('[data-slot="slider-thumb"]')
+    const inputs = slider.getByRole('slider')
+    const track = slider.locator('[data-slot="slider-track"]')
+    const fill = slider.locator('[data-slot="slider-range"]')
+    for (const [index, target, steps, expected] of moves) {
+      const thumb = thumbs.nth(index)
+      await thumb.scrollIntoViewIfNeeded({ timeout: 5_000 })
+      const bounds = (await track.boundingBox())!
+      const dot = (await thumb.boundingBox())!
+      await page.mouse.move(dot.x + dot.width / 2, dot.y + dot.height / 2)
+      await page.mouse.down()
+      await track
+        .and(slider.locator('[data-dragging]'))
+        .waitFor({ timeout: 5_000 })
+      await page.mouse.move(
+        bounds.x + (bounds.width * target) / 100,
+        bounds.y + bounds.height / 2,
+        { steps },
+      )
+      await page.mouse.up()
+      await track.and(slider.locator('[data-dragging]')).waitFor({
+        state: 'hidden',
+        timeout: 5_000,
+      })
+      assert.deepEqual(
+        await inputs.evaluateAll(elements =>
+          elements.map(element =>
+            Number(element.getAttribute('aria-valuenow')),
+          ),
+        ),
+        expected,
+      )
+      assert.deepEqual(
+        await fill.evaluate(element => {
+          const style = (element as HTMLElement).style
+          return [
+            Number.parseFloat(
+              style.getPropertyValue('--slider-indicator-start'),
+            ),
+            Number.parseFloat(
+              style.getPropertyValue('--slider-indicator-size'),
+            ),
+          ]
+        }),
+        [expected[0], expected[expected.length - 1]! - expected[0]],
+      )
+    }
+  }
+}
+
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
 const reports: Array<PageReport> = []
@@ -908,6 +977,7 @@ for (const entry of catalogOrder) {
     if (entry.slug === 'menubar') await validateMenubar(page)
     if (entry.slug === 'multi-selector') await validateMultiSelectorChecks(page)
     if (entry.slug === 'overflow-list') await validateOverflowActions(page)
+    if (entry.slug === 'slider') await validateSliderCrossing(page)
     reports.push({
       slug: entry.slug,
       title: entry.title,

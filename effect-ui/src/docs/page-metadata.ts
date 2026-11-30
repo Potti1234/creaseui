@@ -5308,20 +5308,20 @@ export const pageMetadata = {
     description:
       'Selects a numeric value from a bounded range through pointer and keyboard interaction.',
     architecture:
-      'CreaseUI Slider keeps pointer drag state in a child Model and reports value changes as OutMessages. The parent delegates Messages, maps Commands, stores the emitted value, and lifts pointer/Escape subscriptions.',
+      'Effect UI handles pointer and keyboard input and emits Moved and Committed. The parent updates the controlled value from Moved.',
     styling:
-      'Show a visible label or value when precision matters. The range recipe supports horizontal and vertical tracks without layout animation. Thumbs move independently across the full scale and may cross; the fill spans the lowest and highest values.',
+      'Show a visible label or value when precision matters. By default, dragging a thumb past another swaps their order and keeps the other values. The fill spans the lowest and highest values.',
     accessibility:
       'Each thumb exposes slider semantics, normalized bounds, current value, and an accessible name. formatValue supplies meaningful aria-valuetext; named controls participate in form submission.',
     keyboard: [
       ['Arrow keys', 'Changes the value by one step.'],
-      ['Home / End', 'Moves to the minimum or maximum.'],
       [
-        'Escape',
-        'Cancels an active pointer drag through the lifted subscription.',
+        'Home / End',
+        'Moves toward the minimum or maximum, up to the adjacent thumb.',
       ],
     ],
-    apiHref: 'https://foldkit.dev/core/submodels',
+    apiHref:
+      'https://github.com/Effect-TS/ui/blob/5ea1d77/packages/ui-kit/src/Slider.ts',
     examples: [
       {
         title: 'Basic',
