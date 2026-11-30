@@ -71,6 +71,67 @@ const FocusPanel = Mount.makeStream(
     ),
 )
 
+const AlignWithInspector = Mount.makeStream(
+  'AlignThemeLabWithInspector',
+  { args: {} },
+  (button: HTMLButtonElement) => {
+    const document = button.ownerDocument
+    const window = document.defaultView
+    const inspector = document.querySelector<HTMLElement>(
+      'iframe[data-effect-ui-devtools]',
+    )
+    if (window === null || inspector === null) return Stream.empty
+
+    return Stream.callback<never>(() =>
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          const align = () => {
+            const rect = inspector.getBoundingClientRect()
+            const { clientWidth, clientHeight } = document.documentElement
+            const right = clientWidth - rect.right
+            const bottom = clientHeight - rect.bottom
+            const size = button.offsetHeight
+            const gap = 8
+            const docked =
+              rect.width > 0 &&
+              rect.height > 0 &&
+              rect.height <= size &&
+              right <= 24 &&
+              bottom <= 24 &&
+              rect.left >= button.offsetWidth + gap
+
+            if (docked) {
+              button.style.setProperty(
+                '--theme-lab-right',
+                `${clientWidth - rect.left + gap}px`,
+              )
+              button.style.setProperty(
+                '--theme-lab-bottom',
+                `${bottom + (rect.height - size) / 2}px`,
+              )
+            } else {
+              button.style.removeProperty('--theme-lab-right')
+              button.style.removeProperty('--theme-lab-bottom')
+            }
+          }
+          const changes = new MutationObserver(align)
+          changes.observe(inspector, {
+            attributes: true,
+            attributeFilter: ['style'],
+          })
+          window.addEventListener('resize', align)
+          align()
+          return () => {
+            changes.disconnect()
+            window.removeEventListener('resize', align)
+          }
+        }),
+        dispose => Effect.sync(dispose),
+      ).pipe(Effect.andThen(Effect.never)),
+    )
+  },
+)
+
 export const ThemeLab = (
   h: Html.H<DocsMessage>,
   open: boolean,
@@ -88,6 +149,7 @@ export const ThemeLab = (
         'aria-expanded': String(open),
       })
       .on('click', DocsMessage.ToggledThemeLab())
+      .onMount(AlignWithInspector())
       .children(
         Icon(h, { name: 'settings', size: 'sm' }),
         applied

@@ -3025,6 +3025,13 @@ body:has(.effect-docs) {
   height: 420px !important;
 }
 
+/* Captured Foldkit buttons wrap their icon and label in one content slot. */
+.effect-docs [data-slot='button'] > [data-slot='button-content'] {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+
 .studio-choice {
   min-height: 2.5rem;
   padding-inline: 1rem;
@@ -3076,8 +3083,8 @@ body:has(.effect-docs) {
 
 .theme-lab-launcher {
   position: fixed;
-  right: 1.25rem;
-  bottom: 5rem;
+  right: var(--theme-lab-right, 1.25rem);
+  bottom: var(--theme-lab-bottom, 1.25rem);
   z-index: 40;
   display: grid;
   width: 2.75rem;
