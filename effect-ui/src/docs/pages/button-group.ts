@@ -120,16 +120,16 @@ const ButtonGroupDemo = Html.component({
       $.evolve({ values: values => ({ ...values, [field]: value }) }),
     ToggledVoice: $ => $.evolve({ voiceEnabled: !$.model.voiceEnabled }),
     SetMenuOpen: ($, { open }) =>
-      $.evolve({ menuOpen: open, submenuOpen: false }),
-    SetSubmenuOpen: ($, { open }) => $.evolve({ submenuOpen: open }),
+      open === $.model.menuOpen
+        ? $.model
+        : $.evolve({ menuOpen: open, submenuOpen: false }),
+    SetSubmenuOpen: ($, { open }) =>
+      open === $.model.submenuOpen ? $.model : $.evolve({ submenuOpen: open }),
     PickedMenuItem: ($, { value }) =>
-      $.evolve({
-        menuOpen: false,
-        submenuOpen: false,
-        label: messageLabels.some(label => label.value === value)
-          ? value
-          : $.model.label,
-      }),
+      value !== $.model.label &&
+      messageLabels.some(label => label.value === value)
+        ? $.evolve({ label: value })
+        : $.model,
   },
   view: (h, model) => {
     const kind = h.props.kind
@@ -238,6 +238,7 @@ const ButtonGroupDemo = Html.component({
                     kind: 'radio',
                     inset: true,
                     selectedValue: model.label,
+                    closeOnClick: true,
                   }),
                   onEmit: event => {
                     if (event._tag === 'Picked')
@@ -558,7 +559,7 @@ const Message = UiSchema.TaggedEnum({ SetOpen: { open: Schema.Boolean } })`,
       },
       onEmit: event => {
         if (event._tag === 'RequestedOpen') return Message.SetOpen({ open: true })
-        if (event._tag === 'RequestedClose' || event._tag === 'Picked')
+        if (event._tag === 'RequestedClose')
           return Message.SetOpen({ open: false })
       },
     }),
