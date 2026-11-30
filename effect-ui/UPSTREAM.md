@@ -137,6 +137,26 @@ description, opens the tooltip on keyboard focus, and leaves navigation
 uncanceled when the link is activated. Both Tooltip suites passed with the
 patch (30 tests), along with type-check and lint. [Standalone repro](repros/tooltip-link-trigger.mjs)
 
+### Slider swap mode pushes a thumb when one pointer update crosses two neighbors
+
+With `thumbCollisionBehavior: 'swap'` and values `[10, 20, 70]`, one pointer
+update dragging `10` to `90` emits `[20, 90, 90]` on snapshots `5ea1d77`
+and `6679263`.
+The two untouched values should stay at `20` and `70`. Moving in the other
+direction can also push an untouched thumb. A single update can occur during
+a fast drag or when thumbs are close together.
+
+Run `node effect-ui/repros/slider-swap-multiple-thumbs.mjs` after installing
+the snapshot. The repro exercises both directions and checks `Moved` and
+`Committed`. A clean install with `--ignore-scripts` exposes the snapshot
+failure. The preview's `postinstall` applies the patch and the repro passes.
+The patch also passes on `6679263` with Effect 4.1.6.
+[Standalone repro](repros/slider-swap-multiple-thumbs.mjs) ·
+[Preview patch](patches/@effect+ui-kit+0.0.0.patch)
+
+The registry uses the published snapshot. Registry installs will pick up
+the fast-drag fix when the registry adopts a snapshot containing it.
+
 ## Foldkit regressions to carry into the port
 
 The [original Foldkit notes](../docs/foldkit-upstream-findings.md) and the
