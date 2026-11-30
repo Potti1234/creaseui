@@ -507,6 +507,12 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.ClosedBlockPreviewMobileSidebar(),
     )
+  if (node.attrs?.['data-block-mail-filter'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.SelectedBlockMailFilter({
+        value: node.attrs?.['data-block-mail-filter'] ?? 'all',
+      }),
+    )
   if (node.attrs?.id === 'data-table-document-sections-page-size')
     element = element.on('input', ({ value }: { value: string }) =>
       DocsMessage.ChangedBlockPageSize({ value }),

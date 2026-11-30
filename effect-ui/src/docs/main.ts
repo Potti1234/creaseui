@@ -2350,6 +2350,67 @@ const transformDashboardPaginationNode = (
     .filter((child: any) => child !== undefined)
   return { ...node, attrs, children }
 }
+const serializedNodeText = (node: any): string =>
+  typeof node === 'string'
+    ? node
+    : (node.children ?? [])
+        .map((child: any) => serializedNodeText(child))
+        .join('')
+const inboxFilterButton = (node: any): string | undefined => {
+  if (node.tag !== 'button' || node.attrs?.['data-variant'] === undefined)
+    return undefined
+  const text = serializedNodeText(node)
+  return text === 'All'
+    ? 'all'
+    : text === 'Unread'
+      ? 'unread'
+      : text === 'Starred'
+        ? 'starred'
+        : undefined
+}
+const inboxRowVisible = (text: string, filter: string) => {
+  const unread =
+    text.includes('Re: Q4 restock forecast') ||
+    text.includes('Deploy finished: storefront v2.31') ||
+    text.includes('Question about the trade program')
+  const starred =
+    text.includes('Re: Q4 restock forecast') ||
+    text.includes('Question about the trade program')
+  return filter === 'unread' ? unread : filter === 'starred' ? starred : true
+}
+const inboxButtonClass = (className: string, selected: boolean) =>
+  selected
+    ? className.replace(
+        'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-accent-foreground dark:hover:bg-muted/50',
+        'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
+      )
+    : className.replace(
+        'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
+        'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-accent-foreground dark:hover:bg-muted/50',
+      )
+const transformInboxFilterNode = (node: any, filter: string): any => {
+  if (typeof node === 'string') return node
+  if (node.tag === 'tr' && !inboxRowVisible(serializedNodeText(node), filter))
+    return undefined
+  const buttonFilter = inboxFilterButton(node)
+  const attrs = { ...(node.attrs ?? {}) }
+  let className = node.className
+  if (buttonFilter !== undefined) {
+    const selected = buttonFilter === filter
+    attrs['data-block-mail-filter'] = buttonFilter
+    attrs['data-variant'] = selected ? 'secondary' : 'ghost'
+    if (typeof className === 'string')
+      className = inboxButtonClass(className, selected)
+  }
+  return {
+    ...node,
+    ...(className === node.className ? {} : { className }),
+    attrs,
+    children: (node.children ?? [])
+      .map((child: any) => transformInboxFilterNode(child, filter))
+      .filter((child: any) => child !== undefined),
+  }
+}
 const transformBlockPreviewDom = (
   nodes: readonly any[],
   path: string,
@@ -2362,6 +2423,7 @@ const transformBlockPreviewDom = (
   selectedRows: readonly string[],
   pageSize: number,
   page: number,
+  mailFilter: string,
 ) =>
   nodes.map(node => {
     const transformed = transformBlockPreviewNode(
@@ -2375,10 +2437,12 @@ const transformBlockPreviewDom = (
       delivery,
       selectedRows,
     )
-    return path.includes('dashboard-01')
-      ? transformDashboardPaginationNode(transformed, pageSize, page, {
-          row: 0,
-        })
+    if (path.includes('dashboard-01'))
+      return transformDashboardPaginationNode(transformed, pageSize, page, {
+        row: 0,
+      })
+    return path.includes('inbox-table')
+      ? transformInboxFilterNode(transformed, mailFilter)
       : transformed
   })
 
@@ -4100,6 +4164,7 @@ const Docs = Html.component({
     blockSelectedRows: Schema.Array(Schema.String),
     blockPageSize: Schema.Number,
     blockPage: Schema.Number,
+    blockMailFilter: Schema.String,
     openBlockCodes: Schema.Array(Schema.String),
     blockCodeFiles: Schema.Array(Schema.String),
     copiedBlockCode: Schema.String,
@@ -4163,6 +4228,7 @@ const Docs = Html.component({
     blockSelectedRows: [],
     blockPageSize: 10,
     blockPage: 1,
+    blockMailFilter: 'all',
     openBlockCodes: [],
     blockCodeFiles: [],
     copiedBlockCode: '',
@@ -4254,6 +4320,8 @@ const Docs = Html.component({
             ? Math.min(page + 1, Math.ceil(8 / $.model.blockPageSize))
             : Math.max(page - 1, 1),
       }),
+    SelectedBlockMailFilter: ($, { value }) =>
+      $.evolve({ blockMailFilter: value }),
     ToggledBlockCode: ($, { id }) =>
       $.evolve({
         openBlockCodes: ids =>
@@ -4751,6 +4819,7 @@ const Docs = Html.component({
       blockSelectedRows,
       blockPageSize,
       blockPage,
+      blockMailFilter,
       openBlockCodes,
       blockCodeFiles,
       copiedBlockCode,
@@ -4824,6 +4893,7 @@ const Docs = Html.component({
                     blockSelectedRows,
                     blockPageSize,
                     blockPage,
+                    blockMailFilter,
                   ).map(node => renderSerialized(h, node) as never)
                 : [
                     guide.view(h, {

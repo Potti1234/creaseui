@@ -17,6 +17,7 @@ export const DocsMessage = UiSchema.TaggedEnum({
   ToggledBlockTableRow: { id: Schema.String },
   ChangedBlockPageSize: { value: Schema.String },
   ClickedBlockPagination: { direction: Schema.String },
+  SelectedBlockMailFilter: { value: Schema.String },
   ToggledBlockCode: { id: Schema.String },
   SelectedBlockCodeFile: { id: Schema.String, path: Schema.String },
   RequestedBlockCodeCopy: { id: Schema.String, path: Schema.String },
