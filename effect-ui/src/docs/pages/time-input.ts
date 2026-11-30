@@ -243,16 +243,27 @@ const wheelsView: DocsExampleImplementation['view'] = h =>
       ),
     ) as never
 
-const source = exampleApplicationSource({
-  imports: `import { TimeInput } from '@/ui/effect/ui'`,
-  body: `TimeInput(h, {
+const timeSource = (select = false) =>
+  exampleApplicationSource({
+    imports: `import { UiSchema } from '@effect/ui'
+import { TimeInput } from '@/ui/effect/ui'`,
+    state: {
+      declarations: `const Value = Schema.NullOr(Schema.String)
+const Message = UiSchema.TaggedEnum({ CommittedTime: { value: Value } })`,
+      model: 'Schema.Struct({ time: Value })',
+      message: 'Message',
+      init: `() => ({ time: ${select ? "'10:30'" : 'null'} })`,
+      update: '{ CommittedTime: ($, { value }) => $.evolve({ time: value }) }',
+    },
+    body: `TimeInput(h, {
   key: 'time',
   id: 'time',
-  label: 'Time',
-  props: { value: model.time },
-  onCommit: value => CommittedTime({ value }),
+  label: 'Time',${select ? "\n  presentation: 'select'," : ''}
+  props: { value: model.time${select ? ", hourFormat: '24h'" : ''} },
+  onCommit: value => Message.CommittedTime({ value }),
 })`,
-})
+  })
+const source = timeSource()
 export const componentDocs = defineComponentDocs({
   usage: `import { TimeInput } from '@/ui/effect/ui'\n\nTimeInput(h, { key: 'time', id: 'time', label: 'Time', props: { value }, onCommit })`,
   examples: [
@@ -261,7 +272,11 @@ export const componentDocs = defineComponentDocs({
     { title: 'TimeInput — Formats', view: view('formats'), source },
     { title: 'TimeInput — Increment', view: view('increment'), source },
     { title: 'TimeInput — States', view: view('states'), source },
-    { title: 'Hour and Minute Picker', view: view('picker'), source },
+    {
+      title: 'Hour and Minute Picker',
+      view: view('picker'),
+      source: timeSource(true),
+    },
     { title: 'Time wheels', view: wheelsView, source },
   ],
 })

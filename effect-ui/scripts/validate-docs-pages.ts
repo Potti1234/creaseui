@@ -35,6 +35,14 @@ const selected = new Set(
 )
 const strict = process.argv.includes('--strict')
 const out = argValue('out')
+const dateTimeSlugs = new Set([
+  'calendar',
+  'date-input',
+  'date-picker',
+  'date-range-input',
+  'date-time-input',
+  'time-input',
+])
 
 const metadata = pageMetadata as Record<
   string,
@@ -130,6 +138,124 @@ const validateMenubar = async (page: Page) => {
   await page.keyboard.press('Escape')
   await active.waitFor({ state: 'detached', timeout: 5_000 })
   await underlined.waitFor({ state: 'detached', timeout: 5_000 })
+}
+
+const pickTimeOption = async (
+  page: Page,
+  trigger: Locator,
+  label: string,
+  keyboard = false,
+) => {
+  if (keyboard) await trigger.press('ArrowDown')
+  else await trigger.click()
+  const list = page.getByRole('listbox')
+  await list.getByRole('option', { name: label, exact: true }).click()
+  await list.waitFor({ state: 'hidden' })
+}
+
+const validateCalendarTime = async (page: Page) => {
+  const example = page.locator('#date-and-time-picker-6')
+  const part = (name: string) =>
+    example.getByRole('combobox', { name, exact: true })
+  const startHour = part('Start Time, hour')
+  const startMinute = part('Start Time, minute')
+  const endHour = part('End Time, hour')
+  const endMinute = part('End Time, minute')
+  assert.equal(await startHour.innerText(), '10')
+  assert.equal(await startMinute.innerText(), '30')
+  assert.equal(await endHour.innerText(), '12')
+  assert.equal(await endMinute.innerText(), '30')
+
+  await pickTimeOption(page, startHour, '09')
+  await pickTimeOption(page, startMinute, '45')
+  await pickTimeOption(page, endMinute, '15')
+  assert.equal(await startHour.innerText(), '09')
+  assert.equal(await startMinute.innerText(), '45')
+  assert.equal(await endHour.innerText(), '12')
+  assert.equal(await endMinute.innerText(), '15')
+  await example.getByRole('button', { name: /July 22, 2026$/ }).click()
+  assert.equal(await startMinute.innerText(), '45')
+  assert.equal(await endMinute.innerText(), '15')
+}
+
+const validateCalendarTimeTouch = async (url: string) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  })
+  try {
+    await page.goto(`${url}#date-and-time-picker-6`, {
+      waitUntil: 'domcontentloaded',
+    })
+    const hour = page.getByRole('combobox', {
+      name: 'Start Time, hour',
+      exact: true,
+    })
+    await hour.tap()
+    const list = page.getByRole('listbox')
+    await list.waitFor({ timeout: 5_000 })
+    await page.waitForFunction(
+      element => {
+        const box = element.getBoundingClientRect()
+        return box.top >= -1 && box.bottom <= innerHeight + 1
+      },
+      await list.elementHandle(),
+      { timeout: 5_000 },
+    )
+    await list.getByRole('option', { name: '09', exact: true }).tap()
+    await list.waitFor({ state: 'hidden' })
+    assert.equal(await hour.innerText(), '09')
+  } finally {
+    await page.close()
+  }
+}
+
+const validateDatePickerTime = async (page: Page) => {
+  const example = page.locator('#time-picker-5')
+  const hour = example.getByRole('combobox', {
+    name: 'Time, hour',
+    exact: true,
+  })
+  const minute = example.getByRole('combobox', {
+    name: 'Time, minute',
+    exact: true,
+  })
+  await pickTimeOption(page, hour, '14', true)
+  await pickTimeOption(page, minute, '45')
+  assert.equal(await hour.innerText(), '14')
+  assert.equal(await minute.innerText(), '45')
+}
+
+const validateTimeInputPicker = async (page: Page) => {
+  const part = (name: string) =>
+    page.getByRole('combobox', { name, exact: true })
+  const hour = part('Business hours, hour')
+  await hour.click()
+  const list = page.getByRole('listbox')
+  assert.ok(
+    await list.getByRole('option', { name: '08', exact: true }).isDisabled(),
+  )
+  await list.getByRole('option', { name: '09', exact: true }).click()
+  await list.waitFor({ state: 'hidden' })
+  const minute = part('Business hours, minute')
+  await pickTimeOption(page, minute, '15')
+  assert.equal(await hour.innerText(), '09')
+  assert.equal(await minute.innerText(), '15')
+  assert.ok(await part('Disabled picker, hour').isDisabled())
+}
+
+const validateTimeSuggestions = async (page: Page) => {
+  const trigger = page.getByRole('combobox', { name: /time suggestions$/ })
+  const timeInput = page
+    .locator('[data-slot="time-input"]')
+    .filter({ has: trigger })
+  const input = timeInput.getByRole('textbox')
+  await pickTimeOption(page, trigger, '2:30 PM')
+  assert.equal(await input.inputValue(), '2:30 PM')
+  await input.fill('15:45')
+  await input.press('Enter')
+  assert.equal(await input.inputValue(), '3:45 PM')
 }
 
 const validateOverflowActions = async (page: Page) => {
@@ -232,7 +358,26 @@ for (const entry of catalogOrder) {
 
     const exampleCards = await page.locator('.docs-example-card').count()
     const exampleSections = await page.locator('.docs-example-section').count()
-    if (entry.slug === 'calendar') await validateCalendarRange(page)
+    if (dateTimeSlugs.has(entry.slug)) {
+      const native = page
+        .locator('.docs-example-card')
+        .locator(
+          'select, datalist, input:is([type="date"],[type="time"],[type="datetime-local"],[type="month"],[type="week"])',
+        )
+      assert.equal(
+        await native.count(),
+        0,
+        'The date and time demos should use styled controls',
+      )
+    }
+    if (entry.slug === 'calendar') {
+      await validateCalendarRange(page)
+      await validateCalendarTime(page)
+      await validateCalendarTimeTouch(page.url())
+    }
+    if (entry.slug === 'date-picker') await validateDatePickerTime(page)
+    if (entry.slug === 'time-input') await validateTimeInputPicker(page)
+    if (entry.slug === 'date-time-input') await validateTimeSuggestions(page)
     if (entry.slug === 'menubar') await validateMenubar(page)
     if (entry.slug === 'overflow-list') await validateOverflowActions(page)
     reports.push({

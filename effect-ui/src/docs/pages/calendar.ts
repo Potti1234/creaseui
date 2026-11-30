@@ -2,7 +2,7 @@ import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
 
-import { Button, Calendar, Input, RangeCalendar } from '#components'
+import { Button, Calendar, RangeCalendar, TimeInput } from '#components'
 import { calendarClasses } from '../../ui/calendar'
 import {
   defineComponentDocs,
@@ -13,6 +13,10 @@ import { exampleApplicationSource } from './source'
 
 const today = '2026-07-28'
 const initialRange = { start: '2026-07-14', end: '2026-07-20' }
+const timeFields = [
+  { field: 'startTime', label: 'Start Time' },
+  { field: 'endTime', label: 'End Time' },
+] as const
 const Message = UiSchema.TaggedEnum({
   PickedDate: { value: Schema.NullOr(Schema.String) },
   PickedRange: {
@@ -24,6 +28,10 @@ const Message = UiSchema.TaggedEnum({
     ),
   },
   PickedPreset: { days: Schema.Number },
+  PickedTime: {
+    field: Schema.Literals(['startTime', 'endTime']),
+    value: Schema.NullOr(Schema.String),
+  },
 })
 const shift = (days: number) => {
   const date = new Date(`${today}T00:00:00Z`)
@@ -32,7 +40,7 @@ const shift = (days: number) => {
 }
 const CalendarDemo = Html.component({
   name: 'DocsCalendarDemo',
-  props: Schema.Struct({ kind: Schema.String }),
+  props: Schema.Struct({ kind: Schema.String, idPrefix: Schema.String }),
   model: Schema.Struct({
     date: Schema.NullOr(Schema.String),
     range: Schema.NullOr(
@@ -41,14 +49,22 @@ const CalendarDemo = Html.component({
         end: Schema.String,
       }),
     ),
+    startTime: Schema.NullOr(Schema.String),
+    endTime: Schema.NullOr(Schema.String),
   }),
   message: Message,
 }).make({
-  init: () => ({ date: '2026-07-18', range: initialRange }),
+  init: () => ({
+    date: '2026-07-18',
+    range: initialRange,
+    startTime: '10:30',
+    endTime: '12:30',
+  }),
   update: {
     PickedDate: ($, { value }) => $.evolve({ date: value }),
     PickedRange: ($, { value }) => $.evolve({ range: value }),
     PickedPreset: ($, { days }) => $.evolve({ date: shift(days) }),
+    PickedTime: ($, { field, value }) => $.evolve({ [field]: value }),
   },
   view: (h, model) => {
     const kind = h.props.kind
@@ -155,18 +171,14 @@ const CalendarDemo = Html.component({
           .children(
             h.div.class('px-4').children(single('border-0')),
             h.div.class('flex flex-col gap-7 border-t px-4 pt-4').children(
-              ['Start Time', 'End Time'].map((label, index) =>
-                h.label.class('grid gap-2 text-sm font-medium').children(
+              timeFields.map(({ field, label }) =>
+                TimeInput(h, {
+                  id: `${h.props.idPrefix}-${field}`,
                   label,
-                  h.input
-                    .class(
-                      'h-8 w-full rounded-md border border-input bg-background px-2.5 text-sm shadow-xs outline-none',
-                    )
-                    .attrs({
-                      type: 'time',
-                      value: index === 0 ? '10:30' : '12:30',
-                    }),
-                ),
+                  presentation: 'select',
+                  props: { value: model[field], hourFormat: '24h' },
+                  onCommit: value => Message.PickedTime({ field, value }),
+                }),
               ),
             ),
           )
@@ -190,7 +202,7 @@ const view =
     h.div.attrs({ dir: kind === 'rtl' ? 'rtl' : undefined }).children(
       CalendarDemo(h, {
         key: `${context.idPrefix}-${kind}`,
-        props: { kind },
+        props: { kind, idPrefix: context.idPrefix },
       }) as never,
     )
 const source = exampleApplicationSource({
@@ -202,6 +214,39 @@ const source = exampleApplicationSource({
     RequestedMonth: () => undefined,
   },
 })`,
+})
+const timeSource = exampleApplicationSource({
+  imports: `import { UiSchema } from '@effect/ui'
+import { Calendar, TimeInput } from '@/ui/effect/ui'`,
+  state: {
+    declarations: `const Value = Schema.NullOr(Schema.String)
+const Message = UiSchema.TaggedEnum({
+  PickedDate: { value: Value },
+  PickedTime: { field: Schema.Literals(['startTime', 'endTime']), value: Value },
+})`,
+    model: 'Schema.Struct({ date: Value, startTime: Value, endTime: Value })',
+    message: 'Message',
+    init: `() => ({ date: '2026-07-18', startTime: '10:30', endTime: '12:30' })`,
+    update: `{
+    PickedDate: ($, { value }) => $.evolve({ date: value }),
+    PickedTime: ($, { field, value }) => $.evolve({ [field]: value }),
+  }`,
+  },
+  body: `h.div.class('grid gap-4').children(
+  Calendar(h, {
+    props: { today: '2026-07-28', value: model.date, locale: 'en-US' },
+    onEmit: { Picked: ({ date }) => Message.PickedDate({ value: date }) },
+  }),
+  (['startTime', 'endTime'] as const).map(field =>
+    TimeInput(h, {
+      id: field,
+      label: field === 'startTime' ? 'Start Time' : 'End Time',
+      presentation: 'select',
+      props: { value: model[field], hourFormat: '24h' },
+      onCommit: value => Message.PickedTime({ field, value }),
+    }),
+  ),
+)`,
 })
 export const componentDocs = defineComponentDocs({
   usage: `import { Calendar } from '@/ui/effect/ui'\n\nCalendar(h, { props: { today, value }, onEmit })`,
@@ -216,7 +261,7 @@ export const componentDocs = defineComponentDocs({
     { title: 'Range Calendar', view: view('range'), source },
     { title: 'Month and Year Selector', view: view('selector'), source },
     { title: 'Presets', view: view('presets'), source },
-    { title: 'Date and Time Picker', view: view('time'), source },
+    { title: 'Date and Time Picker', view: view('time'), source: timeSource },
     { title: 'Booked dates', view: view('booked'), source },
     { title: 'Custom Cell Size', view: view('roomy'), source },
     { title: 'Week Numbers', view: view('weeks'), source },

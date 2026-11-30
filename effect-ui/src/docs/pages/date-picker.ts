@@ -240,6 +240,18 @@ const view =
       key: `${context.idPrefix}-${kind}`,
       props: { kind, idPrefix: context.idPrefix },
     }) as never
+const datePickerSource = `DatePicker(h, {
+  key: 'date',
+  label: 'Date',
+  placeholder: 'Pick a date',
+  props: {
+    calendar: { today, value: model.date, locale: 'en-US' },
+  },
+  onEmit: {
+    Picked: ({ date }) => Message.Picked({ value: date }),
+    OpenChanged: () => undefined,
+  },
+})`
 const source = exampleApplicationSource({
   imports: `import { UiSchema } from '@effect/ui'
 import { DatePicker } from '@/ui/effect/ui'`,
@@ -251,18 +263,36 @@ const Message = UiSchema.TaggedEnum({ Picked: { value: Schema.NullOr(Schema.Stri
     init: '() => ({ date: null })',
     update: '{ Picked: ($, { value }) => $.evolve({ date: value }) }',
   },
-  body: `DatePicker(h, {
-  key: 'date',
-  label: 'Date',
-  placeholder: 'Pick a date',
-  props: {
-    calendar: { today, value: model.date, locale: 'en-US' },
-  },
-  onEmit: {
-    Picked: ({ date }) => Message.Picked({ value: date }),
-    OpenChanged: () => undefined,
-  },
+  body: datePickerSource,
+})
+const timeSource = exampleApplicationSource({
+  imports: `import { UiSchema } from '@effect/ui'
+import { DatePicker, TimeInput } from '@/ui/effect/ui'`,
+  state: {
+    declarations: `const today = new Date().toISOString().slice(0, 10)
+const Value = Schema.NullOr(Schema.String)
+const Message = UiSchema.TaggedEnum({
+  Picked: { value: Value },
+  CommittedTime: { value: Value },
 })`,
+    model: 'Schema.Struct({ date: Value, time: Value })',
+    message: 'Message',
+    init: `() => ({ date: null, time: '10:30' })`,
+    update: `{
+    Picked: ($, { value }) => $.evolve({ date: value }),
+    CommittedTime: ($, { value }) => $.evolve({ time: value }),
+  }`,
+  },
+  body: `h.div.class('flex flex-wrap items-end gap-3').children(
+  ${datePickerSource},
+  TimeInput(h, {
+    id: 'time',
+    label: 'Time',
+    presentation: 'select',
+    props: { value: model.time, hourFormat: '24h' },
+    onCommit: value => Message.CommittedTime({ value }),
+  }),
+)`,
 })
 export const componentDocs = defineComponentDocs({
   usage: `import { DatePicker } from '@/ui/effect/ui'\n\nDatePicker(h, { key, label, props: { calendar }, onEmit })`,
@@ -272,7 +302,7 @@ export const componentDocs = defineComponentDocs({
     { title: 'Range Picker', view: view('range'), source },
     { title: 'Date of Birth', view: view('dob'), source },
     { title: 'Input', view: view('input'), source },
-    { title: 'Time Picker', view: view('time'), source },
+    { title: 'Time Picker', view: view('time'), source: timeSource },
     { title: 'Natural Language Picker', view: view('natural'), source },
     { title: 'RTL', view: view('rtl'), source },
   ],

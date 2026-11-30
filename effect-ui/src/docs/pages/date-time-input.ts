@@ -127,26 +127,27 @@ const view =
       props: { kind, idPrefix: `${context.idPrefix}-${kind}` },
     }) as never
 
-const source = exampleApplicationSource({
-  imports: `import { UiSchema } from '@effect/ui'
+const dateTimeSource = (suggestions = false) =>
+  exampleApplicationSource({
+    imports: `import { UiSchema } from '@effect/ui'
 import { DateTimeInput } from '@/ui/effect/ui'`,
-  state: {
-    declarations: `const Value = Schema.NullOr(Schema.String)
+    state: {
+      declarations: `const Value = Schema.NullOr(Schema.String)
 const Message = UiSchema.TaggedEnum({
   CommittedDate: { value: Value },
   CommittedTime: { value: Value },
 })`,
-    model: 'Schema.Struct({ date: Value, time: Value })',
-    message: 'Message',
-    init: '() => ({ date: null, time: null })',
-    update: `{
+      model: 'Schema.Struct({ date: Value, time: Value })',
+      message: 'Message',
+      init: '() => ({ date: null, time: null })',
+      update: `{
     CommittedDate: ($, { value }) => $.evolve({ date: value }),
     CommittedTime: ($, { value }) => $.evolve({ time: value }),
   }`,
-  },
-  body: `DateTimeInput(h, {
+    },
+    body: `DateTimeInput(h, {
   id: 'meeting-time',
-  label: 'Meeting time',
+  label: 'Meeting time',${suggestions ? '\n  timeOptionInterval: 30,' : ''}
   date: {
     label: 'Meeting date',
     presentation: 'popover',
@@ -159,13 +160,18 @@ const Message = UiSchema.TaggedEnum({
     onCommit: value => Message.CommittedTime({ value }),
   },
 })`,
-})
+  })
+const source = dateTimeSource()
 
 export const componentDocs = defineComponentDocs({
   usage: `import { DateTimeInput } from '@/ui/effect/ui'\n\nDateTimeInput(h, { key, id, label, date, time })`,
   examples: [
     { title: 'Date Time Input', view: view('single'), source },
     { title: 'DateTimeInput — Validation', view: view('validation'), source },
-    { title: 'DateTimeInput — Time options', view: view('options'), source },
+    {
+      title: 'DateTimeInput — Time options',
+      view: view('options'),
+      source: dateTimeSource(true),
+    },
   ],
 })
