@@ -3802,7 +3802,23 @@ export const inputGroup = stylex.create({
       ':has([aria-invalid=true])': 'var(--destructive)',
       ':is([data-invalid])': 'var(--destructive)',
     },
-    display: 'grid',
+    display: 'flex',
+    flexDirection: {
+      default: 'row',
+      ':has(> [data-align="block-start"], > [data-align="block-end"])':
+        'column',
+    },
+    alignItems: {
+      default: 'center',
+      ':has(> [data-align="block-start"], > [data-align="block-end"])':
+        'stretch',
+    },
+    height: {
+      default: 32,
+      ':has(> textarea, > [data-align="block-start"], > [data-align="block-end"])':
+        'auto',
+    },
+    width: '100%',
     minWidth: 0,
     backgroundColor: 'var(--background)',
     borderRadius: {

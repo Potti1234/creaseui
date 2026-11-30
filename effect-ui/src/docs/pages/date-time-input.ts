@@ -2,12 +2,8 @@ import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
 
-import { DateTimeInput, Icon } from '#components'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { DateTimeInput } from '#components'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 const Value = Schema.Struct({
@@ -31,98 +27,6 @@ const validationFields = [
     status: { type: 'success', message: 'Time confirmed' },
   },
 ] as const
-
-const validationDisplay = [
-  ['Jan 25, 2026', '9:00 AM'],
-  ['Dec 25, 2026', '2:00 PM'],
-  ['Mar 10, 2026', '10:30 AM'],
-] as const
-const validationIcon = {
-  error: 'octagon-x',
-  warning: 'triangle-alert',
-  success: 'circle-check',
-} as const
-const validationTone = {
-  error: 'border-destructive text-destructive',
-  warning: 'border-warning text-warning',
-  success: 'border-success text-success',
-} as const
-const validationBox = (
-  h: Html.H<DocsMessage>,
-  kind: 'date' | 'time',
-  value: string,
-  type: 'error' | 'warning' | 'success',
-) =>
-  h.div
-    .class(
-      `relative flex h-8 min-w-0 ${kind === 'date' ? 'w-71' : 'w-63'} items-center gap-2 rounded-md border border-input bg-transparent px-2 py-1 shadow-xs ${validationTone[type]}`,
-    )
-    .style({
-      borderColor:
-        type === 'error'
-          ? 'var(--destructive)'
-          : type === 'warning'
-            ? 'var(--warning)'
-            : 'var(--success)',
-    })
-    .children(
-      Icon(h, {
-        name: kind === 'date' ? ('calendar' as never) : ('clock' as never),
-        size: 'sm',
-        className: 'shrink-0 text-muted-foreground',
-      }),
-      h.input
-        .class(
-          'block min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-foreground outline-none',
-        )
-        .attrs({ type: 'text', readonly: '' })
-        .value(value),
-      kind === 'date'
-        ? Icon(h, {
-            name: validationIcon[type] as never,
-            size: 'sm',
-            className: 'shrink-0',
-          })
-        : undefined,
-    )
-const validationField = (
-  h: Html.H<DocsMessage>,
-  field: (typeof validationFields)[number],
-  index: number,
-) =>
-  h.div.class('grid gap-2').children(
-    h.label
-      .class(
-        'flex items-center gap-2 text-sm leading-none font-medium select-none',
-      )
-      .children(field.label),
-    h.div
-      .class('flex flex-wrap gap-2')
-      .children(
-        validationBox(
-          h,
-          'date',
-          validationDisplay[index]![0],
-          field.status.type,
-        ),
-        validationBox(
-          h,
-          'time',
-          validationDisplay[index]![1],
-          field.status.type,
-        ),
-      ),
-    h.div
-      .class(
-        field.status.type === 'error'
-          ? 'text-sm text-destructive'
-          : field.status.type === 'warning'
-            ? 'text-sm text-warning'
-            : 'text-sm text-success',
-      )
-      .attr('role', 'status')
-      .children(field.status.message),
-  )
 
 const Message = UiSchema.TaggedEnum({
   CommittedDate: { slot: Schema.Number, value: Schema.NullOr(Schema.String) },
@@ -205,9 +109,8 @@ const DateTimeDemo = Html.component({
       .class('grid w-full min-w-60 max-w-100 gap-4')
       .children(
         h.props.kind === 'validation'
-          ? validationFields.map(
-              (field, slot) =>
-                validationField(h as never, field, slot) as never,
+          ? validationFields.map((field, slot) =>
+              render(slot, field.label, field.status),
             )
           : [render(0, 'Meeting time')],
       )
@@ -225,21 +128,35 @@ const view =
     }) as never
 
 const source = exampleApplicationSource({
-  imports: `import { DateTimeInput } from '@/ui/effect/ui'`,
+  imports: `import { UiSchema } from '@effect/ui'
+import { DateTimeInput } from '@/ui/effect/ui'`,
+  state: {
+    declarations: `const Value = Schema.NullOr(Schema.String)
+const Message = UiSchema.TaggedEnum({
+  CommittedDate: { value: Value },
+  CommittedTime: { value: Value },
+})`,
+    model: 'Schema.Struct({ date: Value, time: Value })',
+    message: 'Message',
+    init: '() => ({ date: null, time: null })',
+    update: `{
+    CommittedDate: ($, { value }) => $.evolve({ date: value }),
+    CommittedTime: ($, { value }) => $.evolve({ time: value }),
+  }`,
+  },
   body: `DateTimeInput(h, {
-  key: 'meeting-time',
   id: 'meeting-time',
   label: 'Meeting time',
   date: {
     label: 'Meeting date',
     presentation: 'popover',
-    props: { value: date },
-    onCommit: value => CommittedDate({ value }),
+    props: { value: model.date },
+    onCommit: value => Message.CommittedDate({ value }),
   },
   time: {
     label: 'Meeting time',
-    props: { value: time },
-    onCommit: value => CommittedTime({ value }),
+    props: { value: model.time },
+    onCommit: value => Message.CommittedTime({ value }),
   },
 })`,
 })

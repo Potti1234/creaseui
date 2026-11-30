@@ -3656,12 +3656,28 @@ export const inputGroup = {
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: 'var(--input)',
-    display: 'grid',
+    display: 'flex',
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 32,
+    width: '100%',
     minWidth: 0,
     backgroundColor: 'var(--background)',
     borderRadius: 'calc(var(--radius) - 2px)',
     boxShadow: '0 1px 2px rgb(0 0 0 / 5%)',
   }).pipe(
+    Style.when(
+      When.pseudo(
+        ':has(> [data-align="block-start"], > [data-align="block-end"])',
+      ),
+      { flexDirection: 'column', alignItems: 'stretch' },
+    ),
+    Style.when(
+      When.pseudo(
+        ':has(> textarea, > [data-align="block-start"], > [data-align="block-end"])',
+      ),
+      { height: 'auto' },
+    ),
     Style.when(When.pseudo(':focus-within'), {
       borderColor: 'var(--ring)',
       boxShadow: '0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent)',

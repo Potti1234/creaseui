@@ -1,8 +1,19 @@
 import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
+import { parseDate } from 'chrono-node'
 import { Schema } from 'effect'
 
-import { DatePicker, Input, Label } from '#components'
+import {
+  DatePicker,
+  Icon,
+  InputGroup,
+  Label,
+  Popover,
+  RangeCalendar,
+  TimeInput,
+} from '#components'
+import { CalendarDate, CalendarRange } from '../../behaviors/calendar'
+import { formatDateText, parseDateText } from '../../behaviors/date-input'
 import {
   defineComponentDocs,
   type DocsExampleImplementation,
@@ -11,108 +22,197 @@ import {
 import { exampleApplicationSource } from './source'
 
 const Message = UiSchema.TaggedEnum({
-  PickedDate: { field: Schema.String, value: Schema.NullOr(Schema.String) },
+  PickedDate: { value: Schema.NullOr(CalendarDate) },
+  PickedRange: CalendarRange.fields,
   ChangedQuery: { value: Schema.String },
+  ChangedOpen: { open: Schema.Boolean },
+  CommittedTime: { value: Schema.NullOr(Schema.String) },
 })
+const localDate = (value: Date) =>
+  `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
+const parseNaturalDate = (value: string) => {
+  const parsed = parseDate(value)
+  return parsed === null ? undefined : localDate(parsed)
+}
+const formatLong = (value: string) =>
+  formatDateText(value, 'date_long', 'en-US')
+
 const DatePickerDemo = Html.component({
   name: 'DocsDatePickerDemo',
   props: Schema.Struct({ kind: Schema.String, idPrefix: Schema.String }),
   model: Schema.Struct({
-    dates: Schema.Record(Schema.String, Schema.NullOr(Schema.String)),
+    today: CalendarDate,
+    date: Schema.NullOr(CalendarDate),
+    range: Schema.NullOr(CalendarRange),
     query: Schema.String,
+    open: Schema.Boolean,
+    time: Schema.NullOr(Schema.String),
   }),
   message: Message,
 }).make({
-  init: ({ props }) => ({
-    dates: {
-      main: null,
-      start: '2026-01-20',
-      end: '2026-02-09',
-    },
-    query: '',
-  }),
+  init: ({ props }) => {
+    const query =
+      props.kind === 'natural'
+        ? 'In 2 days'
+        : props.kind === 'input'
+          ? 'June 01, 2025'
+          : ''
+    return {
+      today: localDate(new Date()),
+      date:
+        props.kind === 'natural'
+          ? (parseNaturalDate(query) ?? null)
+          : props.kind === 'input'
+            ? '2025-06-01'
+            : null,
+      range:
+        props.kind === 'range'
+          ? { start: '2026-01-20', end: '2026-02-09' }
+          : null,
+      query,
+      open: false,
+      time: '10:30',
+    }
+  },
   update: {
-    PickedDate: ($, { field, value }) =>
-      $.evolve({ dates: dates => ({ ...dates, [field]: value }) }),
-    ChangedQuery: ($, { value }) => $.evolve({ query: value }),
+    PickedDate: ($, { value }) =>
+      $.evolve({
+        date: value,
+        query: value === null ? '' : formatLong(value),
+        open: false,
+      }),
+    PickedRange: ($, { start, end }) => $.evolve({ range: { start, end } }),
+    ChangedQuery: ($, { value }) => {
+      const date =
+        $.props.kind === 'natural'
+          ? parseNaturalDate(value)
+          : parseDateText(value, 'en-US')
+      return $.evolve({
+        query: value,
+        ...(date === undefined && value.trim() !== ''
+          ? {}
+          : { date: date ?? null }),
+      })
+    },
+    ChangedOpen: ($, { open }) => $.evolve({ open }),
+    CommittedTime: ($, { value }) => $.evolve({ time: value }),
   },
   view: (h, model) => {
-    const kind = h.props.kind
-    const prefix = h.props.idPrefix
-    const picker = (
-      field: string,
-      label: string,
-      placeholder: string,
-      extra: Record<string, unknown> = {},
-    ) =>
+    const { kind, idPrefix: prefix } = h.props
+    const triggerId = `${prefix}-trigger`
+    const rtl = kind === 'rtl'
+    const textInput = kind === 'input' || kind === 'natural'
+    const picker = (label: string, placeholder: string) =>
       DatePicker(h, {
-        key: `${prefix}-${field}`,
+        key: 'date',
         label,
         placeholder,
-        clearable: true,
-        direction: kind === 'rtl' ? 'rtl' : undefined,
+        direction: rtl ? 'rtl' : undefined,
         captionLayout: kind === 'dob' ? 'dropdown' : undefined,
         props: {
+          ...(textInput ? { open: model.open, triggerId } : {}),
           calendar: {
-            today: '2026-07-08',
-            value: model.dates[field] ?? null,
-            locale: kind === 'rtl' ? 'ar-SA' : 'en-US',
+            today: model.today,
+            value: model.date,
+            locale: rtl ? 'ar-SA' : 'en-US',
           },
         },
+        trigger: display =>
+          h.button
+            .class(
+              textInput
+                ? 'grid size-6 place-items-center rounded-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring'
+                : 'flex h-8 min-w-32 items-center gap-2 rounded-md border border-input bg-background px-2.5 text-sm shadow-xs outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
+            )
+            .attr('id', triggerId)
+            .children(
+              Icon(h, { name: 'calendar', size: 'sm' }),
+              textInput ? undefined : display,
+            ),
         onEmit: {
-          Picked: ({ date }: any) =>
-            Message.PickedDate({
-              field,
-              value: date === null ? null : String(date).slice(0, 10),
-            }),
-          OpenChanged: () => undefined,
+          Picked: ({ date }) => Message.PickedDate({ value: date }),
+          OpenChanged: ({ open }) =>
+            textInput ? Message.ChangedOpen({ open }) : undefined,
         },
-        ...extra,
-      } as any)
-    const field = (label: string, control: unknown) =>
-      h.div
-        .class('grid gap-2')
-        .children(Label(h, {}).children(label) as never, control as never)
-    if (kind === 'range')
-      return h.div
-        .class('flex flex-wrap items-end gap-3')
-        .children(
-          field(
-            'Start date',
-            picker('start', 'Start date', 'Pick a date') as never,
-          ),
-          h.span.class('pb-2 text-muted-foreground').children('→'),
-          field('End date', picker('end', 'End date', 'Pick a date') as never),
-        )
-    if (kind === 'input' || kind === 'natural')
-      return picker(
-        'main',
-        kind === 'input' ? 'Date' : 'When',
-        kind === 'input' ? 'Select date' : 'Tomorrow at noon',
-        {
-          query: {
-            value: model.query,
-            label: kind === 'input' ? 'Enter a date' : 'Natural language',
-            error:
-              model.query.length > 8 && Number.isNaN(Date.parse(model.query))
-                ? 'Enter a valid date.'
-                : undefined,
-            onInput: (value: string) => Message.ChangedQuery({ value }),
-          },
-        } as never,
+      })
+    if (kind === 'range') {
+      const display =
+        model.range === null
+          ? 'Pick a date'
+          : `${formatDateText(model.range.start, 'date', 'en-US')} - ${formatDateText(model.range.end, 'date', 'en-US')}`
+      return h.div.class('grid w-60 max-w-full gap-2').children(
+        Label(h, { for: triggerId }).children('Date Picker Range'),
+        Popover(h, {
+          key: 'range-popup',
+          ariaLabel: 'Date Picker Range',
+          className: 'p-0!',
+          props: { align: 'start' },
+          trigger: h.button
+            .class(
+              'flex h-8 w-full items-center gap-2 rounded-md border border-input bg-background px-2.5 text-sm shadow-xs outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
+            )
+            .attr('id', triggerId)
+            .children(Icon(h, { name: 'calendar', size: 'sm' }), display),
+          content: RangeCalendar(h, {
+            key: 'range-calendar',
+            props: {
+              today: model.today,
+              initialMonth: '2026-01-20',
+              value: model.range,
+            },
+            onEmit: {
+              Picked: ({ start, end }) => Message.PickedRange({ start, end }),
+            },
+          }),
+        }),
       )
+    }
+    if (textInput) {
+      const natural = kind === 'natural'
+      const id = `${prefix}-input`
+      return h.div
+        .class(natural ? 'grid w-full max-w-xs gap-2' : 'grid w-48 gap-2')
+        .children(
+          Label(h, { for: id }).children(
+            natural ? 'Schedule Date' : 'Subscription Date',
+          ),
+          InputGroup(h, {
+            control: group =>
+              group.input(
+                h.input
+                  .attrs({
+                    id,
+                    placeholder: natural
+                      ? 'Tomorrow or next week'
+                      : 'June 01, 2025',
+                  })
+                  .value(model.query)
+                  .on('input', ({ value }) => Message.ChangedQuery({ value }))
+                  .on('keydown', ({ key }) =>
+                    key === 'ArrowDown'
+                      ? Message.ChangedOpen({ open: true })
+                      : undefined,
+                  ),
+              ),
+            addOns: { 'inline-end': picker('Select date', 'Select date') },
+          }),
+        )
+    }
     if (kind === 'time')
       return h.div.class('flex flex-wrap items-end gap-3').children(
-        field('Date', picker('main', 'Date', 'Select date') as never),
-        h.div.class('grid gap-2').children(
-          Label(h, { for: `${prefix}-time` }).children('Time') as never,
-          Input(h, {
-            id: `${prefix}-time`,
-            element: h.input.attrs({ type: 'time' }),
-            props: { value: '10:30' },
-            onUpdate: () => undefined,
-          }) as never,
-        ),
+        h.div
+          .class('grid gap-2')
+          .children(
+            Label(h, { for: triggerId }).children('Date'),
+            picker('Date', 'Select date'),
+          ),
+        TimeInput(h, {
+          id: `${prefix}-time`,
+          label: 'Time',
+          presentation: 'select',
+          props: { hourFormat: '24h', value: model.time },
+          onCommit: value => Message.CommittedTime({ value }),
+        }),
       )
     const label =
       kind === 'dob'
@@ -120,10 +220,17 @@ const DatePickerDemo = Html.component({
         : kind === 'rtl'
           ? 'اختر تاريخًا'
           : 'Pick a date'
-    const content = picker('main', label, label)
-    return kind === 'demo'
+    const content = picker(label, label)
+    return kind === 'demo' || rtl
       ? content
-      : field(kind === 'dob' ? 'Date of birth' : 'Date', content as never)
+      : h.div
+          .class('grid gap-2')
+          .children(
+            Label(h, { for: triggerId }).children(
+              kind === 'dob' ? 'Date of birth' : 'Date',
+            ),
+            content,
+          )
   },
 })
 const view =
@@ -134,7 +241,16 @@ const view =
       props: { kind, idPrefix: context.idPrefix },
     }) as never
 const source = exampleApplicationSource({
-  imports: `import { DatePicker } from '@/ui/effect/ui'`,
+  imports: `import { UiSchema } from '@effect/ui'
+import { DatePicker } from '@/ui/effect/ui'`,
+  state: {
+    declarations: `const today = new Date().toISOString().slice(0, 10)
+const Message = UiSchema.TaggedEnum({ Picked: { value: Schema.NullOr(Schema.String) } })`,
+    model: 'Schema.Struct({ date: Schema.NullOr(Schema.String) })',
+    message: 'Message',
+    init: '() => ({ date: null })',
+    update: '{ Picked: ($, { value }) => $.evolve({ date: value }) }',
+  },
   body: `DatePicker(h, {
   key: 'date',
   label: 'Date',
@@ -143,7 +259,7 @@ const source = exampleApplicationSource({
     calendar: { today, value: model.date, locale: 'en-US' },
   },
   onEmit: {
-    Picked: ({ date }) => PickedDate({ date }),
+    Picked: ({ date }) => Message.Picked({ value: date }),
     OpenChanged: () => undefined,
   },
 })`,
