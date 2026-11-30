@@ -63,12 +63,16 @@ const MobileNavDemo = Html.component({
     const navSections =
       kind === 'endside'
         ? sections.settings
-        : kind === 'toggle' || kind === 'togglebasic'
+        : kind === 'toggle' || kind === 'togglelabeled'
           ? sections.pages
           : sections.main
     const trigger = Button(h, {
       variant: labeled ? 'outline' : 'ghost',
       size: labeled ? 'default' : 'icon',
+      element: h.button.attr(
+        'aria-label',
+        labeled ? undefined : 'Open navigation',
+      ),
     }).children(
       Icon(h, {
         name: kind === 'togglelabeled' ? 'panel-left' : 'menu',
@@ -80,57 +84,58 @@ const MobileNavDemo = Html.component({
           : 'Open settings'
         : undefined,
     )
+    const navigation = () =>
+      h.div.class('flex flex-col gap-5 p-2').children(
+        navSections.map(section =>
+          h.div
+            .key(section.title)
+            .class('grid gap-1')
+            .children(
+              h.div
+                .class('px-2 py-1 text-xs font-medium text-muted-foreground')
+                .children(section.title),
+              section.items.map(item =>
+                h.a
+                  .key(item.label)
+                  .class(
+                    'selected' in item && item.selected === true
+                      ? 'flex items-center gap-2 rounded-md bg-accent px-2 py-2 text-sm font-medium'
+                      : 'flex items-center gap-2 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground',
+                  )
+                  .attrs({ href: '#' })
+                  .children(
+                    'icon' in item
+                      ? (Icon(h, { name: item.icon!, size: 'sm' }) as never)
+                      : undefined,
+                    item.label,
+                  ),
+              ),
+            ),
+        ),
+      )
     return h.div.class('flex items-center justify-center').children(
       MobileNav(h, {
         key: `${h.props.idPrefix}-${kind}`,
         side: kind === 'endside' ? 'end' : 'auto',
         props: { open: model.open },
-        title:
-          kind === 'notitle'
-            ? ''
-            : kind === 'endside'
-              ? 'Settings'
-              : 'Navigation',
+        title: kind === 'endside' ? 'Settings' : 'Navigation',
+        ...(kind === 'notitle'
+          ? {
+              layout: ({ content, footer, close }) => [
+                content(navigation()),
+                footer(close()),
+              ],
+            }
+          : { content: navigation }),
         trigger,
-        content: () =>
-          h.div.class('flex flex-col gap-5 p-2').children(
-            navSections.map(section =>
-              h.div
-                .key(section.title)
-                .class('grid gap-1')
-                .children(
-                  h.div
-                    .class(
-                      'px-2 py-1 text-xs font-medium text-muted-foreground',
-                    )
-                    .children(section.title),
-                  section.items.map(item =>
-                    h.a
-                      .key(item.label)
-                      .class(
-                        'selected' in item && item.selected === true
-                          ? 'flex items-center gap-2 rounded-md bg-accent px-2 py-2 text-sm font-medium'
-                          : 'flex items-center gap-2 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground',
-                      )
-                      .attrs({ href: '#' })
-                      .children(
-                        'icon' in item
-                          ? (Icon(h, { name: item.icon!, size: 'sm' }) as never)
-                          : undefined,
-                        item.label,
-                      ),
-                  ),
-                ),
-            ),
-          ),
-        onEmit: {
-          RequestedOpen: () => Message.ChangedNavOpen({ id: kind, open: true }),
-          RequestedClose: () =>
-            Message.ChangedNavOpen({ id: kind, open: false }),
-          Settled: () => undefined,
-          Snapped: () => undefined,
-        },
-      } as any) as never,
+        onEmit: event =>
+          event._tag === 'RequestedOpen' || event._tag === 'RequestedClose'
+            ? Message.ChangedNavOpen({
+                id: kind,
+                open: event._tag === 'RequestedOpen',
+              })
+            : undefined,
+      }),
     )
   },
 })

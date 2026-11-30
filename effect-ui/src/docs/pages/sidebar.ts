@@ -1,8 +1,8 @@
-import { UiSchema } from '@effect/ui'
+import { UiSchema, type View } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
 
-import { Icon, Sidebar } from '#components'
+import { Collapsible, DropdownMenu, Icon, Sidebar } from '#components'
 import {
   defineComponentDocs,
   type DocsExampleImplementation,
@@ -246,21 +246,35 @@ const SidebarDemo = Html.component({
     } as any)
   },
 })
-const staticIcon = (h: Html.H<DocsMessage>, name: string) =>
+const actionItems = [
+  { value: 'open', label: 'Open' },
+  { value: 'rename', label: 'Rename' },
+  { value: 'delete', label: 'Delete' },
+]
+
+const PanelMessage = UiSchema.TaggedEnum({
+  SetMenuOpen: { open: Schema.Boolean },
+  PickedAction: { value: Schema.String },
+  CreatedProject: {},
+})
+type PanelMessage = typeof PanelMessage.Type
+
+const staticIcon = (h: Html.H<PanelMessage>, name: string) =>
   h.span
     .class('inline-grid shrink-0 place-items-center')
     .attr('aria-hidden', 'true')
     .children(Icon(h, { name: name as never, size: 'sm' }))
 
 const staticRow = (
-  h: Html.H<DocsMessage>,
+  h: Html.H<PanelMessage>,
   options: {
     readonly label: string
     readonly icon: string
     readonly active?: boolean
     readonly variant?: 'outline' | 'primary'
     readonly badge?: string
-    readonly action?: boolean
+    readonly action?: View.Input<PanelMessage>
+    readonly onPress?: PanelMessage
   },
 ) =>
   h.li.class('relative min-w-0').children(
@@ -275,6 +289,7 @@ const staticRow = (
               : 'flex h-8 w-full min-w-0 items-center gap-2 rounded-md border-0 bg-transparent p-2 text-start text-sm',
       )
       .attrs({ type: 'button' })
+      .on('click', () => options.onPress)
       .children(
         staticIcon(h, options.icon),
         h.span.class('min-w-0 truncate').children(options.label),
@@ -284,153 +299,215 @@ const staticRow = (
               .class('ms-auto shrink-0 px-1 text-xs tabular-nums')
               .children(options.badge),
       ),
-    options.action === true
-      ? h.button
-          .class(
-            'absolute end-1 top-1.5 flex size-5 items-center justify-center rounded-md border-0 bg-transparent p-0 hover:bg-sidebar-accent',
-          )
-          .attrs({ type: 'button', 'aria-label': `${options.label} actions` })
-          .children(Icon(h, { name: 'ellipsis', size: 'sm' }))
+    options.action !== undefined
+      ? h.div.class('absolute end-1 top-1.5').children(options.action)
       : undefined,
   )
 
-const staticPanel = (h: Html.H<DocsMessage>, kind: string) => {
-  const workspaceRow = staticRow(h, {
-    label: 'Overview',
-    icon: 'gauge',
-    active: true,
-    badge: '12',
-  })
-  const rows =
-    kind === 'primitives'
-      ? [
-          workspaceRow,
-          staticRow(h, {
-            label: 'Inbox',
-            icon: 'inbox',
-            variant: 'outline',
-            action: true,
-          }),
-          staticRow(h, {
-            label: 'Create project',
-            icon: 'plus',
-            variant: 'primary',
-          }),
-        ]
-      : kind === 'nested'
+const StaticNavigation = Html.component({
+  name: 'SidebarNavigationDocs',
+  props: Schema.Struct({ kind: Schema.String }),
+  model: Schema.Struct({ actionsOpen: Schema.Boolean, status: Schema.String }),
+  message: PanelMessage,
+}).make({
+  init: () => ({ actionsOpen: false, status: '' }),
+  update: {
+    SetMenuOpen: ($, { open }) => $.evolve({ actionsOpen: open }),
+    PickedAction: ($, { value }) =>
+      $.evolve({
+        actionsOpen: false,
+        status: `${actionItems.find(item => item.value === value)?.label ?? value} selected`,
+      }),
+    CreatedProject: $ => $.evolve({ status: 'Project created' }),
+  },
+  view: (h, model) => {
+    const { kind } = h.props
+    const workspaceRow = staticRow(h, {
+      label: 'Overview',
+      icon: 'gauge',
+      active: true,
+      badge: '12',
+    })
+    const rows =
+      kind === 'primitives'
         ? [
-            h.li.class('relative min-w-0').children(
-              h.button
-                .class(
-                  'flex h-8 w-full min-w-0 items-center gap-2 rounded-md border-0 bg-transparent p-2 text-start text-sm',
-                )
-                .attrs({ type: 'button', 'aria-expanded': 'true' })
-                .children(
-                  staticIcon(h, 'book-open'),
-                  h.span.class('min-w-0 truncate').children('Documentation'),
-                  h.span
-                    .class('ms-auto shrink-0 px-1')
-                    .children(Icon(h, { name: 'chevron-down', size: 'sm' })),
-                ),
-              h.ul
-                .class(
-                  'ms-3 grid min-w-0 list-none gap-0.5 border-s border-sidebar-border ps-2',
-                )
-                .children(
-                  ['Introduction', 'Components', 'Changelog'].map(label =>
-                    h.li
-                      .key(label)
-                      .class('relative min-w-0')
-                      .children(
-                        h.a
-                          .class(
-                            label === 'Components'
-                              ? 'flex min-h-7 w-full min-w-0 items-center rounded-md bg-sidebar-accent p-2 text-start text-sm font-medium'
-                              : 'flex min-h-7 w-full min-w-0 items-center rounded-md px-2 py-1 text-start text-sm',
-                          )
-                          .attr('href', '#')
-                          .children(label),
-                      ),
-                  ),
-                ),
-            ),
+            workspaceRow,
+            staticRow(h, {
+              label: 'Inbox',
+              icon: 'inbox',
+              variant: 'outline',
+              action: DropdownMenu(h, {
+                key: 'inbox-actions',
+                label: 'Inbox actions',
+                trigger: h.button
+                  .class(
+                    'flex size-5 items-center justify-center rounded-md hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+                  )
+                  .attr('aria-label', 'Inbox actions')
+                  .children(Icon(h, { name: 'ellipsis', size: 'sm' })),
+                props: {
+                  open: model.actionsOpen,
+                  align: 'end',
+                  sideOffset: 4,
+                  items: actionItems,
+                },
+                decorateItem: ({ value }) =>
+                  value === 'delete' ? { tone: 'destructive' } : {},
+                onEmit: event => {
+                  if (event._tag === 'Picked')
+                    return PanelMessage.PickedAction({ value: event.value })
+                  if (
+                    event._tag === 'RequestedOpen' ||
+                    event._tag === 'RequestedClose'
+                  )
+                    return PanelMessage.SetMenuOpen({
+                      open: event._tag === 'RequestedOpen',
+                    })
+                },
+              }),
+            }),
+            staticRow(h, {
+              label: 'Create project',
+              icon: 'plus',
+              variant: 'primary',
+              onPress: PanelMessage.CreatedProject(),
+            }),
           ]
-        : ['82%', '68%', '76%', '58%'].map(width =>
-            h.li
-              .key(width)
-              .class('relative min-w-0')
-              .children(
-                h.div
-                  .class('flex min-h-8 items-center gap-2 px-2 py-1')
-                  .children(
-                    h.span.class(
-                      'size-4 shrink-0 rounded-md bg-sidebar-accent',
-                    ),
-                    h.span
-                      .class(
-                        'h-3 rounded-sm bg-sidebar-accent motion-safe:animate-pulse',
-                      )
-                      .style({ width }),
-                  ),
-              ),
-          )
-  return h.div
-    .class('flex h-80 w-full items-stretch justify-center bg-muted/30 p-4')
-    .children(
-      h.div
-        .class(
-          'h-full min-h-0 w-full max-w-[18rem] overflow-hidden rounded-lg border bg-background',
-        )
-        .children(
-          h.div
-            .class(
-              'flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground',
-            )
-            .children(
-              h.div
-                .class('flex min-w-0 flex-col gap-2 p-2')
-                .children(
-                  h.div
-                    .class('px-2 py-1 text-sm font-semibold')
+        : kind === 'nested'
+          ? [
+              h.li.class('relative min-w-0').children(
+                Collapsible(h, {
+                  key: 'documentation',
+                  props: { defaultOpen: true },
+                  trigger: h.button
+                    .class(
+                      'group flex h-8 w-full min-w-0 items-center gap-2 rounded-md border-0 bg-transparent p-2 text-start text-sm',
+                    )
                     .children(
-                      kind === 'loading'
-                        ? 'Loading projects'
-                        : 'Crease Workspace',
-                    ),
-                ),
-              h.div
-                .class(
-                  'flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-auto p-2',
-                )
-                .children(
-                  h.div
-                    .class('grid min-w-0 gap-1')
-                    .children(
-                      h.div
+                      staticIcon(h, 'book-open'),
+                      h.span
+                        .class('min-w-0 truncate')
+                        .children('Documentation'),
+                      h.span
                         .class(
-                          'truncate px-2 py-1 text-xs font-medium text-sidebar-foreground/70',
+                          'ms-auto shrink-0 px-1 group-aria-expanded:rotate-90',
                         )
                         .children(
-                          kind === 'nested' ? 'Resources' : 'Workspace',
+                          Icon(h, { name: 'chevron-right', size: 'sm' }),
                         ),
-                      h.ul
+                    ),
+                  content: h.ul
+                    .class(
+                      'ms-3 grid min-w-0 list-none gap-0.5 border-s border-sidebar-border ps-2',
+                    )
+                    .children(
+                      ['Introduction', 'Components', 'Changelog'].map(label =>
+                        h.li
+                          .key(label)
+                          .class('relative min-w-0')
+                          .children(
+                            h.a
+                              .class(
+                                label === 'Components'
+                                  ? 'flex min-h-7 w-full min-w-0 items-center rounded-md bg-sidebar-accent p-2 text-start text-sm font-medium'
+                                  : 'flex min-h-7 w-full min-w-0 items-center rounded-md px-2 py-1 text-start text-sm',
+                              )
+                              .attr('href', '#')
+                              .children(label),
+                          ),
+                      ),
+                    ),
+                }),
+              ),
+            ]
+          : ['82%', '68%', '76%', '58%'].map(width =>
+              h.li
+                .key(width)
+                .class('relative min-w-0')
+                .children(
+                  h.div
+                    .class('flex min-h-8 items-center gap-2 px-2 py-1')
+                    .children(
+                      h.span.class(
+                        'size-4 shrink-0 rounded-md bg-sidebar-accent',
+                      ),
+                      h.span
                         .class(
-                          'm-0 flex w-full min-w-0 list-none flex-col gap-1 p-0',
+                          'h-3 rounded-sm bg-sidebar-accent motion-safe:animate-pulse',
                         )
-                        .attr('role', 'list')
-                        .children(rows),
+                        .style({ width }),
                     ),
                 ),
-            ),
-        ),
-    )
-}
+            )
+    return h.div
+      .class('flex h-80 w-full items-stretch justify-center bg-muted/30 p-4')
+      .children(
+        h.div
+          .class(
+            'h-full min-h-0 w-full max-w-[18rem] overflow-hidden rounded-lg border bg-background',
+          )
+          .children(
+            h.div
+              .class(
+                'flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground',
+              )
+              .children(
+                h.div
+                  .class('flex min-w-0 flex-col gap-2 p-2')
+                  .children(
+                    h.div
+                      .class('px-2 py-1 text-sm font-semibold')
+                      .children(
+                        kind === 'loading'
+                          ? 'Loading projects'
+                          : 'Crease Workspace',
+                      ),
+                  ),
+                h.div
+                  .class(
+                    'flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-auto p-2',
+                  )
+                  .children(
+                    h.div
+                      .class('grid min-w-0 gap-1')
+                      .children(
+                        h.div
+                          .class(
+                            'truncate px-2 py-1 text-xs font-medium text-sidebar-foreground/70',
+                          )
+                          .children(
+                            kind === 'nested' ? 'Resources' : 'Workspace',
+                          ),
+                        h.ul
+                          .class(
+                            'm-0 flex w-full min-w-0 list-none flex-col gap-1 p-0',
+                          )
+                          .attr('role', 'list')
+                          .children(rows),
+                        model.status === ''
+                          ? undefined
+                          : h.p
+                              .class(
+                                'px-2 pt-2 text-xs text-sidebar-foreground/70',
+                              )
+                              .attrs({ role: 'status', 'aria-live': 'polite' })
+                              .children(model.status),
+                      ),
+                  ),
+              ),
+          ),
+      )
+  },
+})
 
 const view =
   (kind: string): DocsExampleImplementation['view'] =>
   (h: Html.H<DocsMessage>, context) =>
     kind === 'primitives' || kind === 'nested' || kind === 'loading'
-      ? staticPanel(h, kind)
+      ? StaticNavigation(h, {
+          key: `${context.idPrefix}-${kind}`,
+          props: { kind },
+        })
       : h.div
           .class(
             'relative h-[26rem] min-h-0 w-full overflow-hidden rounded-lg border bg-background',
