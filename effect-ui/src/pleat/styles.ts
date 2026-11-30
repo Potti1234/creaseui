@@ -6831,7 +6831,9 @@ export const calendar = {
       color: 'var(--muted-foreground)',
     }),
     Style.when(
-      When.pseudo(':is([data-selected],[data-range-start],[data-range-end])'),
+      When.pseudo(
+        ':is([data-selected]:not([data-range-day]),[data-range-start],[data-range-end])',
+      ),
       {
         color: 'var(--primary-foreground)',
         backgroundColor: 'var(--primary)',

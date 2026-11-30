@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 
-import { chromium, type Page } from 'playwright'
+import { chromium, type Locator, type Page } from 'playwright'
 
 import { pageMetadata } from '../src/docs/metadata'
 import { catalogOrder, componentPath } from '../src/docs/routes'
@@ -52,6 +52,63 @@ const slugify = (value: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
+
+const validateCalendarRange = async (page: Page) => {
+  const calendar = page.locator('#range-calendar-3 [data-slot="calendar"]')
+  const day = (number: number) =>
+    calendar.getByRole('button', { name: new RegExp(`July ${number}, 2026$`) })
+  const shown = calendar.locator('button[data-in-range]')
+  const selected = calendar.locator('button[data-selected]')
+  const paint = (days: Locator) =>
+    days.evaluateAll(buttons =>
+      buttons.map(button => {
+        const { backgroundColor, color } = getComputedStyle(button)
+        return { backgroundColor, color }
+      }),
+    )
+
+  await day(14).waitFor()
+  const initial = await shown.allTextContents()
+  const initialPaint = await paint(shown)
+  assert.deepEqual(initial, ['14', '15', '16', '17', '18', '19', '20'])
+  const [neutral] = await paint(day(23))
+
+  await day(26).click()
+  await day(24).hover()
+  await day(24).and(calendar.locator('button[data-range-start]')).waitFor()
+  await calendar.getByRole('button', { name: 'Next month' }).hover()
+  assert.deepEqual(await shown.allTextContents(), ['24', '25', '26'])
+  assert.deepEqual(await selected.allTextContents(), initial)
+  assert.equal(await calendar.locator('td[aria-selected="true"]').count(), 7)
+  for (const state of await paint(selected)) {
+    assert.deepEqual(
+      state,
+      neutral,
+      'The old range should not be painted during preview',
+    )
+  }
+  assert.deepEqual(await paint(shown), [
+    initialPaint[0],
+    initialPaint[1],
+    initialPaint[6],
+  ])
+
+  await day(24).click()
+  await day(24).and(selected).waitFor()
+  assert.deepEqual(await selected.allTextContents(), ['24', '25', '26'])
+
+  await day(18).click()
+  await day(18).and(shown).waitFor()
+  await day(18).press('Escape')
+  await day(24).and(shown).waitFor()
+  assert.deepEqual(await shown.allTextContents(), ['24', '25', '26'])
+
+  await day(16).click()
+  await day(16).and(shown).waitFor()
+  await day(16).click()
+  await day(16).and(selected).waitFor()
+  assert.deepEqual(await selected.allTextContents(), ['16'])
+}
 
 const validateMenubar = async (page: Page) => {
   const bar = page.getByRole('menubar').first()
@@ -175,6 +232,7 @@ for (const entry of catalogOrder) {
 
     const exampleCards = await page.locator('.docs-example-card').count()
     const exampleSections = await page.locator('.docs-example-section').count()
+    if (entry.slug === 'calendar') await validateCalendarRange(page)
     if (entry.slug === 'menubar') await validateMenubar(page)
     if (entry.slug === 'overflow-list') await validateOverflowActions(page)
     reports.push({

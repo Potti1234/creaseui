@@ -7175,7 +7175,7 @@ export const calendar = stylex.create({
     color: {
       default: 'inherit',
       ':is([data-outside-month])': 'var(--muted-foreground)',
-      ':is([data-selected],[data-range-start],[data-range-end])':
+      ':is([data-selected]:not([data-range-day]),[data-range-start],[data-range-end])':
         'var(--primary-foreground)',
       ':is([data-in-range]):not([data-range-start],[data-range-end])':
         'var(--accent-foreground)',
@@ -7183,7 +7183,7 @@ export const calendar = stylex.create({
     backgroundColor: {
       default: 'transparent',
       ':hover': 'var(--muted)',
-      ':is([data-selected],[data-range-start],[data-range-end])':
+      ':is([data-selected]:not([data-range-day]),[data-range-start],[data-range-end])':
         'var(--primary)',
       ':is([data-in-range]):not([data-range-start],[data-range-end])':
         'var(--accent)',

@@ -32,7 +32,7 @@ export const calendarClasses = {
   table: 'border-collapse',
   weekday: 'h-8 w-8 px-0 text-[0.8rem] font-normal text-muted-foreground',
   cell: 'p-0 pb-2 text-center',
-  day: 'size-8 rounded-md data-today:bg-accent data-today:text-accent-foreground text-sm tabular-nums hover:bg-muted focus-visible:outline-2 data-outside-month:text-muted-foreground data-disabled:opacity-50 data-unavailable:opacity-50 data-selected:bg-primary data-selected:text-primary-foreground data-selected:hover:bg-primary/80 data-in-range:not-data-range-start:not-data-range-end:rounded-none data-in-range:not-data-range-start:not-data-range-end:bg-accent data-in-range:not-data-range-start:not-data-range-end:text-accent-foreground data-range-start:bg-primary data-range-start:text-primary-foreground data-range-end:bg-primary data-range-end:text-primary-foreground',
+  day: 'size-8 rounded-md data-today:bg-accent data-today:text-accent-foreground text-sm tabular-nums hover:bg-muted focus-visible:outline-2 data-outside-month:text-muted-foreground data-disabled:opacity-50 data-unavailable:opacity-50 data-selected:not-data-range-day:bg-primary data-selected:not-data-range-day:text-primary-foreground data-selected:not-data-range-day:hover:bg-primary/80 data-in-range:not-data-range-start:not-data-range-end:rounded-none data-in-range:not-data-range-start:not-data-range-end:bg-accent data-in-range:not-data-range-start:not-data-range-end:text-accent-foreground data-range-start:bg-primary data-range-start:text-primary-foreground data-range-end:bg-primary data-range-end:text-primary-foreground',
 }
 
 const visualWeek = (dates: readonly DateTime.Utc[]) => {
@@ -92,6 +92,8 @@ export const calendarView = <Msg>(
   }: Pick<CalendarOptions<Msg>['props'], 'min' | 'max' | 'disabled' | 'locale'>,
 ) => {
   const rtl = direction === 'rtl'
+  // The range markers describe what is shown. Selection stays committed until the second pick.
+  const rangeDay = 'anchor' in calendar ? '' : undefined
   const captionChevron = h
     .el('svg')
     .attrs({
@@ -350,7 +352,10 @@ export const calendarView = <Msg>(
                     .day({
                       date,
                       unavailable: calendar.unavailable(date),
-                      element: h.button.key(iso).class(styles.day),
+                      element: h.button
+                        .key(iso)
+                        .class(styles.day)
+                        .attr('data-range-day', rangeDay),
                     })
                     .children(String(DateTime.toPartsUtc(date).day)),
                 )
