@@ -1,6 +1,6 @@
 # Effect UI migration progress
 
-Updated 2026-11-26 on `codex/effect-ui-port`. The port uses Effect 4.1.5 and pins `@effect/ui` and `@effect/ui-kit` to snapshot `5ea1d77`.
+Updated 2026-11-30 on `codex/effect-ui-port`. The port uses Effect 4.1.5 and pins `@effect/ui` and `@effect/ui-kit` to snapshot `5ea1d77`.
 
 ## Components
 
@@ -18,7 +18,11 @@ Recent slices added selection and editing controls, charts and data views, calen
 
 ## Documentation
 
-The local docs preserve component paths and aliases and provide a searchable catalog. Button, Accordion, Code Block, Markdown, Overflow List, Lightbox, and Thumbnail have provisional Effect UI examples. The current shell, pages, and examples still need to be brought into one-to-one parity with the Foldkit docs. That includes the seven pages already running.
+The local docs preserve component paths and aliases and provide a searchable catalog. Strict browser validation passed for all 129 component pages and 875 preview cards in Tailwind, StyleX, and Pleat, including the Effect UI Fieldset page. The validator checks routes, example counts, section order, and runtime errors.
+
+The November correctness pass restored Button Group menus and its Copilot form, fixed Escape ownership between the docs shell and component overlays, and corrected Command focus and result highlighting. It also restored styled form and date controls, Drawer and Sheet flows, table actions and paging, Message Scroller controls, and Sidebar navigation examples. Mobile Nav icon triggers and the titleless drawer now have accessible names.
+
+Visual and interaction parity remains open across the catalog. Some code panels still show a generic sample shared by multiple variants. Data Table still uses the Effect UI bulk toolbar and native sorting and sizing controls.
 
 ### One-to-one docs migration plan
 
