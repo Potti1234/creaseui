@@ -272,25 +272,29 @@ export const DropdownMenu = <Msg, R = never>(
   DropdownMenuBehavior(h, {
     ...options,
     view: menu =>
-      h.div.attr('dir', options.direction).children(
-        options.trigger !== undefined
-          ? menu.trigger({ element: options.trigger })
-          : options.parentMenu.item({
-              value: options.props.parentItem,
-              element: menu.submenuTrigger(
-                options.submenuTrigger.class(
-                  styles.item,
-                  options.submenuTrigger.elementAttrs.class,
+      h.div
+        .attrs({ 'data-slot': 'dropdown-menu', dir: options.direction })
+        .children(
+          options.trigger !== undefined
+            ? menu.trigger({
+                element: options.trigger.attr('data-dropdown-menu-trigger', ''),
+              })
+            : options.parentMenu.item({
+                value: options.props.parentItem,
+                element: menu.submenuTrigger(
+                  options.submenuTrigger.class(
+                    styles.item,
+                    options.submenuTrigger.elementAttrs.class,
+                  ),
                 ),
-              ),
-            }),
-        MenuPopup(
-          h,
-          menu,
-          options.props.items,
-          options,
-          styles,
-          options.parentMenu !== undefined,
+              }),
+          MenuPopup(
+            h,
+            menu,
+            options.props.items,
+            options,
+            styles,
+            options.parentMenu !== undefined,
+          ),
         ),
-      ),
   })

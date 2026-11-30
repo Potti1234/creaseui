@@ -1,21 +1,29 @@
 export const exampleApplicationSource = ({
   imports,
   body,
+  state,
 }: Readonly<{
   imports: string
   body: string
+  state?: Readonly<{
+    declarations: string
+    model: string
+    message: string
+    init: string
+    update: string
+  }>
 }>): string => `import { BrowserHost, Html } from '@effect/ui/html'
 import { Effect, Layer, Schema } from 'effect'
-${imports}
+${imports}${state === undefined ? '' : `\n\n${state.declarations}`}
 
 const App = Html.component({
   name: 'DocsExample',
-  model: Schema.Null,
-  message: Schema.Never,
+  model: ${state?.model ?? 'Schema.Null'},
+  message: ${state?.message ?? 'Schema.Never'},
 }).make({
-  init: () => null,
-  update: $ => $.model,
-  view: h =>
+  init: ${state?.init ?? '() => null'},
+  update: ${state?.update ?? '$ => $.model'},
+  view: ${state === undefined ? 'h' : '(h, model)'} =>
     h.main.class('mx-auto flex min-h-screen w-full max-w-xl items-center p-8').children(
       ${body},
     ),
