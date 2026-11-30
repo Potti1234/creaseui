@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 
 import { chromium, type Page } from 'playwright'
@@ -74,6 +75,50 @@ const validateMenubar = async (page: Page) => {
   await underlined.waitFor({ state: 'detached', timeout: 5_000 })
 }
 
+const validateOverflowActions = async (page: Page) => {
+  for (const id of ['capped-toolbar', 'dropdown-actions']) {
+    const section = page.locator(`[id="overflowlist-—-${id}"]`)
+    const trigger = section.getByRole('button', { name: 'More actions' })
+    const menu = section.getByRole('menu', { name: 'More actions' })
+    const menuItems = menu.getByRole('menuitem')
+    const hiddenItems = section.locator('[data-overflow-item][inert]')
+    const deleteItem = menu.getByRole('menuitem', { name: 'Delete' })
+    await trigger.click({ timeout: 5_000 })
+    await menu.waitFor({ timeout: 5_000 })
+    assert.deepEqual(
+      await menuItems.allTextContents(),
+      await hiddenItems.allTextContents(),
+    )
+    await deleteItem.click({ timeout: 5_000 })
+    await menu.waitFor({ state: 'hidden', timeout: 5_000 })
+    await section
+      .getByRole('status')
+      .getByText('Last action: Delete')
+      .waitFor({ timeout: 5_000 })
+
+    if (id !== 'dropdown-actions') continue
+    const card = section.locator('.overflow-docs-resizable')
+    const initialCount = await hiddenItems.count()
+    await trigger.press('ArrowDown', { timeout: 5_000 })
+    await menu.waitFor({ timeout: 5_000 })
+    await card.evaluate(element => (element.style.width = '100%'))
+    await trigger.waitFor({ state: 'hidden', timeout: 5_000 })
+    await menu.waitFor({ state: 'hidden', timeout: 5_000 })
+    await card.evaluate(element => (element.style.width = '190px'))
+    await trigger.waitFor({ timeout: 5_000 })
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
+    await trigger.press('ArrowDown', { timeout: 5_000 })
+    await menu.waitFor({ timeout: 5_000 })
+    assert.ok((await hiddenItems.count()) > initialCount)
+    assert.deepEqual(
+      await menuItems.allTextContents(),
+      await hiddenItems.allTextContents(),
+    )
+    await page.keyboard.press('Escape')
+    await menu.waitFor({ state: 'hidden', timeout: 5_000 })
+  }
+}
+
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
 const reports: Array<PageReport> = []
@@ -131,6 +176,7 @@ for (const entry of catalogOrder) {
     const exampleCards = await page.locator('.docs-example-card').count()
     const exampleSections = await page.locator('.docs-example-section').count()
     if (entry.slug === 'menubar') await validateMenubar(page)
+    if (entry.slug === 'overflow-list') await validateOverflowActions(page)
     reports.push({
       slug: entry.slug,
       title: entry.title,
