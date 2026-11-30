@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs'
 
 import { chromium } from 'playwright'
 
-import { pageMetadata } from '../src/docs/page-metadata'
+import { pageMetadata } from '../src/docs/metadata'
 import { catalogOrder, componentPath } from '../src/docs/routes'
 
 type PageReport = {
@@ -53,11 +53,12 @@ const slugify = (value: string) =>
     .replace(/^-|-$/g, '')
 
 const browser = await chromium.launch({ headless: true })
+const context = await browser.newContext()
 const reports: Array<PageReport> = []
 
 for (const entry of catalogOrder) {
   if (selected.size > 0 && !selected.has(entry.slug)) continue
-  const page = await browser.newPage()
+  const page = await context.newPage()
   const runtimeErrors: Array<string> = []
   page.on('pageerror', error =>
     runtimeErrors.push(`pageerror: ${error.message}`),
@@ -80,11 +81,9 @@ for (const entry of catalogOrder) {
     const h1 = await page.locator('h1').first().textContent()
     if (h1 !== entry.title) runtimeErrors.push(`h1 is ${JSON.stringify(h1)}`)
 
-    const noticeText = await page
+    const [noticeText] = await page
       .locator('.docs-main > .docs-pending')
-      .first()
-      .textContent()
-      .catch(() => null)
+      .allTextContents()
     const missingMatch = /(\d+) of (\d+) live examples/.exec(noticeText ?? '')
     const missingExamples =
       missingMatch?.[1] === undefined ? 0 : Number(missingMatch[1])

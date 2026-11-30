@@ -133,9 +133,11 @@ body:has(.effect-docs) {
   box-sizing: border-box;
 }
 
-.effect-docs :where(a, summary, input, button, label):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+@layer base {
+  .effect-docs :where(a, summary, input, button, label):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }
 
 .docs-frame {
@@ -859,6 +861,11 @@ body:has(.effect-docs) {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
   cursor: pointer;
   font-weight: 500;
+}
+
+.docs-code-checkbox:focus-visible ~ .docs-code-expander {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .docs-hide-code {

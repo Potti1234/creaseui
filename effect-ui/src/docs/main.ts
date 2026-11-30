@@ -1,8 +1,8 @@
-import { Command } from '@effect/ui'
+import { Command, Subscription } from '@effect/ui'
 import type { Html as HtmlTypes } from '@effect/ui/html'
 import { BrowserHost, Html, HtmlSubscription } from '@effect/ui/html'
 import { Element as HtmlElement } from '@effect/ui/html/Html'
-import { Effect, Layer, Option, Schema } from 'effect'
+import { Effect, Layer, Option, Queue, Schema, Stream } from 'effect'
 
 import { CodeBlock, Icon } from '#components'
 import {
@@ -60,7 +60,7 @@ import { ThemeLab, loadThemeLab, persistThemeLab } from './guides/theme-lab'
 import { landingDom } from './guides/landing-static'
 import type { SerializedNode } from './guides/tutorial-static'
 import { renderSerialized } from './guides/tutorial'
-import { pageMetadata } from './page-metadata'
+import { pageMetadata } from './metadata'
 import {
   DocsMessage,
   type DocsExampleImplementation,
@@ -3165,13 +3165,16 @@ const catalog = (h: DocHtml, groups: ReturnType<typeof groupedEntries>) =>
   )
 
 const sectionHeading = (h: DocHtml, id: string, title: string) =>
-  h.h2.class('docs-section-heading').children(
-    title,
-    h.a
-      .class('docs-heading-link')
-      .attrs({ href: `#${id}`, 'aria-label': `Link to ${title}` })
-      .children('#'),
-  )
+  h.h2
+    .class('docs-section-heading')
+    .attr('aria-label', title)
+    .children(
+      title,
+      h.a
+        .class('docs-heading-link')
+        .attrs({ href: `#${id}`, 'aria-label': `Link to ${title}` })
+        .children('#'),
+    )
 
 const codePanel = (
   h: DocHtml,
@@ -4640,6 +4643,35 @@ const ResetCopiedCreatePreset = Command.make(
     Effect.as(Effect.sleep('2 seconds'), DocsMessage.ResetCreatePresetCopy()),
 )
 
+// Component overlays handle document keydown before the docs shell.
+const dismissOnEscape = (message: DocsMessage) =>
+  Subscription.make('DismissDocsSurface', [message._tag], () =>
+    Stream.callback<DocsMessage>(queue =>
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          const dismiss = (event: KeyboardEvent) => {
+            if (
+              event.key !== 'Escape' ||
+              event.defaultPrevented ||
+              event.isComposing ||
+              event.repeat ||
+              event.altKey ||
+              event.ctrlKey ||
+              event.metaKey
+            )
+              return
+            event.preventDefault()
+            Queue.offerUnsafe(queue, message)
+          }
+          window.addEventListener('keydown', dismiss)
+          return dismiss
+        }),
+        dismiss =>
+          Effect.sync(() => window.removeEventListener('keydown', dismiss)),
+      ).pipe(Effect.andThen(Effect.never)),
+    ),
+  )
+
 const Docs = Html.component({
   name: 'CreaseEffectDocs',
   model: Schema.Struct({
@@ -5384,27 +5416,28 @@ const Docs = Html.component({
         chartOpenSelect: current => (current === hostId ? '' : hostId),
       }),
   },
-  subscriptions: ({ model }) => [
-    !isBlockPreview &&
-      persistThemeLab(model.createPresetCode, model.themeLabApplied),
-    HtmlSubscription.shortcuts([
-      {
-        key: 'k',
-        mod: true,
-        whileTyping: true,
-        message: DocsMessage.OpenedSearch(),
-      },
-      {
-        key: 'Escape',
-        whileTyping: true,
-        message: model.searchOpen
-          ? DocsMessage.ClosedSearch()
-          : model.createOpenPicker !== ''
-            ? DocsMessage.ClosedCreateCardSelect()
-            : DocsMessage.ClosedThemeLab(),
-      },
-    ]),
-  ],
+  subscriptions: ({ model }) => {
+    const dismiss = model.searchOpen
+      ? DocsMessage.ClosedSearch()
+      : model.createOpenPicker !== ''
+        ? DocsMessage.ClosedCreateCardSelect()
+        : model.themeLabOpen
+          ? DocsMessage.ClosedThemeLab()
+          : undefined
+    return [
+      !isBlockPreview &&
+        persistThemeLab(model.createPresetCode, model.themeLabApplied),
+      HtmlSubscription.shortcuts([
+        {
+          key: 'k',
+          mod: true,
+          whileTyping: true,
+          message: DocsMessage.OpenedSearch(),
+        },
+      ]),
+      dismiss === undefined ? undefined : dismissOnEscape(dismiss),
+    ]
+  },
   view: (
     h,
     {
