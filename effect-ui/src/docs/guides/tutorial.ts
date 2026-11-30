@@ -15,7 +15,7 @@ import {
 } from '#components'
 import { TUTORIAL_CHAPTERS } from '../../../../src/docs/tutorial/chapter-meta'
 import { DocsMessage, type DocsGuide } from '../types'
-import { LANDING_CHART_ID } from './landing-chart'
+import { LANDING_HERO_CHART_ID } from './landing-chart'
 import { section } from './setup'
 import { tutorialChapterDom, type SerializedNode } from './tutorial-static'
 
@@ -435,17 +435,30 @@ export const renderSerialized = (
         }),
       ],
     } as any)
-  if (node.attrs?.['data-landing-chart-variant'] !== undefined)
-    return EChart(h, {
-      hostId: LANDING_CHART_ID,
-      variant: node.attrs['data-landing-chart-variant'],
+  const landingChart = node.attrs?.['data-landing-chart-id']
+  if (landingChart !== undefined) {
+    const alternative = node.children?.find(
+      child =>
+        typeof child !== 'string' &&
+        child.attrs?.['data-slot'] === 'echart-accessible-alternative',
+    )
+    return EChart<DocsMessage>(h, {
+      hostId: landingChart,
+      variant: node.attrs?.['data-landing-chart-variant'] ?? '',
       ariaLabel:
-        node.attrs['data-landing-chart-label'] ??
+        node.attrs?.['data-landing-chart-label'] ??
         'Visitors and signups over 30 days',
-      accessibleAlternative: h.p.children('Chart data'),
+      accessibleAlternative:
+        typeof alternative === 'object'
+          ? alternative.children?.map(child => renderSerialized(h, child))
+          : undefined,
       toMessage: () => DocsMessage.ChartEvent(),
-      ...(node.className === undefined ? {} : { className: node.className }),
+      className:
+        landingChart === LANDING_HERO_CHART_ID
+          ? 'landing-hero-chart'
+          : 'landing-explore-chart',
     })
+  }
   const builder = (h as unknown as Record<string, any>)[node.tag]
   if (builder === undefined) return undefined
   let element = builder
@@ -671,31 +684,6 @@ export const renderSerialized = (
   if (node.tag === 'button' && blockCodeToggle !== undefined)
     element = element.on('click', () =>
       DocsMessage.ToggledBlockCode({ id: blockCodeToggle }),
-    )
-  const blockCodeFile = node.attrs?.['data-code-file']
-  const blockCodeOwner = node.attrs?.['data-block-owner']
-  if (
-    node.tag === 'button' &&
-    blockCodeFile !== undefined &&
-    blockCodeOwner !== undefined
-  )
-    element = element.on('click', () =>
-      DocsMessage.SelectedBlockCodeFile({
-        id: blockCodeOwner,
-        path: blockCodeFile,
-      }),
-    )
-  const blockCopyPath = node.attrs?.['data-copy-path']
-  if (
-    node.tag === 'button' &&
-    blockCodeOwner !== undefined &&
-    blockCopyPath !== undefined
-  )
-    element = element.on('click', () =>
-      DocsMessage.RequestedBlockCodeCopy({
-        id: blockCodeOwner,
-        path: blockCopyPath,
-      }),
     )
   const controlWeight = node.className?.includes('font-medium') ?? false
   const createCanvas =

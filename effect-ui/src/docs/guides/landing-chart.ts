@@ -1,6 +1,7 @@
 import {
   areaGradient,
   categoryAxis,
+  compactGrid,
   registerChart,
   shadcnTooltip,
   slotIds,
@@ -9,6 +10,32 @@ import {
 } from '../../behaviors/chart'
 
 export const LANDING_CHART_ID = 'landing-explore-chart'
+export const LANDING_HERO_CHART_ID = 'landing-hero-chart'
+export const LANDING_HERO_CHART_LABEL = 'Revenue trend for the last 6 months'
+
+registerChart(LANDING_HERO_CHART_ID, theme => ({
+  grid: compactGrid({ top: 8, bottom: 4 }),
+  xAxis: {
+    ...categoryAxis(theme, ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']),
+    show: false,
+  },
+  yAxis: { ...valueAxis(theme), show: false },
+  tooltip: shadcnTooltip(theme),
+  series: [
+    {
+      id: 'revenue',
+      name: 'Revenue',
+      type: 'line',
+      smooth: 0.4,
+      showSymbol: false,
+      lineStyle: { width: 2, color: theme.chart1 },
+      itemStyle: { color: theme.chart1 },
+      areaStyle: { color: areaGradient(theme.chart1) },
+      data: [186, 305, 237, 173, 209, 274],
+    },
+  ],
+}))
+
 export const LANDING_CHART_DATA = {
   week: {
     labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
@@ -42,7 +69,7 @@ registerChart(LANDING_CHART_ID, (theme, variant) => {
     LANDING_CHART_DATA.month
   return {
     ...updateAnimation(),
-    grid: { left: 8, right: 8, top: 18, bottom: 34, containLabel: true },
+    grid: compactGrid({ left: 8, right: 8, top: 18, bottom: 34 }),
     xAxis: categoryAxis(theme, CHART_SLOT_NAMES, {
       axisLabel: { formatter: (_name, index) => data.labels[index] ?? '' },
     }),

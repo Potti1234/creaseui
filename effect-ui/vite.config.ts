@@ -40,6 +40,7 @@ export default defineConfig(({ mode }) => {
     cacheDir: fromRoot(`./node_modules/.vite/${renderer}`),
     plugins: [
       docsRouting(),
+      tailwindcss(),
       ...(renderer === 'stylex'
         ? [
             stylex.vite({
@@ -47,9 +48,7 @@ export default defineConfig(({ mode }) => {
               sxPropName: false,
             }),
           ]
-        : renderer === 'tailwind'
-          ? [tailwindcss()]
-          : []),
+        : []),
     ],
     resolve: {
       alias: {

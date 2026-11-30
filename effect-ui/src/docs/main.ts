@@ -40,9 +40,7 @@ import { componentDocsPages } from './component-pages'
 import { guides } from './guides'
 import { behaviorDom } from './guides/behavior-static'
 import { blockPreviewDom } from './guides/block-previews-static'
-import { blockSourceText } from './guides/block-source-text'
-import { blockCodeFileDom } from './guides/blocks-code-files-static'
-import { blockCodeDom } from './guides/blocks-code-static'
+import { BlockSourcePanel, readBlockSource } from './guides/blocks-code'
 import { blocksDom } from './guides/blocks-static'
 import { createCanvasDom } from './guides/create-canvas-static'
 import { createColorPopoverDom } from './guides/create-color-popovers-static'
@@ -51,7 +49,12 @@ import { createDom } from './guides/create-static'
 import { createSectionDom } from './guides/create-sections-static'
 import { tablePlaygroundDom } from './guides/table-playground-static'
 import { guideDom } from './guides/guide-static'
-import { LANDING_CHART_DATA } from './guides/landing-chart'
+import {
+  LANDING_CHART_DATA,
+  LANDING_CHART_ID,
+  LANDING_HERO_CHART_ID,
+  LANDING_HERO_CHART_LABEL,
+} from './guides/landing-chart'
 import { landingDom } from './guides/landing-static'
 import type { SerializedNode } from './guides/tutorial-static'
 import { renderSerialized } from './guides/tutorial'
@@ -71,7 +74,8 @@ import {
   rendererChoices,
   rendererPath,
 } from './routes'
-import '#theme'
+// The captured Foldkit layouts use Tailwind utilities in every docs renderer.
+import '../../../src/styles.css'
 import './create-board-generated.css'
 import './table-playground-generated.css'
 import './styles.css'
@@ -1777,160 +1781,117 @@ const blockCategoryMatches = (category: string, id: string) => {
   return true
 }
 const transformBlocksNode = (
-  node: any,
+  node: SerializedNode,
   category: string,
-  owner?: string,
-  copyPath?: string,
-  copied = false,
-): any => {
+  openCode?: string,
+): SerializedNode => {
   if (typeof node === 'string')
     return node.endsWith(' blocks · Tailwind')
       ? `${String(blockCategoryCount(category))} blocks · Tailwind`
       : node
-  const onlyText =
-    node.children?.length === 1 && typeof node.children[0] === 'string'
-      ? node.children[0]
-      : undefined
+
+  const label = node.tag === 'button' ? node.children?.[0] : undefined
   const buttonCategory =
-    onlyText === 'All blocks'
+    label === 'All blocks'
       ? 'all'
-      : onlyText === 'Dashboards'
+      : label === 'Dashboards'
         ? 'dashboards'
-        : onlyText === 'Sidebars'
+        : label === 'Sidebars'
           ? 'sidebars'
-          : onlyText === 'Authentication'
+          : label === 'Authentication'
             ? 'authentication'
-            : onlyText === 'Tables'
+            : label === 'Tables'
               ? 'tables'
               : undefined
-  const selected = buttonCategory === category
-  const hasCodeFile = node.attrs?.['data-code-file'] !== undefined
-  const isCopyButton =
-    node.tag === 'button' && node.attrs?.title === 'Copy code'
-  const copyAttrs =
-    isCopyButton && owner !== undefined && copyPath !== undefined
-      ? {
-          'data-block-owner': owner,
-          'data-copy-path': copyPath,
-          ...(copied
-            ? { title: 'Copied', 'aria-label': `${owner} source copied` }
-            : {}),
-        }
-      : {}
-  const copyChildren =
-    isCopyButton && copied
-      ? [
-          {
-            tag: 'img',
-            className: 'lucide size-4 lucide-check',
-            attrs: {
-              src: 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20width%3D%221em%22%20height%3D%221em%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20display%3D%22block%22%20aria-hidden%3D%22true%22%20class%3D%22lucide%20size-4%20lucide-check%22%20style%3D%22box-sizing%3A%20border-box%3B%20vertical-align%3A%20middle%3B%20flex-shrink%3A%200%3B%22%3E%3Cpath%20d%3D%22M20%206%209%2017l-5-5%22%3E%3C%2Fpath%3E%3C%2Fsvg%3E',
-              alt: '',
-              width: '16',
-              height: '16',
-              'aria-hidden': 'true',
-            },
-            children: [],
-          },
-        ]
-      : undefined
+  let { attrs, className } = node
+  if (buttonCategory !== undefined) {
+    const selected = buttonCategory === category
+    attrs = { ...attrs, 'aria-pressed': String(selected) }
+    className =
+      (className ?? '')
+        .replace(' bg-foreground text-background', '')
+        .replace(' text-muted-foreground hover:text-foreground', '')
+        .replace(' bg-muted text-foreground', '') +
+      (selected
+        ? ' bg-muted text-foreground'
+        : ' text-muted-foreground hover:text-foreground')
+  }
+  if (openCode !== undefined && attrs?.['data-code-toggle'] === openCode) {
+    attrs = {
+      ...attrs,
+      'aria-pressed': 'true',
+      'aria-label': `Hide code for ${openCode}`,
+    }
+    className = (className ?? '').replace(
+      'bg-background hover:bg-accent',
+      'bg-muted text-foreground',
+    )
+  }
+
   return {
     ...node,
-    ...(isCopyButton
-      ? {
-          attrs: {
-            ...node.attrs,
-            ...copyAttrs,
-          },
-          ...(copyChildren === undefined ? {} : { children: copyChildren }),
-        }
-      : {}),
-    ...(hasCodeFile && owner !== undefined
-      ? {
-          attrs: {
-            ...node.attrs,
-            'data-block-owner': owner,
-          },
-        }
-      : {}),
-    ...(buttonCategory === undefined
-      ? {}
-      : {
-          className:
-            node.className
-              .replace(' bg-foreground text-background', '')
-              .replace(' text-muted-foreground hover:text-foreground', '')
-              .replace(' bg-muted text-foreground', '') +
-            (selected
-              ? ' bg-muted text-foreground'
-              : ' text-muted-foreground hover:text-foreground'),
-          attrs: {
-            ...node.attrs,
-            ...(hasCodeFile && owner !== undefined
-              ? { 'data-block-owner': owner }
-              : {}),
-            'aria-pressed': selected ? 'true' : 'false',
-          },
-        }),
-    children: (copyChildren ?? node.children ?? []).map((child: any) =>
-      transformBlocksNode(child, category, owner, copyPath, copied),
+    ...(attrs === undefined ? {} : { attrs }),
+    ...(className === undefined ? {} : { className }),
+    children: (node.children ?? []).map(child =>
+      transformBlocksNode(child, category, openCode),
     ),
   }
 }
-const primaryBlockCodeFile = (node: any): string | undefined => {
-  if (typeof node !== 'string') {
-    const direct = node.attrs?.['data-code-file']
-    if (direct !== undefined) return direct
-    for (const child of node.children ?? []) {
-      const found = primaryBlockCodeFile(child)
-      if (found !== undefined) return found
-    }
-  }
-  return undefined
-}
+
 const selectedBlockCodeFile = (
   entries: readonly string[],
   id: string,
 ): string | undefined =>
   entries.find(entry => entry.startsWith(`${id}\0`))?.slice(id.length + 1)
-const visibleBlocksDom = (
+
+const visibleBlocks = (
+  h: DocHtml,
   category: string,
   openBlockCodes: readonly string[],
   blockCodeFiles: readonly string[],
   copiedBlockCode: string,
 ) =>
   blocksDom
-    .map(node => {
-      const id =
-        typeof node === 'string' ? undefined : node.attrs?.['data-block']
-      const base = id === undefined ? node : (blockCodeDom[id] ?? node)
-      const selected =
-        id === undefined ? undefined : selectedBlockCodeFile(blockCodeFiles, id)
-      const primary = primaryBlockCodeFile(base)
-      const variant =
-        id !== undefined &&
-        selected !== undefined &&
-        selected !== primary &&
-        blockCodeFileDom[id]?.[selected] !== undefined
-          ? blockCodeFileDom[id]?.[selected]
-          : undefined
-      const source =
-        id !== undefined && openBlockCodes.includes(id)
-          ? (variant ?? base)
-          : node
-      const currentPath = variant === undefined ? primary : selected
-      const copied =
-        id !== undefined &&
-        currentPath !== undefined &&
-        copiedBlockCode === `${id}\0${currentPath}`
-      return transformBlocksNode(source, category, id, currentPath, copied)
-    })
     .filter(
       node =>
         typeof node === 'string' ||
         node.tag !== 'section' ||
         blockCategoryMatches(category, node.attrs?.id ?? ''),
     )
+    .map(node => {
+      const id =
+        typeof node === 'string' ? undefined : node.attrs?.['data-block']
+      if (typeof node === 'string' || id === undefined)
+        return renderSerialized(h, transformBlocksNode(node, category)) as never
+
+      const open = openBlockCodes.includes(id)
+      return h.section
+        .key(id)
+        .class(node.className)
+        .attrs(node.attrs ?? {})
+        .children(
+          (node.children ?? [])
+            .filter(
+              child =>
+                !open || typeof child === 'string' || child.tag !== 'iframe',
+            )
+            .map(
+              child =>
+                renderSerialized(
+                  h,
+                  transformBlocksNode(child, category, open ? id : undefined),
+                ) as never,
+            ),
+          open
+            ? BlockSourcePanel(
+                h,
+                id,
+                selectedBlockCodeFile(blockCodeFiles, id),
+                copiedBlockCode,
+              )
+            : undefined,
+        )
+    })
 
 const findSerializedSlot = (node: any, slot: string): any => {
   if (typeof node === 'string') return undefined
@@ -4421,9 +4382,19 @@ const transformLandingNode = (
         : state.chartPeriod === 'month'
           ? '30'
           : '90'
-    attrs['data-landing-chart-variant'] =
-      `${state.chartPeriod}:${state.chartSeries}`
-    attrs['data-landing-chart-label'] = `Visitors and signups over ${days} days`
+    const originalLabel = findSerializedSlot(node, 'echart')?.attrs?.[
+      'aria-label'
+    ]
+    const hero = originalLabel === LANDING_HERO_CHART_LABEL
+    attrs['data-landing-chart-id'] = hero
+      ? LANDING_HERO_CHART_ID
+      : LANDING_CHART_ID
+    attrs['data-landing-chart-variant'] = hero
+      ? ''
+      : `${state.chartPeriod}:${state.chartSeries}`
+    attrs['data-landing-chart-label'] = hero
+      ? LANDING_HERO_CHART_LABEL
+      : `Visitors and signups over ${days} days`
   }
   if (
     node.tag === 'div' &&
@@ -4600,12 +4571,14 @@ const CopyBlockCode = Command.make(
     mode: 'switch',
   },
   ({ id, path }) =>
-    Effect.tryPromise(() =>
-      navigator.clipboard.writeText(blockSourceText[path] ?? ''),
-    ).pipe(
+    Effect.tryPromise(async () => {
+      const code = readBlockSource(path)
+      if (code === undefined) return false
+      await navigator.clipboard.writeText(code)
+      return true
+    }).pipe(
       Effect.match({
-        onSuccess: () =>
-          DocsMessage.CopiedBlockCode({ id, path, copied: true }),
+        onSuccess: copied => DocsMessage.CopiedBlockCode({ id, path, copied }),
         onFailure: () =>
           DocsMessage.CopiedBlockCode({ id, path, copied: false }),
       }),
@@ -5541,12 +5514,13 @@ const Docs = Html.component({
                 .attrs({ id: 'docs-main', tabindex: '-1' })
                 .children(
                   ...(isBlocksGallery
-                    ? visibleBlocksDom(
+                    ? visibleBlocks(
+                        h,
                         blockCategory,
                         openBlockCodes,
                         blockCodeFiles,
                         copiedBlockCode,
-                      ).map(node => renderSerialized(h, node) as never)
+                      )
                     : guidePath === '/create'
                       ? [
                           createThemeStyle(createPresetCode) as never,
