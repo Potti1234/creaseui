@@ -84,6 +84,8 @@ export const PaginationDemo = Html.component({
               props: {
                 id,
                 value: rows,
+                modal: false,
+                positionMethod: 'fixed',
                 items: ['10', '25', '50', '100'].map(value => ({
                   value,
                   label: value,
