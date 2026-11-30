@@ -4133,7 +4133,7 @@ export const pageMetadata = {
     architecture:
       'A thin Menubar Model owns only the roving top-level focus index and focus Command. Each label owns an independent Dropdown Menu Model for open state, disabled traversal, typeahead, submenu routing, and dismissal. The parent folds Menubar MovedTo facts to switch menus and typed menu Selected facts to application actions.',
     styling:
-      "Hover and keyboard focus highlight a trigger. Use each menu's parent-owned isSelected and onSelect inputs to underline the last activated category independently of roving focus. Menubars suit desktop-style applications with stable command categories; provide an alternative navigation pattern on narrow consumer layouts.",
+      "The examples underline the open menu. Set each menu's selected prop from openMenu to apply the same indicator. Keyboard focus uses its own highlight.",
     accessibility:
       'The wrapper exposes a named menubar and each child retains menu/menuitem semantics. Horizontal arrows move between top-level menus; vertical arrows remain inside the active child.',
     keyboard: [

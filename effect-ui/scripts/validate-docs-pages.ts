@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs'
 
-import { chromium } from 'playwright'
+import { chromium, type Page } from 'playwright'
 
 import { pageMetadata } from '../src/docs/metadata'
 import { catalogOrder, componentPath } from '../src/docs/routes'
@@ -51,6 +51,28 @@ const slugify = (value: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
+
+const validateMenubar = async (page: Page) => {
+  const bar = page.getByRole('menubar').first()
+  const trigger = (name: string) =>
+    bar.getByRole('menuitem', { name: `${name} menu`, exact: true })
+  const active = bar.locator(
+    '[data-slot="menubar-trigger"][aria-expanded="true"]',
+  )
+  const underlined = bar.locator('[data-slot="menubar-trigger"][data-selected]')
+  const waitForOpen = (name: string) =>
+    trigger(name).and(active).and(underlined).waitFor({ timeout: 5_000 })
+
+  await trigger('File').click()
+  await waitForOpen('File')
+  await trigger('Edit').click()
+  await waitForOpen('Edit')
+  await page.keyboard.press('ArrowRight')
+  await waitForOpen('View')
+  await page.keyboard.press('Escape')
+  await active.waitFor({ state: 'detached', timeout: 5_000 })
+  await underlined.waitFor({ state: 'detached', timeout: 5_000 })
+}
 
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
@@ -108,6 +130,7 @@ for (const entry of catalogOrder) {
 
     const exampleCards = await page.locator('.docs-example-card').count()
     const exampleSections = await page.locator('.docs-example-section').count()
+    if (entry.slug === 'menubar') await validateMenubar(page)
     reports.push({
       slug: entry.slug,
       title: entry.title,

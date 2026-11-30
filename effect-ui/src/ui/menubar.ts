@@ -88,8 +88,11 @@ export const Menubar = <Msg, R = never>(
                   disabled: disabled === true,
                 },
                 onEmit: {
-                  RequestedOpen: () =>
-                    onOpenChange(nextOpenMenu(openMenu, id, true)),
+                  // A hover switch would make the following press close the new menu.
+                  RequestedOpen: ({ reason }) =>
+                    reason === 'trigger-hover'
+                      ? undefined
+                      : onOpenChange(nextOpenMenu(openMenu, id, true)),
                   RequestedClose: () =>
                     openMenu === id
                       ? onOpenChange(nextOpenMenu(openMenu, id, false))
@@ -140,6 +143,8 @@ export const Menubar = <Msg, R = never>(
                             : { className: popupClassName }),
                         },
                         popupStyles,
+                        // The kit's modal layer leaves the menubar clickable.
+                        true,
                       ),
                     ),
               }),

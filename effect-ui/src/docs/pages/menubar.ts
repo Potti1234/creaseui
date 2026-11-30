@@ -754,7 +754,6 @@ const MenubarDemo = Html.component({
   }),
   model: Schema.Struct({
     openMenu: Schema.NullOr(Schema.String),
-    selectedMenu: Schema.NullOr(Schema.String),
     openSubmenu: Schema.NullOr(Schema.String),
     checkedValues: Schema.Array(Schema.String),
     radioUser: Schema.String,
@@ -764,7 +763,6 @@ const MenubarDemo = Html.component({
 }).make({
   init: () => ({
     openMenu: null,
-    selectedMenu: null,
     openSubmenu: null,
     checkedValues: ['full-urls', 'strikethrough'],
     radioUser: 'benoit',
@@ -772,7 +770,7 @@ const MenubarDemo = Html.component({
   }),
   update: {
     RequestedOpenMenubar: ($, { menu }) =>
-      $.evolve({ openMenu: menu, selectedMenu: menu, openSubmenu: null }),
+      $.evolve({ openMenu: menu, openSubmenu: null }),
     RequestedCloseMenubar: $ => $.evolve({ openMenu: null, openSubmenu: null }),
     RequestedOpenSubmenu: ($, { value }) => $.evolve({ openSubmenu: value }),
     RequestedCloseSubmenu: $ => $.evolve({ openSubmenu: null }),
@@ -888,7 +886,7 @@ const MenubarDemo = Html.component({
         menus: menus.map(menu => ({
           id: menu.target,
           label: menu.label,
-          selected: model.selectedMenu === menu.target,
+          selected: model.openMenu === menu.target,
           accessibleLabel: `${menu.label} menu`,
           items: menu.items.map(item => ({
             value: item.id,
