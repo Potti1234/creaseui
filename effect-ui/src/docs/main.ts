@@ -2788,6 +2788,57 @@ const kanbanLiveNode = (announcement: string) => ({
   },
   children: announcement === '' ? [] : [announcement],
 })
+const checkoutFieldNames = [
+  'email',
+  'phoneNumber',
+  'firstName',
+  'lastName',
+  'address',
+  'city',
+  'postal',
+  'card',
+  'expiry',
+  'cvc',
+  'country',
+]
+const checkoutFields = (encoded: string): Record<string, string> => {
+  try {
+    return JSON.parse(encoded) as Record<string, string>
+  } catch {
+    return {}
+  }
+}
+const transformCheckoutNode = (node: any, encoded: string): any => {
+  if (typeof node === 'string') return node
+  const fields = checkoutFields(encoded)
+  const attrs = { ...(node.attrs ?? {}) }
+  const id = attrs.id
+  const name =
+    typeof id === 'string' && id.startsWith('checkout-')
+      ? id.slice('checkout-'.length)
+      : undefined
+  if (name !== undefined && checkoutFieldNames.includes(name)) {
+    attrs['data-block-checkout-field'] = name
+    if (node.tag === 'input') attrs.value = fields[name] ?? ''
+  }
+  const children = (node.children ?? []).map((child: any) => {
+    const transformed = transformCheckoutNode(child, encoded)
+    if (
+      name === 'country' &&
+      transformed !== undefined &&
+      typeof transformed !== 'string' &&
+      transformed.tag === 'option'
+    ) {
+      const optionAttrs = { ...(transformed.attrs ?? {}) }
+      if (optionAttrs.value === (fields.country ?? 'us'))
+        optionAttrs.selected = ''
+      else delete optionAttrs.selected
+      return { ...transformed, attrs: optionAttrs }
+    }
+    return transformed
+  })
+  return { ...node, attrs, children }
+}
 const transformBlockPreviewDom = (
   nodes: readonly any[],
   path: string,
@@ -2807,6 +2858,7 @@ const transformBlockPreviewDom = (
   kanbanOrder: readonly string[],
   kanbanMoving: string,
   kanbanAnnouncement: string,
+  checkoutFieldsEncoded: string,
   mailFilter: string,
   mailThread: string,
 ) =>
@@ -2836,6 +2888,8 @@ const transformBlockPreviewDom = (
         transformKanbanNode(transformed, kanbanOrder, kanbanMoving),
         kanbanLiveNode(kanbanAnnouncement),
       ]
+    if (path.includes('checkout-form'))
+      return transformCheckoutNode(transformed, checkoutFieldsEncoded)
     if (path.includes('card-grid'))
       return transformCardGridNode(transformed, catalogKind, catalogQuery)
     return path.includes('inbox-table')
@@ -4572,6 +4626,7 @@ const Docs = Html.component({
     blockKanbanOriginalOrder: Schema.Array(Schema.String),
     blockKanbanMoving: Schema.String,
     blockKanbanAnnouncement: Schema.String,
+    blockCheckoutFields: Schema.String,
     blockMailFilter: Schema.String,
     blockMailThread: Schema.String,
     openBlockCodes: Schema.Array(Schema.String),
@@ -4645,6 +4700,7 @@ const Docs = Html.component({
     blockKanbanOriginalOrder: [],
     blockKanbanMoving: '',
     blockKanbanAnnouncement: '',
+    blockCheckoutFields: '{}',
     blockMailFilter: 'all',
     blockMailThread: 'nora',
     openBlockCodes: [],
@@ -4793,6 +4849,11 @@ const Docs = Html.component({
           blockKanbanAnnouncement: `Cancelled moving ${moving}.`,
         })
       return $
+    },
+    ChangedBlockCheckoutField: ($, { name, value }) => {
+      const fields = checkoutFields($.model.blockCheckoutFields)
+      fields[name] = value
+      return $.evolve({ blockCheckoutFields: JSON.stringify(fields) })
     },
     SelectedBlockMailFilter: ($, { value }) =>
       $.evolve({ blockMailFilter: value }),
@@ -5302,6 +5363,7 @@ const Docs = Html.component({
       blockKanbanOrder,
       blockKanbanMoving,
       blockKanbanAnnouncement,
+      blockCheckoutFields,
       blockMailFilter,
       blockMailThread,
       openBlockCodes,
@@ -5384,6 +5446,7 @@ const Docs = Html.component({
                     blockKanbanOrder,
                     blockKanbanMoving,
                     blockKanbanAnnouncement,
+                    blockCheckoutFields,
                     blockMailFilter,
                     blockMailThread,
                   ).map(node => renderSerialized(h, node) as never)

@@ -523,6 +523,14 @@ export const renderSerialized = (
         value: node.attrs?.['data-block-catalog-kind'] ?? 'all',
       }),
     )
+  if (node.attrs?.['data-block-checkout-field'] !== undefined) {
+    const name = node.attrs?.['data-block-checkout-field'] ?? ''
+    element = element.on(
+      node.tag === 'select' ? 'change' : 'input',
+      ({ value }: { value: string }) =>
+        DocsMessage.ChangedBlockCheckoutField({ name, value }),
+    )
+  }
   if (node.attrs?.['data-block-kanban-lane'] !== undefined) {
     const lane = node.attrs?.['data-block-kanban-lane'] ?? ''
     element = element.on('click', () =>
