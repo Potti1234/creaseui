@@ -875,6 +875,90 @@ const validateSliderCrossing = async (page: Page) => {
   }
 }
 
+const validateConnect = async (page: Page) => {
+  const example = page.locator('.docs-hero')
+  const board = example.locator('[data-slot="connect"]')
+  const draft = board.locator('[data-slot="connect-draft"]')
+  const edges = board.locator('[data-slot="connect-edge"]')
+  const port = (name: string) =>
+    board.getByRole('button', { name, exact: true })
+  const count = (value: number) =>
+    example
+      .getByText(`Saved connections: ${value}`, { exact: true })
+      .waitFor({ timeout: 5_000 })
+  const center = async (locator: Locator) => {
+    const box = (await locator.boundingBox({ timeout: 5_000 }))!
+    return [box.x + box.width / 2, box.y + box.height / 2] as const
+  }
+  const finishDrag = async (from: Locator, to: Locator, snaps: boolean) => {
+    await board.scrollIntoViewIfNeeded({ timeout: 5_000 })
+    await page.mouse.move(...(await center(from)))
+    await page.mouse.down()
+    await draft.waitFor({ state: 'attached', timeout: 5_000 })
+    await page.mouse.move(...(await center(board)), { steps: 5 })
+    await page.waitForFunction(
+      () => {
+        const draft = document.querySelector(
+          '.docs-hero [data-slot="connect-draft"]',
+        )
+        return (
+          Math.abs(Number.parseFloat(draft?.getAttribute('x2') ?? '') - 50) < 1
+        )
+      },
+      undefined,
+      { timeout: 5_000 },
+    )
+    await page.mouse.move(...(await center(to)), { steps: 5 })
+    if (snaps)
+      await to
+        .and(board.locator('[data-connect="Target"]'))
+        .waitFor({ timeout: 5_000 })
+    await page.mouse.up()
+    await draft.waitFor({ state: 'detached', timeout: 5_000 })
+  }
+
+  const prompt = port('prompt out')
+  const context = port('context out')
+  const answer = port('answer in')
+  await count(0)
+  await finishDrag(prompt, context, false)
+  await count(0)
+  await finishDrag(prompt, answer, true)
+  await count(1)
+  assert.equal(await edges.count(), 1)
+  await finishDrag(prompt, answer, true)
+  await count(1)
+  assert.equal(await edges.count(), 1)
+
+  await context.press('Enter')
+  await draft.waitFor({ state: 'attached', timeout: 5_000 })
+  await context.press('ArrowRight')
+  const summary = port('summary in')
+  await summary
+    .and(board.locator('[data-connect="Target"]'))
+    .waitFor({ timeout: 5_000 })
+  await context.press('ArrowUp')
+  await answer
+    .and(board.locator('[data-connect="Target"]'))
+    .waitFor({ timeout: 5_000 })
+  await context.press('Escape')
+  await draft.waitFor({ state: 'detached', timeout: 5_000 })
+  await count(1)
+  await context.press('Enter')
+  await draft.waitFor({ state: 'attached', timeout: 5_000 })
+  await context.press('Tab')
+  await draft.waitFor({ state: 'detached', timeout: 5_000 })
+  assert.ok(
+    await answer.evaluate(element => element === document.activeElement),
+  )
+  await context.press('Space')
+  await context.press('ArrowRight')
+  await context.press('Enter')
+  await count(2)
+  assert.equal(await edges.count(), 2)
+  assert.equal(await board.locator('[data-connect]').count(), 0)
+}
+
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext()
 const reports: Array<PageReport> = []
@@ -952,6 +1036,7 @@ for (const entry of catalogOrder) {
     if (entry.slug === 'time-input') await validateTimeInputPicker(page)
     if (entry.slug === 'date-time-input') await validateTimeSuggestions(page)
     if (entry.slug === 'color-picker') await validateColorPicker(page)
+    if (entry.slug === 'connect') await validateConnect(page)
     if (entry.slug === 'field') {
       await validateFieldReset(page)
       await validateFieldLabelSpacing(page, [

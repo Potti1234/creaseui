@@ -3366,7 +3366,7 @@ const component = (
             .class('docs-inline-link')
             .attr(
               'href',
-              `https://github.com/Potti1234/creaseui/blob/codex/effect-ui-port/effect-ui/src/ui/${slug}.ts`,
+              `https://github.com/Potti1234/creaseui/blob/codex/effect-ui-port/effect-ui/src/${docs?.sourcePath ?? `ui/${slug}.ts`}`,
             )
             .children('Source'),
         ),

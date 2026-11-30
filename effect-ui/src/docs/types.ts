@@ -159,6 +159,7 @@ export type DocsExampleImplementation = {
 
 export type ComponentDocsModule = {
   readonly examples: ReadonlyArray<DocsExampleImplementation>
+  readonly sourcePath?: string
   readonly usage?: string
   readonly composition?: string
   readonly apiEntries?: ReadonlyArray<{

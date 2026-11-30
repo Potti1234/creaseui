@@ -2169,25 +2169,21 @@ export const pageMetadata = {
     description:
       'A headless connection draft for pointer and keyboard port connections.',
     architecture:
-      'Connect is a pure behavior Model. The component owns ports, coordinates, saved edges and acceptance policy.',
-    usage:
-      "// Connect ports\n\nimport { Schema } from 'effect'\nimport { Command, Runtime, Subscription, type Update } from 'foldkit'\nimport type { Document, HtmlBuilder } from 'foldkit/html'\nimport { defineMessageUnion } from 'foldkit/message'\nimport * as Connect from '@/lib/behaviors/connect'\n\nconst portKeys = ['prompt:out', 'answer:in'] as const\ntype PortKey = typeof portKeys[number]\nconst connect = Connect.create<PortKey>()\nconst options: Connect.Options = {\n  keys: portKeys,\n  canConnect: (from, to) => from.endsWith(':out') && to.endsWith(':in'),\n  announcementId: 'connections-live',\n}\n\n// MODEL\n\nexport const Model = Schema.Struct({\n  connect: Connect.Model,\n  edges: Schema.Array(Schema.Struct({ from: Schema.String, to: Schema.String })),\n})\ntype Model = typeof Model.Type\n\n// MESSAGES\n\nexport const Message = defineMessageUnion({ GotConnect: { message: Connect.Message } })\ntype Message = typeof Message.Type\n\n// INIT\n\nexport const init = (): Update.Return<Model, Message> => ({ model: { connect: Connect.init(), edges: [] } })\n\n// UPDATE\n\nexport const update = (model: Model, { message }: Message): Update.Return<Model, Message> => {\n  const next = Connect.update(model.connect, message, options)\n  const request = next.outMessage\n  if (request?._tag === 'RequestedConnection' &&\n      !model.edges.some(edge => edge.from === request.from && edge.to === request.to)) {\n    const edge = { from: request.from, to: request.to }\n    const accepted = Connect.update(next.model, Connect.Message.Connected(edge), options)\n    return {\n      model: { connect: next.model, edges: [...model.edges, edge] },\n      commands: Command.mapMessages([\n        ...(next.commands ?? []), ...(accepted.commands ?? []),\n      ], message => Message.GotConnect({ message })),\n    }\n  }\n  return {\n    model: { ...model, connect: next.model },\n    commands: Command.mapMessages(next.commands ?? [], message => Message.GotConnect({ message })),\n  }\n}\n\n// SUBSCRIPTIONS\n\nexport const subscriptions = Subscription.aggregate<Model, Message>()()\n\n// VIEW\n\nexport const view = (model: Model, h: HtmlBuilder<Message>): Document => ({\n  title: 'Connect ports',\n  body: h.div([], [\n  h.submodel({\n    slotId: 'connections',\n    model: model.connect,\n    view: connect.view,\n    toParentMessage: message => Message.GotConnect({ message }),\n    viewInputs: {\n      ...options, keys: portKeys, id: 'connection-ports',\n      toView: (ports, attributes) => h.div([...attributes], ports.map(port =>\n        h.button([h.Key(port.key), h.Type('button'), ...port.attributes, h.Style({ touchAction: 'none' })], [port.key]),\n      )),\n    },\n  }),\n  h.p([h.Id('connections-live'), h.AriaLive('assertive'), h.AriaAtomic(true)], []),\n  ]),\n})\n\n// RUNTIME\n\nRuntime.run(\n  Runtime.makeApplication({\n    Model,\n    init,\n    update,\n    view,\n    subscriptions,\n    container: document.getElementById('root'),\n  }),\n)\n",
+      'The Connect behavior tracks the draft and emits connection requests. The parent decides which requests to save and renders the saved edges.',
     accessibility:
-      'Components supply port semantics and a live region. Enter or Space starts and commits; arrows choose a candidate; Escape and Tab cancel without trapping Tab.',
+      'Enter or Space starts and commits. Arrow keys choose a compatible port. Escape and Tab cancel, and Tab continues to the next control.',
     composition:
-      'Connect (src/lib/behaviors/connect.ts)\n├── ConnectDraft / Model — Option draft in the parent Model\n├── init — initial Model with no draft\n├── Message / update — facts in, Model + Commands + optional OutMessage out\n├── OutMessage.RequestedConnection — parent accepts and saves the edge\n│   └── Message.Connected — acknowledge acceptance before announcing success\n├── OutMessage.Canceled — emitted only when a draft existed\n├── create<Key>() / view — scoped port and root attribute bundles\n├── role / keyboardTarget / nearestInDirection / connectMessage — pure helpers\n└── ObservePorts / MeasurePorts / Announce — Mount and DOM Commands',
+      'Connect\n├── root — observes pointer and keyboard interaction\n├── port — registers a port and exposes its draft state\n├── draft — source, optional target, and endpoint coordinates\n└── RequestedConnection / Canceled — reported to the parent',
     sections: [
       {
         id: 'coordinates-and-lifecycle',
         title: 'Coordinates and lifecycle',
         description:
-          'The DOM adapter emits client-pixel facts. Convert Started, Targeted, MovedPointer and MeasuredKey rectangles at the component boundary when drawing in canvas units; direct facts already use caller units. Apply port attributes to the measured port element, not a wrapper containing its label. Mount policy and snapping radius are captured on insertion: remount the root when changing them. Update revalidates current policy. Components supply focus styles and touch-action policy.',
+          'Draft endpoints use percentages relative to the root. Apply the port part to the focusable element at the center of the port, and set touch-action to none on draggable ports. Keep saved connections in the parent.',
       },
     ],
     apiHref:
-      'https://github.com/Potti1234/creaseui/blob/main/src/lib/behaviors/connect.ts',
-    apiDescription:
-      'Import these exports from your copied behavior module. State, saved edges, acceptance, semantics and styling stay in the component. The module imports Foldkit and Effect, not ui-sdk.',
+      'https://github.com/Potti1234/creaseui/blob/codex/effect-ui-port/effect-ui/src/behaviors/connect.ts',
     examples: [
       {
         title: 'Keyboard connections',
