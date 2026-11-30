@@ -503,13 +503,21 @@ export const renderSerialized = (
     node.attrs?.['aria-label'] === 'Install command copied'
   )
     element = element.on('click', () => DocsMessage.ClickedLandingCopyInstall())
+  if (node.attrs?.['data-block-mobile-close'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.ClosedBlockPreviewMobileSidebar(),
+    )
   if (
     node.tag === 'button' &&
     (node.attrs?.['data-sidebar'] === 'trigger' ||
       node.attrs?.['data-sidebar'] === 'rail')
   )
     element = element.on('click', () =>
-      DocsMessage.ToggledBlockPreviewSidebar(),
+      node.attrs?.['data-sidebar'] === 'trigger' &&
+      (node.className?.includes('md:hidden') ?? false) &&
+      !(node.className?.includes('md:inline-flex') ?? false)
+        ? DocsMessage.ToggledBlockPreviewMobileSidebar()
+        : DocsMessage.ToggledBlockPreviewSidebar(),
     )
   if (node.tag === 'button') {
     const text = serializedText(node)

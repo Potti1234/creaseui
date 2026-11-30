@@ -1932,25 +1932,113 @@ const visibleBlocksDom = (
         blockCategoryMatches(category, node.attrs?.id ?? ''),
     )
 
+const findSerializedSlot = (node: any, slot: string): any => {
+  if (typeof node === 'string') return undefined
+  if (node.attrs?.['data-slot'] === slot) return node
+  for (const child of node.children ?? []) {
+    const found = findSerializedSlot(child, slot)
+    if (found !== undefined) return found
+  }
+  return undefined
+}
+const sidebarMobileDialog = (children: readonly any[], side: string): any => ({
+  tag: 'dialog',
+  className:
+    'fixed inset-0 z-50 m-0 block h-full max-h-none w-full max-w-none overflow-visible border-0 bg-transparent p-0 text-inherit md:hidden',
+  attrs: {
+    'data-slot': 'sidebar-mobile-modal',
+    'aria-label': 'Sidebar',
+    id: 'sidebar-mobile-modal',
+    open: '',
+    style: 'position: fixed; inset: 0px; z-index: 2147483601;',
+  },
+  children: [
+    {
+      tag: 'aside',
+      className: `fixed inset-y-0 z-50 flex w-(--sidebar-width-mobile) max-w-[calc(100vw-2rem)] flex-col bg-sidebar text-sidebar-foreground shadow-xl md:hidden ${side === 'right' ? 'right-0 border-l' : 'left-0 border-r'}`,
+      attrs: { 'data-slot': 'sidebar-mobile' },
+      children: [
+        ...children,
+        {
+          tag: 'button',
+          className:
+            'absolute top-2 right-2 inline-flex size-8 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring md:hidden',
+          attrs: {
+            type: 'button',
+            'aria-label': 'Close sidebar',
+            'data-block-mobile-close': '',
+          },
+          children: [
+            {
+              tag: 'svg',
+              className: 'lucide lucide-x',
+              attrs: {
+                xmlns: 'http://www.w3.org/2000/svg',
+                viewBox: '0 0 24 24',
+                width: '1em',
+                height: '1em',
+                fill: 'none',
+                stroke: 'currentColor',
+                'stroke-width': '2',
+                'stroke-linecap': 'round',
+                'stroke-linejoin': 'round',
+                display: 'block',
+                'aria-hidden': 'true',
+              },
+              children: [
+                { tag: 'path', attrs: { d: 'M18 6 6 18' }, children: [] },
+                { tag: 'path', attrs: { d: 'm6 6 12 12' }, children: [] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      tag: 'button',
+      className: 'fixed inset-0 z-40 bg-black/50 md:hidden',
+      attrs: {
+        type: 'button',
+        'aria-label': 'Close sidebar backdrop',
+        'data-block-mobile-close': '',
+      },
+      children: [],
+    },
+  ],
+})
 const transformBlockPreviewNode = (
   node: any,
   collapsed: boolean,
   collapsible: string,
+  mobileOpen: boolean,
 ): any => {
   if (typeof node === 'string') return node
   const attrs = { ...(node.attrs ?? {}) }
   if (attrs['data-slot'] === 'sidebar-wrapper')
     attrs.style =
       '--sidebar-width:16rem;--sidebar-width-mobile:18rem;--sidebar-width-icon:3rem;'
+  let children = node.children ?? []
   if (attrs['data-slot'] === 'sidebar') {
     attrs['data-state'] = collapsed ? 'collapsed' : 'expanded'
     attrs['data-collapsible'] = collapsed ? collapsible : ''
+    if (mobileOpen) {
+      const inner = children
+        .map((child: any) => findSerializedSlot(child, 'sidebar-inner'))
+        .find((child: any) => child !== undefined)
+      children = [
+        sidebarMobileDialog(
+          inner?.children ?? [],
+          attrs['data-side'] ?? 'left',
+        ),
+        ...children,
+      ]
+    }
   }
   return {
     ...node,
     attrs,
-    children: (node.children ?? []).map((child: any) =>
-      transformBlockPreviewNode(child, collapsed, collapsible),
+    children: children.map((child: any) =>
+      transformBlockPreviewNode(child, collapsed, collapsible, mobileOpen),
     ),
   }
 }
@@ -1964,12 +2052,14 @@ const transformBlockPreviewDom = (
   nodes: readonly any[],
   path: string,
   collapsed: boolean,
+  mobileOpen: boolean,
 ) =>
   nodes.map(node =>
     transformBlockPreviewNode(
       node,
       collapsed,
       blockPreviewSidebarCollapsible(path),
+      mobileOpen,
     ),
   )
 
@@ -3683,6 +3773,7 @@ const Docs = Html.component({
     search: Schema.String,
     blockCategory: Schema.String,
     blockPreviewSidebarCollapsed: Schema.Boolean,
+    blockPreviewSidebarMobileOpen: Schema.Boolean,
     openBlockCodes: Schema.Array(Schema.String),
     blockCodeFiles: Schema.Array(Schema.String),
     copiedBlockCode: Schema.String,
@@ -3738,6 +3829,7 @@ const Docs = Html.component({
     search: '',
     blockCategory: 'all',
     blockPreviewSidebarCollapsed: false,
+    blockPreviewSidebarMobileOpen: false,
     openBlockCodes: [],
     blockCodeFiles: [],
     copiedBlockCode: '',
@@ -3791,6 +3883,12 @@ const Docs = Html.component({
       $.evolve({
         blockPreviewSidebarCollapsed: current => !current,
       }),
+    ToggledBlockPreviewMobileSidebar: $ =>
+      $.evolve({
+        blockPreviewSidebarMobileOpen: current => !current,
+      }),
+    ClosedBlockPreviewMobileSidebar: $ =>
+      $.evolve({ blockPreviewSidebarMobileOpen: false }),
     ToggledBlockCode: ($, { id }) =>
       $.evolve({
         openBlockCodes: ids =>
@@ -4280,6 +4378,7 @@ const Docs = Html.component({
       search,
       blockCategory,
       blockPreviewSidebarCollapsed,
+      blockPreviewSidebarMobileOpen,
       openBlockCodes,
       blockCodeFiles,
       copiedBlockCode,
@@ -4345,6 +4444,7 @@ const Docs = Html.component({
                     blockPreviewDom[guidePath] ?? [],
                     guidePath,
                     blockPreviewSidebarCollapsed,
+                    blockPreviewSidebarMobileOpen,
                   ).map(node => renderSerialized(h, node) as never)
                 : [
                     guide.view(h, {
