@@ -1351,7 +1351,7 @@ const fontImport = (font: string): string => {
   return `@import url('https://fonts.googleapis.com/css2?family=${family}:wght@400;500;600;700&display=swap');`
 }
 
-const fontImports = (config: Config): string => {
+export const fontImports = (config: Config): string => {
   const headingFont =
     config.fontHeading === 'inherit' ? config.font : config.fontHeading
   return Array.from(new Set([config.font, headingFont]))

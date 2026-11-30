@@ -20,6 +20,7 @@ import {
   encodePreset,
   contrastRatio,
   fit,
+  fontImports,
   hexToToken,
   parsePresetInput,
   presetCss,
@@ -55,6 +56,7 @@ import {
   LANDING_HERO_CHART_ID,
   LANDING_HERO_CHART_LABEL,
 } from './guides/landing-chart'
+import { ThemeLab, loadThemeLab, persistThemeLab } from './guides/theme-lab'
 import { landingDom } from './guides/landing-static'
 import type { SerializedNode } from './guides/tutorial-static'
 import { renderSerialized } from './guides/tutorial'
@@ -1716,17 +1718,34 @@ const createPageDom = (
   calendarMonthOffset: number,
   calendarSelected: string,
   calendarFocus: string,
+  drawer = false,
 ) => {
   const config = createConfig(presetCode)
-  return [
-    createDom[0],
-    canvas === 'board'
-      ? createDom[1]
-      : (createCanvasDom[canvas] ?? createDom[1]),
+  const customizer =
     section === 'tokens'
       ? createDom[2]
-      : (createSectionDom[section] ?? createDom[2]),
-  ].map(node =>
+      : (createSectionDom[section] ?? createDom[2])
+  const nodes = drawer
+    ? typeof customizer === 'object'
+      ? [
+          {
+            ...customizer,
+            className: 'theme-lab-editor',
+            attrs: {
+              ...customizer.attrs,
+              'data-theme-lab-customizer': 'drawer',
+            },
+          },
+        ]
+      : []
+    : [
+        createDom[0],
+        canvas === 'board'
+          ? createDom[1]
+          : (createCanvasDom[canvas] ?? createDom[1]),
+        customizer,
+      ]
+  return nodes.map(node =>
     transformCreateNode(
       node,
       canvas,
@@ -1755,6 +1774,15 @@ const createPageDom = (
 }
 const createThemeStyle = (presetCode: string) =>
   new HtmlElement('style').children(presetCss(createConfig(presetCode)))
+
+const createSiteThemeStyle = (presetCode: string) => {
+  const config = createConfig(presetCode)
+  const css = presetCss(config).replaceAll(
+    '.create-board-theme',
+    '.effect-docs',
+  )
+  return new HtmlElement('style').children(`${fontImports(config)}\n${css}`)
+}
 
 const blockCategoryCount = (category: string) =>
   category === 'dashboards'
@@ -3756,6 +3784,9 @@ const initialDark = (() => {
   }
   return window.matchMedia('(prefers-color-scheme: dark)').matches
 })()
+const storedThemeLab = isBlockPreview ? undefined : loadThemeLab()
+const defaultPresetCode = encodePreset(DEFAULT_CONFIG)
+const initialPresetCode = storedThemeLab?.code ?? defaultPresetCode
 
 const landingApps = [
   {
@@ -4614,6 +4645,8 @@ const Docs = Html.component({
   model: Schema.Struct({
     query: Schema.String,
     dark: Schema.Boolean,
+    themeLabOpen: Schema.Boolean,
+    themeLabApplied: Schema.Boolean,
     searchOpen: Schema.Boolean,
     search: Schema.String,
     blockCategory: Schema.String,
@@ -4689,6 +4722,8 @@ const Docs = Html.component({
   init: () => ({
     query: '',
     dark: initialDark,
+    themeLabOpen: false,
+    themeLabApplied: storedThemeLab?.applied ?? false,
     searchOpen: false,
     search: '',
     blockCategory: 'all',
@@ -4719,9 +4754,9 @@ const Docs = Html.component({
     createCanvas: 'board',
     createScheme: 'auto',
     createSection: 'tokens',
-    createPresetCode: encodePreset(DEFAULT_CONFIG),
+    createPresetCode: initialPresetCode,
     createPresetCopied: false,
-    createPresetInput: encodePreset(DEFAULT_CONFIG),
+    createPresetInput: initialPresetCode,
     createPresetError: '',
     createTokenScheme: 'light',
     createOpenPicker: '',
@@ -5256,6 +5291,20 @@ const Docs = Html.component({
         : $,
     ResetCreatePresetCopy: $ => $.evolve({ createPresetCopied: false }),
     ToggledTheme: $ => $.evolve({ dark: value => !value }),
+    ToggledThemeLab: $ =>
+      $.evolve({ themeLabOpen: open => !open, createOpenPicker: '' }),
+    ClosedThemeLab: $ =>
+      $.evolve({ themeLabOpen: false, createOpenPicker: '' }),
+    ToggledThemeLabApply: $ =>
+      $.evolve({ themeLabApplied: applied => !applied }),
+    ResetSiteTheme: $ =>
+      $.evolve({
+        themeLabApplied: false,
+        createPresetCode: defaultPresetCode,
+        createPresetInput: defaultPresetCode,
+        createPresetError: '',
+        createOpenPicker: '',
+      }),
     SelectedTheme: ($, { dark }) => $.evolve({ dark }),
     OpenedSearch: $ => $.evolve({ searchOpen: true }),
     ClosedSearch: $ => $.evolve({ searchOpen: false }),
@@ -5335,7 +5384,9 @@ const Docs = Html.component({
         chartOpenSelect: current => (current === hostId ? '' : hostId),
       }),
   },
-  subscriptions: () => [
+  subscriptions: ({ model }) => [
+    !isBlockPreview &&
+      persistThemeLab(model.createPresetCode, model.themeLabApplied),
     HtmlSubscription.shortcuts([
       {
         key: 'k',
@@ -5346,7 +5397,11 @@ const Docs = Html.component({
       {
         key: 'Escape',
         whileTyping: true,
-        message: DocsMessage.ClosedSearch(),
+        message: model.searchOpen
+          ? DocsMessage.ClosedSearch()
+          : model.createOpenPicker !== ''
+            ? DocsMessage.ClosedCreateCardSelect()
+            : DocsMessage.ClosedThemeLab(),
       },
     ]),
   ],
@@ -5355,6 +5410,8 @@ const Docs = Html.component({
     {
       query,
       dark,
+      themeLabOpen,
+      themeLabApplied,
       searchOpen,
       search,
       blockCategory,
@@ -5424,7 +5481,100 @@ const Docs = Html.component({
     },
   ) => {
     const groups = groupedEntries(query)
+    const createEditor = (drawer = false) => [
+      ...createPageDom(
+        createCanvas,
+        createScheme,
+        createSection,
+        createPresetCode,
+        createPresetCopied,
+        createPresetInput,
+        createPresetError,
+        createTokenScheme,
+        createOpenPicker,
+        createFieldValues,
+        createScene,
+        createAssetType,
+        createChecks,
+        createFaqTab,
+        createFaqOpen,
+        createShade,
+        createSliderValues,
+        createCalendarMonthOffset,
+        createCalendarSelected,
+        createCalendarFocus,
+        drawer,
+      ).map(node => renderSerialized(h, node) as never),
+      ...(createOpenPicker === ''
+        ? []
+        : createOpenPicker.startsWith('menu:')
+          ? createCardMenuPopoverDom(
+              createOpenPicker.slice('menu:'.length),
+              createCardSelectX,
+              createCardSelectY,
+            ).map(node => renderSerialized(h, node) as never)
+          : createOpenPicker.startsWith('select:')
+            ? createCardSelectPopoverDom(
+                createOpenPicker.slice('select:'.length),
+                createFieldValue(
+                  createFieldValues,
+                  createOpenPicker.slice('select:'.length),
+                ) ??
+                  createCardSelectOptions[
+                    createOpenPicker.slice('select:'.length)
+                  ]?.[0] ??
+                  '',
+                createCardSelectX,
+                createCardSelectY,
+              ).map(node => renderSerialized(h, node) as never)
+            : createOpenPicker.startsWith('token:') &&
+                createColorPopoverDom.accent !== undefined
+              ? [
+                  renderSerialized(
+                    h,
+                    transformCreateTokenPopover(
+                      createColorPopoverDom.accent,
+                      createOpenPicker.slice('token:'.length),
+                      presetTokens(
+                        createConfig(createPresetCode),
+                        createTokenScheme === 'dark' ? 'dark' : 'light',
+                      )[createOpenPicker.slice('token:'.length)] ?? '',
+                      createTokenPickerY,
+                    ),
+                  ) as never,
+                ]
+              : createPickerPopoverDom[createOpenPicker] !== undefined
+                ? [
+                    renderSerialized(
+                      h,
+                      transformCreatePickerPopover(
+                        createPickerPopoverDom[createOpenPicker],
+                        createOpenPicker,
+                        createConfig(createPresetCode),
+                      ),
+                    ) as never,
+                  ]
+                : createColorPopoverDom[createOpenPicker] !== undefined
+                  ? [
+                      renderSerialized(
+                        h,
+                        transformCreateColorPopover(
+                          createColorPopoverDom[createOpenPicker],
+                          createOpenPicker,
+                          createConfig(createPresetCode),
+                          createFieldValues,
+                        ),
+                      ) as never,
+                    ]
+                  : []),
+    ]
     return h.div.class('effect-docs', dark ? 'dark' : 'light').children(
+      themeLabApplied
+        ? (createSiteThemeStyle(createPresetCode) as never)
+        : undefined,
+      !isBlockPreview && guidePath !== '/create'
+        ? ThemeLab(h, themeLabOpen, themeLabApplied, () => createEditor(true))
+        : undefined,
       isBlockPreview
         ? undefined
         : h.a
@@ -5524,109 +5674,7 @@ const Docs = Html.component({
                     : guidePath === '/create'
                       ? [
                           createThemeStyle(createPresetCode) as never,
-                          ...createPageDom(
-                            createCanvas,
-                            createScheme,
-                            createSection,
-                            createPresetCode,
-                            createPresetCopied,
-                            createPresetInput,
-                            createPresetError,
-                            createTokenScheme,
-                            createOpenPicker,
-                            createFieldValues,
-                            createScene,
-                            createAssetType,
-                            createChecks,
-                            createFaqTab,
-                            createFaqOpen,
-                            createShade,
-                            createSliderValues,
-                            createCalendarMonthOffset,
-                            createCalendarSelected,
-                            createCalendarFocus,
-                          ).map(node => renderSerialized(h, node) as never),
-                          ...(createOpenPicker === ''
-                            ? []
-                            : createOpenPicker.startsWith('menu:')
-                              ? createCardMenuPopoverDom(
-                                  createOpenPicker.slice('menu:'.length),
-                                  createCardSelectX,
-                                  createCardSelectY,
-                                ).map(
-                                  node => renderSerialized(h, node) as never,
-                                )
-                              : createOpenPicker.startsWith('select:')
-                                ? createCardSelectPopoverDom(
-                                    createOpenPicker.slice('select:'.length),
-                                    createFieldValue(
-                                      createFieldValues,
-                                      createOpenPicker.slice('select:'.length),
-                                    ) ??
-                                      createCardSelectOptions[
-                                        createOpenPicker.slice('select:'.length)
-                                      ]?.[0] ??
-                                      '',
-                                    createCardSelectX,
-                                    createCardSelectY,
-                                  ).map(
-                                    node => renderSerialized(h, node) as never,
-                                  )
-                                : createOpenPicker.startsWith('token:') &&
-                                    createColorPopoverDom.accent !== undefined
-                                  ? [
-                                      renderSerialized(
-                                        h,
-                                        transformCreateTokenPopover(
-                                          createColorPopoverDom.accent,
-                                          createOpenPicker.slice(
-                                            'token:'.length,
-                                          ),
-                                          presetTokens(
-                                            createConfig(createPresetCode),
-                                            createTokenScheme === 'dark'
-                                              ? 'dark'
-                                              : 'light',
-                                          )[
-                                            createOpenPicker.slice(
-                                              'token:'.length,
-                                            )
-                                          ] ?? '',
-                                          createTokenPickerY,
-                                        ),
-                                      ) as never,
-                                    ]
-                                  : createPickerPopoverDom[createOpenPicker] !==
-                                      undefined
-                                    ? [
-                                        renderSerialized(
-                                          h,
-                                          transformCreatePickerPopover(
-                                            createPickerPopoverDom[
-                                              createOpenPicker
-                                            ],
-                                            createOpenPicker,
-                                            createConfig(createPresetCode),
-                                          ),
-                                        ) as never,
-                                      ]
-                                    : createColorPopoverDom[
-                                          createOpenPicker
-                                        ] !== undefined
-                                      ? [
-                                          renderSerialized(
-                                            h,
-                                            transformCreateColorPopover(
-                                              createColorPopoverDom[
-                                                createOpenPicker
-                                              ],
-                                              createOpenPicker,
-                                              createConfig(createPresetCode),
-                                              createFieldValues,
-                                            ),
-                                          ) as never,
-                                        ]
-                                      : []),
+                          ...createEditor(),
                         ]
                       : isTablePlayground
                         ? tablePlaygroundDom.map(
@@ -5712,4 +5760,16 @@ const Docs = Html.component({
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('Missing docs root')
-Layer.launch(BrowserHost.mount(Docs, {}, root)).pipe(Effect.runFork)
+const app = BrowserHost.mount(Docs, {}, root)
+const docsHost =
+  import.meta.env.DEV && window === window.top
+    ? app.pipe(
+        Layer.provide(
+          (await import('@effect/ui-devtools')).DevTools.layer({
+            position: 'BottomRight',
+            webMcp: false,
+          }),
+        ),
+      )
+    : app
+Layer.launch(docsHost).pipe(Effect.runFork)

@@ -3025,6 +3025,131 @@ body:has(.effect-docs) {
   height: 420px !important;
 }
 
+.studio-choice {
+  min-height: 2.5rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--muted) 70%, transparent);
+  color: color-mix(in oklab, var(--foreground) 75%, transparent);
+  font-size: 0.875rem;
+}
+
+.studio-choice:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.studio-choice[aria-pressed='true'] {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.studio-swatch {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 999px;
+}
+
+.studio-swatch > span {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: inherit;
+  color: white;
+}
+
+.studio-swatch[aria-pressed='true'] > span {
+  outline: 2px solid color-mix(in oklab, var(--foreground) 25%, transparent);
+  outline-offset: 2px;
+}
+
+.studio-choice:focus-visible,
+.studio-swatch:focus-visible,
+.theme-lab-launcher:focus-visible,
+.theme-lab-icon-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.theme-lab-launcher {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 5rem;
+  z-index: 40;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 5px 16px rgb(0 0 0 / 0.16);
+}
+
+.theme-lab-launcher:hover,
+.theme-lab-icon-button:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.theme-lab-dot {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.theme-lab-panel {
+  position: fixed;
+  inset: 4rem 1.25rem 1.25rem auto;
+  z-index: 41;
+  display: flex;
+  width: min(24rem, calc(100vw - 2.5rem));
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.18);
+}
+
+body:has(> iframe[title='Effect UI inspector']) .theme-lab-panel {
+  bottom: 4rem;
+}
+
+.theme-lab-icon-button {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: calc(var(--radius) - 2px);
+  color: var(--muted-foreground);
+}
+
+.theme-lab-editor {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: auto;
+}
+
+/* The presets editor captures use absolute viewport coordinates from /create. */
+.theme-lab-panel > [data-slot='popover-content'] {
+  position: absolute !important;
+  inset: 6rem 0.5rem auto auto !important;
+  max-width: calc(100% - 1rem);
+  max-height: calc(100% - 7rem) !important;
+  overflow-y: auto;
+}
+
 .block-source-panel {
   display: flex;
   flex-direction: column;

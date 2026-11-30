@@ -16,6 +16,7 @@ import {
 import { TUTORIAL_CHAPTERS } from '../../../../src/docs/tutorial/chapter-meta'
 import { DocsMessage, type DocsGuide } from '../types'
 import { LANDING_HERO_CHART_ID } from './landing-chart'
+import { LandingStudio } from './landing-studio'
 import { section } from './setup'
 import { tutorialChapterDom, type SerializedNode } from './tutorial-static'
 
@@ -317,6 +318,8 @@ export const renderSerialized = (
   node: SerializedNode,
 ): any => {
   if (typeof node === 'string') return node
+  if (node.attrs?.id === 'theme-studio')
+    return LandingStudio(h, { key: 'theme-studio' })
   if (
     node.tag === 'img' &&
     node.attrs?.width === '1' &&
