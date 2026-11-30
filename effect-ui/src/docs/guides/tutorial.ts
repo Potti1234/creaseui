@@ -507,6 +507,12 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.ClosedBlockPreviewMobileSidebar(),
     )
+  if (node.attrs?.['data-block-mail-thread'] !== undefined)
+    element = element.on('click', () =>
+      DocsMessage.SelectedBlockMailThread({
+        value: node.attrs?.['data-block-mail-thread'] ?? 'nora',
+      }),
+    )
   if (node.attrs?.['data-block-mail-filter'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.SelectedBlockMailFilter({

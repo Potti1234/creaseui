@@ -2411,6 +2411,108 @@ const transformInboxFilterNode = (node: any, filter: string): any => {
       .filter((child: any) => child !== undefined),
   }
 }
+const inboxThreads: Readonly<Record<string, any>> = {
+  nora: {
+    sender: 'Nora Patel',
+    email: 'nora@lumen.supply',
+    monogram: 'NP',
+    subject: 'Re: Q4 restock forecast',
+    receivedDetail: 'Today · 9:41 AM · to me',
+    reply: 'Reply to Nora…',
+    messages: [
+      'Forecast file is attached — the supplier moved the fleece line up two weeks, so the October window is tighter than we planned.',
+      'I can hold the current allocation if the ops team confirms the extra dock time by Thursday.',
+    ],
+  },
+  ops: {
+    sender: 'Ops Bot',
+    email: 'ops@atlas.dev',
+    monogram: 'OB',
+    subject: 'Deploy finished: storefront v2.31',
+    receivedDetail: 'Today · 9:12 AM · to me',
+    reply: 'Reply to Ops…',
+    messages: [
+      'Storefront v2.31 deployed to production at 09:08 — all 42 checks passed.',
+      'Canary traffic is holding at 10%. The rollback window stays open until noon.',
+    ],
+  },
+  kofi: {
+    sender: 'Kofi Mensah',
+    email: 'kofi@adlergoods.com',
+    monogram: 'KM',
+    subject: 'Invoice #2184 paid',
+    receivedDetail: 'Yesterday · 4:22 PM · to me',
+    reply: 'Reply to Kofi…',
+    messages: [
+      'Invoice #2184 for $2,184.00 was paid this afternoon — the receipt is attached.',
+      'The order moved to fulfillment and the packing slip went to the warehouse.',
+    ],
+  },
+  priya: {
+    sender: 'Priya Nair',
+    email: 'priya@fieldnotes.co',
+    monogram: 'PN',
+    subject: 'Question about the trade program',
+    receivedDetail: 'Yesterday · 11:03 AM · to me',
+    reply: 'Reply to Priya…',
+    messages: [
+      'Do we still get the Q4 tier pricing if we split the order across two warehouses?',
+      'Happy to send the purchase order today if the terms hold.',
+    ],
+  },
+  liam: {
+    sender: 'Liam Ortiz',
+    email: 'liam@depotline.io',
+    monogram: 'LO',
+    subject: 'Dock schedule for October',
+    receivedDetail: 'Monday · 8:15 AM · to me',
+    reply: 'Reply to Liam…',
+    messages: [
+      'Dock 2 is reserved October 6–9 for the fleece delivery.',
+      'Can you confirm the truck count? The depot needs it by Friday.',
+    ],
+  },
+}
+const inboxThreadBySubject = (text: string) =>
+  Object.entries(inboxThreads).find(
+    ([, thread]) => thread.subject === text,
+  )?.[0]
+const replaceInboxDetailText = (value: string, thread: any) => {
+  const nora = inboxThreads.nora
+  if (value === nora.sender) return thread.sender
+  if (value === nora.email) return thread.email
+  if (value === nora.monogram) return thread.monogram
+  if (value === nora.subject) return thread.subject
+  if (value === nora.receivedDetail) return thread.receivedDetail
+  if (value === nora.reply) return thread.reply
+  if (value === nora.messages[0]) return thread.messages[0]
+  if (value === nora.messages[1]) return thread.messages[1]
+  return value
+}
+const transformInboxThreadNode = (
+  node: any,
+  selected: string,
+  inTable = false,
+): any => {
+  const thread = inboxThreads[selected] ?? inboxThreads.nora
+  if (typeof node === 'string')
+    return inTable ? node : replaceInboxDetailText(node, thread)
+  const nowInTable = inTable || node.attrs?.['data-slot'] === 'table-container'
+  const attrs = { ...(node.attrs ?? {}) }
+  if (nowInTable && node.tag === 'button') {
+    const id = inboxThreadBySubject(serializedNodeText(node))
+    if (id !== undefined) attrs['data-block-mail-thread'] = id
+  }
+  if (!nowInTable && typeof attrs.placeholder === 'string')
+    attrs.placeholder = replaceInboxDetailText(attrs.placeholder, thread)
+  return {
+    ...node,
+    attrs,
+    children: (node.children ?? []).map((child: any) =>
+      transformInboxThreadNode(child, selected, nowInTable),
+    ),
+  }
+}
 const transformBlockPreviewDom = (
   nodes: readonly any[],
   path: string,
@@ -2424,6 +2526,7 @@ const transformBlockPreviewDom = (
   pageSize: number,
   page: number,
   mailFilter: string,
+  mailThread: string,
 ) =>
   nodes.map(node => {
     const transformed = transformBlockPreviewNode(
@@ -2442,7 +2545,10 @@ const transformBlockPreviewDom = (
         row: 0,
       })
     return path.includes('inbox-table')
-      ? transformInboxFilterNode(transformed, mailFilter)
+      ? transformInboxThreadNode(
+          transformInboxFilterNode(transformed, mailFilter),
+          mailThread,
+        )
       : transformed
   })
 
@@ -4165,6 +4271,7 @@ const Docs = Html.component({
     blockPageSize: Schema.Number,
     blockPage: Schema.Number,
     blockMailFilter: Schema.String,
+    blockMailThread: Schema.String,
     openBlockCodes: Schema.Array(Schema.String),
     blockCodeFiles: Schema.Array(Schema.String),
     copiedBlockCode: Schema.String,
@@ -4229,6 +4336,7 @@ const Docs = Html.component({
     blockPageSize: 10,
     blockPage: 1,
     blockMailFilter: 'all',
+    blockMailThread: 'nora',
     openBlockCodes: [],
     blockCodeFiles: [],
     copiedBlockCode: '',
@@ -4322,6 +4430,8 @@ const Docs = Html.component({
       }),
     SelectedBlockMailFilter: ($, { value }) =>
       $.evolve({ blockMailFilter: value }),
+    SelectedBlockMailThread: ($, { value }) =>
+      $.evolve({ blockMailThread: value }),
     ToggledBlockCode: ($, { id }) =>
       $.evolve({
         openBlockCodes: ids =>
@@ -4820,6 +4930,7 @@ const Docs = Html.component({
       blockPageSize,
       blockPage,
       blockMailFilter,
+      blockMailThread,
       openBlockCodes,
       blockCodeFiles,
       copiedBlockCode,
@@ -4894,6 +5005,7 @@ const Docs = Html.component({
                     blockPageSize,
                     blockPage,
                     blockMailFilter,
+                    blockMailThread,
                   ).map(node => renderSerialized(h, node) as never)
                 : [
                     guide.view(h, {
