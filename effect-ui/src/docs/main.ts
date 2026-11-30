@@ -4679,7 +4679,8 @@ const Docs = Html.component({
       $.evolve({ blockCatalogQuery: value }),
     SelectedBlockCatalogKind: ($, { value }) =>
       $.evolve({ blockCatalogKind: value }),
-    ClickedBlockCatalogClear: $ => $.evolve({ blockCatalogQuery: '' }),
+    ClickedBlockCatalogClear: $ =>
+      $.evolve({ blockCatalogQuery: '', blockCatalogKind: 'all' }),
     SelectedBlockMailFilter: ($, { value }) =>
       $.evolve({ blockMailFilter: value }),
     SelectedBlockMailThread: ($, { value }) =>
