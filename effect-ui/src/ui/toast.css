@@ -16,6 +16,14 @@
   display: none;
 }
 
+/* A batch can exceed the viewport during exit, when nothing is left to scroll to. */
+[data-slot='toast-viewport']:not(
+  :has(> [data-slot='toast']:not([data-ending-style], [data-limited]))
+) {
+  overflow-y: hidden;
+  pointer-events: none;
+}
+
 [data-slot='toast-viewport'][data-position^='top'] {
   inset-block-start: 1rem;
 }
@@ -41,14 +49,15 @@
   --crease-toast-offset: calc(var(--toast-index, 0) * 0.75rem);
   --crease-toast-scale: max(0.8, 1 - var(--toast-index, 0) * 0.05);
   --crease-toast-translate-x: 0px;
-  --crease-toast-translate-y: 0px;
   position: relative;
   grid-area: 1 / 1;
   margin: 0;
   z-index: calc(100 - var(--toast-index, 0));
   overflow: clip;
-  translate: var(--crease-toast-translate-x) var(--crease-toast-translate-y);
-  scale: var(--crease-toast-scale);
+  translate: var(--crease-toast-translate-x);
+  scale: calc(
+    var(--crease-toast-scale) * var(--crease-toast-transition-scale, 1)
+  );
   transition:
     opacity 180ms ease,
     translate 180ms ease,
@@ -111,7 +120,7 @@
 
 [data-slot='toast-viewport']
   > [data-slot='toast']:is([data-starting-style], [data-ending-style]) {
-  --crease-toast-translate-y: 0.25rem;
+  --crease-toast-transition-scale: 0.98;
   opacity: 0;
 }
 

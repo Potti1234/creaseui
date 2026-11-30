@@ -258,6 +258,79 @@ const validateTimeSuggestions = async (page: Page) => {
   assert.equal(await input.inputValue(), '3:45 PM')
 }
 
+const validateToasts = async (page: Page) => {
+  for (const [addLabel, limit] of [
+    ['Add 6 toasts', 3],
+    ['Add 6 expanded toasts', 3],
+    ['Add 6 toasts with limit 5', 5],
+  ] as const) {
+    const add = page.getByRole('button', { name: addLabel, exact: true })
+    const provider = page
+      .locator('[data-slot="toast-provider"]')
+      .filter({ has: add })
+    const viewport = provider.locator('[data-slot="toast-viewport"]')
+    const clear = provider.getByRole('button', {
+      name: 'Clear toasts',
+      exact: true,
+    })
+    const cards = viewport.locator('[data-slot="toast"]')
+    const visible = viewport.locator(
+      '[data-slot="toast"]:not([data-limited], [data-ending-style])',
+    )
+    const overflow = await viewport.evaluateHandle(element => {
+      let max = 0
+      const sampler = {
+        sample() {
+          if (getComputedStyle(element).overflowY === 'auto') {
+            max = Math.max(max, element.scrollHeight - element.clientHeight)
+          }
+          frame = requestAnimationFrame(sampler.sample)
+        },
+      }
+      let frame = requestAnimationFrame(sampler.sample)
+      return () => {
+        cancelAnimationFrame(frame)
+        return max
+      }
+    })
+
+    await add.click()
+    await cards.nth(5).waitFor({ state: 'attached', timeout: 5_000 })
+    assert.equal(await cards.count(), 6)
+    assert.equal(await visible.count(), limit)
+    const newest = viewport.getByRole('dialog', {
+      name: 'Toast 6',
+      exact: true,
+    })
+    await newest.getByRole('button', { name: 'Dismiss notification' }).click()
+    await newest.waitFor({ state: 'detached', timeout: 5_000 })
+    assert.equal(await cards.count(), 5)
+    assert.equal(await visible.count(), limit)
+
+    await clear.click()
+    await cards.first().waitFor({ state: 'detached', timeout: 5_000 })
+    await clear.click()
+    await add.click()
+    await viewport
+      .getByRole('dialog', { name: 'Toast 12', exact: true })
+      .waitFor()
+    if (addLabel === 'Add 6 toasts') {
+      // A closing backlog can be taller than the viewport even when the live stack fits.
+      for (let batch = 0; batch < 11; batch += 1) await add.click()
+      await cards.nth(71).waitFor({ state: 'attached', timeout: 5_000 })
+      assert.equal(await visible.count(), limit)
+    }
+    await clear.click()
+    await cards.first().waitFor({ state: 'detached', timeout: 5_000 })
+    assert.equal(
+      await overflow.evaluate(stop => stop()),
+      0,
+      `Transient scrollbar in ${addLabel}`,
+    )
+    await overflow.dispose()
+  }
+}
+
 const validateOverflowActions = async (page: Page) => {
   for (const id of ['capped-toolbar', 'dropdown-actions']) {
     const section = page.locator(`[id="overflowlist-—-${id}"]`)
@@ -378,6 +451,7 @@ for (const entry of catalogOrder) {
     if (entry.slug === 'date-picker') await validateDatePickerTime(page)
     if (entry.slug === 'time-input') await validateTimeInputPicker(page)
     if (entry.slug === 'date-time-input') await validateTimeSuggestions(page)
+    if (entry.slug === 'toast') await validateToasts(page)
     if (entry.slug === 'menubar') await validateMenubar(page)
     if (entry.slug === 'overflow-list') await validateOverflowActions(page)
     reports.push({

@@ -142,18 +142,18 @@ const Message = UiSchema.TaggedEnum({
 const ToastDemo = Html.component({
   name: 'DocsToastControls',
   props: Schema.Struct({ kind: Schema.String }),
-  model: Schema.Struct({ counter: Schema.Number, reset: Schema.Number }),
+  model: Schema.Struct({ counter: Schema.Number, lastCleared: Schema.Number }),
   message: Message,
 }).make({
-  init: () => ({ counter: 0, reset: 0 }),
+  init: () => ({ counter: 0, lastCleared: 0 }),
   update: {
     ClickedToastButton: ($, { index }) => {
       const spec = examples[$.props.kind]?.buttons[index]
-      if (spec === undefined) return $.model
-      if (spec.dismissAll === true)
-        return $.evolve({ reset: current => current + 1 })
+      if (spec === undefined || spec.dismissAll === true) return $.model
       const count = spec.count ?? 1
-      let step: any = $.evolve({ counter: current => current + count })
+      let step: ReturnType<typeof $.send<typeof ToastBehavior>> = $.evolve({
+        counter: current => current + count,
+      })
       for (let offset = 0; offset < count; offset += 1) {
         const number = $.model.counter + offset + 1
         step = step.send(ToastBehavior, {
@@ -184,9 +184,21 @@ const ToastDemo = Html.component({
       }
       return step
     },
-    ClearedToasts: $ => $.evolve({ reset: current => current + 1 }),
+    ClearedToasts: $ => {
+      const { counter, lastCleared } = $.model
+      let step: ReturnType<typeof $.send<typeof ToastBehavior>> = $.evolve({
+        lastCleared: counter,
+      })
+      for (let number = lastCleared + 1; number <= counter; number += 1) {
+        step = step.send(ToastBehavior, {
+          _tag: 'RequestedClose',
+          id: `${$.props.kind}-${number}`,
+        })
+      }
+      return step
+    },
   },
-  view: (h, model) => {
+  view: h => {
     const fixture = examples[h.props.kind] ?? examples.basic!
     return h.div
       .class(
@@ -197,7 +209,11 @@ const ToastDemo = Html.component({
       .children(
         fixture.buttons.map((spec, index) =>
           Button(h, { variant: 'outline' })
-            .on('click', () => Message.ClickedToastButton({ index }))
+            .on('click', () =>
+              spec.dismissAll === true
+                ? Message.ClearedToasts()
+                : Message.ClickedToastButton({ index }),
+            )
             .children(spec.label),
         ),
       )
