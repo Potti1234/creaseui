@@ -44,13 +44,13 @@ const FOLDKIT = /^foldkit$/u
 const DOM_LIB = /[\\/]lib\.dom(?:\.[^\\/]+)?\.d\.ts$|[\\/]@types[\\/]web[\\/]/u
 const FOLDKIT_HTML_DECLARATION =
   /[\\/]foldkit[\\/]dist[\\/]html[\\/][^\\/]+\.d\.ts$/u
-const EFFECT_HTML = /^@effect\/ui\/html(?:\/Html)?$/u
-const EFFECT_HTML_DECLARATION =
-  /[\\/]@effect[\\/]ui[\\/](?:dist|src)[\\/]html[\\/]Html(?:\.d)?\.ts$/u
+export const EFFECT_HTML = /^(?:@effect\/ui|effect\/ui)\/html(?:\/Html)?$/u
+export const EFFECT_HTML_DECLARATION =
+  /[\\/](?:@effect[\\/]ui[\\/](?:dist|src)|effect[\\/](?:dist|src)[\\/]ui)[\\/]html[\\/]Html(?:\.d)?\.ts$/u
 const EFFECT_VIEW_DECLARATION =
-  /[\\/]@effect[\\/]ui[\\/](?:dist|src)[\\/]View(?:\.d)?\.ts$/u
+  /[\\/](?:@effect[\\/]ui[\\/](?:dist|src)|effect[\\/](?:dist|src)[\\/]ui)[\\/]View(?:\.d)?\.ts$/u
 const EFFECT_COMPONENT_DECLARATION =
-  /[\\/]@effect[\\/]ui[\\/](?:dist|src)[\\/]Component(?:\.d)?\.ts$/u
+  /[\\/](?:@effect[\\/]ui[\\/](?:dist|src)|effect[\\/](?:dist|src)[\\/]ui)[\\/]Component(?:\.d)?\.ts$/u
 const EFFECT_ELEMENT_TYPES = new Set([
   'Element',
   'VoidElement',

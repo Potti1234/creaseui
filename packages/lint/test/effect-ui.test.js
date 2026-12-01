@@ -94,7 +94,7 @@ test('Effect UI recognizes named builders, fluent styles, and explicit custom ta
 
 test('Effect UI inferred views and installed variants are checked with TypeScript', () => {
   const code = `
-    import { Html } from '@effect/ui/html'
+    import { Html } from 'effect/ui/html'
     import { Schema } from 'effect'
     import { Button } from './ui/button'
 
@@ -140,4 +140,12 @@ test('Effect UI lint init can infer the installed builder and props order', () =
     .find(entry => entry.name === 'Button')
   assert.equal(record.builderArgument, 0)
   assert.equal(record.propsArgument, 1)
+})
+
+test('Effect UI lint rejects unstyled kit components from the monorepo', () => {
+  const messages = lint(`import { Button } from 'effect/ui/kit'`, [
+    'no-unapproved-renderer',
+  ])
+  assert.equal(messages.length, 1)
+  assert.match(messages[0].message, /Button.*unstyled headless view/u)
 })
