@@ -3,6 +3,7 @@ import {
   canonicalComponentSlug,
   toSlug,
 } from '../../../src/docs/component-metadata'
+import { SITE_ORIGINS } from '../../../src/site/origins'
 
 export const catalogPath = '/docs/components'
 export const componentPath = (slug: string) => `${catalogPath}/${slug}`
@@ -58,11 +59,16 @@ export const rendererPath = (
   const path = location.pathname + location.search + location.hash
   if (current === target) return path
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
-  if (!local) return undefined
+  if (!local)
+    return Object.values(SITE_ORIGINS).some(
+      origin => new URL(origin).hostname === location.hostname,
+    )
+      ? `${SITE_ORIGINS[target]}${path}`
+      : undefined
   const port = Number(location.port)
   const base = port >= 4173 && port <= 4175 ? 4173 : 5181
   const index = rendererChoices.findIndex(choice => choice.value === target)
-  const to = new URL(path, location)
+  const to = new URL(location)
   to.port = String(base + index)
   return to.href
 }

@@ -19,6 +19,18 @@ npm --prefix effect-ui run dev:pleat -- --port 5183
 
 `npm --prefix effect-ui run build` type-checks the package and builds all three previews. `npm --prefix effect-ui test` runs the port's rendering and behavior tests.
 
+## Docker services
+
+Run `docker compose build` from the repository root to build both images. Each service serves HTTP on container port 80. Route these hosts through the reverse proxy to the corresponding service and forward the original `Host` header.
+
+| Renderer | `landing-page` (Effect UI) | `foldkit-legacy` (Foldkit)   |
+| -------- | -------------------------- | ---------------------------- |
+| Tailwind | `creaseui.com`             | `legacy.creaseui.com`        |
+| StyleX   | `stylex.creaseui.com`      | `legacy-stylex.creaseui.com` |
+| Pleat    | `pleat.creaseui.com`       | `legacy-pleat.creaseui.com`  |
+
+The proxy terminates HTTPS. Configure DNS and certificates for the legacy hosts before routing traffic. Keep the two image digests tagged independently for rollback. The Effect UI image serves component registry JSON at `/.registry/{name}.json` on each Effect UI host.
+
 ## Install through the local registry
 
 Build the registry with `npm --prefix effect-ui run registry:build`. With the Tailwind preview running, add this registry URL to the consumer's `components.json` under `registries`.

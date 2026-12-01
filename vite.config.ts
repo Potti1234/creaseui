@@ -6,6 +6,7 @@ import { foldkit } from '@foldkit/vite-plugin'
 import stylex from '@stylexjs/unplugin'
 import tailwindcss from '@tailwindcss/vite'
 
+import { LEGACY_SITE_ORIGINS, SITE_ORIGINS } from './src/site/origins.ts'
 import { stylexCompilerOptions } from './stylex.config.js'
 
 const sourceRevision = (): string => {
@@ -48,9 +49,8 @@ export default defineConfig(({ mode }) => {
   const isStyleX = renderer === 'stylex'
   const isPleat = renderer === 'pleat'
   const isTailwind = renderer === 'tailwind'
-  const canonicalOrigin = isTailwind
-    ? 'https://creaseui.com/'
-    : `https://${renderer}.creaseui.com/`
+  const legacy = process.env.CREASEUI_SITE_VARIANT === 'legacy'
+  const canonicalOrigin = `${(legacy ? LEGACY_SITE_ORIGINS : SITE_ORIGINS)[renderer]}/`
   const source = (path: string) =>
     fileURLToPath(new URL(`./src/${path}`, import.meta.url))
   return {
@@ -58,6 +58,7 @@ export default defineConfig(({ mode }) => {
       __CREASEUI_BUILD_SHA__: JSON.stringify(buildSha),
       __CREASEUI_BUILD_DIRTY__: JSON.stringify(buildDirty),
       __CREASEUI_RENDERER__: JSON.stringify(renderer),
+      __CREASEUI_LEGACY__: JSON.stringify(legacy),
     },
     plugins: [
       stylex.vite(stylexCompilerOptions),

@@ -1,4 +1,4 @@
-FROM node:26.12.1-alpine AS build
+FROM node:26.12.1-alpine AS dependencies
 
 WORKDIR /app
 
@@ -7,17 +7,31 @@ COPY packages ./packages
 COPY patches ./patches
 RUN npm ci
 
+FROM dependencies AS foldkit-build
 COPY . .
-RUN npm run build
+RUN CREASEUI_SITE_VARIANT=legacy npm run build
+
+FROM dependencies AS effect-build
+COPY effect-ui/package.json effect-ui/package-lock.json ./effect-ui/
+COPY effect-ui/patches ./effect-ui/patches
+RUN npm --prefix effect-ui ci
+COPY . .
+RUN npm --prefix effect-ui run build && npm --prefix effect-ui run registry:build
 
 FROM nginx:1.30.6-alpine AS runtime
 
 RUN apk upgrade --no-cache \
     && apk add --no-cache "brotli-libs>=1.2.1"
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
-
 EXPOSE 80
 
 CMD ["nginx", "-g", "daemon off;"]
+
+FROM runtime AS foldkit
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=foldkit-build /app/dist /usr/share/nginx/html
+
+FROM runtime AS effect-ui
+COPY effect-ui/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=effect-build /app/effect-ui/dist /usr/share/nginx/html
+COPY --from=effect-build /app/effect-ui/.registry /usr/share/nginx/html/.registry

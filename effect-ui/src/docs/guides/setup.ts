@@ -7,7 +7,7 @@ import type { DocsGuide, DocsMessage } from '../types'
 import { exampleApplicationSource } from '../pages/source'
 
 const renderer = docsRenderer(import.meta.env.MODE)
-const registryUrl = 'http://127.0.0.1:5181/.registry/{name}.json'
+const registryUrl = `${window.location.origin}/.registry/{name}.json`
 const snapshot = '5ea1d77'
 const setups = {
   tailwind: {
@@ -381,16 +381,20 @@ export const gettingStarted: DocsGuide = {
         h,
         'configure-the-cli',
         'Configure the CLI',
-        h.p.children(
-          'In the CreaseUI checkout, generate the registry and start the local server. Keep it running when you install components into your app.',
-        ),
-        code(
-          h,
-          'setup-registry',
-          'Serve the local registry',
-          'bash',
-          'npm --prefix effect-ui ci\nnpm --prefix effect-ui run registry:build\nnpm --prefix effect-ui run dev -- --port 5181',
-        ),
+        import.meta.env.DEV
+          ? h.p.children(
+              'In the CreaseUI checkout, generate the registry and keep this server running while you install components.',
+            )
+          : undefined,
+        import.meta.env.DEV
+          ? code(
+              h,
+              'setup-registry',
+              'Build the local registry',
+              'bash',
+              'npm --prefix effect-ui run registry:build',
+            )
+          : undefined,
         h.p.children(
           'Add ',
           h.code.children('components.json'),
