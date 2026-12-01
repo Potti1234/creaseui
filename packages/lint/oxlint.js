@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+
 import { creaseui as eslintCreaseui } from './creaseui.js'
 import {
   constrainedStylex as eslintConstrainedStylex,
@@ -26,10 +29,17 @@ const oxlintConfig = (entries, settings) => ({
 
 /** Reuse the receipt and file grants with Oxlint's syntax-only JS plugin API. */
 export const creaseui = options => {
-  const entries = eslintCreaseui({ ...options, typeInformation: 'syntactic' })
+  const tsconfig =
+    options.tsconfig ??
+    (typeof options.rootDir === 'string' &&
+    existsSync(path.join(options.rootDir, 'tsconfig.json'))
+      ? 'tsconfig.json'
+      : undefined)
+  const settings = { ...options, tsconfig }
+  const entries = eslintCreaseui({ ...settings, typeInformation: 'syntactic' })
   return oxlintConfig(
     entries.filter(entry => entry.rules !== undefined),
-    { creaseuiOxlint: options },
+    { creaseuiOxlint: settings },
   )
 }
 

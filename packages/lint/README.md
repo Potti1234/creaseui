@@ -61,8 +61,9 @@ export default creaseui({
 npx oxlint --type-aware
 ```
 
-The CreaseUI rules use source syntax and the installed receipt. Oxlint uses
-tsgo for its built-in TypeScript rules. Use the existing ESLint `creaseui()`
+The CreaseUI rules use source syntax and the installed receipt. They resolve
+import aliases from the project’s `tsconfig.json` or the explicit `tsconfig`
+option. Oxlint uses tsgo for its built-in TypeScript rules. Use the existing ESLint `creaseui()`
 preset for checks that resolve inferred or computed types through the
 TypeScript checker, such as a builder returned by an application helper or
 component variants inferred from types without a receipt entry.
