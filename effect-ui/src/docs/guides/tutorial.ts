@@ -158,71 +158,6 @@ const createIconNames = new Set([
 ])
 const ratio = (value: number) => Math.min(1, Math.max(0, value))
 
-const TrackCreateSliderPointer = Mount.makeStream(
-  'TrackCreateSliderPointer',
-  { args: {} },
-  (target: HTMLElement) =>
-    Stream.callback<DocsMessage>(queue =>
-      Effect.gen(function* () {
-        let pointer: number | undefined
-        const pick = (event: PointerEvent) => {
-          const root = target.closest('[data-slot="slider"]')
-          const track =
-            root?.querySelector<HTMLElement>('[data-slot="slider-track"]') ??
-            (target.parentElement instanceof HTMLElement
-              ? target.parentElement
-              : target)
-          const rect = track.getBoundingClientRect()
-          if (rect.width <= 0) return
-          Queue.offerUnsafe(
-            queue,
-            DocsMessage.DraggedCreateSlider({
-              id: target.id,
-              value: Math.round(
-                ratio((event.clientX - rect.left) / rect.width) * 100,
-              ),
-            }),
-          )
-        }
-        const down = (event: PointerEvent) => {
-          if (event.button !== 0 || pointer !== undefined) return
-          target.focus()
-          target.setPointerCapture(event.pointerId)
-          pointer = event.pointerId
-          pick(event)
-          event.preventDefault()
-        }
-        const move = (event: PointerEvent) => {
-          if (pointer === event.pointerId) pick(event)
-        }
-        const stop = (event: PointerEvent) => {
-          if (pointer !== event.pointerId) return
-          pointer = undefined
-          if (target.hasPointerCapture(event.pointerId))
-            target.releasePointerCapture(event.pointerId)
-        }
-        const controller = new AbortController()
-        const { signal } = controller
-        yield* Effect.acquireRelease(
-          Effect.sync(() => {
-            target.addEventListener('pointerdown', down, { signal })
-            target.addEventListener('pointermove', move, { signal })
-            target.addEventListener('pointerup', stop, { signal })
-            target.addEventListener('pointercancel', stop, { signal })
-            target.addEventListener('lostpointercapture', stop, { signal })
-          }),
-          () =>
-            Effect.sync(() => {
-              controller.abort()
-              if (pointer !== undefined && target.hasPointerCapture(pointer))
-                target.releasePointerCapture(pointer)
-            }),
-        )
-        return yield* Effect.never
-      }),
-    ),
-)
-
 const TrackCreateColorChannelPointer = Mount.makeStream(
   'TrackCreateColorChannelPointer',
   { args: {} },
@@ -753,60 +688,40 @@ export const renderSerialized = (
     )
   if (node.attrs?.['data-create-color-channel'] !== undefined)
     element = element.onMount(TrackCreateColorChannelPointer())
-  if (node.attrs?.['data-create-card-select'] !== undefined) {
-    element = element.on('click', ({ x, y }: { x: number; y: number }) =>
-      DocsMessage.ToggledCreateCardSelect({
-        id: node.attrs?.['data-create-card-select'] ?? '',
-        x,
-        y,
-      }),
-    )
-    element = element.on('keydown', ({ key }: { key: string }) =>
-      key === 'Escape' ? DocsMessage.ClosedCreateCardSelect() : undefined,
-    )
-  }
-  if (node.attrs?.['data-create-card-option'] !== undefined)
-    element = element.on('click', () =>
-      DocsMessage.SelectedCreateCardOption({
-        id: node.attrs?.['data-create-card-option'] ?? '',
-        value: node.attrs?.['data-create-card-value'] ?? '',
-      }),
-    )
-  if (node.attrs?.['data-create-calendar-nav'] !== undefined)
-    element = element.on('click', () =>
-      DocsMessage.ClickedCreateCalendarNavigation({
-        direction: node.attrs?.['data-create-calendar-nav'] ?? '',
-      }),
-    )
-  if (node.attrs?.['data-create-calendar-day'] !== undefined)
-    element = element.on('click', () =>
-      DocsMessage.SelectedCreateCalendarDay({
-        date: node.attrs?.['data-create-calendar-day'] ?? '',
-      }),
-    )
-  if (node.attrs?.['data-create-card-select-close'] !== undefined)
-    element = element.on('click', () => DocsMessage.ClosedCreateCardSelect())
-  if (node.attrs?.['data-create-slider'] !== undefined) {
-    element = element.onMount(TrackCreateSliderPointer())
-    element = element.on('keydown', ({ key }: { key: string }) =>
-      DocsMessage.PressedCreateSliderKey({
-        id: node.attrs?.['data-create-slider'] ?? '',
-        key,
-      }),
-    )
-  }
+  if (node.attrs?.['data-create-customizer-toggle'] !== undefined)
+    element = element.on('click', () => DocsMessage.ToggledCreateCustomizer())
   if (node.attrs?.['data-create-faq-item'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.ClickedCreateFaqItem({
         index: Number(node.attrs?.['data-create-faq-item'] ?? 0),
       }),
     )
-  if (node.attrs?.['data-create-faq-tab'] !== undefined)
-    element = element.on('click', () =>
-      DocsMessage.SelectedCreateFaqTab({
-        index: Number(node.attrs?.['data-create-faq-tab'] ?? 0),
-      }),
-    )
+  if (node.attrs?.['data-create-faq-tab'] !== undefined) {
+    const index = Number(node.attrs['data-create-faq-tab'])
+    element = element
+      .on('click', () => DocsMessage.SelectedCreateFaqTab({ index }))
+      .on(
+        'keydown',
+        ({ key }: { key: string }) => {
+          const next =
+            key === 'Home'
+              ? 0
+              : key === 'End'
+                ? 2
+                : key === 'ArrowRight'
+                  ? (index + 1) % 3
+                  : key === 'ArrowLeft'
+                    ? (index + 2) % 3
+                    : undefined
+          if (next === undefined) return undefined
+          document
+            .getElementById(`faq-tabs-tab-${next}`)
+            ?.focus({ preventScroll: true })
+          return DocsMessage.SelectedCreateFaqTab({ index: next })
+        },
+        { preventDefault: true },
+      )
+  }
   if (node.attrs?.['data-create-check'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.ToggledCreateCheck({
@@ -880,6 +795,8 @@ export const renderSerialized = (
     element = element.on('click', () => DocsMessage.ClickedCreateShuffle())
   if (node.attrs?.['data-create-action'] === 'Reset')
     element = element.on('click', () => DocsMessage.ClickedCreateReset())
+  if (node.attrs?.['data-create-action'] === 'Reset preferences')
+    element = element.on('click', () => DocsMessage.ResetCreatePreferences())
   if (node.attrs?.['data-create-action'] === 'Copy Registry JSON')
     element = element.on('click', () =>
       DocsMessage.RequestedCreatePresetCopy({

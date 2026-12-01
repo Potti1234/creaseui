@@ -35,6 +35,13 @@ import { guides } from './guides'
 import { blockPreviewDom } from './guides/block-previews-static'
 import { BlockSourcePanel, readBlockSource } from './guides/blocks-code'
 import { blocksDom } from './guides/blocks-static'
+import {
+  boardMenuItems,
+  boardSelects,
+  payoutSliderId,
+  renderCreateBoardControl,
+  shadeSliderId,
+} from './guides/create-board-controls'
 import { createCanvasDom } from './guides/create-canvas-static'
 import { createColorPopoverDom } from './guides/create-color-popovers-static'
 import { createPickerPopoverDom } from './guides/create-picker-popovers-static'
@@ -238,183 +245,6 @@ const createKitchenSceneValues: Readonly<
   Dining: [50, 40, 20, 60],
   Nightlight: [15, 20, 0, 80],
   Focus: [100, 85, 0, 0],
-}
-const createCardSelectOptions: Readonly<Record<string, readonly string[]>> = {
-  'transfer-funds-from-account-button': [
-    'Main Checking (··8402) — $12,450.00',
-    'Business (··7731) — $8,920.00',
-  ],
-  'transfer-funds-to-account-button': [
-    'High Yield Savings (··1192) — $42,100.00',
-    'Investment (··3349) — $18,200.00',
-  ],
-  'payout-threshold-currency-button': [
-    'USD — United States Dollar',
-    'EUR — Euro',
-    'GBP — British Pound',
-    'JPY — Japanese Yen',
-  ],
-  'preferences-currency-button': [
-    'USD — United States Dollar',
-    'EUR — Euro',
-    'GBP — British Pound',
-    'JPY — Japanese Yen',
-  ],
-}
-const updateCreateSelectTriggerChildren = (node: any, label: string): any => {
-  if (typeof node === 'string') return node
-  const children = (node.children ?? []).map((child: any) =>
-    updateCreateSelectTriggerChildren(child, label),
-  )
-  if (node.attrs?.['data-slot'] === 'select-value')
-    return { ...node, children: [label] }
-  return { ...node, children }
-}
-const createCardSelectPopoverDom = (
-  id: string,
-  selected: string,
-  x: number,
-  y: number,
-): readonly any[] => {
-  const options = createCardSelectOptions[id] ?? []
-  const height = options.length > 2 ? 136 : 72
-  const width = 325
-  const left = Math.max(8, x - width / 2)
-  const below = y + 20
-  const top = below + height > 884 ? Math.max(8, y - height - 20) : below
-  return [
-    {
-      tag: 'button',
-      attrs: {
-        'data-create-card-select-close': 'true',
-        'aria-label': 'Close select',
-        style:
-          'position: fixed; inset: 0px; z-index: 40; cursor: default; background: transparent; border: 0px;',
-        type: 'button',
-      },
-      children: [],
-    },
-    {
-      tag: 'div',
-      className:
-        'relative z-50 min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md transition duration-200 ease-out motion-reduce:transition-none',
-      attrs: {
-        role: 'listbox',
-        'aria-orientation': 'vertical',
-        'aria-labelledby': id,
-        'data-enter': '',
-        'data-transition': '',
-        'data-slot': 'select-content',
-        id: `${id.replace(/-button$/, '')}-items`,
-        tabindex: '0',
-        'data-side': 'bottom',
-        'data-align': 'start',
-        'data-placement': 'bottom',
-        style: `position: fixed; margin: 0px; left: ${String(left)}px; top: ${String(top)}px; width: ${String(width)}px;`,
-      },
-      children: [
-        {
-          tag: 'div',
-          className: 'w-full scroll-my-1 p-1',
-          children: options.map(option => ({
-            tag: 'div',
-            className:
-              "group relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none data-[active]:bg-accent data-[active]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
-            attrs: {
-              role: 'option',
-              'aria-selected': option === selected ? 'true' : 'false',
-              ...(option === selected ? { 'data-selected': '' } : {}),
-              'data-create-card-option': id,
-              'data-create-card-value': option,
-            },
-            children: [
-              {
-                tag: 'span',
-                className: `absolute right-2 flex size-3.5 items-center justify-center ${option === selected ? 'opacity-100' : 'opacity-0'}`,
-                children: [
-                  {
-                    tag: 'img',
-                    className: 'size-4 dark:invert',
-                    attrs: {
-                      src: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 6 9 17l-5-5%22/%3E%3C/svg%3E',
-                      alt: '',
-                      'aria-hidden': 'true',
-                    },
-                    children: [],
-                  },
-                ],
-              },
-              { tag: 'span', children: [option] },
-            ],
-          })),
-        },
-      ],
-    },
-  ]
-}
-const createCardMenuItems = (id: string): readonly string[] | undefined =>
-  id.startsWith('recent-transactions-menu-')
-    ? ['View details', 'Add note', 'Categorize', 'Dispute']
-    : id === 'payments-account-options-trigger'
-      ? ['Profile', 'Statements', 'Documents']
-      : undefined
-const createCardMenuPopoverDom = (
-  id: string,
-  x: number,
-  y: number,
-): readonly any[] => {
-  const items = createCardMenuItems(id) ?? []
-  const rightAligned = id.startsWith('recent-transactions-menu-')
-  const width = 128
-  const left = rightAligned ? x + 16 - width : x - 16
-  const top = y + (rightAligned ? 24 : 26)
-  return [
-    {
-      tag: 'button',
-      attrs: {
-        'data-create-card-select-close': 'true',
-        'aria-label': 'Close menu',
-        style:
-          'position: fixed; inset: 0px; z-index: 40; cursor: default; background: transparent; border: 0px;',
-        type: 'button',
-      },
-      children: [],
-    },
-    {
-      tag: 'div',
-      className: `absolute z-50 min-w-[8rem] overflow-visible rounded-md border bg-popover p-1 text-popover-foreground shadow-md ${rightAligned ? 'right-0' : 'left-0'}`,
-      attrs: {
-        role: 'menu',
-        'aria-orientation': 'vertical',
-        'aria-labelledby': id,
-        'data-slot': 'menu-content',
-        style: `position: fixed; margin: 0px; left: ${String(left)}px; top: ${String(top)}px; width: ${String(width)}px;`,
-      },
-      children: [
-        ...(rightAligned
-          ? []
-          : [
-              {
-                tag: 'div',
-                className: 'px-2 py-1.5 text-sm font-medium',
-                children: [],
-              },
-            ]),
-        ...items.map((item, index) => ({
-          tag: 'div',
-          className:
-            "relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[active=true]:bg-accent data-[active=true]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-          attrs: {
-            role: 'menuitem',
-            'data-active': index === 0 ? 'true' : 'false',
-            tabindex: index === 0 ? '0' : '-1',
-            'data-create-card-select-close': 'true',
-          },
-          children: [{ tag: 'span', className: 'flex-1', children: [item] }],
-        })),
-      ],
-    },
-  ]
 }
 const createSlug = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
@@ -989,113 +819,8 @@ const createSectionKind = (text: string | undefined) =>
               ? 'motion'
               : undefined
 const createCalendarDateKey = (date: Date): string =>
-  `${String(date.getFullYear())}-${String(date.getMonth() + 1)}-${String(date.getDate())}`
-const createCalendarMonthName = (date: Date): string =>
-  date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-const createCalendarDayName = (date: Date): string =>
-  date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  })
-const createCalendarParse = (key: string): Date => {
-  const [year = 2026, month = 11, day = 29] = key.split('-').map(Number)
-  return new Date(year, month - 1, day)
-}
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 const createCalendarTodayKey = () => createCalendarDateKey(new Date())
-const createCalendarShiftedKey = (key: string, offset: number): string => {
-  const date = createCalendarParse(key)
-  const day = date.getDate()
-  date.setDate(1)
-  date.setMonth(date.getMonth() + offset)
-  const last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
-  date.setDate(Math.min(day, last))
-  return createCalendarDateKey(date)
-}
-const createCalendarWalk = (node: any, visit: (node: any) => void): void => {
-  if (typeof node === 'string') return
-  visit(node)
-  for (const child of node.children ?? []) createCalendarWalk(child, visit)
-}
-const createCalendarChildren = (
-  children: readonly any[],
-  monthOffset: number,
-  selectedDate: string,
-  focusDate: string,
-): readonly any[] => {
-  const root = { children: [...children] }
-  let heading: any
-  let grid: any
-  createCalendarWalk(root, node => {
-    if (node.attrs?.id === 'upcoming-payments-calendar-heading') heading = node
-    if (node.attrs?.id === 'upcoming-payments-calendar-grid') grid = node
-    if (node.attrs?.['aria-label'] === 'Previous month')
-      node.attrs = { ...node.attrs, 'data-create-calendar-nav': 'previous' }
-    if (node.attrs?.['aria-label'] === 'Next month')
-      node.attrs = { ...node.attrs, 'data-create-calendar-nav': 'next' }
-  })
-  if (heading === undefined || grid === undefined) return children
-  const focus = createCalendarParse(focusDate)
-  const visible = new Date(focus.getFullYear(), focus.getMonth(), 1)
-  const label = createCalendarMonthName(visible)
-  heading.children = (heading.children ?? []).map((child: any) =>
-    typeof child === 'string' && /^\w+ \d{4}$/.test(child) ? label : child,
-  )
-  const rows = grid.children ?? []
-  const rowTemplate = JSON.parse(JSON.stringify(rows[1]))
-  const cellTemplate = JSON.parse(JSON.stringify(rowTemplate?.children?.[0]))
-  if (rowTemplate === undefined || cellTemplate === undefined) return children
-  const first = new Date(visible.getFullYear(), visible.getMonth(), 1)
-  const start = new Date(first)
-  start.setDate(first.getDate() - first.getDay())
-  const today = createCalendarTodayKey()
-  grid.attrs = {
-    ...grid.attrs,
-    'aria-label': `Calendar, ${label}`,
-    'aria-activedescendant': `upcoming-payments-calendar-cell-${focusDate}`,
-  }
-  grid.children = [
-    rows[0],
-    ...Array.from({ length: 6 }, (_, rowIndex) => {
-      const row = JSON.parse(JSON.stringify(rowTemplate))
-      const rowStart = new Date(start)
-      rowStart.setDate(start.getDate() + rowIndex * 7)
-      row.attrs = {
-        ...row.attrs,
-        'aria-rowindex': String(rowIndex + 2),
-        'aria-label': `Week of ${createCalendarDayName(rowStart).replace(/^\w+, /, '')}`,
-      }
-      row.children = Array.from({ length: 7 }, (_, columnIndex) => {
-        const cell = JSON.parse(JSON.stringify(cellTemplate))
-        const date = new Date(rowStart)
-        date.setDate(rowStart.getDate() + columnIndex)
-        const key = createCalendarDateKey(date)
-        const selected = key === selectedDate
-        cell.attrs = {
-          ...cell.attrs,
-          'aria-selected': selected ? 'true' : 'false',
-          'aria-colindex': String(columnIndex + 1),
-          id: `upcoming-payments-calendar-cell-${key}`,
-          ...(key === today ? { 'data-today': '' } : {}),
-          ...(selected ? { 'data-selected': '' } : {}),
-        }
-        const button = cell.children?.[0]
-        if (button !== undefined && typeof button !== 'string') {
-          button.attrs = {
-            ...button.attrs,
-            'aria-label': createCalendarDayName(date),
-            'data-create-calendar-day': key,
-          }
-          button.children = [String(date.getDate())]
-        }
-        return cell
-      })
-      return row
-    }),
-  ]
-  return root.children
-}
 
 const transformCreateNode = (
   node: any,
@@ -1117,11 +842,29 @@ const transformCreateNode = (
   faqOpen: number,
   shade: number,
   sliderValues: readonly string[],
-  calendarMonthOffset: number,
   calendarSelected: string,
-  calendarFocus: string,
 ): any => {
   if (typeof node === 'string') {
+    if (node === '$2500.00') {
+      const amount = Number(
+        createFieldValue(sliderValues, payoutSliderId) ?? 2500,
+      )
+      const currency =
+        createFieldValue(
+          fieldValues,
+          'payout-threshold-currency-button',
+        )?.slice(0, 3) ?? 'USD'
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency,
+        useGrouping: false,
+      }).format(amount)
+    }
+    if (
+      node ===
+      'Open the Ledger mobile app and scan this code to link your device.'
+    )
+      return 'Scan this demo code to open the CreaseUI project.'
     const replacement = createFaqContent[
       ['General', 'Billing', 'Goals'][faqTab] ?? 'General'
     ]?.find(([source]) => source === node)?.[1]
@@ -1214,90 +957,59 @@ const transformCreateNode = (
       : ' bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground'
   }
   const attrs = { ...(node.attrs ?? {}) }
+  if (attrs.role === 'radiogroup' && attrs['aria-label'] === 'Receiving Method')
+    attrs['data-create-receiving-method'] =
+      createFieldValue(checks, 'receiving-method-choice-option-1') === 'true'
+        ? '1'
+        : '0'
+  if (node.tag === 'img' && className === 'h-50 w-full')
+    attrs['data-create-stock-chart'] =
+      createFieldValue(fieldValues, 'stock-performance-ticker-button') ?? 'VOO'
+  const selectTrigger = node.children?.find(
+    (child: any) =>
+      typeof child !== 'string' &&
+      typeof child.attrs?.id === 'string' &&
+      Object.hasOwn(boardSelects, child.attrs.id),
+  )
+  if (selectTrigger !== undefined) {
+    const id = selectTrigger.attrs.id
+    attrs['data-create-board-select'] = id
+    const value = createFieldValue(fieldValues, id)
+    if (value !== undefined) attrs['data-create-board-value'] = value
+  }
   if (
     node.tag === 'div' &&
     className === 'bg-muted-foreground transition-all duration-300' &&
     attrs.style === 'height: 50%;'
   )
-    attrs.style = `height: ${String(createFieldValue(sliderValues, 'roller-shades-position-thumb') ?? shade)}%;`
+    attrs.style = `height: ${shade}%;`
+  if (attrs.id === 'upcoming-payments-calendar') {
+    attrs['data-create-calendar-selected'] = calendarSelected
+    attrs['data-create-calendar-today'] = createCalendarTodayKey()
+  }
+  const sliderId = attrs['data-slider-id']
+  if (sliderId === shadeSliderId)
+    attrs['data-create-slider-value'] = String(shade)
+  if (sliderId === payoutSliderId)
+    attrs['data-create-slider-value'] =
+      createFieldValue(sliderValues, sliderId) ?? '2500'
+  if (typeof sliderId === 'string' && sliderId.startsWith('kitchen-island-')) {
+    const index = ['brightness', 'color-temp', 'volume', 'fade'].indexOf(
+      sliderId.slice('kitchen-island-'.length),
+    )
+    const values =
+      createKitchenSceneValues[scene] ?? createKitchenSceneValues.Cooking!
+    attrs['data-create-slider-value'] =
+      createFieldValue(sliderValues, sliderId) ?? String(values[index] ?? 0)
+    if (createFieldValue(checks, 'kitchen-island-enabled-control') === 'false')
+      attrs['data-disabled'] = ''
+  }
   if (
-    attrs['data-slot'] === 'slider-range' &&
-    typeof attrs.style === 'string' &&
-    attrs.style.includes('width: 50%;')
+    node.tag === 'button' &&
+    ['Cooking', 'Dining', 'Nightlight', 'Focus'].includes(onlyText ?? '') &&
+    createFieldValue(checks, 'kitchen-island-enabled-control') === 'false'
   )
-    attrs.style = attrs.style.replace(
-      'width: 50%;',
-      `width: ${String(createFieldValue(sliderValues, 'roller-shades-position-thumb') ?? shade)}%;`,
-    )
-  if (attrs.id === 'roller-shades-position-thumb') {
-    const shadeValue = Number(createFieldValue(sliderValues, attrs.id) ?? shade)
-    attrs['aria-valuenow'] = String(shadeValue)
-    if (typeof attrs.style === 'string')
-      attrs.style = attrs.style.replace(
-        'left: 50%;',
-        `left: ${String(shadeValue)}%;`,
-      )
-  }
-  const kitchenValues = createKitchenSceneValues[scene] ?? [90, 70, 30, 0]
-  const createSliderId = attrs.id?.match(
-    /^(kitchen-island-(?:brightness|color-temp|volume|fade)|roller-shades-position)-thumb$/,
-  )?.[1]
-  if (createSliderId !== undefined) attrs['data-create-slider'] = attrs.id
-  const kitchenControl = attrs.id?.match(
-    /^kitchen-island-(brightness|color-temp|volume|fade)-thumb$/,
-  )?.[1]
-  if (kitchenControl !== undefined) {
-    const controlIndex = ['brightness', 'color-temp', 'volume', 'fade'].indexOf(
-      kitchenControl,
-    )
-    const value = Number(
-      createFieldValue(sliderValues, attrs.id ?? '') ??
-        kitchenValues[controlIndex] ??
-        0,
-    )
-    attrs['aria-valuenow'] = String(value)
-    if (typeof attrs.style === 'string')
-      attrs.style = attrs.style.replace(
-        /left: \d+%;/,
-        `left: ${String(value)}%;`,
-      )
-  }
-  const kitchenTrack = attrs['data-slider-track-id']?.match(
-    /^kitchen-island-(brightness|color-temp|volume|fade)$/,
-  )?.[1]
-  if (kitchenTrack !== undefined) {
-    const controlIndex = ['brightness', 'color-temp', 'volume', 'fade'].indexOf(
-      kitchenTrack,
-    )
-    const value = Number(
-      createFieldValue(sliderValues, `kitchen-island-${kitchenTrack}-thumb`) ??
-        kitchenValues[controlIndex] ??
-        0,
-    )
-    const firstChild = node.children?.[0]
-    if (
-      firstChild !== undefined &&
-      typeof firstChild !== 'string' &&
-      firstChild.attrs?.['data-slot'] === 'slider-range' &&
-      typeof firstChild.attrs.style === 'string'
-    )
-      node = {
-        ...node,
-        children: [
-          {
-            ...firstChild,
-            attrs: {
-              ...firstChild.attrs,
-              style: firstChild.attrs.style.replace(
-                /width: \d+%;/,
-                `width: ${String(value)}%;`,
-              ),
-            },
-          },
-          ...(node.children ?? []).slice(1),
-        ],
-      }
-  }
+    attrs.disabled = ''
   const faqPrefix = ['general', 'billing', 'goals'][faqTab] ?? 'general'
   const faqItemId = attrs.id?.match(/^faq-general-item-item-(\d+)-button$/)?.[1]
   if (faqItemId !== undefined) {
@@ -1361,6 +1073,8 @@ const transformCreateNode = (
   if (className.includes('create-board-theme')) {
     attrs['data-crease-style'] = config.style
     attrs['data-icon-library'] = config.iconLibrary
+    if (canvas === 'board' && className.includes('grid-cols-7'))
+      attrs['data-create-board'] = ''
   }
   if (
     node.tag === 'input' &&
@@ -1407,10 +1121,14 @@ const transformCreateNode = (
               ? 'Open'
               : shade === 100
                 ? 'Closed'
-                : 'Half'
+                : shade === 50
+                  ? 'Half'
+                  : ''
       attrs['data-create-toggle-group'] = toggleGroup
       attrs['data-create-toggle-value'] = onlyText
       attrs['aria-pressed'] = current === onlyText ? 'true' : 'false'
+      if (current === onlyText) attrs['data-pressed'] = ''
+      else delete attrs['data-pressed']
     }
   }
   if (
@@ -1434,29 +1152,36 @@ const transformCreateNode = (
   }
   const createFaqIndex = attrs.id?.match(/^faq-tabs-tab-(\d+)$/)?.[1]
   if (createFaqIndex !== undefined) {
+    const active = Number(createFaqIndex) === faqTab
     attrs['data-create-faq-tab'] = createFaqIndex
-    attrs['aria-selected'] =
-      Number(createFaqIndex) === faqTab ? 'true' : 'false'
+    attrs['aria-selected'] = String(active)
+    attrs.tabindex = active ? '0' : '-1'
+    if (active) attrs['aria-controls'] = `faq-tabs-panel-${faqTab}`
+    else delete attrs['aria-controls']
+  }
+  if (attrs.id === 'faq-tabs-panel-0') {
+    attrs.id = `faq-tabs-panel-${faqTab}`
+    attrs['aria-labelledby'] = `faq-tabs-tab-${faqTab}`
   }
   const cardMenuItems =
-    typeof attrs.id === 'string' ? createCardMenuItems(attrs.id) : undefined
+    typeof attrs.id === 'string' ? boardMenuItems(attrs.id) : undefined
   if (cardMenuItems !== undefined && typeof attrs.id === 'string') {
-    attrs['data-create-card-select'] = attrs.id
+    attrs['data-create-board-menu'] = attrs.id
+    attrs['aria-label'] ??= createNodeText(node).trim()
     attrs['aria-expanded'] =
       openPicker === `menu:${attrs.id}` ? 'true' : 'false'
   }
-  const cardSelectOptions =
-    typeof attrs.id === 'string' ? createCardSelectOptions[attrs.id] : undefined
-  if (cardSelectOptions !== undefined && typeof attrs.id === 'string') {
-    attrs['data-create-card-select'] = attrs.id
-    attrs['aria-expanded'] =
-      openPicker === `select:${attrs.id}` ? 'true' : 'false'
-  }
   const createActionText = node.tag === 'button' ? createNodeText(node) : ''
+  if (
+    createActionText === 'Reset' &&
+    className.includes('bg-background shadow-xs')
+  )
+    attrs['data-create-action'] = 'Reset preferences'
   if (
     createActionText === 'Apply Preset' ||
     createActionText === 'Shuffle' ||
-    createActionText === 'Reset' ||
+    (createActionText === 'Reset' &&
+      attrs['data-create-action'] === undefined) ||
     createActionText === 'Copy Registry JSON' ||
     createActionText === 'Copied'
   )
@@ -1511,28 +1236,9 @@ const transformCreateNode = (
       faqOpen,
       shade,
       sliderValues,
-      calendarMonthOffset,
       calendarSelected,
-      calendarFocus,
     ),
   )
-  if (attrs.id === 'upcoming-payments-calendar')
-    children = [
-      ...createCalendarChildren(
-        children,
-        calendarMonthOffset,
-        calendarSelected,
-        createCalendarShiftedKey(calendarFocus, calendarMonthOffset),
-      ),
-    ]
-  if (cardSelectOptions !== undefined && typeof attrs.id === 'string') {
-    const selected =
-      createFieldValue(fieldValues, attrs.id) ?? cardSelectOptions[0] ?? ''
-    children = updateCreateSelectTriggerChildren(
-      { children },
-      selected,
-    ).children
-  }
   if (
     node.tag === 'div' &&
     className === 'mt-2 space-y-2' &&
@@ -1682,16 +1388,51 @@ const createPageDom = (
   faqOpen: number,
   shade: number,
   sliderValues: readonly string[],
-  calendarMonthOffset: number,
   calendarSelected: string,
-  calendarFocus: string,
+  mobileCustomizerOpen: boolean,
   drawer = false,
 ) => {
   const config = createConfig(presetCode)
-  const customizer =
+  const capturedCustomizer =
     section === 'tokens'
       ? createDom[2]
       : (createSectionDom[section] ?? createDom[2])
+  const customizer =
+    typeof capturedCustomizer === 'object' && !drawer
+      ? {
+          ...capturedCustomizer,
+          attrs: {
+            ...capturedCustomizer.attrs,
+            id: 'create-customizer',
+            'data-create-customizer-panel': mobileCustomizerOpen
+              ? 'open'
+              : 'closed',
+          },
+        }
+      : capturedCustomizer
+  const capturedToolbar = createDom[0]
+  const toolbar =
+    typeof capturedToolbar === 'object'
+      ? {
+          ...capturedToolbar,
+          attrs: { ...capturedToolbar.attrs, 'data-create-canvas-toolbar': '' },
+          children: [
+            ...(capturedToolbar.children ?? []),
+            {
+              tag: 'button',
+              className:
+                'create-customizer-toggle rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground',
+              attrs: {
+                type: 'button',
+                'data-create-customizer-toggle': '',
+                'aria-expanded': String(mobileCustomizerOpen),
+                'aria-controls': 'create-customizer',
+              },
+              children: [mobileCustomizerOpen ? 'Close theme' : 'Theme'],
+            },
+          ],
+        }
+      : capturedToolbar
   const nodes = drawer
     ? typeof customizer === 'object'
       ? [
@@ -1706,7 +1447,7 @@ const createPageDom = (
         ]
       : []
     : [
-        createDom[0],
+        toolbar,
         canvas === 'board'
           ? createDom[1]
           : (createCanvasDom[canvas] ?? createDom[1]),
@@ -1733,9 +1474,7 @@ const createPageDom = (
       faqOpen,
       shade,
       sliderValues,
-      calendarMonthOffset,
       calendarSelected,
-      calendarFocus,
     ),
   )
 }
@@ -4278,11 +4017,8 @@ const Docs = Html.component({
     createFaqOpen: Schema.Number,
     createShade: Schema.Number,
     createSliderValues: Schema.Array(Schema.String),
-    createCalendarMonthOffset: Schema.Number,
     createCalendarSelected: Schema.String,
-    createCalendarFocus: Schema.String,
-    createCardSelectX: Schema.Number,
-    createCardSelectY: Schema.Number,
+    createMobileCustomizerOpen: Schema.Boolean,
     chartVariants: Schema.Array(Schema.String),
     chartOpenSelect: Schema.String,
     landingShowcase: Schema.String,
@@ -4348,11 +4084,8 @@ const Docs = Html.component({
     createFaqOpen: 0,
     createShade: 50,
     createSliderValues: [],
-    createCalendarMonthOffset: 0,
     createCalendarSelected: createCalendarTodayKey(),
-    createCalendarFocus: createCalendarTodayKey(),
-    createCardSelectX: 0,
-    createCardSelectY: 0,
+    createMobileCustomizerOpen: false,
     chartVariants: [],
     chartOpenSelect: '',
     landingShowcase: 'dashboard',
@@ -4488,28 +4221,17 @@ const Docs = Html.component({
         createPresetInput: code => updateCreateConfig(code, { iconLibrary }),
         createPresetError: '',
       }),
-    ClickedCreateCalendarNavigation: ($, { direction }) =>
-      $.evolve({
-        createCalendarFocus: current =>
-          createCalendarShiftedKey(current, direction === 'previous' ? -1 : 1),
-      }),
     SelectedCreateCalendarDay: ($, { date }) =>
       $.evolve({
         createCalendarSelected: date,
-        createCalendarFocus: date,
       }),
-    ToggledCreateCardSelect: ($, { id, x, y }) =>
+    ToggledCreateCustomizer: $ =>
       $.evolve({
-        createOpenPicker: current => {
-          const key =
-            createCardMenuItems(id) !== undefined
-              ? `menu:${id}`
-              : `select:${id}`
-          return current === key ? '' : key
-        },
-        createCardSelectX: x,
-        createCardSelectY: y,
+        createMobileCustomizerOpen: open => !open,
+        createOpenPicker: '',
       }),
+    OpenedCreateBoardMenu: ($, { id }) =>
+      $.evolve({ createOpenPicker: `menu:${id}` }),
     SelectedCreateCardOption: ($, { id, value }) =>
       $.evolve({
         createOpenPicker: '',
@@ -4518,7 +4240,7 @@ const Docs = Html.component({
           `${id}\0${value}`,
         ],
       }),
-    ClosedCreateCardSelect: $ => $.evolve({ createOpenPicker: '' }),
+    ClosedCreatePicker: $ => $.evolve({ createOpenPicker: '' }),
     ToggledCreatePicker: ($, { picker }) =>
       $.evolve({
         createOpenPicker: current => (current === picker ? '' : picker),
@@ -4552,53 +4274,22 @@ const Docs = Html.component({
         createPresetCopied: false,
         createPresetError: '',
       }),
-    PressedCreateSliderKey: ($, { id, key }) => {
-      const currentOf = (entries: readonly string[]) => {
-        if (id === 'roller-shades-position-thumb')
-          return Number(createFieldValue(entries, id) ?? $.model.createShade)
-        const control = id.match(
-          /^kitchen-island-(brightness|color-temp|volume|fade)-thumb$/,
-        )?.[1]
-        const sceneValues = createKitchenSceneValues[$.model.createScene] ?? [
-          90, 70, 30, 0,
-        ]
-        const index = ['brightness', 'color-temp', 'volume', 'fade'].indexOf(
-          control ?? '',
-        )
-        return Number(createFieldValue(entries, id) ?? sceneValues[index] ?? 0)
-      }
-      const delta =
-        key === 'ArrowRight' || key === 'ArrowUp'
-          ? 1
-          : key === 'ArrowLeft' || key === 'ArrowDown'
-            ? -1
-            : undefined
-      const next =
-        key === 'Home'
-          ? 0
-          : key === 'End'
-            ? 100
-            : delta === undefined
-              ? undefined
-              : Math.max(
-                  0,
-                  Math.min(100, currentOf($.model.createSliderValues) + delta),
-                )
-      if (next === undefined) return $.evolve({})
-      return $.evolve({
-        createSliderValues: entries => [
-          ...entries.filter(entry => !entry.startsWith(`${id}\0`)),
-          `${id}\0${String(next)}`,
-        ],
-      })
-    },
-    DraggedCreateSlider: ($, { id, value }) =>
+    ResetCreatePreferences: $ =>
       $.evolve({
-        createSliderValues: entries => [
-          ...entries.filter(entry => !entry.startsWith(`${id}\0`)),
-          `${id}\0${String(Math.max(0, Math.min(100, Math.round(value))))}`,
-        ],
+        createChecks: entries =>
+          entries.filter(entry => !entry.startsWith('preferences-')),
+        createFieldValues: entries =>
+          entries.filter(entry => !entry.startsWith('preferences-')),
       }),
+    DraggedCreateSlider: ($, { id, value }) =>
+      id === shadeSliderId
+        ? $.evolve({ createShade: value })
+        : $.evolve({
+            createSliderValues: entries => [
+              ...entries.filter(entry => !entry.startsWith(`${id}\0`)),
+              `${id}\0${String(value)}`,
+            ],
+          }),
     ClickedCreateFaqItem: ($, { index }) =>
       $.evolve({ createFaqOpen: $.model.createFaqOpen === index ? -1 : index }),
     SelectedCreateFaqTab: ($, { index }) =>
@@ -4617,6 +4308,9 @@ const Docs = Html.component({
         const selected = id.endsWith('-0') ? '0' : '1'
         return $.evolve({
           createChecks: [
+            ...currentEntries.filter(
+              entry => !entry.startsWith('receiving-method-choice-option-'),
+            ),
             `receiving-method-choice-option-0\0${selected === '0' ? 'true' : 'false'}`,
             `receiving-method-choice-option-1\0${selected === '1' ? 'true' : 'false'}`,
           ],
@@ -4651,7 +4345,14 @@ const Docs = Html.component({
       const entries = Object.entries(nextValues).map(
         ([key, value]) => `${key}\0${value}`,
       )
-      return $.evolve({ createChecks: entries })
+      return $.evolve({
+        createChecks: [
+          ...currentEntries.filter(
+            entry => !entry.startsWith('notification-settings-'),
+          ),
+          ...entries,
+        ],
+      })
     },
     SelectedCreateToggle: ($, { group, value }) =>
       $.evolve(
@@ -4921,7 +4622,7 @@ const Docs = Html.component({
     const dismiss = model.searchOpen
       ? DocsMessage.ClosedSearch()
       : model.createOpenPicker !== ''
-        ? DocsMessage.ClosedCreateCardSelect()
+        ? DocsMessage.ClosedCreatePicker()
         : model.themeLabOpen
           ? DocsMessage.ClosedThemeLab()
           : undefined
@@ -4983,11 +4684,8 @@ const Docs = Html.component({
       createFaqOpen,
       createShade,
       createSliderValues,
-      createCalendarMonthOffset,
       createCalendarSelected,
-      createCalendarFocus,
-      createCardSelectX,
-      createCardSelectY,
+      createMobileCustomizerOpen,
       chartVariants,
       chartOpenSelect,
       landingShowcase,
@@ -5032,6 +4730,7 @@ const Docs = Html.component({
       ? 'CreaseUI for Effect UI'
       : `${pageTitle} · CreaseUI for Effect UI`
     const groups = groupedEntries(query)
+    const createIconLibrary = createConfig(createPresetCode).iconLibrary
     const createEditor = (drawer = false) => [
       ...createPageDom(
         createCanvas,
@@ -5051,73 +4750,57 @@ const Docs = Html.component({
         createFaqOpen,
         createShade,
         createSliderValues,
-        createCalendarMonthOffset,
         createCalendarSelected,
-        createCalendarFocus,
+        createMobileCustomizerOpen,
         drawer,
-      ).map(node => renderSerialized(h, node) as never),
+      ).map(
+        node =>
+          renderSerialized(h, node, element =>
+            renderCreateBoardControl(h, element, createIconLibrary),
+          ) as never,
+      ),
       ...(createOpenPicker === ''
         ? []
-        : createOpenPicker.startsWith('menu:')
-          ? createCardMenuPopoverDom(
-              createOpenPicker.slice('menu:'.length),
-              createCardSelectX,
-              createCardSelectY,
-            ).map(node => renderSerialized(h, node) as never)
-          : createOpenPicker.startsWith('select:')
-            ? createCardSelectPopoverDom(
-                createOpenPicker.slice('select:'.length),
-                createFieldValue(
-                  createFieldValues,
-                  createOpenPicker.slice('select:'.length),
-                ) ??
-                  createCardSelectOptions[
-                    createOpenPicker.slice('select:'.length)
-                  ]?.[0] ??
-                  '',
-                createCardSelectX,
-                createCardSelectY,
-              ).map(node => renderSerialized(h, node) as never)
-            : createOpenPicker.startsWith('token:') &&
-                createColorPopoverDom.accent !== undefined
+        : createOpenPicker.startsWith('token:') &&
+            createColorPopoverDom.accent !== undefined
+          ? [
+              renderSerialized(
+                h,
+                transformCreateTokenPopover(
+                  createColorPopoverDom.accent,
+                  createOpenPicker.slice('token:'.length),
+                  presetTokens(
+                    createConfig(createPresetCode),
+                    createTokenScheme === 'dark' ? 'dark' : 'light',
+                  )[createOpenPicker.slice('token:'.length)] ?? '',
+                  createTokenPickerY,
+                ),
+              ) as never,
+            ]
+          : createPickerPopoverDom[createOpenPicker] !== undefined
+            ? [
+                renderSerialized(
+                  h,
+                  transformCreatePickerPopover(
+                    createPickerPopoverDom[createOpenPicker],
+                    createOpenPicker,
+                    createConfig(createPresetCode),
+                  ),
+                ) as never,
+              ]
+            : createColorPopoverDom[createOpenPicker] !== undefined
               ? [
                   renderSerialized(
                     h,
-                    transformCreateTokenPopover(
-                      createColorPopoverDom.accent,
-                      createOpenPicker.slice('token:'.length),
-                      presetTokens(
-                        createConfig(createPresetCode),
-                        createTokenScheme === 'dark' ? 'dark' : 'light',
-                      )[createOpenPicker.slice('token:'.length)] ?? '',
-                      createTokenPickerY,
+                    transformCreateColorPopover(
+                      createColorPopoverDom[createOpenPicker],
+                      createOpenPicker,
+                      createConfig(createPresetCode),
+                      createFieldValues,
                     ),
                   ) as never,
                 ]
-              : createPickerPopoverDom[createOpenPicker] !== undefined
-                ? [
-                    renderSerialized(
-                      h,
-                      transformCreatePickerPopover(
-                        createPickerPopoverDom[createOpenPicker],
-                        createOpenPicker,
-                        createConfig(createPresetCode),
-                      ),
-                    ) as never,
-                  ]
-                : createColorPopoverDom[createOpenPicker] !== undefined
-                  ? [
-                      renderSerialized(
-                        h,
-                        transformCreateColorPopover(
-                          createColorPopoverDom[createOpenPicker],
-                          createOpenPicker,
-                          createConfig(createPresetCode),
-                          createFieldValues,
-                        ),
-                      ) as never,
-                    ]
-                  : []),
+              : []),
     ]
     const shell = h.div
       .class('effect-docs', dark ? 'dark' : 'light')
