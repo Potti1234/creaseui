@@ -143,10 +143,6 @@ type Drop = Omit<Extract<Message, { _tag: 'Dropped' }>, '_tag'>
 const locateCard = (board: Board, id: string) =>
   board.order.find(lane => board.lanes[lane].some(card => card.id === id))
 
-const canReceive = (board: Board, id: string, lane: Lane) =>
-  lane !== 'progress' ||
-  board.lanes.progress.filter(card => card.id !== id).length < 3
-
 const move = (board: Board, { kind, id, lane, before }: Drop): Board => {
   if (kind === 'lane') {
     if (!Schema.is(Lane)(id) || id === lane) return board
@@ -159,13 +155,7 @@ const move = (board: Board, { kind, id, lane, before }: Drop): Board => {
     from === undefined
       ? undefined
       : board.lanes[from].find(item => item.id === id)
-  if (
-    from === undefined ||
-    card === undefined ||
-    before === id ||
-    !canReceive(board, id, lane)
-  )
-    return board
+  if (from === undefined || card === undefined || before === id) return board
   const source = board.lanes[from].filter(item => item.id !== id)
   const target = from === lane ? source : [...board.lanes[lane]]
   const index = target.findIndex(item => item.id === before)
@@ -188,10 +178,7 @@ const keyboardPlacement = (
   const lane = locateCard(board, id)
   if (lane === undefined) return
   if (key === 'ArrowLeft' || key === 'ArrowRight') {
-    const ordered = direction === -1 ? [...board.order].reverse() : board.order
-    const target = ordered
-      .slice(ordered.indexOf(lane) + 1)
-      .find(item => canReceive(board, id, item))
+    const target = board.order[board.order.indexOf(lane) + direction]
     return target === undefined
       ? undefined
       : { kind, id, lane: target, before: null }
@@ -279,16 +266,11 @@ const TrackDrag = Mount.makeStream(
           const lane = laneNode?.dataset.kanbanLane
           const cardNode = at?.closest<HTMLElement>('[data-transfer-key]')
           const card = cardNode?.dataset.transferKey
-          const rejected =
-            pointer.kind === 'card' &&
-            laneNode?.dataset.kanbanFull === 'true' &&
-            pointer.source.closest('[data-kanban-lane]') !== laneNode
           const next =
             laneNode !== undefined &&
             laneNode !== null &&
             root.contains(laneNode) &&
-            Schema.is(Lane)(lane) &&
-            !rejected
+            Schema.is(Lane)(lane)
               ? laneNode
               : undefined
           if (next !== highlighted) {
@@ -607,9 +589,6 @@ export const ShowcaseKanban = Html.component({
                 role: 'group',
                 'aria-label': laneNames[lane],
                 'data-kanban-lane': lane,
-                'data-kanban-full': String(
-                  lane === 'progress' && model.board.lanes[lane].length >= 3,
-                ),
               })
               .children(
                 h.header

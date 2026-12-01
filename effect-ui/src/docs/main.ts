@@ -5197,12 +5197,6 @@ const Docs = Html.component({
                         )
                           return ShowcaseCheckout(h, {
                             key: 'showcase-checkout',
-                            onEmit: {
-                              ToggledSidebar: ({ mobile }) =>
-                                mobile
-                                  ? DocsMessage.ToggledBlockPreviewMobileSidebar()
-                                  : DocsMessage.ToggledBlockPreviewSidebar(),
-                            },
                           })
                         return undefined
                       }) as never,

@@ -143,18 +143,29 @@ const kanban = async (frame: FrameLocator, page: Page, narrow = false) => {
   const card = (name: string) =>
     lane(name).getByRole('button', { name: title, exact: true })
   if (!narrow) {
+    const review = lane('Review')
+    const emptyState = 'Empty state for archived projects'
     await drag(
       page,
-      card('Backlog'),
-      lane('In progress').getByRole('heading', { name: 'In progress' }),
+      lane('Backlog').getByRole('button', { name: emptyState, exact: true }),
+      review.getByRole('heading'),
     )
-    await card('Backlog').waitFor()
+    await review
+      .getByRole('button', { name: emptyState, exact: true })
+      .waitFor()
+    const progress = lane('In progress')
+    await drag(page, card('Backlog'), progress.getByRole('heading'))
+    await card('In progress').waitFor()
+    const bulkImport = 'Bulk import wizard for inventory'
     await drag(
       page,
-      card('Backlog'),
-      lane('Review').getByRole('heading', { name: 'Review' }),
+      lane('Backlog').getByRole('button', { name: bulkImport, exact: true }),
+      progress.getByRole('heading'),
     )
-    await card('Review').waitFor()
+    await progress
+      .getByRole('button', { name: bulkImport, exact: true })
+      .waitFor()
+    assert.equal(await progress.locator('[data-transfer-key]').count(), 5)
     await drag(
       page,
       lane('Backlog').getByRole('button', { name: 'Reorder Backlog column' }),
@@ -177,13 +188,27 @@ const kanban = async (frame: FrameLocator, page: Page, narrow = false) => {
     await card('Backlog').press('Space')
     await frame.locator('[data-transfer-key][aria-pressed="true"]').waitFor()
     await card('Backlog').press('ArrowRight')
-    await card('Review').and(frame.locator(':focus')).waitFor()
-    await card('Review').press('Escape')
+    await card('In progress').and(frame.locator(':focus')).waitFor()
+    await card('In progress').press('Escape')
     await card('Backlog').and(frame.locator(':focus')).waitFor()
   }
 }
 
+const checkoutHeader = async (frame: FrameLocator) => {
+  const breadcrumb = frame.getByRole('navigation', { name: 'Breadcrumb' })
+  await breadcrumb.getByText('Checkout', { exact: true }).waitFor()
+  await frame
+    .locator('header')
+    .getByRole('button', { name: 'Toggle Sidebar', exact: true })
+    .waitFor()
+  assert.equal(
+    await frame.locator('[data-showcase-block="checkout"] header').count(),
+    0,
+  )
+}
+
 const checkout = async (frame: FrameLocator) => {
+  await checkoutHeader(frame)
   const form = frame.getByRole('form', { name: 'Demo checkout' })
   await form.getByRole('button', { name: 'Pay $268.40', exact: true }).click()
   await form
@@ -298,7 +323,7 @@ try {
     .press('ArrowRight')
   await preview(page, 'Inbox', false)
   await kanban(await preview(page, 'Kanban'), page, true)
-  await preview(page, 'Checkout')
+  await checkoutHeader(await preview(page, 'Checkout'))
   await page
     .locator('#showcase')
     .getByRole('link', { name: 'View code' })

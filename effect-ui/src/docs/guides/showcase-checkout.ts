@@ -2,15 +2,7 @@ import { Command, UiSchema, type View } from '@effect/ui'
 import { Html, HtmlCommand } from '@effect/ui/html'
 import { Schema } from 'effect'
 
-import {
-  Button,
-  Field,
-  Form,
-  Icon,
-  Input,
-  RadioGroup,
-  Select,
-} from '#components'
+import { Button, Field, Form, Input, RadioGroup, Select } from '#components'
 
 const Delivery = Schema.Literals(['standard', 'express', 'pickup'])
 const deliveries = [
@@ -69,11 +61,7 @@ const payment = [
 ] as const
 const Fields = Schema.Record(Schema.String, Schema.String)
 const CheckoutInput = Html.ref('ShowcaseCheckoutInput', 'input')
-const Events = UiSchema.TaggedEnum({
-  ToggledSidebar: { mobile: Schema.Boolean },
-})
 const Message = UiSchema.TaggedEnum({
-  ToggledSidebar: { mobile: Schema.Boolean },
   Edited: { name: Schema.String, value: Schema.String },
   SelectedCountry: { value: Schema.String },
   ToggledCountry: { open: Schema.Boolean },
@@ -101,11 +89,9 @@ export const ShowcaseCheckout = Html.component({
     confirmed: Schema.Boolean,
   }),
   message: Message,
-  events: Events,
 }).make({
   init: initial,
   update: {
-    ToggledSidebar: ($, event) => $.emit(event),
     Edited: ($, { name, value }) => {
       const { [name]: _cleared, ...errors } = $.model.errors
       return $.evolve({ fields: { ...$.model.fields, [name]: value }, errors })
@@ -191,15 +177,6 @@ export const ShowcaseCheckout = Html.component({
       h.section
         .class('grid min-w-0 gap-4 rounded-xl border bg-card p-4')
         .children(h.h2.class('font-semibold').children(title), ...children)
-    const sidebar = (mobile: boolean) =>
-      Button(h, {
-        variant: 'ghost',
-        size: 'icon-sm',
-        className: mobile ? 'md:hidden' : 'hidden md:inline-flex',
-        onPress: Message.ToggledSidebar({ mobile }),
-      })
-        .attr('aria-label', 'Toggle Sidebar')
-        .children(Icon(h, { name: 'panel-left', size: 'sm' }))
     const line = (label: string, price: string) =>
       h.div
         .class('flex items-baseline justify-between gap-3')
@@ -211,13 +188,6 @@ export const ShowcaseCheckout = Html.component({
       .class('min-w-0')
       .attr('data-showcase-block', 'checkout')
       .children(
-        h.header
-          .class('flex items-center gap-2 border-b p-4')
-          .children(
-            sidebar(true),
-            sidebar(false),
-            h.h1.class('font-semibold').children('Checkout'),
-          ),
         model.confirmed
           ? h.section
               .class('m-4 grid max-w-lg gap-4 rounded-xl border bg-card p-5')
