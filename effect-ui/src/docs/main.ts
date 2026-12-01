@@ -2301,7 +2301,6 @@ const guideLinks = [
   { href: '/docs/getting-started', label: 'Get Started' },
   { href: '/docs/theming', label: 'Theming' },
   { href: '/docs/lint', label: 'Lint rules' },
-  { href: '/docs/tutorial', label: 'Tutorial' },
 ]
 
 const componentLink = (
