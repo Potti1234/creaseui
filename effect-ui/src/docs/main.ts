@@ -2578,6 +2578,22 @@ const sectionHeading = (h: DocHtml, id: string, title: string) =>
         .children('#'),
     )
 
+const docsCodeBlock = (
+  h: DocHtml,
+  id: string,
+  code: string,
+  language = 'typescript',
+  container: 'card' | 'section' = 'card',
+) =>
+  CodeBlock(h, {
+    id: `${id}-code`,
+    language,
+    languageLabel: false,
+    props: { code },
+    width: '100%',
+    container,
+  })
+
 const codePanel = (
   h: DocHtml,
   id: string,
@@ -2590,16 +2606,9 @@ const codePanel = (
       id: inputId,
       type: 'checkbox',
     }),
-    h.div.class('docs-code-clip').children(
-      CodeBlock(h, {
-        id: `${id}-code`,
-        language,
-        languageLabel: false,
-        props: { code },
-        width: '100%',
-        container: 'section',
-      }),
-    ),
+    h.div
+      .class('docs-code-clip')
+      .children(docsCodeBlock(h, id, code, language, 'section')),
     h.label
       .class('docs-code-expander')
       .attrs({ for: inputId })
@@ -2816,7 +2825,7 @@ const component = (
             .children(
               'CLI (npm / pnpm / yarn / bun) · Manual: copy the registry-owned source into your app',
             ),
-          codePanel(
+          docsCodeBlock(
             h,
             `docs-${slug}-installation`,
             `npx shadcn@latest add @crease-effect/effect-${slug}`,
@@ -2828,7 +2837,7 @@ const component = (
         .class('docs-section')
         .children(
           sectionHeading(h, 'usage', 'Usage'),
-          codePanel(h, `docs-${slug}-usage`, usage),
+          docsCodeBlock(h, `docs-${slug}-usage`, usage),
         ),
       (metadata.sections ?? []).map(section =>
         h.section
