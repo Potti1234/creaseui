@@ -16,6 +16,7 @@
     "docs:validate:data": "tsx scripts/validate-data-views.ts",
     "docs:validate:showcase": "tsx scripts/validate-landing-showcase.ts",
     "docs:validate:create": "tsx scripts/validate-create-board.ts",
+    "docs:validate:blocks": "tsx scripts/validate-blocks.ts",
     "registry:build": "npx --yes shadcn@latest build registry.json --cwd .. --output effect-ui/.registry"
   },
   "dependencies": {

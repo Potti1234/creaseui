@@ -7,6 +7,7 @@ import {
   Command as CommandPalette,
   DateRangeInput,
   EChart,
+  Icon,
   Map,
   MapControls,
   MapMarker,
@@ -15,6 +16,7 @@ import {
   MapRoute,
 } from '#components'
 import { TUTORIAL_CHAPTERS } from '../../../../src/docs/tutorial/chapter-meta'
+import { hasIcon } from '../../behaviors/icon'
 import { DocsMessage, type DocsGuide } from '../types'
 import { LANDING_HERO_CHART_ID } from './landing-chart'
 import { LandingStudio } from './landing-studio'
@@ -272,6 +274,31 @@ const RenderSerializedSvg = Mount.make(
     }),
 )
 
+const ShowBlockSidebar = Mount.make(
+  'ShowBlockSidebar',
+  { args: {} },
+  (dialog: HTMLDialogElement) =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        if (dialog.isConnected && !dialog.open) dialog.showModal()
+        const desktop = window.matchMedia('(width >= 48rem)')
+        const closeOnDesktop = ({ matches }: MediaQueryListEvent) => {
+          if (matches && dialog.open) dialog.close()
+        }
+        desktop.addEventListener('change', closeOnDesktop)
+        return () => desktop.removeEventListener('change', closeOnDesktop)
+      }),
+      unsubscribe =>
+        Effect.sync(() => {
+          unsubscribe()
+          if (dialog.open) dialog.close()
+        }),
+    ).pipe(
+      Effect.flatMap(() => Effect.never),
+      Effect.map(() => Component.noop),
+    ),
+)
+
 export const renderSerialized = (
   h: Parameters<DocsGuide['view']>[0],
   node: SerializedNode,
@@ -288,8 +315,12 @@ export const renderSerialized = (
     node.tag === 'img' &&
     node.attrs?.width === '1' &&
     node.attrs.height === '1'
-  )
-    return undefined
+  ) {
+    const name = node.className?.match(/\blucide-([\w-]+)/)?.[1]
+    return name !== undefined && hasIcon(name)
+      ? Icon(h, { name, size: 'sm', className: node.className ?? '' })
+      : undefined
+  }
   if (svgTags.has(node.tag))
     return h.span
       .attr('style', 'display: contents;')
@@ -492,6 +523,21 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.ClosedBlockPreviewMobileSidebar(),
     )
+  if (node.attrs?.['data-slot'] === 'sidebar-mobile-modal')
+    element = element
+      .onMount(ShowBlockSidebar())
+      .on('close', DocsMessage.ClosedBlockPreviewMobileSidebar())
+      .on('cancel', DocsMessage.ClosedBlockPreviewMobileSidebar(), {
+        preventDefault: true,
+      })
+  if (node.attrs?.['data-block-placeholder-link'] !== undefined)
+    element = element.on('click', DocsMessage.ChartEvent(), {
+      preventDefault: true,
+    })
+  if (node.attrs?.['data-block-local-form'] !== undefined)
+    element = element.on('submit', DocsMessage.ChartEvent(), {
+      preventDefault: true,
+    })
   if (node.attrs?.id === 'catalog-search')
     element = element.on('input', ({ value }: { value: string }) =>
       DocsMessage.ChangedBlockCatalogQuery({ value }),
@@ -545,8 +591,7 @@ export const renderSerialized = (
   )
     element = element.on('click', () =>
       node.attrs?.['data-sidebar'] === 'trigger' &&
-      (node.className?.includes('md:hidden') ?? false) &&
-      !(node.className?.includes('md:inline-flex') ?? false)
+      window.matchMedia('(width < 48rem)').matches
         ? DocsMessage.ToggledBlockPreviewMobileSidebar()
         : DocsMessage.ToggledBlockPreviewSidebar(),
     )

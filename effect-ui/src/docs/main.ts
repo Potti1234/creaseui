@@ -1,4 +1,4 @@
-import { Command, Subscription, type View } from '@effect/ui'
+import { Command, Component, Mount, Subscription, type View } from '@effect/ui'
 import type { Html as HtmlTypes } from '@effect/ui/html'
 import { BrowserHost, Html, HtmlSubscription } from '@effect/ui/html'
 import { Element as HtmlElement } from '@effect/ui/html/Html'
@@ -32,6 +32,9 @@ import {
 } from '../../../src/demo/create-preset'
 import { componentDocsPages } from './component-pages'
 import { guides } from './guides'
+import { renderBlockChart } from './guides/block-charts'
+import { renderBlockControl } from './guides/block-controls'
+import { BlockPeople, BlockTasks } from './guides/block-tables'
 import { blockPreviewDom } from './guides/block-previews-static'
 import { BlockSourcePanel, readBlockSource } from './guides/blocks-code'
 import { blocksDom } from './guides/blocks-static'
@@ -1611,6 +1614,28 @@ const selectedBlockCodeFile = (
 ): string | undefined =>
   entries.find(entry => entry.startsWith(`${id}\0`))?.slice(id.length + 1)
 
+const LoadBlockPreview = Mount.make(
+  'LoadBlockPreview',
+  { args: { src: Schema.String } },
+  (frame: HTMLIFrameElement, { src }) =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        const observer = new IntersectionObserver(
+          entries => {
+            if (entries.some(entry => entry.isIntersecting)) {
+              frame.src = src
+              observer.disconnect()
+            }
+          },
+          { rootMargin: '250px' },
+        )
+        observer.observe(frame)
+        return observer
+      }),
+      observer => Effect.sync(() => observer.disconnect()),
+    ).pipe(Effect.andThen(Effect.never), Effect.as(Component.noop)),
+)
+
 const visibleBlocks = (
   h: DocHtml,
   category: string,
@@ -1637,18 +1662,25 @@ const visibleBlocks = (
         .class(node.className)
         .attrs(node.attrs ?? {})
         .children(
-          (node.children ?? [])
-            .filter(
-              child =>
-                !open || typeof child === 'string' || child.tag !== 'iframe',
-            )
-            .map(
-              child =>
-                renderSerialized(
-                  h,
-                  transformBlocksNode(child, category, open ? id : undefined),
-                ) as never,
-            ),
+          (node.children ?? []).map(child => {
+            if (typeof child !== 'string' && child.tag === 'iframe') {
+              const { src, loading: _loading, ...attrs } = child.attrs ?? {}
+              if (src !== undefined)
+                return h.div
+                  .key('preview')
+                  .class(open ? 'hidden' : 'contents')
+                  .children(
+                    h.iframe
+                      .class(child.className)
+                      .attrs({ ...attrs, 'data-preview-src': src })
+                      .onMount(LoadBlockPreview({ src })),
+                  )
+            }
+            return renderSerialized(
+              h,
+              transformBlocksNode(child, category, open ? id : undefined),
+            ) as never
+          }),
           open
             ? BlockSourcePanel(
                 h,
@@ -1677,20 +1709,18 @@ const sidebarMobileDialog = (children: readonly any[], side: string): any => ({
     'data-slot': 'sidebar-mobile-modal',
     'aria-label': 'Sidebar',
     id: 'sidebar-mobile-modal',
-    open: '',
     style: 'position: fixed; inset: 0px; z-index: 2147483601;',
   },
   children: [
     {
       tag: 'aside',
-      className: `fixed inset-y-0 z-50 flex w-(--sidebar-width-mobile) max-w-[calc(100vw-2rem)] flex-col bg-sidebar text-sidebar-foreground shadow-xl md:hidden ${side === 'right' ? 'right-0 border-l' : 'left-0 border-r'}`,
+      className: `fixed inset-y-0 z-50 flex w-(--sidebar-width-mobile) max-w-[calc(100vw-2.75rem)] flex-col bg-sidebar text-sidebar-foreground shadow-xl md:hidden ${side === 'right' ? 'right-0 border-l' : 'left-0 border-r'}`,
       attrs: { 'data-slot': 'sidebar-mobile' },
       children: [
         ...children,
         {
           tag: 'button',
-          className:
-            'absolute top-2 right-2 inline-flex size-8 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring md:hidden',
+          className: `absolute top-2 inline-flex size-8 items-center justify-center rounded-md bg-background text-foreground shadow hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring md:hidden ${side === 'right' ? 'right-full mr-1' : 'left-full ml-1'}`,
           attrs: {
             type: 'button',
             'aria-label': 'Close sidebar',
@@ -1843,13 +1873,14 @@ const transformBlockPreviewNode = (
   node: any,
   collapsed: boolean,
   collapsible: string,
-  mobileOpen: boolean,
+  mobileSide: string | null,
   versionMenuOpen: boolean,
   selectedVersion: string,
   collapsibleToggles: readonly string[],
   selectedRows: readonly string[],
   sortColumn: string,
   sortDirection: string,
+  inMobileSidebar = false,
 ): any => {
   if (typeof node === 'string') {
     if (node === '0 of 8 rows selected.')
@@ -1857,6 +1888,24 @@ const transformBlockPreviewNode = (
     return node
   }
   const attrs = { ...(node.attrs ?? {}) }
+  if (
+    inMobileSidebar &&
+    [
+      'calendar',
+      'dropdown-menu',
+      'popover',
+      'switch-field',
+      'sidebar-menu-button',
+    ].includes(attrs['data-slot'])
+  )
+    attrs['data-block-mobile-copy'] = ''
+  if (node.tag === 'dialog' && attrs.id === 'sidebar-13-settings-dialog') {
+    attrs['aria-labelledby'] = `${attrs.id}-dialog-title`
+    attrs['aria-describedby'] = `${attrs.id}-dialog-description`
+  }
+  if (node.tag === 'a' && attrs.href === '#')
+    attrs['data-block-placeholder-link'] = ''
+  if (node.tag === 'form') attrs['data-block-local-form'] = ''
   if (node.tag === 'th') {
     const text = serializedNodeText(node)
     const sortKey =
@@ -1869,7 +1918,7 @@ const transformBlockPreviewNode = (
     if (text === 'Header' || text === 'Target')
       attrs['data-block-sort'] = text === 'Header' ? 'header' : 'target'
   }
-  if (attrs['data-slot'] === 'sidebar-wrapper')
+  if (attrs['data-slot'] === 'sidebar-wrapper' && attrs.style === undefined)
     attrs.style =
       '--sidebar-width:16rem;--sidebar-width-mobile:18rem;--sidebar-width-icon:3rem;'
   const isVersionTrigger =
@@ -1884,18 +1933,15 @@ const transformBlockPreviewNode = (
     else delete attrs['data-open']
   }
   let children = node.children ?? []
-  if (attrs['data-slot'] === 'sidebar') {
+  if (attrs['data-slot'] === 'sidebar' && attrs['data-side'] !== undefined) {
     attrs['data-state'] = collapsed ? 'collapsed' : 'expanded'
     attrs['data-collapsible'] = collapsed ? collapsible : ''
-    if (mobileOpen) {
+    if (mobileSide === attrs['data-side']) {
       const inner = children
         .map((child: any) => findSerializedSlot(child, 'sidebar-inner'))
         .find((child: any) => child !== undefined)
       children = [
-        sidebarMobileDialog(
-          inner?.children ?? [],
-          attrs['data-side'] ?? 'left',
-        ),
+        sidebarMobileDialog(inner?.children ?? [], attrs['data-side']),
         ...children,
       ]
     }
@@ -1924,6 +1970,7 @@ const transformBlockPreviewNode = (
   const collapsibleContent = attrs['data-slot'] === 'collapsible-content'
   let collapsibleOpen = false
   if (collapsibleTrigger || collapsibleContent) {
+    const suffix = inMobileSidebar ? '-mobile' : ''
     const triggerId = collapsibleTrigger
       ? attrs.id
       : (attrs.id ?? '').replace(/-panel$/, '-button')
@@ -1935,21 +1982,29 @@ const transformBlockPreviewNode = (
     else delete attrs['data-open']
     if (collapsibleTrigger) {
       attrs['aria-expanded'] = collapsibleOpen ? 'true' : 'false'
+      attrs['aria-controls'] =
+        `${triggerId.replace(/-button$/, '-panel')}${suffix}`
       attrs['data-block-collapsible'] = triggerId
+    } else if (collapsibleOpen) {
+      delete attrs.hidden
+    } else {
+      attrs.hidden = ''
     }
+    attrs.id += suffix
   }
   let transformedChildren = children.map((child: any) =>
     transformBlockPreviewNode(
       child,
       collapsed,
       collapsible,
-      mobileOpen,
+      attrs['data-side'] === undefined ? mobileSide : null,
       versionMenuOpen,
       selectedVersion,
       collapsibleToggles,
       selectedRows,
       sortColumn,
       sortDirection,
+      inMobileSidebar || attrs['data-slot'] === 'sidebar-mobile-modal',
     ),
   )
   if (collapsibleTrigger)
@@ -2217,7 +2272,9 @@ const transformBlockPreviewDom = (
       node,
       collapsed,
       blockPreviewSidebarCollapsible(path),
-      mobileOpen,
+      mobileOpen
+        ? (findSerializedSlot(node, 'sidebar')?.attrs?.['data-side'] ?? 'left')
+        : null,
       versionMenuOpen,
       selectedVersion,
       collapsibleToggles,
@@ -2459,7 +2516,7 @@ const docsHeader = (
           })
           .on('click', () => {
             window.localStorage.setItem(
-              'creaseui-effect-docs-theme',
+              themeStorageKey,
               dark ? 'light' : 'dark',
             )
             return DocsMessage.ToggledTheme()
@@ -3095,9 +3152,10 @@ const searchDialog = (h: DocHtml, query: string) => {
   )
 }
 
+const themeStorageKey = 'creaseui-effect-docs-theme'
 const initialDark = (() => {
   try {
-    const stored = window.localStorage.getItem('creaseui-effect-docs-theme')
+    const stored = window.localStorage.getItem(themeStorageKey)
     if (stored === 'dark') return true
     if (stored === 'light') return false
   } catch {
@@ -3105,6 +3163,24 @@ const initialDark = (() => {
   }
   return window.matchMedia('(prefers-color-scheme: dark)').matches
 })()
+const syncPreviewTheme = Subscription.make('SyncBlockPreviewTheme', [], () =>
+  Stream.callback<DocsMessage>(queue =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        const sync = (event: StorageEvent) => {
+          if (event.key === themeStorageKey && event.newValue !== null)
+            Queue.offerUnsafe(
+              queue,
+              DocsMessage.SyncedTheme({ dark: event.newValue === 'dark' }),
+            )
+        }
+        window.addEventListener('storage', sync)
+        return sync
+      }),
+      sync => Effect.sync(() => window.removeEventListener('storage', sync)),
+    ).pipe(Effect.andThen(Effect.never)),
+  ),
+)
 const storedThemeLab = isBlockPreview ? undefined : loadThemeLab()
 const defaultPresetCode = encodePreset(DEFAULT_CONFIG)
 const initialPresetCode = storedThemeLab?.code ?? defaultPresetCode
@@ -4558,6 +4634,7 @@ const Docs = Html.component({
         : $,
     ResetCreatePresetCopy: $ => $.evolve({ createPresetCopied: false }),
     ToggledTheme: $ => $.evolve({ dark: value => !value }),
+    SyncedTheme: ($, { dark }) => $.evolve({ dark }),
     ToggledThemeLab: $ =>
       $.evolve({ themeLabOpen: open => !open, createOpenPicker: '' }),
     ClosedThemeLab: $ =>
@@ -4660,6 +4737,7 @@ const Docs = Html.component({
           ? DocsMessage.ClosedThemeLab()
           : undefined
     return [
+      isBlockPreview && syncPreviewTheme,
       !isBlockPreview && watchDocsNavigation(root),
       !isBlockPreview &&
         persistThemeLab(model.createPresetCode, model.themeLabApplied),
@@ -4925,7 +5003,20 @@ const Docs = Html.component({
                           return ShowcaseCheckout(h, {
                             key: 'showcase-checkout',
                           })
-                        return undefined
+                        if (
+                          guidePath.endsWith('--tablecn') &&
+                          element.attrs?.['data-slot'] === 'data-table'
+                        )
+                          return BlockTasks(h, { key: 'block-tasks' })
+                        if (
+                          guidePath.endsWith('--tablecn-grid') &&
+                          element.attrs?.['data-slot'] === 'grid-wrapper'
+                        )
+                          return BlockPeople(h)
+                        return (
+                          renderBlockChart(h, element) ??
+                          renderBlockControl(h, guidePath, element)
+                        )
                       }) as never,
                   )
                 : [

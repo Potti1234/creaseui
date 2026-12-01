@@ -16,6 +16,9 @@ import showcaseDashboard from './showcase-dashboard.ts?raw'
 import showcaseInbox from './showcase-inbox.ts?raw'
 import showcaseKanban from './showcase-kanban.ts?raw'
 import showcaseCheckout from './showcase-checkout.ts?raw'
+import blockCharts from './block-charts.ts?raw'
+import blockControls from './block-controls.ts?raw'
+import blockTables from './block-tables.ts?raw'
 import type { SerializedNode } from './tutorial-static'
 
 // A few preview IDs refer to a view exported from a differently named file.
@@ -37,6 +40,9 @@ const rawSources: Readonly<Record<string, string>> = {
   '/src/docs/guides/showcase-inbox.ts': showcaseInbox,
   '/src/docs/guides/showcase-kanban.ts': showcaseKanban,
   '/src/docs/guides/showcase-checkout.ts': showcaseCheckout,
+  '/src/docs/guides/block-charts.ts': blockCharts,
+  '/src/docs/guides/block-controls.ts': blockControls,
+  '/src/docs/guides/block-tables.ts': blockTables,
 }
 
 export const readBlockSource = (path: string): string | undefined =>
@@ -62,6 +68,16 @@ const showcaseFiles: Readonly<Record<string, string>> = {
   'creaseui-kanban-board': '/src/docs/guides/showcase-kanban.ts',
   'creaseui-checkout-form': '/src/docs/guides/showcase-checkout.ts',
 }
+const previewFiles: Readonly<Record<string, string>> = {
+  tablecn: '/src/docs/guides/block-tables.ts',
+  'tablecn-grid': '/src/docs/guides/block-tables.ts',
+  'login-03': '/src/docs/guides/block-controls.ts',
+  'login-04': '/src/docs/guides/block-controls.ts',
+  'sidebar-12': '/src/docs/guides/block-controls.ts',
+  'sidebar-13': '/src/docs/guides/block-controls.ts',
+  'sidebar-15': '/src/docs/guides/block-controls.ts',
+}
+const chartsFile = '/src/docs/guides/block-charts.ts'
 
 export const BlockSourcePanel = (
   h: Html.H<DocsMessage>,
@@ -70,11 +86,20 @@ export const BlockSourcePanel = (
   copied: string,
 ) => {
   const showcaseFile = showcaseFiles[id]
-  const files =
+  const originalFiles =
     showcaseFile === undefined
       ? (blockFiles.get(id) ??
         [`/src/demo/blocks/${id}.ts`].map(path => renamedPaths[path] ?? path))
       : [showcaseFile]
+  const previewFile = previewFiles[id]
+  const files =
+    previewFile !== undefined
+      ? [previewFile, ...originalFiles]
+      : id === 'dashboard-01' ||
+          id === 'chart-analytics-dashboard' ||
+          originalFiles.includes('/src/demo/blocks/dashboard-echarts.ts')
+        ? [...originalFiles, chartsFile]
+        : originalFiles
   const file =
     selected !== undefined && files.includes(selected) ? selected : files[0]
   const code = file === undefined ? undefined : readBlockSource(file)

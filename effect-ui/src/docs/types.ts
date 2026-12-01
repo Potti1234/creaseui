@@ -77,6 +77,7 @@ export const DocsMessage = UiSchema.TaggedEnum({
   CopiedCreatePreset: { copied: Schema.Boolean },
   ResetCreatePresetCopy: {},
   ToggledTheme: {},
+  SyncedTheme: { dark: Schema.Boolean },
   ToggledThemeLab: {},
   ClosedThemeLab: {},
   ToggledThemeLabApply: {},
