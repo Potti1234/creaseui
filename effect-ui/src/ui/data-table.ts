@@ -15,6 +15,7 @@ import {
   type SortEntry,
 } from '../behaviors/data-table'
 import { PopoverBehavior } from '../behaviors/popover'
+import { IconBehavior } from '../behaviors/icon'
 import { TableBehavior } from '../behaviors/table'
 import { calendarClasses, calendarView } from './calendar'
 export * from '../behaviors/data-table'
@@ -868,15 +869,15 @@ export const DataTable = <Row, Msg, R = never>(
                               )
                               .children(
                                 column.header,
-                                h.span
-                                  .attr('aria-hidden', 'true')
-                                  .children(
+                                IconBehavior(h, {
+                                  name:
                                     sort === undefined
-                                      ? '↕'
+                                      ? 'chevrons-up-down'
                                       : sort.desc
-                                        ? '↓'
-                                        : '↑',
-                                  ),
+                                        ? 'chevron-down'
+                                        : 'chevron-up',
+                                  size: 'sm',
+                                }),
                               )
                           : column.header,
                       )

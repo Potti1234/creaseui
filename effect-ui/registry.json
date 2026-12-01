@@ -4071,6 +4071,7 @@
       "type": "registry:ui",
       "registryDependencies": [
         "@crease-effect/effect-calendar",
+        "@crease-effect/effect-icon-behavior",
         "@crease-effect/effect-popover-behavior",
         "@crease-effect/effect-table-behavior",
         "@crease-effect/crease-theme",
