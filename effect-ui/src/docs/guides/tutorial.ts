@@ -1,4 +1,5 @@
 import { Component, Mount, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 import {
@@ -111,16 +112,7 @@ const registryInstall = `# Use the registry and pinned runtime from Get Started
 npm install "${effectInstallSpec}"
 npx shadcn@latest add @crease-effect/effect-button @crease-effect/effect-item --yes`
 
-const voidTags = new Set([
-  'br',
-  'col',
-  'hr',
-  'img',
-  'input',
-  'source',
-  'track',
-  'wbr',
-])
+const voidTags = new Set<string>(Html.voidTags)
 const serializedText = (node: SerializedNode): string => {
   if (typeof node === 'string') return node
   return (node.children ?? []).map(child => serializedText(child)).join('')
@@ -877,6 +869,11 @@ export const renderSerialized = (
         iconLibrary: onlyText.toLowerCase(),
       }),
     )
+  if (node.tag === 'textarea') {
+    const text = serializedText(node)
+    const value = node.attrs?.value ?? (text === '' ? undefined : text)
+    return value === undefined ? element : element.value(value)
+  }
   if (voidTags.has(node.tag)) return element
   return element.children(
     ...(node.children ?? []).map(child =>
