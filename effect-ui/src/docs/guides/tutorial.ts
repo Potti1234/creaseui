@@ -18,6 +18,7 @@ import { TUTORIAL_CHAPTERS } from '../../../../src/docs/tutorial/chapter-meta'
 import { DocsMessage, type DocsGuide } from '../types'
 import { LANDING_HERO_CHART_ID } from './landing-chart'
 import { LandingStudio } from './landing-studio'
+import { SizeShowcaseFrame } from './showcase-frame'
 import { section } from './setup'
 import { renderTutorialFigure } from './tutorial-figures'
 import { tutorialChapterDom, type SerializedNode } from './tutorial-static'
@@ -339,8 +340,13 @@ const RenderSerializedSvg = Mount.make(
 export const renderSerialized = (
   h: Parameters<DocsGuide['view']>[0],
   node: SerializedNode,
+  renderOverride?: (
+    node: Exclude<SerializedNode, string>,
+  ) => View.Input<DocsMessage, any>,
 ): any => {
   if (typeof node === 'string') return node
+  const override = renderOverride?.(node)
+  if (override !== undefined) return override
   if (node.attrs?.id === 'theme-studio')
     return LandingStudio(h, { key: 'theme-studio' })
   if (
@@ -492,6 +498,11 @@ export const renderSerialized = (
     element = element.class(node.className)
   if (node.attrs !== undefined && Object.keys(node.attrs).length > 0)
     element = element.attrs(node.attrs)
+  if (
+    node.tag === 'iframe' &&
+    node.attrs?.['data-landing-showcase-frame'] !== undefined
+  )
+    element = element.key(node.attrs.src).onMount(SizeShowcaseFrame())
   const onlyText =
     node.children?.length === 1 && typeof node.children[0] === 'string'
       ? node.children[0]
@@ -546,12 +557,6 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.ClosedBlockPreviewMobileSidebar(),
     )
-  if (node.attrs?.['data-block-mail-thread'] !== undefined)
-    element = element.on('click', () =>
-      DocsMessage.SelectedBlockMailThread({
-        value: node.attrs?.['data-block-mail-thread'] ?? 'nora',
-      }),
-    )
   if (node.attrs?.id === 'catalog-search')
     element = element.on('input', ({ value }: { value: string }) =>
       DocsMessage.ChangedBlockCatalogQuery({ value }),
@@ -566,63 +571,22 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.ToggledBlockTableDirection(),
     )
-  if (node.attrs?.['data-block-checkout-field'] !== undefined) {
-    const name = node.attrs?.['data-block-checkout-field'] ?? ''
-    element = element.on(
-      node.tag === 'select' ? 'change' : 'input',
-      ({ value }: { value: string }) =>
-        DocsMessage.ChangedBlockCheckoutField({ name, value }),
-    )
-  }
-  if (node.attrs?.['data-block-kanban-lane'] !== undefined) {
-    const lane = node.attrs?.['data-block-kanban-lane'] ?? ''
-    element = element.on('click', () =>
-      DocsMessage.ClickedBlockKanbanLane({ lane }),
-    )
-    element = element.on(
-      'keydown',
-      ({ key }: { key: string }) => DocsMessage.KeyedBlockKanbanLane({ key }),
-      { preventDefault: true },
-    )
-  }
   if (node.attrs?.['data-block-catalog-clear'] !== undefined)
     element = element.on('click', () => {
       const input = document.querySelector<HTMLInputElement>('#catalog-search')
       if (input !== null) input.value = ''
       return DocsMessage.ClickedBlockCatalogClear()
     })
-  if (node.attrs?.['data-block-mail-filter'] !== undefined)
-    element = element.on('click', () =>
-      DocsMessage.SelectedBlockMailFilter({
-        value: node.attrs?.['data-block-mail-filter'] ?? 'all',
-      }),
-    )
-  if (node.attrs?.id === 'data-table-document-sections-page-size')
-    element = element.on('input', ({ value }: { value: string }) =>
-      DocsMessage.ChangedBlockPageSize({ value }),
-    )
   if (node.attrs?.['data-block-sort'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.ClickedBlockSort({
         column: node.attrs?.['data-block-sort'] ?? 'header',
       }),
     )
-  if (node.attrs?.['data-block-pagination'] !== undefined)
-    element = element.on('click', () =>
-      DocsMessage.ClickedBlockPagination({
-        direction: node.attrs?.['data-block-pagination'] ?? 'next',
-      }),
-    )
   if (node.attrs?.['data-block-table-row'] !== undefined)
     element = element.on('click', () =>
       DocsMessage.ToggledBlockTableRow({
         id: node.attrs?.['data-block-table-row'] ?? '',
-      }),
-    )
-  if (node.attrs?.['data-block-delivery'] !== undefined)
-    element = element.on('click', () =>
-      DocsMessage.SelectedBlockDelivery({
-        value: node.attrs?.['data-block-delivery'] ?? 'standard',
       }),
     )
   if (node.attrs?.['data-block-collapsible'] !== undefined)
@@ -681,15 +645,37 @@ export const renderSerialized = (
     node.tag === 'button' &&
     showcaseTab !== null &&
     showcaseTab !== undefined
-  )
-    element = element.on('click', () =>
-      DocsMessage.SelectedLandingShowcase({
-        value:
-          ['dashboard', 'inbox', 'kanban', 'checkout'][
-            Number(showcaseTab[1] ?? 0)
-          ] ?? 'dashboard',
-      }),
-    )
+  ) {
+    const apps = ['dashboard', 'inbox', 'kanban', 'checkout'] as const
+    const index = Number(showcaseTab[1] ?? 0)
+    element = element
+      .on('click', () =>
+        DocsMessage.SelectedLandingShowcase({
+          value: apps[index] ?? 'dashboard',
+        }),
+      )
+      .on(
+        'keydown',
+        ({ key }: { key: string }) => {
+          const next =
+            key === 'ArrowRight'
+              ? (index + 1) % apps.length
+              : key === 'ArrowLeft'
+                ? (index + apps.length - 1) % apps.length
+                : key === 'Home'
+                  ? 0
+                  : key === 'End'
+                    ? apps.length - 1
+                    : undefined
+          if (next === undefined) return undefined
+          document
+            .getElementById(`landing-showcase-tab-${next}`)
+            ?.focus({ preventScroll: true })
+          return DocsMessage.SelectedLandingShowcase({ value: apps[next]! })
+        },
+        { preventDefault: true },
+      )
+  }
   const blockCategory =
     onlyText === 'All blocks'
       ? 'all'
@@ -962,7 +948,9 @@ export const renderSerialized = (
     )
   if (voidTags.has(node.tag)) return element
   return element.children(
-    ...(node.children ?? []).map(child => renderSerialized(h, child)),
+    ...(node.children ?? []).map(child =>
+      renderSerialized(h, child, renderOverride),
+    ),
   )
 }
 

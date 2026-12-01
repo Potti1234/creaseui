@@ -42,6 +42,10 @@ import { createDom } from './guides/create-static'
 import { createSectionDom } from './guides/create-sections-static'
 import { tablePlaygroundDom } from './guides/table-playground-static'
 import { lintRuleGroups } from './guides/lint'
+import { ShowcaseDashboard } from './guides/showcase-dashboard'
+import { ShowcaseInbox } from './guides/showcase-inbox'
+import { ShowcaseKanban } from './guides/showcase-kanban'
+import { ShowcaseCheckout } from './guides/showcase-checkout'
 import {
   LANDING_CHART_DATA,
   LANDING_CHART_ID,
@@ -85,6 +89,8 @@ const initialLocation = initialDocsLocation()
 const isBlockPreview = isBlockPreviewPath(
   new URL(initialLocation.href).pathname,
 )
+const isEmbeddedShowcase =
+  isBlockPreview && new URL(initialLocation.href).searchParams.has('showcase')
 const renderer = docsRenderer(import.meta.env.MODE)
 const rendererIndex = rendererChoices.findIndex(
   choice => choice.value === renderer,
@@ -2069,16 +2075,11 @@ const transformBlockPreviewNode = (
   versionMenuOpen: boolean,
   selectedVersion: string,
   collapsibleToggles: readonly string[],
-  delivery: string,
   selectedRows: readonly string[],
   sortColumn: string,
   sortDirection: string,
 ): any => {
   if (typeof node === 'string') {
-    if (delivery === 'express')
-      return node.replaceAll('$8.00', '$12.00').replaceAll('$268.40', '$272.40')
-    if (delivery === 'pickup')
-      return node.replaceAll('$8.00', '$0.00').replaceAll('$268.40', '$260.40')
     if (node === '0 of 8 rows selected.')
       return `${String(selectedRows.length)} of 8 rows selected.`
     return node
@@ -2147,21 +2148,6 @@ const transformBlockPreviewNode = (
     if (selected) attrs['data-checked'] = ''
     else delete attrs['data-checked']
   }
-  const deliveryMatch = attrs.id?.match(/^checkout-delivery-option-(\d)$/)
-  if (deliveryMatch !== null && deliveryMatch !== undefined) {
-    const values = ['standard', 'express', 'pickup']
-    const value = values[Number(deliveryMatch[1] ?? 0)] ?? 'standard'
-    attrs['data-block-delivery'] = value
-    if (value === delivery) {
-      attrs['data-checked'] = ''
-      attrs['data-active'] = ''
-      attrs.tabindex = '0'
-    } else {
-      delete attrs['data-checked']
-      delete attrs['data-active']
-      attrs.tabindex = '-1'
-    }
-  }
   const collapsibleTrigger = attrs['data-slot'] === 'collapsible-trigger'
   const collapsibleContent = attrs['data-slot'] === 'collapsible-content'
   let collapsibleOpen = false
@@ -2189,7 +2175,6 @@ const transformBlockPreviewNode = (
       versionMenuOpen,
       selectedVersion,
       collapsibleToggles,
-      delivery,
       selectedRows,
       sortColumn,
       sortDirection,
@@ -2238,295 +2223,12 @@ const blockPreviewSidebarCollapsible = (path: string) =>
   path.includes('sidebar-16')
     ? 'icon'
     : 'offcanvas'
-const fixDashboardPageSizeNode = (node: any): any => {
-  if (typeof node === 'string') return node
-  const isPageSize = node.attrs?.id === 'data-table-document-sections-page-size'
-  return {
-    ...node,
-    children: (node.children ?? []).map((child: any) => {
-      const fixed = fixDashboardPageSizeNode(child)
-      if (isPageSize && typeof fixed !== 'string' && fixed.tag === 'option') {
-        const attrs = { ...(fixed.attrs ?? {}) }
-        if (attrs.value === '10') attrs.selected = ''
-        else delete attrs.selected
-        return { ...fixed, attrs }
-      }
-      return fixed
-    }),
-  }
-}
-const hasDashboardRowControl = (node: any): boolean => {
-  if (typeof node === 'string') return false
-  const marker = node.attrs?.['data-block-table-row']
-  return (
-    (marker !== undefined && marker !== 'all') ||
-    (node.children ?? []).some((child: any) => hasDashboardRowControl(child))
-  )
-}
-const dashboardRowValues: Readonly<Record<string, number>> = {
-  'Cover page': 18,
-  'Table of contents': 29,
-  'Executive summary': 10,
-  'Technical approach': 27,
-  Design: 2,
-  Capabilities: 20,
-  'Integration plan': 19,
-  Appendix: 12,
-}
-const dashboardRowHeader = (text: string) =>
-  Object.keys(dashboardRowValues).find(header => text.startsWith(header))
-const sortDashboardRowsNode = (
-  node: any,
-  column: string,
-  direction: string,
-): any => {
-  if (typeof node === 'string') return node
-  const children = (node.children ?? []).map((child: any) =>
-    sortDashboardRowsNode(child, column, direction),
-  )
-  if (node.tag === 'tbody' && column !== '') {
-    const rows = children.filter((child: any) => child.tag === 'tr')
-    const others = children.filter((child: any) => child.tag !== 'tr')
-    const sorted = [...rows].sort((left: any, right: any) => {
-      const leftText = serializedNodeText(left)
-      const rightText = serializedNodeText(right)
-      const leftHeader = dashboardRowHeader(leftText) ?? ''
-      const rightHeader = dashboardRowHeader(rightText) ?? ''
-      const result =
-        column === 'target'
-          ? (dashboardRowValues[leftHeader] ?? 0) -
-            (dashboardRowValues[rightHeader] ?? 0)
-          : leftHeader.localeCompare(rightHeader)
-      return direction === 'descending' ? -result : result
-    })
-    return { ...node, children: [...sorted, ...others] }
-  }
-  return { ...node, children }
-}
-const transformDashboardPaginationNode = (
-  node: any,
-  pageSize: number,
-  page: number,
-  counter: { row: number },
-): any => {
-  if (typeof node === 'string') {
-    if (node.startsWith('Page 1 of'))
-      return `Page ${String(page)} of ${String(Math.ceil(8 / pageSize))}`
-    return node
-  }
-  if (node.tag === 'tr' && hasDashboardRowControl(node)) {
-    counter.row += 1
-    const start = (page - 1) * pageSize + 1
-    const end = page * pageSize
-    if (counter.row < start || counter.row > end) return undefined
-  }
-  const attrs = { ...(node.attrs ?? {}) }
-  if (attrs['aria-label'] === 'Go to previous page') {
-    attrs['data-block-pagination'] = 'previous'
-    if (page === 1) attrs.disabled = ''
-    else delete attrs.disabled
-  }
-  if (attrs['aria-label'] === 'Go to next page') {
-    attrs['data-block-pagination'] = 'next'
-    if (page >= Math.ceil(8 / pageSize)) attrs.disabled = ''
-    else delete attrs.disabled
-  }
-  const isPageSize = attrs.id === 'data-table-document-sections-page-size'
-  const children = (node.children ?? [])
-    .map((child: any) => {
-      const fixed = transformDashboardPaginationNode(
-        child,
-        pageSize,
-        page,
-        counter,
-      )
-      if (
-        isPageSize &&
-        typeof fixed !== 'string' &&
-        fixed !== undefined &&
-        fixed.tag === 'option'
-      ) {
-        const optionAttrs = { ...(fixed.attrs ?? {}) }
-        if (optionAttrs.value === String(pageSize)) optionAttrs.selected = ''
-        else delete optionAttrs.selected
-        return { ...fixed, attrs: optionAttrs }
-      }
-      return fixed
-    })
-    .filter((child: any) => child !== undefined)
-  return { ...node, attrs, children }
-}
 const serializedNodeText = (node: any): string =>
   typeof node === 'string'
     ? node
     : (node.children ?? [])
         .map((child: any) => serializedNodeText(child))
         .join('')
-const inboxFilterButton = (node: any): string | undefined => {
-  if (node.tag !== 'button' || node.attrs?.['data-variant'] === undefined)
-    return undefined
-  const text = serializedNodeText(node)
-  return text === 'All'
-    ? 'all'
-    : text === 'Unread'
-      ? 'unread'
-      : text === 'Starred'
-        ? 'starred'
-        : undefined
-}
-const inboxRowVisible = (text: string, filter: string) => {
-  const unread =
-    text.includes('Re: Q4 restock forecast') ||
-    text.includes('Deploy finished: storefront v2.31') ||
-    text.includes('Question about the trade program')
-  const starred =
-    text.includes('Re: Q4 restock forecast') ||
-    text.includes('Question about the trade program')
-  return filter === 'unread' ? unread : filter === 'starred' ? starred : true
-}
-const inboxButtonClass = (className: string, selected: boolean) =>
-  selected
-    ? className.replace(
-        'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-accent-foreground dark:hover:bg-muted/50',
-        'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
-      )
-    : className.replace(
-        'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
-        'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-accent-foreground dark:hover:bg-muted/50',
-      )
-const transformInboxFilterNode = (node: any, filter: string): any => {
-  if (typeof node === 'string') return node
-  if (node.tag === 'tr' && !inboxRowVisible(serializedNodeText(node), filter))
-    return undefined
-  const buttonFilter = inboxFilterButton(node)
-  const attrs = { ...(node.attrs ?? {}) }
-  let className = node.className
-  if (buttonFilter !== undefined) {
-    const selected = buttonFilter === filter
-    attrs['data-block-mail-filter'] = buttonFilter
-    attrs['data-variant'] = selected ? 'secondary' : 'ghost'
-    if (typeof className === 'string')
-      className = inboxButtonClass(className, selected)
-  }
-  return {
-    ...node,
-    ...(className === node.className ? {} : { className }),
-    attrs,
-    children: (node.children ?? [])
-      .map((child: any) => transformInboxFilterNode(child, filter))
-      .filter((child: any) => child !== undefined),
-  }
-}
-const inboxThreads: Readonly<Record<string, any>> = {
-  nora: {
-    sender: 'Nora Patel',
-    email: 'nora@lumen.supply',
-    monogram: 'NP',
-    subject: 'Re: Q4 restock forecast',
-    receivedDetail: 'Today · 9:41 AM · to me',
-    reply: 'Reply to Nora…',
-    messages: [
-      'Forecast file is attached — the supplier moved the fleece line up two weeks, so the October window is tighter than we planned.',
-      'I can hold the current allocation if the ops team confirms the extra dock time by Thursday.',
-    ],
-  },
-  ops: {
-    sender: 'Ops Bot',
-    email: 'ops@atlas.dev',
-    monogram: 'OB',
-    subject: 'Deploy finished: storefront v2.31',
-    receivedDetail: 'Today · 9:12 AM · to me',
-    reply: 'Reply to Ops…',
-    messages: [
-      'Storefront v2.31 deployed to production at 09:08 — all 42 checks passed.',
-      'Canary traffic is holding at 10%. The rollback window stays open until noon.',
-    ],
-  },
-  kofi: {
-    sender: 'Kofi Mensah',
-    email: 'kofi@adlergoods.com',
-    monogram: 'KM',
-    subject: 'Invoice #2184 paid',
-    receivedDetail: 'Yesterday · 4:22 PM · to me',
-    reply: 'Reply to Kofi…',
-    messages: [
-      'Invoice #2184 for $2,184.00 was paid this afternoon — the receipt is attached.',
-      'The order moved to fulfillment and the packing slip went to the warehouse.',
-    ],
-  },
-  priya: {
-    sender: 'Priya Nair',
-    email: 'priya@fieldnotes.co',
-    monogram: 'PN',
-    subject: 'Question about the trade program',
-    receivedDetail: 'Yesterday · 11:03 AM · to me',
-    reply: 'Reply to Priya…',
-    messages: [
-      'Do we still get the Q4 tier pricing if we split the order across two warehouses?',
-      'Happy to send the purchase order today if the terms hold.',
-    ],
-  },
-  liam: {
-    sender: 'Liam Ortiz',
-    email: 'liam@depotline.io',
-    monogram: 'LO',
-    subject: 'Dock schedule for October',
-    receivedDetail: 'Monday · 8:15 AM · to me',
-    reply: 'Reply to Liam…',
-    messages: [
-      'Dock 2 is reserved October 6–9 for the fleece delivery.',
-      'Can you confirm the truck count? The depot needs it by Friday.',
-    ],
-  },
-}
-const inboxThreadBySubject = (text: string) =>
-  Object.entries(inboxThreads).find(
-    ([, thread]) => thread.subject === text,
-  )?.[0]
-const replaceInboxDetailText = (value: string, thread: any) => {
-  const nora = inboxThreads.nora
-  if (value === nora.sender) return thread.sender
-  if (value === nora.email) return thread.email
-  if (value === nora.monogram) return thread.monogram
-  if (value === nora.subject) return thread.subject
-  if (value === nora.receivedDetail) return thread.receivedDetail
-  if (value === nora.reply) return thread.reply
-  if (value === nora.messages[0]) return thread.messages[0]
-  if (value === nora.messages[1]) return thread.messages[1]
-  return value
-}
-const transformInboxThreadNode = (
-  node: any,
-  selected: string,
-  inTable = false,
-): any => {
-  const thread = inboxThreads[selected] ?? inboxThreads.nora
-  if (typeof node === 'string')
-    return inTable ? node : replaceInboxDetailText(node, thread)
-  const nowInTable = inTable || node.attrs?.['data-slot'] === 'table-container'
-  const attrs = { ...(node.attrs ?? {}) }
-  let className = node.className
-  if (nowInTable && node.tag === 'button') {
-    const id = inboxThreadBySubject(serializedNodeText(node))
-    if (id !== undefined) {
-      const isSelected = id === selected
-      attrs['data-block-mail-thread'] = id
-      attrs['data-variant'] = isSelected ? 'secondary' : 'ghost'
-      if (typeof className === 'string')
-        className = inboxButtonClass(className, isSelected)
-    }
-  }
-  if (!nowInTable && typeof attrs.placeholder === 'string')
-    attrs.placeholder = replaceInboxDetailText(attrs.placeholder, thread)
-  return {
-    ...node,
-    ...(className === node.className ? {} : { className }),
-    attrs,
-    children: (node.children ?? []).map((child: any) =>
-      transformInboxThreadNode(child, selected, nowInTable),
-    ),
-  }
-}
 const catalogProducts = [
   { format: 'Template', name: 'Studio Portfolio' },
   { format: 'Template', name: 'Field Notes Blog' },
@@ -2631,6 +2333,16 @@ const catalogEmptyNode = (query: string) => ({
     },
   ],
 })
+const catalogFilterButtonClass = (className: string, selected: boolean) => {
+  const ghost =
+    'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-accent-foreground dark:hover:bg-muted/50'
+  const secondary =
+    'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground'
+  return selected
+    ? className.replace(ghost, secondary)
+    : className.replace(secondary, ghost)
+}
+
 const transformCardGridNode = (node: any, kind: string, query: string): any => {
   if (typeof node === 'string') return node
   const attrs = { ...(node.attrs ?? {}) }
@@ -2646,7 +2358,7 @@ const transformCardGridNode = (node: any, kind: string, query: string): any => {
       attrs['data-block-catalog-kind'] = catalogKind
       attrs['data-variant'] = selected ? 'secondary' : 'ghost'
       if (typeof className === 'string')
-        className = inboxButtonClass(className, selected)
+        className = catalogFilterButtonClass(className, selected)
     }
   }
   const children = (node.children ?? [])
@@ -2680,114 +2392,6 @@ const transformCardGridNode = (node: any, kind: string, query: string): any => {
     attrs,
     children,
   }
-}
-const kanbanDefaultLanes = ['Backlog', 'In progress', 'Review', 'Done']
-const kanbanLaneFromLabel = (label: string) =>
-  kanbanDefaultLanes.find(lane => label === `Reorder ${lane} column`)
-const kanbanBorder =
-  'border: 2px dashed color-mix(in oklab, var(--primary) 60%, transparent); border-radius: var(--radius-xl);'
-const transformKanbanNode = (
-  node: any,
-  order: readonly string[],
-  moving: string,
-): any => {
-  if (typeof node === 'string') return node
-  const attrs = { ...(node.attrs ?? {}) }
-  const label = attrs['aria-label']
-  if (node.attrs?.role === 'group' && kanbanDefaultLanes.includes(label)) {
-    attrs.style =
-      moving === label
-        ? kanbanBorder
-        : 'border: 2px dashed transparent; border-radius: var(--radius-xl);'
-  }
-  if (node.tag === 'button' && typeof label === 'string') {
-    const lane = kanbanLaneFromLabel(label)
-    if (lane !== undefined) {
-      attrs['data-block-kanban-lane'] = lane
-      attrs['aria-pressed'] = moving === lane ? 'true' : 'false'
-    }
-  }
-  const children = (node.children ?? []).map((child: any) =>
-    transformKanbanNode(child, order, moving),
-  )
-  const groups = children.filter(
-    (child: any) =>
-      typeof child !== 'string' &&
-      child.attrs?.role === 'group' &&
-      kanbanDefaultLanes.includes(child.attrs?.['aria-label']),
-  )
-  if (groups.length >= 2) {
-    const position = new Map(order.map((lane, index) => [lane, index]))
-    children.sort((left: any, right: any) => {
-      const leftLane = left.attrs?.['aria-label']
-      const rightLane = right.attrs?.['aria-label']
-      if (!kanbanDefaultLanes.includes(leftLane)) return 0
-      if (!kanbanDefaultLanes.includes(rightLane)) return 0
-      return (position.get(leftLane) ?? 0) - (position.get(rightLane) ?? 0)
-    })
-  }
-  return { ...node, attrs, children }
-}
-const kanbanLiveNode = (announcement: string) => ({
-  tag: 'div',
-  className: 'min-w-0',
-  attrs: {
-    'aria-live': 'assertive',
-    style:
-      'clip: rect(0px, 0px, 0px, 0px); height: 1px; margin: -1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px;',
-  },
-  children: announcement === '' ? [] : [announcement],
-})
-const checkoutFieldNames = [
-  'email',
-  'phoneNumber',
-  'firstName',
-  'lastName',
-  'address',
-  'city',
-  'postal',
-  'card',
-  'expiry',
-  'cvc',
-  'country',
-]
-const checkoutFields = (encoded: string): Record<string, string> => {
-  try {
-    return JSON.parse(encoded) as Record<string, string>
-  } catch {
-    return {}
-  }
-}
-const transformCheckoutNode = (node: any, encoded: string): any => {
-  if (typeof node === 'string') return node
-  const fields = checkoutFields(encoded)
-  const attrs = { ...(node.attrs ?? {}) }
-  const id = attrs.id
-  const name =
-    typeof id === 'string' && id.startsWith('checkout-')
-      ? id.slice('checkout-'.length)
-      : undefined
-  if (name !== undefined && checkoutFieldNames.includes(name)) {
-    attrs['data-block-checkout-field'] = name
-    if (node.tag === 'input') attrs.value = fields[name] ?? ''
-  }
-  const children = (node.children ?? []).map((child: any) => {
-    const transformed = transformCheckoutNode(child, encoded)
-    if (
-      name === 'country' &&
-      transformed !== undefined &&
-      typeof transformed !== 'string' &&
-      transformed.tag === 'option'
-    ) {
-      const optionAttrs = { ...(transformed.attrs ?? {}) }
-      if (optionAttrs.value === (fields.country ?? 'us'))
-        optionAttrs.selected = ''
-      else delete optionAttrs.selected
-      return { ...transformed, attrs: optionAttrs }
-    }
-    return transformed
-  })
-  return { ...node, attrs, children }
 }
 const transformTableDirectionNode = (node: any, rtl: boolean): any => {
   if (typeof node === 'string') {
@@ -2829,21 +2433,12 @@ const transformBlockPreviewDom = (
   versionMenuOpen: boolean,
   selectedVersion: string,
   collapsibleToggles: readonly string[],
-  delivery: string,
   selectedRows: readonly string[],
-  pageSize: number,
-  page: number,
   sortColumn: string,
   sortDirection: string,
   catalogKind: string,
   catalogQuery: string,
-  kanbanOrder: readonly string[],
-  kanbanMoving: string,
-  kanbanAnnouncement: string,
-  checkoutFieldsEncoded: string,
   tableRtl: boolean,
-  mailFilter: string,
-  mailThread: string,
 ) =>
   nodes.flatMap(node => {
     const transformed = transformBlockPreviewNode(
@@ -2854,35 +2449,15 @@ const transformBlockPreviewDom = (
       versionMenuOpen,
       selectedVersion,
       collapsibleToggles,
-      delivery,
       selectedRows,
       sortColumn,
       sortDirection,
     )
-    if (path.includes('dashboard-01'))
-      return transformDashboardPaginationNode(
-        sortDashboardRowsNode(transformed, sortColumn, sortDirection),
-        pageSize,
-        page,
-        { row: 0 },
-      )
-    if (path.includes('kanban-board'))
-      return [
-        transformKanbanNode(transformed, kanbanOrder, kanbanMoving),
-        kanbanLiveNode(kanbanAnnouncement),
-      ]
     if (path.includes('tablecn'))
       return transformTableDirectionNode(transformed, tableRtl)
-    if (path.includes('checkout-form'))
-      return transformCheckoutNode(transformed, checkoutFieldsEncoded)
     if (path.includes('card-grid'))
       return transformCardGridNode(transformed, catalogKind, catalogQuery)
-    return path.includes('inbox-table')
-      ? transformInboxThreadNode(
-          transformInboxFilterNode(transformed, mailFilter),
-          mailThread,
-        )
-      : transformed
+    return transformed
   })
 
 const slugify = (value: string) => value.toLowerCase().replaceAll(' ', '-')
@@ -3788,8 +3363,16 @@ const landingApps = [
     description: 'Every detail, from the cart to confirmation.',
   },
 ] as const
-const landingPreviewUrl = (block: string) =>
-  `/blocks/preview/tailwind--${block}?preset=c4zqDt05ZlSWiDVrBQBe4Aa&appearance=light`
+const landingPreviewUrl = (block: string, dark: boolean) =>
+  `/blocks/preview/tailwind--${block}?preset=c4zqDt05ZlSWiDVrBQBe4Aa&appearance=${dark ? 'dark' : 'light'}`
+const requestedShowcaseCode = (href: string) => {
+  const url = new URL(href)
+  const code = url.searchParams.get('code')
+  return url.pathname === '/blocks' &&
+    landingApps.some(app => app.block === code)
+    ? code
+    : null
+}
 type LandingDemoState = Readonly<{
   showcase: string
   projectName: string
@@ -4037,22 +3620,28 @@ const transformLandingNode = (
     const active = app.value === selected.value
     if (active) attrs['data-selected'] = ''
     else delete attrs['data-selected']
+    attrs['aria-selected'] = String(active)
+    attrs['aria-controls'] = 'landing-showcase-panel-0'
     attrs.tabindex = active ? '0' : '-1'
   }
+  if (attrs.id === 'landing-showcase-panel-0')
+    attrs['aria-labelledby'] =
+      `landing-showcase-tab-${landingApps.indexOf(selected)}`
   if (
     node.tag === 'iframe' &&
     attrs.title?.endsWith('application preview') === true
   ) {
-    attrs.src = landingPreviewUrl(selected.block)
+    attrs.src = `${landingPreviewUrl(selected.block, state.dark)}&showcase=1`
     attrs.title = `${selected.label} application preview`
+    attrs['data-landing-showcase-frame'] = ''
   }
   if (node.tag === 'a' && attrs.href?.startsWith('/blocks#') === true)
-    attrs.href = `/blocks#${selected.block}`
+    attrs.href = `/blocks?code=${selected.block}#${selected.block}`
   if (
     node.tag === 'a' &&
     attrs.href?.startsWith('/blocks/preview/tailwind--') === true
   )
-    attrs.href = landingPreviewUrl(selected.block)
+    attrs.href = landingPreviewUrl(selected.block, state.dark)
   let children = (node.children ?? []).map(child =>
     transformLandingNode(child, state),
   )
@@ -4662,22 +4251,12 @@ const Docs = Html.component({
     blockVersionMenuOpen: Schema.Boolean,
     blockSelectedVersion: Schema.String,
     blockCollapsibleToggles: Schema.Array(Schema.String),
-    blockDelivery: Schema.String,
     blockSelectedRows: Schema.Array(Schema.String),
-    blockPageSize: Schema.Number,
-    blockPage: Schema.Number,
     blockSortColumn: Schema.String,
     blockSortDirection: Schema.String,
     blockCatalogKind: Schema.String,
     blockCatalogQuery: Schema.String,
-    blockKanbanOrder: Schema.Array(Schema.String),
-    blockKanbanOriginalOrder: Schema.Array(Schema.String),
-    blockKanbanMoving: Schema.String,
-    blockKanbanAnnouncement: Schema.String,
-    blockCheckoutFields: Schema.String,
     blockTableRtl: Schema.Boolean,
-    blockMailFilter: Schema.String,
-    blockMailThread: Schema.String,
     openBlockCodes: Schema.Array(Schema.String),
     blockCodeFiles: Schema.Array(Schema.String),
     copiedBlockCode: Schema.String,
@@ -4740,23 +4319,15 @@ const Docs = Html.component({
     blockVersionMenuOpen: false,
     blockSelectedVersion: '1.0.1',
     blockCollapsibleToggles: [],
-    blockDelivery: 'standard',
     blockSelectedRows: [],
-    blockPageSize: 10,
-    blockPage: 1,
     blockSortColumn: '',
     blockSortDirection: 'ascending',
     blockCatalogKind: 'all',
     blockCatalogQuery: '',
-    blockKanbanOrder: ['Backlog', 'In progress', 'Review', 'Done'],
-    blockKanbanOriginalOrder: [],
-    blockKanbanMoving: '',
-    blockKanbanAnnouncement: '',
-    blockCheckoutFields: '{}',
     blockTableRtl: false,
-    blockMailFilter: 'all',
-    blockMailThread: 'nora',
-    openBlockCodes: [],
+    openBlockCodes: landingApps
+      .filter(app => app.block === requestedShowcaseCode(initialLocation.href))
+      .map(app => app.block),
     blockCodeFiles: [],
     copiedBlockCode: '',
     createCanvas: 'board',
@@ -4801,14 +4372,20 @@ const Docs = Html.component({
     landingDateRange: null,
   }),
   update: {
-    Navigated: ($, { href, scrollTop, focusPage }) =>
-      $.evolve({
+    Navigated: ($, { href, scrollTop, focusPage }) => {
+      const code = requestedShowcaseCode(href)
+      return $.evolve({
         location: { href, scrollTop, focusPage },
         searchOpen: false,
         search: '',
         createOpenPicker: '',
         chartOpenSelect: '',
-      }),
+        openBlockCodes:
+          code === null
+            ? $.model.openBlockCodes
+            : [...new Set([...$.model.openBlockCodes, code])],
+      })
+    },
     Filtered: ($, { query }) => $.evolve({ query }),
     SearchFiltered: ($, { query }) => $.evolve({ search: query }),
     SelectedBlockCategory: ($, { category }) =>
@@ -4834,7 +4411,6 @@ const Docs = Html.component({
             ? entries.filter(entry => entry !== id)
             : [...entries, id],
       }),
-    SelectedBlockDelivery: ($, { value }) => $.evolve({ blockDelivery: value }),
     ToggledBlockTableRow: ($, { id }) =>
       $.evolve({
         blockSelectedRows: rows =>
@@ -4846,15 +4422,6 @@ const Docs = Html.component({
               ? rows.filter(row => row !== id)
               : [...rows, id],
       }),
-    ChangedBlockPageSize: ($, { value }) =>
-      $.evolve({ blockPageSize: Number(value), blockPage: 1 }),
-    ClickedBlockPagination: ($, { direction }) =>
-      $.evolve({
-        blockPage: page =>
-          direction === 'next'
-            ? Math.min(page + 1, Math.ceil(8 / $.model.blockPageSize))
-            : Math.max(page - 1, 1),
-      }),
     ClickedBlockSort: ($, { column }) =>
       $.evolve({
         blockSortColumn: column,
@@ -4863,7 +4430,6 @@ const Docs = Html.component({
           $.model.blockSortDirection === 'ascending'
             ? 'descending'
             : 'ascending',
-        blockPage: 1,
       }),
     ChangedBlockCatalogQuery: ($, { value }) =>
       $.evolve({ blockCatalogQuery: value }),
@@ -4871,56 +4437,7 @@ const Docs = Html.component({
       $.evolve({ blockCatalogKind: value }),
     ClickedBlockCatalogClear: $ =>
       $.evolve({ blockCatalogQuery: '', blockCatalogKind: 'all' }),
-    ClickedBlockKanbanLane: ($, { lane }) => {
-      if ($.model.blockKanbanMoving === lane)
-        return $.evolve({
-          blockKanbanMoving: '',
-          blockKanbanAnnouncement: `Dropped ${lane} at position ${String($.model.blockKanbanOrder.indexOf(lane) + 1)} of 4.`,
-        })
-      return $.evolve({
-        blockKanbanMoving: lane,
-        blockKanbanOriginalOrder: $.model.blockKanbanOrder,
-        blockKanbanAnnouncement: `Picked up ${lane}, position ${String($.model.blockKanbanOrder.indexOf(lane) + 1)} of 4.`,
-      })
-    },
-    KeyedBlockKanbanLane: ($, { key }) => {
-      const moving = $.model.blockKanbanMoving
-      if (moving === '') return $
-      if (key === 'ArrowLeft' || key === 'ArrowRight') {
-        const order = [...$.model.blockKanbanOrder]
-        const from = order.indexOf(moving)
-        const to = key === 'ArrowLeft' ? from - 1 : from + 1
-        if (from < 0 || to < 0 || to >= order.length) return $
-        order.splice(from, 1)
-        order.splice(to, 0, moving)
-        return $.evolve({
-          blockKanbanOrder: order,
-          blockKanbanAnnouncement: `${moving}, position ${String(to + 1)} of 4.`,
-        })
-      }
-      if (key === ' ' || key === 'Enter')
-        return $.evolve({
-          blockKanbanMoving: '',
-          blockKanbanAnnouncement: `Dropped ${moving} at position ${String($.model.blockKanbanOrder.indexOf(moving) + 1)} of 4.`,
-        })
-      if (key === 'Escape')
-        return $.evolve({
-          blockKanbanMoving: '',
-          blockKanbanOrder: $.model.blockKanbanOriginalOrder,
-          blockKanbanAnnouncement: `Cancelled moving ${moving}.`,
-        })
-      return $
-    },
-    ChangedBlockCheckoutField: ($, { name, value }) => {
-      const fields = checkoutFields($.model.blockCheckoutFields)
-      fields[name] = value
-      return $.evolve({ blockCheckoutFields: JSON.stringify(fields) })
-    },
     ToggledBlockTableDirection: $ => $.evolve({ blockTableRtl: rtl => !rtl }),
-    SelectedBlockMailFilter: ($, { value }) =>
-      $.evolve({ blockMailFilter: value }),
-    SelectedBlockMailThread: ($, { value }) =>
-      $.evolve({ blockMailThread: value }),
     ToggledBlockCode: ($, { id }) =>
       $.evolve({
         openBlockCodes: ids =>
@@ -5439,21 +4956,12 @@ const Docs = Html.component({
       blockVersionMenuOpen,
       blockSelectedVersion,
       blockCollapsibleToggles,
-      blockDelivery,
       blockSelectedRows,
-      blockPageSize,
-      blockPage,
       blockSortColumn,
       blockSortDirection,
       blockCatalogKind,
       blockCatalogQuery,
-      blockKanbanOrder,
-      blockKanbanMoving,
-      blockKanbanAnnouncement,
-      blockCheckoutFields,
       blockTableRtl,
-      blockMailFilter,
-      blockMailThread,
       openBlockCodes,
       blockCodeFiles,
       copiedBlockCode,
@@ -5634,7 +5142,10 @@ const Docs = Html.component({
       isBlockPreview && guide !== undefined
         ? h.main
             .key(pageKey)
-            .class('block-preview-page')
+            .class(
+              'block-preview-page',
+              isEmbeddedShowcase ? 'block-showcase-page' : undefined,
+            )
             .attrs({ id: 'docs-main', tabindex: '-1' })
             .children(
               ...(blockPreviewDom[guidePath] !== undefined
@@ -5646,22 +5157,56 @@ const Docs = Html.component({
                     blockVersionMenuOpen,
                     blockSelectedVersion,
                     blockCollapsibleToggles,
-                    blockDelivery,
                     blockSelectedRows,
-                    blockPageSize,
-                    blockPage,
                     blockSortColumn,
                     blockSortDirection,
                     blockCatalogKind,
                     blockCatalogQuery,
-                    blockKanbanOrder,
-                    blockKanbanMoving,
-                    blockKanbanAnnouncement,
-                    blockCheckoutFields,
                     blockTableRtl,
-                    blockMailFilter,
-                    blockMailThread,
-                  ).map(node => renderSerialized(h, node) as never)
+                  ).map(
+                    node =>
+                      renderSerialized(h, node, element => {
+                        if (
+                          guidePath.endsWith('--dashboard-01') &&
+                          element.attrs?.['data-region'] === 'table'
+                        )
+                          return ShowcaseDashboard(h, {
+                            key: 'document-sections',
+                          })
+                        if (
+                          guidePath.endsWith('--creaseui-kanban-board') &&
+                          element.attrs?.['data-transfer-surface'] !== undefined
+                        )
+                          return ShowcaseKanban(h, { key: 'showcase-kanban' })
+                        if (
+                          guidePath.endsWith('--creaseui-inbox-table') &&
+                          element.attrs?.['data-recipe'] === 'master-detail'
+                        )
+                          return ShowcaseInbox(h, {
+                            key: 'showcase-inbox',
+                            onEmit: {
+                              ToggledSidebar: ({ mobile }) =>
+                                mobile
+                                  ? DocsMessage.ToggledBlockPreviewMobileSidebar()
+                                  : DocsMessage.ToggledBlockPreviewSidebar(),
+                            },
+                          })
+                        if (
+                          guidePath.endsWith('--creaseui-checkout-form') &&
+                          element.attrs?.['data-recipe'] === 'master-detail'
+                        )
+                          return ShowcaseCheckout(h, {
+                            key: 'showcase-checkout',
+                            onEmit: {
+                              ToggledSidebar: ({ mobile }) =>
+                                mobile
+                                  ? DocsMessage.ToggledBlockPreviewMobileSidebar()
+                                  : DocsMessage.ToggledBlockPreviewSidebar(),
+                            },
+                          })
+                        return undefined
+                      }) as never,
+                  )
                 : [
                     guide.view(h, {
                       blockCategory,

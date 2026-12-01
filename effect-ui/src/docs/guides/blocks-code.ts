@@ -12,6 +12,10 @@ import loginArtwork from '../../../../src/ui/composition/login-artwork.ts?raw'
 import { DocsMessage } from '../types'
 import { blockSourceText } from './block-source-text'
 import { blockCodeDom } from './blocks-code-static'
+import showcaseDashboard from './showcase-dashboard.ts?raw'
+import showcaseInbox from './showcase-inbox.ts?raw'
+import showcaseKanban from './showcase-kanban.ts?raw'
+import showcaseCheckout from './showcase-checkout.ts?raw'
 import type { SerializedNode } from './tutorial-static'
 
 // A few preview IDs refer to a view exported from a differently named file.
@@ -29,6 +33,10 @@ const rawSources: Readonly<Record<string, string>> = {
   '/src/demo/blocks/tablecn-grid-view.ts': tableGrid,
   '/src/demo/blocks/tablecn-page.ts': table,
   '/src/ui/composition/login-artwork.ts': loginArtwork,
+  '/src/docs/guides/showcase-dashboard.ts': showcaseDashboard,
+  '/src/docs/guides/showcase-inbox.ts': showcaseInbox,
+  '/src/docs/guides/showcase-kanban.ts': showcaseKanban,
+  '/src/docs/guides/showcase-checkout.ts': showcaseCheckout,
 }
 
 export const readBlockSource = (path: string): string | undefined =>
@@ -48,6 +56,12 @@ const blockFiles = new Map(
     [...new Set(filePaths(node))],
   ]),
 )
+const showcaseFiles: Readonly<Record<string, string>> = {
+  'dashboard-01': '/src/docs/guides/showcase-dashboard.ts',
+  'creaseui-inbox-table': '/src/docs/guides/showcase-inbox.ts',
+  'creaseui-kanban-board': '/src/docs/guides/showcase-kanban.ts',
+  'creaseui-checkout-form': '/src/docs/guides/showcase-checkout.ts',
+}
 
 export const BlockSourcePanel = (
   h: Html.H<DocsMessage>,
@@ -55,9 +69,12 @@ export const BlockSourcePanel = (
   selected: string | undefined,
   copied: string,
 ) => {
+  const showcaseFile = showcaseFiles[id]
   const files =
-    blockFiles.get(id) ??
-    [`/src/demo/blocks/${id}.ts`].map(path => renamedPaths[path] ?? path)
+    showcaseFile === undefined
+      ? (blockFiles.get(id) ??
+        [`/src/demo/blocks/${id}.ts`].map(path => renamedPaths[path] ?? path))
+      : [showcaseFile]
   const file =
     selected !== undefined && files.includes(selected) ? selected : files[0]
   const code = file === undefined ? undefined : readBlockSource(file)

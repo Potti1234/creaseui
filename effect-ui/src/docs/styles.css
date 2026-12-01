@@ -1998,6 +1998,45 @@ body:has(.effect-docs) {
   min-height: 100svh;
   background: var(--background);
 }
+
+.block-showcase-page,
+.block-showcase-page :is(.min-h-svh, .min-h-screen, .min-h-full) {
+  min-height: 0;
+}
+
+.showcase-kanban {
+  container-type: inline-size;
+}
+.showcase-kanban-lanes {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (min-width: 34rem) {
+  .showcase-kanban-lanes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 47rem) {
+  .showcase-kanban-lanes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+[data-kanban-drop] {
+  border-color: var(--ring);
+}
+[data-kanban-dragging] {
+  opacity: 0.4;
+}
+[data-kanban-grip]:active {
+  cursor: grabbing;
+}
+.showcase-kanban-ghost {
+  position: fixed;
+  z-index: 60;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
 .preview-shell {
   display: grid;
   min-height: 100svh;
