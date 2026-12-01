@@ -1,6 +1,6 @@
 {
   "name": "@creaseui/lint",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Lint rules for Foldkit and Effect UI design systems using Tailwind, StyleX or Pleat, including the strict creaseui() consumer policy.",
   "license": "MIT",
   "repository": {
