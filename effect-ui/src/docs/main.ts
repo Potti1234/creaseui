@@ -2345,6 +2345,21 @@ const guideNavLink = (
       .children(label),
   )
 
+const lintRuleNavigation = (h: DocHtml, currentPath: string) =>
+  lintRuleGroups.map(group =>
+    h.div
+      .class('docs-nav-group')
+      .key(group.id)
+      .children(
+        h.h2.class('docs-nav-group-title').children(group.label),
+        h.ul.children(
+          group.rules.map(rule =>
+            guideNavLink(h, `/docs/lint/${rule.id}`, rule.title, currentPath),
+          ),
+        ),
+      ),
+  )
+
 const tutorialNavigation = (h: DocHtml, currentPath: string) =>
   h.nav
     .class('docs-component-nav')
@@ -2370,13 +2385,13 @@ const tutorialNavigation = (h: DocHtml, currentPath: string) =>
             ),
         ),
       ),
+      lintRuleNavigation(h, currentPath),
     )
 
 const sidebar = (
   h: DocHtml,
   groups: ReturnType<typeof groupedEntries>,
   currentPath: string,
-  isDocsGuide: boolean,
 ) =>
   h.nav
     .class('docs-component-nav')
@@ -2406,31 +2421,12 @@ const sidebar = (
             ),
           ),
       ),
-      isDocsGuide
-        ? lintRuleGroups.map(group =>
-            h.div
-              .class('docs-nav-group')
-              .key(group.id)
-              .children(
-                h.h2.class('docs-nav-group-title').children(group.label),
-                h.ul.children(
-                  group.rules.map(rule =>
-                    guideNavLink(
-                      h,
-                      `/docs/lint/${rule.id}`,
-                      rule.title,
-                      currentPath,
-                    ),
-                  ),
-                ),
-              ),
-          )
-        : undefined,
       groups.length === 0
         ? h.p
             .attr('role', 'status')
             .children('No components match your search.')
         : undefined,
+      lintRuleNavigation(h, currentPath),
     )
 
 const docsHeader = (
@@ -2531,7 +2527,7 @@ const docsHeader = (
                 h.summary
                   .attr('aria-label', 'Browse docs')
                   .children(Icon(h, { name: 'menu', size: 'sm' })),
-                sidebar(h, groups, guidePath, false),
+                sidebar(h, groups, guidePath),
               ),
       ),
     ),
@@ -5123,7 +5119,7 @@ const Docs = Html.component({
                           ),
                           isTutorial
                             ? tutorialNavigation(h, guidePath)
-                            : sidebar(h, groups, guidePath, isDocsGuide),
+                            : sidebar(h, groups, guidePath),
                         )
                     : undefined,
                   h.aside
@@ -5131,7 +5127,7 @@ const Docs = Html.component({
                     .children(
                       isTutorial
                         ? tutorialNavigation(h, guidePath)
-                        : sidebar(h, groups, guidePath, isDocsGuide),
+                        : sidebar(h, groups, guidePath),
                     ),
                   guide !== undefined
                     ? isTutorial
