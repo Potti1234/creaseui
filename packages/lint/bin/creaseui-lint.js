@@ -127,11 +127,14 @@ const rendersHtml = file => {
   const text = readFileSync(file, 'utf8')
   return (
     /\bHtmlBuilder\b/u.test(text) ||
-    (/@effect\/ui\/html/u.test(text) && /\b[\w$]+\.H\s*</u.test(text))
+    (/(?:@effect\/ui|effect\/ui)\/html/u.test(text) &&
+      /\b[\w$]+\.H\s*</u.test(text))
   )
 }
 const usesEffectUi = file =>
-  /@effect\/ui\/(?:html|View)|@effect\/ui-kit/u.test(readFileSync(file, 'utf8'))
+  /@effect\/ui\/(?:html|View)|@effect\/ui-kit|effect\/ui\/(?:html|View|kit)/u.test(
+    readFileSync(file, 'utf8'),
+  )
 
 /* Receipt variants are what the lint enforces; doctor reconciles them with
    the renderer's source of truth so a value added on one side only cannot

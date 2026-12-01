@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Packs @creaseui/lint and runs init, doctor and strict ESLint in fresh
+// Packs @creaseui/lint and runs init, doctor, ESLint and Oxlint in fresh
 // consumers (one per renderer, different component dirs, aliases and
 // package managers) outside this repository.
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -132,6 +132,8 @@ for (const consumer of consumers) {
           eslint: dep('eslint'),
           foldkit: dep('foldkit'),
           effect: dep('effect'),
+          oxlint: dep('oxlint'),
+          'oxlint-tsgolint': dep('oxlint-tsgolint'),
           typescript: dep('typescript'),
         },
       },
@@ -270,6 +272,97 @@ for (const consumer of consumers) {
     `${consumer.renderer}: public exports`,
     types.status === 0,
     types.stderr,
+  )
+
+  const receiptPath = path.join(root, 'crease.lock.json')
+  const receipt = JSON.parse(readFileSync(receiptPath, 'utf8'))
+  const button = receipt.artifacts
+    .flatMap(artifact => artifact.exports)
+    .find(record => record.contract === 'control.button')
+  button.variants = { variant: ['default', 'outline'] }
+  write(receiptPath, JSON.stringify(receipt, null, 2))
+
+  write(
+    path.join(root, 'oxlint.config.ts'),
+    `import { fileURLToPath } from 'node:url'
+import { creaseui } from '@creaseui/lint/oxlint'
+
+export default {
+  ...creaseui({ rootDir: fileURLToPath(new URL('.', import.meta.url)) }),
+  categories: { correctness: 'off' },
+  rules: { 'typescript/no-floating-promises': 'error' },
+}
+`,
+  )
+  write(
+    path.join(root, 'src/app/floating.ts'),
+    'export const run = () => { Promise.resolve() }\n',
+  )
+  write(
+    path.join(root, 'src/app/effect-view.ts'),
+    `import { Html } from 'effect/ui/html'
+export const App = Html.component({}).make({
+  view: h => h.div.children(h.button.children('Save')),
+})
+`,
+  )
+  write(
+    path.join(root, 'src/app/invalid-variant.ts'),
+    `${header}import { button } from '${consumer.alias}/button'
+export const view = <M>(h: HtmlBuilder<M>) => button({ variant: 'invalid', children: ['Save'] }, h)
+`,
+  )
+
+  const oxlint = path.join(root, 'node_modules/oxlint/bin/oxlint')
+  const oxide = (files, ...flags) =>
+    spawnSync(process.execPath, [oxlint, ...flags, ...files], {
+      cwd: root,
+      encoding: 'utf8',
+    })
+  const oxideGood = oxide(['src/app/good.ts', consumer.components])
+  expect(
+    `${consumer.renderer}: Oxlint respects receipt ownership and approved composition`,
+    oxideGood.status === 0,
+    oxideGood.stdout + oxideGood.stderr,
+  )
+  const oxideBad = oxide(
+    ['src/app/bad.ts', 'src/app/effect-view.ts', 'src/app/invalid-variant.ts'],
+    '--format',
+    'json',
+  )
+  const oxideRules =
+    oxideBad.status === 1 && oxideBad.stdout.trim().startsWith('{')
+      ? JSON.parse(oxideBad.stdout)
+          .diagnostics.map(
+            ({ filename, code }) => `${path.basename(filename)}:${code}`,
+          )
+          .sort()
+      : []
+  const oxideExpected = [
+    'bad.ts:crease(no-application-styles)',
+    'bad.ts:crease(no-raw-composition)',
+    'bad.ts:crease(no-raw-controls)',
+    'effect-view.ts:crease(no-raw-composition)',
+    'effect-view.ts:crease(no-raw-controls)',
+    'invalid-variant.ts:crease(component-contract)',
+  ].sort()
+  expect(
+    `${consumer.renderer}: Oxlint enforces raw rendering and component contracts`,
+    JSON.stringify(oxideRules) === JSON.stringify(oxideExpected),
+    oxideBad.stdout + oxideBad.stderr,
+  )
+  const oxideTyped = oxide(
+    ['src/app/bad.ts', 'src/app/floating.ts'],
+    '--type-aware',
+    '--format',
+    'json',
+  )
+  expect(
+    `${consumer.renderer}: Oxlint runs CreaseUI and tsgo in the same pass`,
+    oxideTyped.status === 1 &&
+      /crease\(no-raw-controls\)/u.test(oxideTyped.stdout) &&
+      /no-floating-promises/u.test(oxideTyped.stdout),
+    oxideTyped.stdout + oxideTyped.stderr,
   )
 }
 

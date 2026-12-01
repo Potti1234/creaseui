@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import ts from 'typescript'
 
+import { EFFECT_HTML_DECLARATION } from './resolver.js'
+
 /* A value renders UI when one of its call signatures takes an HtmlBuilder
    or returns Html. Checked on resolved types first and on the resolved
    declaration's written signature when foldkit types are unavailable. */
@@ -185,9 +187,7 @@ export const createRenderExports = ({ rootDir, files }) => {
       const index = signature.getParameters().findIndex(parameter => {
         const type = checker.getTypeOfSymbolAtLocation(parameter, location)
         return (type.aliasSymbol?.declarations ?? []).some(declaration =>
-          /[\\/]@effect[\\/]ui[\\/](?:src|dist)[\\/]html[\\/]Html(?:\.d)?\.ts$/u.test(
-            declaration.getSourceFile().fileName,
-          ),
+          EFFECT_HTML_DECLARATION.test(declaration.getSourceFile().fileName),
         )
       })
       if (index !== -1) return index
@@ -226,7 +226,9 @@ export const createRenderExports = ({ rootDir, files }) => {
       const builder =
         effectBuilderArgument(symbol, own) ??
         (isFunctionLike(declaration) &&
-        /@effect\/ui\/html/u.test(declaration.getSourceFile().text)
+        /(?:@effect\/ui|effect\/ui)\/html/u.test(
+          declaration.getSourceFile().text,
+        )
           ? declaration.parameters.findIndex(parameter =>
               /\b[\w$]+\.H\s*</u.test(parameter.type?.getText() ?? ''),
             )

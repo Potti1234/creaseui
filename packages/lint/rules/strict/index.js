@@ -25,7 +25,11 @@ import {
   isFoldkitUiRenderExport,
   tagCategory,
 } from '../../lib/strict/inventory.js'
-import { createFileAnalysis, unwrap } from '../../lib/strict/resolver.js'
+import {
+  createFileAnalysis,
+  EFFECT_HTML,
+  unwrap,
+} from '../../lib/strict/resolver.js'
 
 const meta = (rule, description) => ({
   type: 'problem',
@@ -92,9 +96,8 @@ const rawRule = (rule, category, description) => ({
         ? {
             ImportDeclaration(node) {
               if (
-                !/^(?:foldkit\/html|@effect\/ui\/html(?:\/Html)?)$/u.test(
-                  node.source.value,
-                )
+                node.source.value !== 'foldkit/html' &&
+                !EFFECT_HTML.test(node.source.value)
               )
                 return
               for (const specifier of valueSpecifiers(node))
@@ -167,7 +170,7 @@ export const noUnapprovedRenderer = {
         : member.property.type === 'Identifier'
           ? member.property.name
           : null
-    const effectKit = /^@effect\/ui-kit(?:\/[^/]+)?$/u
+    const effectKit = /^(?:@effect\/ui-kit|effect\/ui\/kit)(?:\/[^/]+)?$/u
     /* Headless origins: a @foldkit/ui module name, '*' for the package
        namespace, `{ barrel }` for a local namespace import, `{ view }` for
        an unstyled render export and `{ unresolved }` for an unknown key. */
