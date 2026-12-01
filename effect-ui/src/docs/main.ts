@@ -55,7 +55,7 @@ import {
 import { createDom } from './guides/create-static'
 import { createSectionDom } from './guides/create-sections-static'
 import { tablePlaygroundDom } from './guides/table-playground-static'
-import { lintRuleGroups } from './guides/lint'
+import { lintRendererLocation, lintRuleGroups } from './guides/lint'
 import { ShowcaseDashboard } from './guides/showcase-dashboard'
 import { ShowcaseInbox } from './guides/showcase-inbox'
 import { ShowcaseKanban } from './guides/showcase-kanban'
@@ -2429,6 +2429,21 @@ const sidebar = (
       lintRuleNavigation(h, currentPath),
     )
 
+const docsRendererLink = (h: DocHtml, location: URL) => {
+  const target = lintRendererLocation(location, otherRenderer.value)
+  return h.a
+    .class('docs-renderer-link')
+    .attrs({
+      href:
+        rendererPath(target, renderer, otherRenderer.value) ?? location.href,
+      'aria-label': `View ${target === location ? 'this page' : 'lint rules'} in ${otherRenderer.label}`,
+    })
+    .children(
+      h.span.class('docs-renderer-label').children(otherRenderer.label),
+      Icon(h, { name: 'arrow-up-right', size: 'sm' }),
+    )
+}
+
 const docsHeader = (
   h: DocHtml,
   dark: boolean,
@@ -2479,18 +2494,7 @@ const docsHeader = (
             h.span.class('docs-search-label').children('Search docs…'),
             h.kbd.children('Ctrl/⌘ K'),
           ),
-        h.a
-          .class('docs-renderer-link')
-          .attrs({
-            href:
-              rendererPath(location, renderer, otherRenderer.value) ??
-              location.href,
-            'aria-label': `View this page in ${otherRenderer.label}`,
-          })
-          .children(
-            h.span.class('docs-renderer-label').children(otherRenderer.label),
-            Icon(h, { name: 'arrow-up-right', size: 'sm' }),
-          ),
+        docsRendererLink(h, location),
         h.a
           .class('docs-github-link')
           .attrs({

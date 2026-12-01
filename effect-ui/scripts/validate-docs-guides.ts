@@ -2,19 +2,30 @@ import assert from 'node:assert/strict'
 
 import { chromium, type Page } from 'playwright'
 
-import { LINT_RULE_GROUPS } from '../../src/docs/lint/rules'
+import { lintRuleGroupsFor } from '../../src/docs/lint/rules'
 import { TUTORIAL_CHAPTERS } from '../../src/docs/tutorial/chapter-meta'
+import { docsRenderer } from '../src/docs/routes'
 
 const baseUrl =
   process.argv.find(arg => arg.startsWith('--base-url='))?.slice(11) ??
   'http://127.0.0.1:5181'
+const port = new URL(baseUrl).port
+const renderer = docsRenderer(
+  process.argv.find(arg => arg.startsWith('--renderer='))?.slice(11) ??
+    (port === '5182' || port === '4174'
+      ? 'stylex'
+      : port === '5183' || port === '4175'
+        ? 'pleat'
+        : 'tailwind'),
+)
+const lintPaths = lintRuleGroupsFor(renderer).flatMap(group =>
+  group.rules.map(rule => `/docs/lint/${rule.id}`),
+)
 const paths = [
   '/docs/getting-started',
   '/docs/theming',
   '/docs/lint',
-  ...LINT_RULE_GROUPS.flatMap(group =>
-    group.rules.map(rule => `/docs/lint/${rule.id}`),
-  ),
+  ...lintPaths,
   ...TUTORIAL_CHAPTERS.map(chapter =>
     chapter.id === 'short' ? '/docs/tutorial' : `/docs/tutorial/${chapter.id}`,
   ),
@@ -67,6 +78,12 @@ const validateNavigation = async (page: Page) => {
   )
   assert.ok(await sidebarNode.evaluate(element => element.isConnected))
   assert.equal(await shell.getAttribute('class'), theme)
+  assert.deepEqual(
+    await sidebar
+      .locator('a[href^="/docs/lint/"]')
+      .evaluateAll(links => links.map(link => link.getAttribute('href'))),
+    lintPaths,
+  )
 
   await page.goBack()
   await page.waitForURL(new URL(firstPath, baseUrl).href)
@@ -83,6 +100,14 @@ const validateNavigation = async (page: Page) => {
 
   await page.getByRole('button', { name: 'Search documentation' }).click()
   const search = page.getByRole('dialog', { name: 'Search documentation' })
+  assert.deepEqual(
+    (
+      await search
+        .locator('a[href^="/docs/lint/"]')
+        .evaluateAll(links => links.map(link => link.getAttribute('href')))
+    ).sort(),
+    [...lintPaths].sort(),
+  )
   await search.getByRole('searchbox').fill('theming')
   await search
     .getByRole('link', { name: /Theming/ })
@@ -152,6 +177,13 @@ try {
       if (await page.locator('a[href^="/docs/behaviors"]').count()) {
         failures.push(`${path} links to the retired Behaviors section`)
       }
+      if (path === '/docs/lint')
+        assert.deepEqual(
+          await page
+            .locator('#docs-main a[href^="/docs/lint/"]')
+            .evaluateAll(links => links.map(link => link.getAttribute('href'))),
+          lintPaths,
+        )
       for (const error of pageErrors) failures.push(`${path} ${error}`)
     } catch (error) {
       failures.push(`${path} ${String(error)}`)

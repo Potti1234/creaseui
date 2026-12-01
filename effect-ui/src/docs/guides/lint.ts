@@ -6,17 +6,22 @@ import {
   type LintDiagnostic,
 } from '../../../../src/docs/lint/diagnostic'
 import { LINT_CLI_OUTPUT } from '../../../../src/docs/lint/generated-diagnostics'
-import { LINT_RULE_GROUPS } from '../../../../src/docs/lint/rules'
+import {
+  findLintRule,
+  lintRuleGroupsFor,
+} from '../../../../src/docs/lint/rules'
+import { docsRenderer, rendererChoices } from '../routes'
 import type { DocsGuide, DocsMessage } from '../types'
 import { effectCasesFor, effectLintCliCases } from './lint-cases'
 import { effectLintDiagnostics } from './lint-diagnostics'
 import { lintPreview } from './lint-previews'
 import './lint.css'
 
-const renderer =
-  import.meta.env.MODE === 'stylex' || import.meta.env.MODE === 'pleat'
-    ? import.meta.env.MODE
-    : 'tailwind'
+const renderer = docsRenderer(import.meta.env.MODE)
+const rendererLabel = (
+  rendererChoices.find(choice => choice.value === renderer) ??
+  rendererChoices[0]
+).label
 const cases = effectCasesFor(renderer)
 const pathFor = (id: string) => `/docs/lint/${id}`
 type Builder = Html.H<DocsMessage>
@@ -37,15 +42,30 @@ const ruleCopy = {
     title: 'No inline styles',
     summary: 'Fluent .style() calls that bypass static styling.',
   },
+  'stylex-component-contract': {
+    title: `${rendererLabel} component contract`,
+    summary: `${rendererLabel} components called with styles outside their layout contract.`,
+  },
 } as const
 
-export const lintRuleGroups = LINT_RULE_GROUPS.map(group => ({
+export const lintRuleGroups = lintRuleGroupsFor(renderer).map(group => ({
   ...group,
   rules: group.rules.map(rule => ({
     ...rule,
     ...(ruleCopy[rule.id as keyof typeof ruleCopy] ?? {}),
   })),
 }))
+
+export const lintRendererLocation = (
+  location: URL,
+  target: typeof renderer,
+) => {
+  const id = /^\/docs\/lint\/([^/]+)\/?$/.exec(location.pathname)?.[1]
+  const rule = id === undefined ? undefined : findLintRule(id)
+  return rule?.renderers?.includes(target) === false
+    ? new URL('/docs/lint', location)
+    : location
+}
 
 const exampleCode = (
   h: Builder,
@@ -86,8 +106,7 @@ npx creaseui-lint css`,
 
 const overview: DocsGuide = {
   title: 'Lint rules',
-  description:
-    'Every rule Crease UI adds, with the bad UI pattern it catches, the diagnostic it reports and the pattern to use instead.',
+  description: `Crease UI lint rules and CLI checks for ${rendererLabel}.`,
   toc: [
     ['setup', 'Set up linting'],
     ...lintRuleGroups.map(group => [group.id, group.label] as const),
@@ -239,16 +258,6 @@ const detail = (
 ): DocsGuide => {
   const local = cases.filter(item => item.rule === rule.id)
   const cli = effectLintCliCases.filter(item => item.check === rule.id)
-  const available = (['tailwind', 'stylex', 'pleat'] as const).filter(
-    other =>
-      other !== renderer &&
-      effectCasesFor(other).some(item => item.rule === rule.id),
-  )
-  const rendererNames = {
-    tailwind: 'Tailwind',
-    stylex: 'StyleX',
-    pleat: 'Pleat',
-  }
   return {
     title: rule.title,
     description: category,
@@ -259,13 +268,6 @@ const detail = (
     view: h =>
       h.div.class('lint-reference').children(
         h.p.attr('id', 'overview').class('docs-muted').children(rule.summary),
-        local.length === 0 && cli.length === 0 && available.length > 0
-          ? h.p
-              .class('lint-renderer-note')
-              .children(
-                `This rule checks ${available.map(other => rendererNames[other]).join(' and ')} component source.`,
-              )
-          : undefined,
         ...local.map(item =>
           exampleSection(
             h,
