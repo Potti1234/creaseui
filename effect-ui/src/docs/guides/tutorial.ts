@@ -632,30 +632,15 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.ToggledBlockCode({ id: blockCodeToggle }),
     )
-  const controlWeight = node.className?.includes('font-medium') ?? false
-  const createCanvas =
-    controlWeight && onlyText === 'Board'
-      ? 'board'
-      : onlyText === 'Blocks'
-        ? 'blocks'
-        : onlyText === 'Type'
-          ? 'type'
-          : onlyText === 'Palette'
-            ? 'palette'
-            : undefined
-  if (node.tag === 'button' && createCanvas !== undefined)
-    element = element.on('click', () =>
-      DocsMessage.SelectedCreateCanvas({ canvas: createCanvas }),
-    )
-  const createScheme =
-    controlWeight && onlyText === 'Auto'
-      ? 'auto'
-      : onlyText === 'Light'
-        ? 'light'
-        : onlyText === 'Dark'
-          ? 'dark'
-          : undefined
-  if (node.tag === 'button' && createScheme !== undefined)
+  const createCanvas = node.attrs?.['data-create-canvas-choice']
+  if (createCanvas !== undefined)
+    element = element.on('click', () => {
+      if (node.attrs?.['aria-pressed'] !== 'true')
+        window.scrollTo({ top: 0, behavior: 'instant' })
+      return DocsMessage.SelectedCreateCanvas({ canvas: createCanvas })
+    })
+  const createScheme = node.attrs?.['data-create-scheme']
+  if (createScheme !== undefined)
     element = element.on('click', () =>
       DocsMessage.SelectedCreateScheme({ scheme: createScheme }),
     )
@@ -667,22 +652,8 @@ export const renderSerialized = (
     element = element.on('click', () =>
       DocsMessage.SelectedCreateTokenScheme({ scheme: onlyText.toLowerCase() }),
     )
-  const sectionWeight = node.className?.includes('font-semibold') ?? false
-  const createSection =
-    sectionWeight && onlyText === 'Tokens'
-      ? 'tokens'
-      : sectionWeight && onlyText === 'Themes'
-        ? 'themes'
-        : sectionWeight && onlyText === 'Color'
-          ? 'color'
-          : sectionWeight && onlyText === 'Shape'
-            ? 'shape'
-            : sectionWeight && onlyText === 'Type'
-              ? 'type'
-              : sectionWeight && onlyText === 'Motion'
-                ? 'motion'
-                : undefined
-  if (node.tag === 'button' && createSection !== undefined)
+  const createSection = node.attrs?.['data-create-section']
+  if (createSection !== undefined)
     element = element.on('click', () =>
       DocsMessage.SelectedCreateSection({ section: createSection }),
     )

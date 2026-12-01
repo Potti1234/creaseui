@@ -9,6 +9,38 @@ export const SizeShowcaseFrame = Mount.make(
       Effect.sync(() => {
         let resize: ResizeObserver | undefined
         let ready: MutationObserver | undefined
+        let stylesheet: HTMLStyleElement | undefined
+        const themeHost = frame.closest<HTMLElement>(
+          '[data-create-preview-theme]',
+        )
+        const updateTheme = () => {
+          if (themeHost === null) return
+          const doc = frame.contentDocument
+          const preview = doc?.querySelector('.block-showcase-page')
+          if (doc === null || preview == null) return
+          if (stylesheet?.ownerDocument !== doc) {
+            stylesheet?.remove()
+            stylesheet = doc.createElement('style')
+            doc.head.append(stylesheet)
+          }
+          const theme = themeHost.dataset.createPreviewTheme ?? ''
+          if (stylesheet.textContent !== theme) stylesheet.textContent = theme
+          const dark = themeHost.dataset.createPreviewDark === 'true'
+          preview.classList.add('create-board-theme')
+          for (const element of [preview, preview.parentElement]) {
+            element?.classList.toggle('dark', dark)
+            element?.classList.toggle('light', !dark)
+          }
+        }
+        const themeChanges =
+          themeHost === null ? undefined : new MutationObserver(updateTheme)
+        if (themeHost !== null)
+          themeChanges?.observe(themeHost, {
+            attributeFilter: [
+              'data-create-preview-theme',
+              'data-create-preview-dark',
+            ],
+          })
         const connect = () => {
           resize?.disconnect()
           ready?.disconnect()
@@ -18,6 +50,7 @@ export const SizeShowcaseFrame = Mount.make(
             const preview = doc.querySelector('.block-showcase-page')
             if (preview === null) return false
             ready?.disconnect()
+            updateTheme()
             const fit = () => {
               const height = Math.ceil(preview.getBoundingClientRect().height)
               if (height > 0) frame.style.height = `${height}px`
@@ -38,6 +71,8 @@ export const SizeShowcaseFrame = Mount.make(
           frame.removeEventListener('load', connect)
           resize?.disconnect()
           ready?.disconnect()
+          themeChanges?.disconnect()
+          stylesheet?.remove()
         }
       }),
       disconnect => Effect.sync(disconnect),

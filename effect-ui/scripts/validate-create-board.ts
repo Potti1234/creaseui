@@ -260,6 +260,83 @@ const exerciseComparison = async (page: Page) => {
   })
 }
 
+const exerciseCanvases = async (page: Page) => {
+  const toolbar = page.locator('[data-create-canvas-toolbar]')
+  const panel = page.locator('#create-customizer')
+  await toolbar.getByRole('button', { name: 'Blocks', exact: true }).click()
+  await page.locator('[data-create-canvas="blocks"] iframe').last().waitFor()
+  const board = page.frameLocator('iframe[title="Kanban board"]')
+  const card = board.getByRole('button', {
+    name: 'Usage analytics for admin roles',
+  })
+  await card.press('Space')
+  await card.press('ArrowRight')
+  const inProgress = board.getByRole('group', { name: 'In progress' })
+  await inProgress
+    .getByRole('button', { name: 'Usage analytics for admin roles' })
+    .press('Enter')
+  await toolbar.getByRole('button', { name: 'Dark', exact: true }).click()
+  await board.locator('.block-showcase-page.dark').waitFor()
+  await inProgress
+    .getByRole('button', { name: 'Usage analytics for admin roles' })
+    .waitFor()
+  await toolbar.getByRole('button', { name: 'Auto', exact: true }).click()
+
+  await toolbar.getByRole('button', { name: 'Type', exact: true }).click()
+  const specimen = page.locator('.create-type-specimen')
+  const heading = specimen.getByRole('heading', {
+    name: 'Heading 1',
+    exact: true,
+  })
+  await heading.waitFor()
+  await panel.getByRole('button', { name: 'Type', exact: true }).click()
+  await panel
+    .getByRole('button', { name: 'Type', exact: true, pressed: true })
+    .waitFor()
+  const headingFont = panel.getByRole('combobox', { name: 'Heading font' })
+  await headingFont.click()
+  await page.getByRole('option', { name: 'Lora', exact: true }).click()
+  await page.waitForFunction(() => {
+    const h1 = document.querySelector('.create-type-specimen h1')
+    return h1 !== null && getComputedStyle(h1).fontFamily.startsWith('Lora')
+  })
+  await panel.getByRole('combobox', { name: 'Font', exact: true }).click()
+  await page
+    .getByRole('option', { name: 'JetBrains Mono', exact: true })
+    .click()
+  await page.waitForFunction(() => {
+    const specimen = document.querySelector('.create-type-specimen')
+    return (
+      specimen !== null &&
+      getComputedStyle(specimen).fontFamily.includes('JetBrains Mono') &&
+      [...document.querySelectorAll('style')].some(style =>
+        style.textContent.includes('family=JetBrains+Mono:'),
+      )
+    )
+  })
+
+  await toolbar.getByRole('button', { name: 'Palette', exact: true }).click()
+  await panel.getByRole('button', { name: 'Color', exact: true }).click()
+  const palette = page.locator('.create-palette-specimen')
+  const oldPrimary = await palette.evaluate(node =>
+    getComputedStyle(node).getPropertyValue('--primary'),
+  )
+  await panel.getByRole('button', { name: /^Accent,/ }).click()
+  const colorInput = page.locator(
+    '[data-slot="color-picker-content"] [data-slot="color-picker-value"]',
+  )
+  await colorInput.fill('#375fd6')
+  await colorInput.press('Enter')
+  await page.waitForFunction(previous => {
+    const current = document.querySelector('.create-palette-specimen')
+    return (
+      current !== null &&
+      getComputedStyle(current).getPropertyValue('--primary') !== previous
+    )
+  }, oldPrimary)
+  await page.keyboard.press('Escape')
+}
+
 const exerciseMobile = async (page: Page) => {
   await page.goto(`${baseUrl}/create`, { waitUntil: 'domcontentloaded' })
   const board = page.locator('[data-create-board]')
@@ -273,6 +350,20 @@ const exerciseMobile = async (page: Page) => {
   await panel.waitFor()
   await toolbar.getByRole('button', { name: 'Close theme', exact: true }).tap()
   await panel.waitFor({ state: 'hidden' })
+
+  for (const canvas of ['Type', 'Palette']) {
+    await toolbar.getByRole('button', { name: canvas, exact: true }).tap()
+    const stage = page.locator(`[data-create-canvas="${canvas.toLowerCase()}"]`)
+    await stage.waitFor()
+    assert.ok(
+      await stage.evaluate(
+        element => element.scrollWidth <= element.clientWidth + 1,
+      ),
+    )
+  }
+
+  await toolbar.getByRole('button', { name: 'Board', exact: true }).tap()
+  await board.waitFor()
 
   const brightness = board.getByRole('slider', { name: 'Brightness' })
   const track = board.locator(
@@ -310,6 +401,7 @@ try {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await exerciseBoard(page)
+  await exerciseCanvases(page)
   console.log('Create board controls passed')
   await exerciseComparison(page)
   await page.setViewportSize({ width: 390, height: 844 })

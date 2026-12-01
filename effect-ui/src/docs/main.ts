@@ -45,6 +45,10 @@ import {
 import { createCanvasDom } from './guides/create-canvas-static'
 import { createColorPopoverDom } from './guides/create-color-popovers-static'
 import { createPickerPopoverDom } from './guides/create-picker-popovers-static'
+import {
+  createBlocksPreview,
+  createThemeControl,
+} from './guides/create-previews'
 import { createDom } from './guides/create-static'
 import { createSectionDom } from './guides/create-sections-static'
 import { tablePlaygroundDom } from './guides/table-playground-static'
@@ -875,20 +879,21 @@ const transformCreateNode = (
     node.children?.length === 1 && typeof node.children[0] === 'string'
       ? node.children[0]
       : undefined
-  const weightedKind =
-    node.tag === 'button'
-      ? (node.className?.includes('font-medium') ?? false)
-        ? createButtonKind(onlyText)
-        : (node.className?.includes('font-semibold') ?? false)
-          ? createSectionKind(onlyText)
-          : undefined
+  const toolbarKind =
+    node.tag === 'button' && node.className?.includes('font-medium')
+      ? createButtonKind(onlyText)
       : undefined
-  const kind = weightedKind
+  const sectionKind =
+    node.tag === 'button' && node.className?.includes('font-semibold')
+      ? createSectionKind(onlyText)
+      : undefined
+  const kind = toolbarKind ?? sectionKind
+  const schemeControl =
+    toolbarKind !== undefined && ['auto', 'light', 'dark'].includes(toolbarKind)
   const selected =
     kind !== undefined &&
-    (kind === canvas ||
-      kind === section ||
-      (kind === scheme && ['auto', 'light', 'dark'].includes(kind)))
+    kind ===
+      (sectionKind !== undefined ? section : schemeControl ? scheme : canvas)
   let className = node.className ?? ''
   if (kind !== undefined) {
     className = className
@@ -904,6 +909,8 @@ const transformCreateNode = (
       .filter((part: string) => part !== 'light' && part !== 'dark')
       .join(' ')
     if (scheme !== 'auto') className += ` ${scheme}`
+    if (canvas === 'type') className += ' create-type-specimen'
+    if (canvas === 'palette') className += ' create-palette-specimen'
   }
   if (
     node.tag === 'button' &&
@@ -958,6 +965,16 @@ const transformCreateNode = (
       : ' bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground'
   }
   const attrs = { ...(node.attrs ?? {}) }
+  if (kind !== undefined) {
+    attrs['aria-pressed'] = String(selected)
+    attrs[
+      sectionKind !== undefined
+        ? 'data-create-section'
+        : schemeControl
+          ? 'data-create-scheme'
+          : 'data-create-canvas-choice'
+    ] = kind
+  }
   if (attrs.role === 'radiogroup' && attrs['aria-label'] === 'Receiving Method')
     attrs['data-create-receiving-method'] =
       createFieldValue(checks, 'receiving-method-choice-option-1') === 'true'
@@ -1451,7 +1468,18 @@ const createPageDom = (
         toolbar,
         canvas === 'board'
           ? createDom[1]
-          : (createCanvasDom[canvas] ?? createDom[1]),
+          : canvas === 'blocks'
+            ? ''
+            : (() => {
+                const preview = createCanvasDom[canvas] ?? createDom[1]
+                return typeof preview === 'object'
+                  ? {
+                      ...preview,
+                      className: 'create-preview-stage',
+                      attrs: { ...preview.attrs, 'data-create-canvas': canvas },
+                    }
+                  : preview
+              })(),
         customizer,
       ]
   return nodes.map(node =>
@@ -1479,8 +1507,12 @@ const createPageDom = (
     ),
   )
 }
+const createPreviewTheme = (config: CreateConfig) =>
+  `${fontImports(config)}\n${presetCss(config)}`
 const createThemeStyle = (presetCode: string) =>
-  new HtmlElement('style').children(presetCss(createConfig(presetCode)))
+  new HtmlElement('style').children(
+    createPreviewTheme(createConfig(presetCode)),
+  )
 
 const createSiteThemeStyle = (presetCode: string) => {
   const config = createConfig(presetCode)
@@ -4731,7 +4763,7 @@ const Docs = Html.component({
       ? 'CreaseUI for Effect UI'
       : `${pageTitle} · CreaseUI for Effect UI`
     const groups = groupedEntries(query)
-    const createIconLibrary = createConfig(createPresetCode).iconLibrary
+    const previewConfig = createConfig(createPresetCode)
     const createEditor = (drawer = false) => [
       ...createPageDom(
         createCanvas,
@@ -4754,11 +4786,22 @@ const Docs = Html.component({
         createCalendarSelected,
         createMobileCustomizerOpen,
         drawer,
-      ).map(
-        node =>
-          renderSerialized(h, node, element =>
-            renderCreateBoardControl(h, element, createIconLibrary),
-          ) as never,
+      ).map((node, index) =>
+        !drawer && index === 1 && createCanvas === 'blocks'
+          ? (createBlocksPreview(
+              h,
+              createPreviewTheme(previewConfig),
+              createScheme === 'auto' ? dark : createScheme === 'dark',
+            ) as never)
+          : (renderSerialized(
+              h,
+              node,
+              element =>
+                createThemeControl(h, element, previewConfig, target =>
+                  createColorHex(previewConfig, target),
+                ) ??
+                renderCreateBoardControl(h, element, previewConfig.iconLibrary),
+            ) as never),
       ),
       ...(createOpenPicker === ''
         ? []
