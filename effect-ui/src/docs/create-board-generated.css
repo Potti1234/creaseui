@@ -1,0 +1,107 @@
+/* Generated Create theme values from the Foldkit page. */
+.create-board-theme {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.205 0.006 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.205 0.006 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.205 0.006 0);
+  --primary: oklch(0.21 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.923 0 0);
+  --secondary-foreground: oklch(0.205 0.006 0);
+  --muted: oklch(0.923 0 0);
+  --muted-foreground: color-mix(in oklch, oklch(0.205 0.006 0) 62%, white);
+  --accent: oklch(0.923 0 0);
+  --accent-foreground: oklch(0.205 0.006 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: color-mix(in oklch, oklch(0.923 0 0) 82%, oklch(0.205 0.006 0));
+  --input: color-mix(in oklch, oklch(0.923 0 0) 82%, oklch(0.205 0.006 0));
+  --ring: oklch(0.21 0 0);
+  --chart-1: oklch(0.205 0 0);
+  --chart-2: oklch(0.922 0 0);
+  --chart-3: color-mix(in oklch, oklch(0.205 0 0) 72%, oklch(0.923 0 0));
+  --chart-4: color-mix(in oklch, oklch(0.922 0 0) 68%, oklch(0.21 0 0));
+  --chart-5: color-mix(in oklch, oklch(0.205 0 0) 52%, white);
+  --sidebar: oklch(0.923 0 0);
+  --sidebar-foreground: oklch(0.205 0.006 0);
+  --sidebar-primary: oklch(0.21 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: color-mix(
+    in oklch,
+    oklch(0.205 0.006 0) 6%,
+    oklch(0.923 0 0)
+  );
+  --sidebar-accent-foreground: oklch(0.205 0.006 0);
+  --sidebar-border: color-mix(
+    in oklch,
+    oklch(0.923 0 0) 82%,
+    oklch(0.205 0.006 0)
+  );
+  --sidebar-ring: oklch(0.21 0 0);
+  --radius: 0.625rem;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+.dark .create-board-theme:not(.light),
+.create-board-theme.dark {
+  --background: oklch(0.205 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: color-mix(in oklch, oklch(0.205 0 0) 92%, white);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: color-mix(in oklch, oklch(0.205 0 0) 92%, white);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.92 0 0);
+  --primary-foreground: oklch(0.205 0.006 0);
+  --secondary: color-mix(in oklch, oklch(0.205 0 0) 84%, white);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: color-mix(in oklch, oklch(0.205 0 0) 84%, white);
+  --muted-foreground: color-mix(in oklch, oklch(0.205 0 0) 45%, white);
+  --accent: color-mix(in oklch, oklch(0.205 0 0) 84%, white);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.92 0 0);
+  --chart-1: oklch(0.922 0 0);
+  --chart-2: oklch(0.205 0 0);
+  --chart-3: color-mix(in oklch, oklch(0.922 0 0) 72%, oklch(0.205 0 0));
+  --chart-4: color-mix(in oklch, oklch(0.205 0 0) 68%, white);
+  --chart-5: color-mix(in oklch, oklch(0.922 0 0) 52%, white);
+  --sidebar: color-mix(in oklch, oklch(0.205 0 0) 96%, white);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.92 0 0);
+  --sidebar-primary-foreground: oklch(0.205 0.006 0);
+  --sidebar-accent: color-mix(
+    in oklch,
+    white 10%,
+    color-mix(in oklch, oklch(0.205 0 0) 96%, white)
+  );
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.92 0 0);
+}
+.create-board-theme {
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0/5%);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0/10%), 0 1px 2px -1px rgb(0 0 0/10%);
+  --shadow: 0 1px 3px 0 rgb(0 0 0/10%), 0 1px 2px -1px rgb(0 0 0/10%);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0/10%), 0 2px 4px -2px rgb(0 0 0/10%);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0/10%), 0 4px 6px -4px rgb(0 0 0/10%);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0/10%), 0 8px 10px -6px rgb(0 0 0/10%);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0/25%);
+}
+.create-board-theme {
+  font-family: var(--font-sans);
+}
+.create-board-theme h1,
+.create-board-theme h2,
+.create-board-theme h3,
+.create-board-theme h4 {
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.create-board-theme svg {
+  stroke-width: 2;
+}

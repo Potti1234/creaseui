@@ -1,0 +1,100 @@
+[data-slot='button-group'] > :focus-visible,
+[data-slot='button-group']
+  > :has(
+    > :is(
+      [data-slot='select-trigger'],
+      [data-dropdown-menu-trigger],
+      [data-popover-trigger]
+    ):focus-visible
+  ) {
+  position: relative;
+  z-index: 1;
+}
+
+[data-slot='button-group'] > input {
+  flex: 1;
+}
+
+[data-slot='button-group']
+  > [data-slot='select']:has(> [data-slot='select-trigger']:first-child) {
+  display: flex;
+  min-inline-size: 0;
+
+  & > [data-slot='select-trigger'] {
+    inline-size: 100% !important;
+  }
+
+  & [data-slot='select-content'] {
+    inline-size: auto;
+  }
+}
+
+/* Let grouped controls stretch past their fixed standalone renderer heights. */
+[data-slot='button-group'][data-orientation='horizontal'] {
+  & > input[data-slot='input'],
+  & > [data-slot='select'] > [data-slot='select-trigger']:first-child {
+    block-size: auto !important;
+    min-block-size: 2rem;
+  }
+
+  & > [data-slot='select'] > [data-slot='select-trigger']:first-child {
+    padding-block: 0;
+  }
+}
+
+/* Joined edges override the individual control's renderer styles. */
+[data-slot='button-group']:not(:has(> [data-slot='button-group'])) {
+  &[data-orientation='horizontal'] {
+    & > :not(:first-child),
+    &
+      > :not(:first-child)
+      > :is(
+        [data-slot='select-trigger'],
+        [data-dropdown-menu-trigger],
+        [data-popover-trigger]
+      ):first-child {
+      border-start-start-radius: 0 !important;
+      border-end-start-radius: 0 !important;
+      border-inline-start-width: 0 !important;
+    }
+
+    & > :not(:last-child),
+    &
+      > :not(:last-child)
+      > :is(
+        [data-slot='select-trigger'],
+        [data-dropdown-menu-trigger],
+        [data-popover-trigger]
+      ):first-child {
+      border-start-end-radius: 0 !important;
+      border-end-end-radius: 0 !important;
+    }
+  }
+
+  &[data-orientation='vertical'] {
+    & > :not(:first-child),
+    &
+      > :not(:first-child)
+      > :is(
+        [data-slot='select-trigger'],
+        [data-dropdown-menu-trigger],
+        [data-popover-trigger]
+      ):first-child {
+      border-top-left-radius: 0 !important;
+      border-top-right-radius: 0 !important;
+      border-top-width: 0 !important;
+    }
+
+    & > :not(:last-child),
+    &
+      > :not(:last-child)
+      > :is(
+        [data-slot='select-trigger'],
+        [data-dropdown-menu-trigger],
+        [data-popover-trigger]
+      ):first-child {
+      border-bottom-left-radius: 0 !important;
+      border-bottom-right-radius: 0 !important;
+    }
+  }
+}

@@ -123,7 +123,15 @@ const ownerRoots = (strict, rootDir) => file => {
   return roots.size === 0 ? undefined : roots
 }
 
-const rendersHtml = file => /\bHtmlBuilder\b/u.test(readFileSync(file, 'utf8'))
+const rendersHtml = file => {
+  const text = readFileSync(file, 'utf8')
+  return (
+    /\bHtmlBuilder\b/u.test(text) ||
+    (/@effect\/ui\/html/u.test(text) && /\b[\w$]+\.H\s*</u.test(text))
+  )
+}
+const usesEffectUi = file =>
+  /@effect\/ui\/(?:html|View)|@effect\/ui-kit/u.test(readFileSync(file, 'utf8'))
 
 /* Receipt variants are what the lint enforces; doctor reconciles them with
    the renderer's source of truth so a value added on one side only cannot
@@ -275,6 +283,7 @@ export const buildReceipt = ({ rootDir, components, renderer, setup = [] }) => {
   const files = [
     ...new Set([base, ...support].flatMap(directory => walk(directory))),
   ].sort()
+  const runtime = files.some(usesEffectUi) ? 'effect-ui' : undefined
   const describe = file => {
     const helper = supportOf(file)
     const local = toPosix(path.relative(helper ?? base, file)).replace(
@@ -283,7 +292,8 @@ export const buildReceipt = ({ rootDir, components, renderer, setup = [] }) => {
     )
     const item = path.basename(local)
     const behavior =
-      helper !== undefined || local.split('/').includes('behavior')
+      helper !== undefined ||
+      local.split('/').some(part => part === 'behavior' || part === 'behaviors')
     const contract =
       helper !== undefined
         ? `implementation.${item}`
@@ -315,19 +325,34 @@ export const buildReceipt = ({ rootDir, components, renderer, setup = [] }) => {
             : 'theme'
     /* An alias of another installed component keeps that component's
          contract (`export const actionAlias = button`). */
-    const contractOf = origin =>
-      installed.has(origin) &&
-      origin !== path.resolve(file) &&
-      !describe(origin).behavior
+    const contractOf = (origin, name, builderArgument) => {
+      if (behavior) return contract
+      if (builderArgument !== undefined && path.basename(local) === 'index') {
+        const item = /^(?:H|V)Stack$/u.test(name)
+          ? 'stack'
+          : name
+              .replace(/[A-Z]/gu, letter => `-${letter.toLowerCase()}`)
+              .replace(/^-/u, '')
+        return CONTRACT_BY_ITEM.get(item) ?? `component.${item}`
+      }
+      return installed.has(origin) &&
+        origin !== path.resolve(file) &&
+        !describe(origin).behavior
         ? describe(origin).contract
         : contract
+    }
     const exports = renders
-      ? renderingExports(renderExports, file).map(({ name, origin }) => ({
-          contract: contractOf(origin),
-          file: relative,
-          name,
-          ...(behavior ? { visibility: 'implementation' } : {}),
-        }))
+      ? renderingExports(renderExports, file).map(
+          ({ name, origin, builderArgument, propsArgument }) => ({
+            contract: contractOf(origin, name, builderArgument),
+            file: relative,
+            name,
+            ...(builderArgument === undefined
+              ? {}
+              : { builderArgument, propsArgument }),
+            ...(behavior ? { visibility: 'implementation' } : {}),
+          }),
+        )
       : []
     return {
       exports,
@@ -358,6 +383,7 @@ export const buildReceipt = ({ rootDir, components, renderer, setup = [] }) => {
     artifacts,
     policyVersion: POLICY_VERSION,
     renderer,
+    ...(runtime === undefined ? {} : { runtime }),
     schemaVersion: 1,
   }
 }

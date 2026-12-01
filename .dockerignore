@@ -2,10 +2,10 @@
 .github
 .playwright-cli
 .playwright-mcp
-.registry
+**/.registry
 .registry-validation
-dist
-node_modules
+**/dist
+**/node_modules
 npm-debug.log*
 *.local
 test-results

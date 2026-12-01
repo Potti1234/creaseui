@@ -87,6 +87,7 @@ export interface CreaseReceipt {
   schemaVersion: 1
   policyVersion: 'crease-default-v1'
   renderer: StrictRenderer
+  runtime?: 'effect-ui'
   artifacts: Array<{
     id: string
     version?: string

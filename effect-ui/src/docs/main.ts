@@ -1,0 +1,5162 @@
+import { Command, Component, Mount, Subscription, type View } from '@effect/ui'
+import type { Html as HtmlTypes } from '@effect/ui/html'
+import { BrowserHost, Html, HtmlSubscription } from '@effect/ui/html'
+import { Element as HtmlElement } from '@effect/ui/html/Html'
+import { Effect, Layer, Option, Queue, Schema, Stream } from 'effect'
+
+import { CodeBlock, Icon } from '#components'
+import {
+  DEFAULT_CONFIG,
+  accentToken,
+  chartToken,
+  decodePreset,
+  encodePreset,
+  contrastRatio,
+  fit,
+  fontImports,
+  hexToToken,
+  parsePresetInput,
+  presetCss,
+  presetRegistryJson,
+  presetTokens,
+  presets,
+  rangeOf,
+  shufflePreset,
+  snapBase,
+  snapChartColor,
+  surfaceToken,
+  tokenOklch,
+  tokenToHex,
+  type Config as CreateConfig,
+  type Knob as CreateKnob,
+} from '../../../src/demo/create-preset'
+import { componentDocsPages } from './component-pages'
+import { guides } from './guides'
+import { renderBlockChart } from './guides/block-charts'
+import { renderBlockControl } from './guides/block-controls'
+import { BlockPeople, BlockTasks } from './guides/block-tables'
+import { blockPreviewDom } from './guides/block-previews-static'
+import { BlockSourcePanel, readBlockSource } from './guides/blocks-code'
+import { blocksDom } from './guides/blocks-static'
+import {
+  boardMenuItems,
+  boardSelects,
+  payoutSliderId,
+  renderCreateBoardControl,
+  shadeSliderId,
+} from './guides/create-board-controls'
+import { createCanvasDom } from './guides/create-canvas-static'
+import { createColorPopoverDom } from './guides/create-color-popovers-static'
+import { createPickerPopoverDom } from './guides/create-picker-popovers-static'
+import {
+  createBlocksPreview,
+  createThemeControl,
+} from './guides/create-previews'
+import { createDom } from './guides/create-static'
+import { createSectionDom } from './guides/create-sections-static'
+import { tablePlaygroundDom } from './guides/table-playground-static'
+import { lintRendererLocation, lintRuleGroups } from './guides/lint'
+import { ShowcaseDashboard } from './guides/showcase-dashboard'
+import { ShowcaseInbox } from './guides/showcase-inbox'
+import { ShowcaseKanban } from './guides/showcase-kanban'
+import { ShowcaseCheckout } from './guides/showcase-checkout'
+import {
+  LANDING_CHART_DATA,
+  LANDING_CHART_ID,
+  LANDING_HERO_CHART_ID,
+  LANDING_HERO_CHART_LABEL,
+} from './guides/landing-chart'
+import { ThemeLab, loadThemeLab, persistThemeLab } from './guides/theme-lab'
+import { landingDom } from './guides/landing-static'
+import { LandingComparison } from './guides/landing-comparison'
+import type { SerializedNode } from './guides/tutorial-static'
+import { renderSerialized } from './guides/tutorial'
+import { pageMetadata } from './metadata'
+import {
+  initialDocsLocation,
+  isBlockPreviewPath,
+  SetDocsPage,
+  watchDocsNavigation,
+} from './navigation'
+import {
+  DocsLocation,
+  DocsMessage,
+  type DocsExampleImplementation,
+  type DocsGuide,
+} from './types'
+import {
+  catalogGroups,
+  catalogOrder,
+  catalogPath,
+  componentPath,
+  docsRenderer,
+  docsRoute,
+  rendererChoices,
+  rendererPath,
+} from './routes'
+// The captured Foldkit layouts use Tailwind utilities in every docs renderer.
+import '../../../src/styles.css'
+import './create-board-generated.css'
+import './table-playground-generated.css'
+import './styles.css'
+
+const initialLocation = initialDocsLocation()
+const isBlockPreview = isBlockPreviewPath(
+  new URL(initialLocation.href).pathname,
+)
+const isEmbeddedShowcase =
+  isBlockPreview && new URL(initialLocation.href).searchParams.has('showcase')
+const renderer = docsRenderer(import.meta.env.MODE)
+const rendererIndex = rendererChoices.findIndex(
+  choice => choice.value === renderer,
+)
+const otherRenderer =
+  rendererChoices[(rendererIndex + 1) % rendererChoices.length] ??
+  rendererChoices[0]
+
+type DocHtml = HtmlTypes.H<DocsMessage>
+
+type ExampleMetadata = Readonly<{
+  title: string
+  description?: string
+  sectionId?: string
+  heroOnly?: boolean
+  keepIdsCanonical?: boolean
+  previewClass?: string
+  previewLayout?: 'full-bleed'
+}>
+
+type PageMetadata = Readonly<{
+  slug: string
+  title: string
+  kind: 'helper' | 'submodel' | 'recipe'
+  description: string
+  architecture?: string
+  usage?: string
+  styling?: string
+  accessibility?: string
+  keyboard?: ReadonlyArray<readonly [string, string]>
+  composition?: string
+  sections?: ReadonlyArray<
+    Readonly<{ id: string; title: string; description: string; code?: string }>
+  >
+  apiHref?: string
+  apiDescription?: string
+  examples: ReadonlyArray<ExampleMetadata>
+}>
+
+const metadataBySlug = pageMetadata as unknown as Record<string, PageMetadata>
+const searchEntries = catalogOrder
+  .map(({ slug, title }) => ({
+    href: componentPath(slug),
+    title,
+    description: metadataBySlug[slug]?.description ?? '',
+  }))
+  .concat(
+    Object.entries(guides)
+      .filter(([href]) => href.startsWith('/docs/'))
+      .map(([href, entry]) => ({
+        href,
+        title: entry.title,
+        description: entry.description ?? '',
+      })),
+  )
+  .sort((left, right) => left.title.localeCompare(right.title, 'en'))
+const effectText = (value: string): string =>
+  value.replaceAll('Foldkit', 'Effect UI').replaceAll('foldkit', 'effect-ui')
+
+const createConfig = (code: string): CreateConfig =>
+  Option.getOrElse(
+    decodePreset(code) as unknown as Option.Option<CreateConfig>,
+    () => DEFAULT_CONFIG,
+  )
+const updateCreateConfig = (
+  code: string,
+  patch: Partial<CreateConfig>,
+): string => encodePreset({ ...createConfig(code), ...patch })
+const createPresetName = (code: string): string | undefined =>
+  presets.find(preset => encodePreset(preset.config) === code)?.name
+const createFieldValue = (
+  entries: readonly string[],
+  id: string,
+): string | undefined =>
+  entries.find(entry => entry.startsWith(`${id}\0`))?.slice(id.length + 1)
+const createDefaultChecks: Readonly<Record<string, string>> = {
+  'preferences-public-statistics-control': 'true',
+  'preferences-email-notifications-control': 'true',
+  'kitchen-island-enabled-control': 'true',
+  'notification-settings-transactions': 'true',
+  'notification-settings-security': 'true',
+  'notification-settings-goals': 'false',
+  'notification-settings-market': 'false',
+  'notification-settings-all': 'mixed',
+  'receiving-method-choice-option-0': 'true',
+  'receiving-method-choice-option-1': 'false',
+}
+const createFaqContent: Readonly<
+  Record<string, readonly (readonly [string, string])[]>
+> = {
+  Billing: [
+    [
+      'How secure is my financial data with Ledger?',
+      'What is the difference between Basic and Pro pricing tiers?',
+    ],
+    [
+      'We use bank-level AES-256 encryption, SOC 2 Type II certified infrastructure, and never store your credentials. All connections use read-only access tokens. We are a SEC registered investment advisor.',
+      'Basic includes budgeting, goal tracking, and up to 3 linked accounts. Pro adds unlimited accounts, dividend tracking, portfolio analysis, and priority support.',
+    ],
+    [
+      'How do I connect my bank or investment accounts?',
+      'How do I cancel my subscription?',
+    ],
+    [
+      'Go to Settings > Linked Accounts and search for your institution. We support over 12,000 banks and brokerages via Plaid and MX.',
+      'Go to Settings > Billing > Manage Plan and click Cancel. Your access continues until the end of your current billing period.',
+    ],
+    ['Can I export my data for tax purposes?', 'Do you offer a free trial?'],
+    [
+      'Yes. Navigate to Reports > Tax Export to download a CSV or PDF summary of your transactions, dividends, and capital gains for any tax year.',
+      'Yes. All new accounts start with a 14-day Pro trial. No credit card required.',
+    ],
+  ],
+  Goals: [
+    [
+      'How secure is my financial data with Ledger?',
+      'How do I set up a custom financial goal?',
+    ],
+    [
+      'We use bank-level AES-256 encryption, SOC 2 Type II certified infrastructure, and never store your credentials. All connections use read-only access tokens. We are a SEC registered investment advisor.',
+      "Click New Goal from the Savings Targets card. Choose a category, set a target amount and date, and we'll calculate the monthly contribution needed.",
+    ],
+    [
+      'How do I connect my bank or investment accounts?',
+      'Can I track multiple goals at once?',
+    ],
+    [
+      'Go to Settings > Linked Accounts and search for your institution. We support over 12,000 banks and brokerages via Plaid and MX.',
+      'Yes. Pro accounts can track unlimited goals. Basic accounts support up to 3 active goals.',
+    ],
+    [
+      'Can I export my data for tax purposes?',
+      'How are monthly contributions calculated?',
+    ],
+    [
+      'Yes. Navigate to Reports > Tax Export to download a CSV or PDF summary of your transactions, dividends, and capital gains for any tax year.',
+      'We divide the remaining amount by the number of months until your target date, adjusted for your current savings rate and any auto-transfer schedules.',
+    ],
+  ],
+}
+const createKitchenSceneValues: Readonly<
+  Record<string, readonly [number, number, number, number]>
+> = {
+  Cooking: [90, 70, 30, 0],
+  Dining: [50, 40, 20, 60],
+  Nightlight: [15, 20, 0, 80],
+  Focus: [100, 85, 0, 0],
+}
+const createSlug = (value: string) =>
+  value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+const createNodeText = (node: any): string => {
+  if (typeof node === 'string') return node
+  return (node.children ?? [])
+    .map((child: any) => createNodeText(child))
+    .join('')
+}
+const createStyleValues = new Set([
+  'nova',
+  'vega',
+  'maia',
+  'lyra',
+  'mira',
+  'luma',
+  'sera',
+  'rhea',
+])
+const createIconValues = new Set([
+  'lucide',
+  'hugeicons',
+  'tabler',
+  'phosphor',
+  'remixicon',
+])
+const createPresetValues = new Set(presets.map(preset => preset.name))
+const tokenPair = (token: string) =>
+  token.endsWith('-foreground')
+    ? token.slice(0, -'-foreground'.length)
+    : undefined
+const optionValue = <A>(option: Option.Option<A>): A | undefined =>
+  Option.getOrElse(option, () => undefined)
+const createSegmentFields: Readonly<Record<string, string>> = {
+  Hover: 'hover',
+  'Menu accent': 'menuAccent',
+  'Menu color': 'menuColor',
+  Controls: 'controlShape',
+  Outlines: 'outlines',
+  'Shadow style': 'shadowStyle',
+  Relief: 'relief',
+  Easing: 'easing',
+}
+const createOptionValue = (label: string) =>
+  label.toLowerCase().replace(/\s+/g, '-')
+const annotateCreateOptions = (
+  node: any,
+  field: string,
+  config: CreateConfig,
+): any => {
+  if (typeof node === 'string') return node
+  const onlyText =
+    node.children?.length === 1 && typeof node.children[0] === 'string'
+      ? node.children[0]
+      : undefined
+  const attrs = { ...(node.attrs ?? {}) }
+  let className = node.className ?? ''
+  if (
+    node.tag === 'button' &&
+    className.includes('rounded-md px-2 py-1 text-xs font-medium') &&
+    onlyText !== undefined
+  ) {
+    const value = createOptionValue(onlyText)
+    attrs['data-create-option-field'] = field
+    attrs['data-create-option-value'] = value
+    const selected =
+      (config as unknown as Record<string, unknown>)[field] === value
+    className = className
+      .replace(' bg-foreground text-background', '')
+      .replace(
+        ' bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+        '',
+      )
+    className += selected
+      ? ' bg-foreground text-background'
+      : ' bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+  }
+  return {
+    ...node,
+    className,
+    attrs,
+    children: (node.children ?? []).map((child: any) =>
+      annotateCreateOptions(child, field, config),
+    ),
+  }
+}
+const createPickerFields: Readonly<Record<string, string>> = {
+  base: 'base',
+  font: 'font',
+  heading: 'fontHeading',
+}
+const annotateCreatePickerOptions = (
+  node: any,
+  field: string,
+  config: CreateConfig,
+): any => {
+  if (typeof node === 'string') return node
+  const attrs = { ...(node.attrs ?? {}) }
+  let className = node.className ?? ''
+  let children = (node.children ?? []).map((child: any) =>
+    annotateCreatePickerOptions(child, field, config),
+  )
+  if (
+    node.tag === 'button' &&
+    className.includes('flex min-h-10 w-full items-center rounded-md px-3')
+  ) {
+    const label = createNodeText(node)
+    const value = createOptionValue(label)
+    const selected =
+      (config as unknown as Record<string, unknown>)[field] === value
+    attrs['data-create-option-field'] = field
+    attrs['data-create-option-value'] = value
+    className = className.replace(' bg-accent text-accent-foreground', '')
+    if (selected) className += ' bg-accent text-accent-foreground'
+    children = children.filter((child: any) => child?.tag !== 'svg')
+  }
+  return { ...node, className, attrs, children }
+}
+const createTitleCase = (value: string) =>
+  value
+    .split('-')
+    .map(part => `${part[0]?.toUpperCase() ?? ''}${part.slice(1)}`)
+    .join(' ')
+const updateCreatePickerTriggerChildren = (node: any, label: string): any => {
+  if (typeof node === 'string') return node
+  let children = (node.children ?? []).map((child: any) =>
+    updateCreatePickerTriggerChildren(child, label),
+  )
+  if (
+    node.tag === 'span' &&
+    (node.className ?? '').includes('truncate text-[15px] font-semibold')
+  )
+    children = [label]
+  return { ...node, children }
+}
+const createColorToken = (config: CreateConfig, target: string): string =>
+  target === 'accent'
+    ? accentToken(config)
+    : target === 'surfaceLight'
+      ? surfaceToken(config, 'light')
+      : target === 'surfaceDark'
+        ? surfaceToken(config, 'dark')
+        : chartToken(config)
+const createColorHex = (config: CreateConfig, target: string): string => {
+  const token = createColorToken(config, target)
+  return (
+    optionValue(tokenToHex(token) as unknown as Option.Option<string>) ?? token
+  )
+}
+const updateCreateColorTriggerChildren = (
+  node: any,
+  hex: string,
+  token: string,
+): any => {
+  if (typeof node === 'string') return node
+  let children = (node.children ?? []).map((child: any) =>
+    updateCreateColorTriggerChildren(child, hex, token),
+  )
+  const attrs = { ...(node.attrs ?? {}) }
+  if (
+    node.tag === 'span' &&
+    (node.className ?? '').includes(
+      'truncate font-mono text-[15px] font-semibold',
+    )
+  )
+    children = [hex]
+  if (
+    node.tag === 'span' &&
+    (node.className ?? '').includes('ml-3 mb-0.5 size-5 rounded-md')
+  )
+    attrs.style = `background: ${token};`
+  return { ...node, attrs, children }
+}
+const colorPercentage = (value: number) =>
+  String(Number((value * 100).toFixed(2)))
+const applyCreateColorChannelState = (
+  attrs: Record<string, any>,
+  hex: string,
+) => {
+  const [red, green, blue] = hexToRgbValues(hex)
+  const [hue, saturation, value] = rgbToHsvValues(red, green, blue)
+  if (attrs['data-slot'] === 'color-picker-area') {
+    attrs['aria-valuenow'] = String(Math.round(saturation * 100))
+    if (typeof attrs.style === 'string')
+      attrs.style = attrs.style.replace(
+        /background-color: [^;]+;/,
+        `background-color: ${hsvToHex(hue, 1, 1)};`,
+      )
+  }
+  if (attrs['data-slot'] === 'color-picker-hue')
+    attrs['aria-valuenow'] = String(Math.round(hue))
+  if (attrs['data-slot'] === 'color-picker-area-thumb') {
+    attrs['aria-valuenow'] = String(Math.round(saturation * 100))
+    attrs['aria-valuetext'] =
+      `saturation ${Math.round(saturation * 100)}%, value ${Math.round(value * 100)}%`
+    attrs.style = `position: absolute; inset-inline-start: ${colorPercentage(saturation)}%; top: ${colorPercentage(1 - value)}%; --area-x: ${String(saturation)}; --area-y: ${String(1 - value)}; background-color: ${hex}; box-shadow: 0 0 0 2px hsl(var(--background)), 0 1px 3px rgb(0 0 0 / 0.4);`
+  }
+  if (attrs['data-slot'] === 'color-picker-hue-thumb')
+    attrs.style = `left: ${colorPercentage(hue / 360)}%;`
+}
+const transformCreateColorPopover = (
+  node: any,
+  target: string,
+  config: CreateConfig,
+  fieldValues: readonly string[],
+): any => {
+  if (typeof node === 'string') return node
+  const attrs = { ...(node.attrs ?? {}) }
+  const token = createColorToken(config, target)
+  const hex = createColorHex(config, target)
+  const format = createColorFormatValue(fieldValues, target)
+  applyCreateColorChannelState(attrs, hex)
+  if (attrs['data-slot'] === 'color-picker-format-select') {
+    attrs['data-create-color-format'] = target
+  }
+  if (attrs['data-slot'] === 'color-picker-input') {
+    attrs.value = createFormatColor(hex, format)
+    attrs['data-create-color-target'] = target
+  }
+  if (
+    attrs['data-slot'] === 'color-picker-area' ||
+    attrs['data-slot'] === 'color-picker-hue'
+  ) {
+    attrs['data-create-color-target'] = target
+    attrs['data-create-color-channel'] =
+      attrs['data-slot'] === 'color-picker-area' ? 'area' : 'hue'
+    attrs['data-create-picker-left'] = '290'
+    attrs['data-create-picker-top'] = String(
+      { accent: 254, surfaceLight: 340, surfaceDark: 426, chart: 424 }[
+        target
+      ] ?? 254,
+    )
+  }
+  if (attrs['data-slot'] === 'color-picker-alpha')
+    attrs.style = `background: linear-gradient(to right, transparent, ${token});`
+  if (node.tag === 'option' && typeof attrs.value === 'string') {
+    if (attrs.value === format) attrs.selected = ''
+    else delete attrs.selected
+  }
+  return {
+    ...node,
+    attrs,
+    children: (node.children ?? []).map((child: any) =>
+      transformCreateColorPopover(child, target, config, fieldValues),
+    ),
+  }
+}
+const transformCreateTokenPopover = (
+  node: any,
+  token: string,
+  value: string,
+  top: number,
+): any => {
+  if (typeof node === 'string') return node
+  const attrs = { ...(node.attrs ?? {}) }
+  const hex =
+    optionValue(tokenToHex(value) as unknown as Option.Option<string>) ?? value
+  applyCreateColorChannelState(attrs, hex)
+  if (attrs['data-slot'] === 'color-picker-input') {
+    attrs.value = hex
+    attrs['data-create-token-input'] = token
+  }
+  if (
+    attrs['data-slot'] === 'color-picker-area' ||
+    attrs['data-slot'] === 'color-picker-hue'
+  ) {
+    attrs['data-create-color-target'] = `token:${token}`
+    attrs['data-create-color-channel'] =
+      attrs['data-slot'] === 'color-picker-area' ? 'area' : 'hue'
+    attrs['data-create-picker-left'] = '83'
+    attrs['data-create-picker-top'] = String(Math.max(8, Math.round(top)))
+  }
+  if (attrs['data-slot'] === 'color-picker-alpha')
+    attrs.style = `background: linear-gradient(to right, transparent, ${value});`
+  if (attrs['data-slot'] === 'popover-content' && attrs.style !== undefined)
+    attrs.style = attrs.style.replace(
+      /left: [0-9.]+px; top: [0-9.]+px/,
+      `left: 83px; top: ${Math.max(8, Math.round(top))}px`,
+    )
+  return {
+    ...node,
+    attrs,
+    children: (node.children ?? []).map((child: any) =>
+      transformCreateTokenPopover(child, token, value, top),
+    ),
+  }
+}
+const hexToRgbValues = (hex: string): readonly [number, number, number] => [
+  parseInt(hex.slice(1, 3), 16),
+  parseInt(hex.slice(3, 5), 16),
+  parseInt(hex.slice(5, 7), 16),
+]
+const rgbToHsvValues = (
+  r: number,
+  g: number,
+  b: number,
+): readonly [number, number, number] => {
+  const rn = r / 255
+  const gn = g / 255
+  const bn = b / 255
+  const max = Math.max(rn, gn, bn)
+  const min = Math.min(rn, gn, bn)
+  const delta = max - min
+  const hue =
+    delta === 0
+      ? 0
+      : max === rn
+        ? 60 * (((gn - bn) / delta) % 6)
+        : max === gn
+          ? 60 * ((bn - rn) / delta + 2)
+          : 60 * ((rn - gn) / delta + 4)
+  return [(hue + 360) % 360, max === 0 ? 0 : delta / max, max]
+}
+const hsvToHex = (hue: number, saturation: number, value: number): string => {
+  const c = value * saturation
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1))
+  const m = value - c
+  const [r, g, b] =
+    hue < 60
+      ? [c, x, 0]
+      : hue < 120
+        ? [x, c, 0]
+        : hue < 180
+          ? [0, c, x]
+          : hue < 240
+            ? [0, x, c]
+            : hue < 300
+              ? [x, 0, c]
+              : [c, 0, x]
+  const channel = (part: number) =>
+    Math.round((part + m) * 255)
+      .toString(16)
+      .padStart(2, '0')
+  return `#${channel(r)}${channel(g)}${channel(b)}`
+}
+const rgbToHslValues = (
+  r: number,
+  g: number,
+  b: number,
+): readonly [number, number, number] => {
+  const rn = r / 255
+  const gn = g / 255
+  const bn = b / 255
+  const max = Math.max(rn, gn, bn)
+  const min = Math.min(rn, gn, bn)
+  const lightness = (max + min) / 2
+  const delta = max - min
+  const saturation = delta === 0 ? 0 : delta / (1 - Math.abs(2 * lightness - 1))
+  const hue =
+    delta === 0
+      ? 0
+      : max === rn
+        ? 60 * (((gn - bn) / delta) % 6)
+        : max === gn
+          ? 60 * ((bn - rn) / delta + 2)
+          : 60 * ((rn - gn) / delta + 4)
+  return [(hue + 360) % 360, saturation * 100, lightness * 100]
+}
+const createFormatColor = (hex: string, format: string): string => {
+  const [r, g, b] = hexToRgbValues(hex)
+  if (format === 'rgb') return `rgb(${r}, ${g}, ${b})`
+  if (format === 'hsl') {
+    const [h, sat, l] = rgbToHslValues(r, g, b)
+    return `hsl(${Math.round(h)}, ${Math.round(sat)}%, ${Math.round(l)}%)`
+  }
+  if (format === 'hsb') {
+    const [h, sat, v] = rgbToHsvValues(r, g, b)
+    return `hsb(${Math.round(h)}, ${Math.round(sat * 100)}%, ${Math.round(v * 100)}%)`
+  }
+  return hex
+}
+const hslToRgbValues = (
+  hue: number,
+  saturation: number,
+  lightness: number,
+): readonly [number, number, number] => {
+  const sat = saturation / 100
+  const light = lightness / 100
+  const c = (1 - Math.abs(2 * light - 1)) * sat
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1))
+  const m = light - c / 2
+  const [r, g, b] =
+    hue < 60
+      ? [c, x, 0]
+      : hue < 120
+        ? [x, c, 0]
+        : hue < 180
+          ? [0, c, x]
+          : hue < 240
+            ? [0, x, c]
+            : hue < 300
+              ? [x, 0, c]
+              : [c, 0, x]
+  return [r, g, b].map(v => Math.round((v + m) * 255)) as [
+    number,
+    number,
+    number,
+  ]
+}
+const createColorHexInput = (value: string): string => {
+  const trimmed = value.trim()
+  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toLowerCase()
+  const rgb = trimmed.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+  if (rgb) {
+    const part = (v: string) => Number(v).toString(16).padStart(2, '0')
+    return `#${part(rgb[1] ?? '0')}${part(rgb[2] ?? '0')}${part(rgb[3] ?? '0')}`
+  }
+  const cylindrical = trimmed.match(
+    /^hs[bl]a?\(([\d.]+),\s*([\d.]+)%,\s*([\d.]+)%/,
+  )
+  if (cylindrical) {
+    const hue = Number(cylindrical[1])
+    const second = Number(cylindrical[2])
+    const third = Number(cylindrical[3])
+    const [r, g, b] = trimmed.startsWith('hsb')
+      ? (() => {
+          const hex = hsvToHex(hue, second / 100, third / 100)
+          return hexToRgbValues(hex)
+        })()
+      : hslToRgbValues(hue, second, third)
+    const part = (v: number) => v.toString(16).padStart(2, '0')
+    return `#${part(r)}${part(g)}${part(b)}`
+  }
+  return trimmed
+}
+const createColorFormatValue = (
+  entries: readonly string[],
+  target: string,
+): string => createFieldValue(entries, `color-format:${target}`) ?? 'hex'
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
+const fitCreate = (knob: CreateKnob, value: number) => fit(rangeOf(knob), value)
+const applyCreateColor = (
+  config: CreateConfig,
+  target: string,
+  l: number,
+  c: number,
+  hue: number,
+): CreateConfig => {
+  if (target === 'accent')
+    return {
+      ...config,
+      hue: fitCreate('hue', hue),
+      chroma: fitCreate('chroma', c),
+      lightness: fitCreate('lightness', l * 100),
+    }
+  if (target === 'surfaceLight')
+    return {
+      ...config,
+      surfaceLightness: fitCreate('surfaceLightness', l * 100),
+      surfaceSaturation: fitCreate('surfaceSaturation', c),
+      base: snapBase(hue, c),
+    }
+  if (target === 'surfaceDark')
+    return {
+      ...config,
+      surfaceLightnessDark: fitCreate('surfaceLightnessDark', l * 100),
+      surfaceSaturation: fitCreate('surfaceSaturation', c),
+      base: snapBase(hue, c),
+    }
+  return { ...config, chartColor: snapChartColor(hue, c) }
+}
+const patchCreateColorHex = (
+  code: string,
+  target: string,
+  tokenScheme: string,
+  nextHex: string,
+): string | undefined => {
+  if (target.startsWith('token:')) {
+    const token = target.slice('token:'.length)
+    const parsed = optionValue(
+      hexToToken(nextHex) as unknown as Option.Option<string>,
+    )
+    if (parsed === undefined) return undefined
+    const key = tokenScheme === 'dark' ? `dark:${token}` : token
+    const current = createConfig(code)
+    return encodePreset({
+      ...current,
+      overrides: { ...current.overrides, [key]: parsed },
+    })
+  }
+  const parsedToken = optionValue(
+    hexToToken(nextHex) as unknown as Option.Option<string>,
+  )
+  const parsedColor =
+    parsedToken === undefined
+      ? undefined
+      : optionValue(
+          tokenOklch(parsedToken) as unknown as Option.Option<
+            readonly [number, number, number]
+          >,
+        )
+  if (parsedColor === undefined) return undefined
+  const [l, c, hue] = parsedColor
+  return encodePreset(applyCreateColor(createConfig(code), target, l, c, hue))
+}
+const transformCreatePickerPopover = (
+  node: any,
+  picker: string,
+  config: CreateConfig,
+) =>
+  annotateCreatePickerOptions(
+    node,
+    createPickerFields[picker] ?? picker,
+    config,
+  )
+const updateCreateTokenChildren = (
+  node: any,
+  value: string,
+  ratio: number | undefined,
+): any => {
+  if (typeof node === 'string') return node
+  let children = (node.children ?? []).map((child: any) =>
+    updateCreateTokenChildren(child, value, ratio),
+  )
+  let className = node.className ?? ''
+  if (
+    node.tag === 'span' &&
+    className.includes('font-mono text-xs leading-tight text-muted-foreground')
+  )
+    children = [value]
+  if (
+    node.tag === 'span' &&
+    className.includes('shrink-0 rounded px-1 py-0.5 text-xs font-semibold') &&
+    ratio !== undefined
+  ) {
+    className = className
+      .replace('bg-success/20 text-success', '')
+      .replace('bg-warning/20 text-warning', '')
+      .replace('bg-destructive/20 text-destructive', '')
+    className +=
+      ratio >= 4.5
+        ? 'bg-success/20 text-success'
+        : ratio >= 3
+          ? 'bg-warning/20 text-warning'
+          : 'bg-destructive/20 text-destructive'
+    children = [ratio.toFixed(1)]
+  }
+  const attrs = { ...(node.attrs ?? {}) }
+  if (attrs['data-slot'] === 'color-picker-swatch')
+    attrs.style = `background: ${value};`
+  return { ...node, className, attrs, children }
+}
+
+const createButtonKind = (text: string | undefined) =>
+  text === 'Board'
+    ? 'board'
+    : text === 'Blocks'
+      ? 'blocks'
+      : text === 'Type'
+        ? 'type'
+        : text === 'Palette'
+          ? 'palette'
+          : text === 'Auto'
+            ? 'auto'
+            : text === 'Light'
+              ? 'light'
+              : text === 'Dark'
+                ? 'dark'
+                : undefined
+const createSectionKind = (text: string | undefined) =>
+  text === 'Tokens'
+    ? 'tokens'
+    : text === 'Themes'
+      ? 'themes'
+      : text === 'Color'
+        ? 'color'
+        : text === 'Shape'
+          ? 'shape'
+          : text === 'Type'
+            ? 'type'
+            : text === 'Motion'
+              ? 'motion'
+              : undefined
+const createCalendarDateKey = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+const createCalendarTodayKey = () => createCalendarDateKey(new Date())
+
+const transformCreateNode = (
+  node: any,
+  canvas: string,
+  scheme: string,
+  section: string,
+  config: CreateConfig,
+  presetCode: string,
+  presetCopied: boolean,
+  presetInput: string,
+  presetError: string,
+  tokenScheme: string,
+  openPicker: string,
+  fieldValues: readonly string[],
+  scene: string,
+  assetType: string,
+  checks: readonly string[],
+  faqTab: number,
+  faqOpen: number,
+  shade: number,
+  sliderValues: readonly string[],
+  calendarSelected: string,
+): any => {
+  if (typeof node === 'string') {
+    if (node === '$2500.00') {
+      const amount = Number(
+        createFieldValue(sliderValues, payoutSliderId) ?? 2500,
+      )
+      const currency =
+        createFieldValue(
+          fieldValues,
+          'payout-threshold-currency-button',
+        )?.slice(0, 3) ?? 'USD'
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency,
+        useGrouping: false,
+      }).format(amount)
+    }
+    if (
+      node ===
+      'Open the Ledger mobile app and scan this code to link your device.'
+    )
+      return 'Scan this demo code to open the CreaseUI project.'
+    const replacement = createFaqContent[
+      ['General', 'Billing', 'Goals'][faqTab] ?? 'General'
+    ]?.find(([source]) => source === node)?.[1]
+    return replacement ?? node
+  }
+  const onlyText =
+    node.children?.length === 1 && typeof node.children[0] === 'string'
+      ? node.children[0]
+      : undefined
+  const toolbarKind =
+    node.tag === 'button' && node.className?.includes('font-medium')
+      ? createButtonKind(onlyText)
+      : undefined
+  const sectionKind =
+    node.tag === 'button' && node.className?.includes('font-semibold')
+      ? createSectionKind(onlyText)
+      : undefined
+  const kind = toolbarKind ?? sectionKind
+  const schemeControl =
+    toolbarKind !== undefined && ['auto', 'light', 'dark'].includes(toolbarKind)
+  const selected =
+    kind !== undefined &&
+    kind ===
+      (sectionKind !== undefined ? section : schemeControl ? scheme : canvas)
+  let className = node.className ?? ''
+  if (kind !== undefined) {
+    className = className
+      .replace(' bg-foreground text-background', '')
+      .replace(' text-muted-foreground hover:text-foreground', '')
+    className += selected
+      ? ' bg-foreground text-background'
+      : ' text-muted-foreground hover:text-foreground'
+  }
+  if (className.includes('create-board-theme')) {
+    className = className
+      .split(' ')
+      .filter((part: string) => part !== 'light' && part !== 'dark')
+      .join(' ')
+    if (scheme !== 'auto') className += ` ${scheme}`
+    if (canvas === 'type') className += ' create-type-specimen'
+    if (canvas === 'palette') className += ' create-palette-specimen'
+  }
+  if (
+    node.tag === 'button' &&
+    className.includes('px-3 py-1 text-xs font-semibold') &&
+    (onlyText === 'Light' || onlyText === 'Dark')
+  ) {
+    const tokenSelected = onlyText.toLowerCase() === tokenScheme
+    className = className
+      .replace(' bg-foreground text-background', '')
+      .replace(' text-muted-foreground hover:text-foreground', '')
+    className += tokenSelected
+      ? ' bg-foreground text-background'
+      : ' text-muted-foreground hover:text-foreground'
+  }
+  const selectedPreset = createPresetName(presetCode)
+  const presetCard =
+    node.tag === 'button' &&
+    className.includes('flex-col gap-2 rounded-lg border') &&
+    createPresetValues.has(createNodeText(node))
+      ? createNodeText(node)
+      : undefined
+  if (presetCard !== undefined) {
+    className = className
+      .replace(' border-foreground/40 bg-accent', '')
+      .replace(' border-border bg-muted/40 hover:bg-muted', '')
+    className +=
+      presetCard === selectedPreset
+        ? ' border-foreground/40 bg-accent'
+        : ' border-border bg-muted/40 hover:bg-muted'
+  }
+  const compactChoice =
+    node.tag === 'button' &&
+    className.includes('rounded-md px-2 py-1 text-xs font-medium') &&
+    onlyText !== undefined
+      ? onlyText.toLowerCase()
+      : undefined
+  if (
+    compactChoice !== undefined &&
+    (createStyleValues.has(compactChoice) ||
+      createIconValues.has(compactChoice))
+  ) {
+    const choiceSelected =
+      compactChoice === config.style || compactChoice === config.iconLibrary
+    className = className
+      .replace(' bg-foreground text-background', '')
+      .replace(
+        ' bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+        '',
+      )
+    className += choiceSelected
+      ? ' bg-foreground text-background'
+      : ' bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+  }
+  const attrs = { ...(node.attrs ?? {}) }
+  if (kind !== undefined) {
+    attrs['aria-pressed'] = String(selected)
+    attrs[
+      sectionKind !== undefined
+        ? 'data-create-section'
+        : schemeControl
+          ? 'data-create-scheme'
+          : 'data-create-canvas-choice'
+    ] = kind
+  }
+  if (attrs.role === 'radiogroup' && attrs['aria-label'] === 'Receiving Method')
+    attrs['data-create-receiving-method'] =
+      createFieldValue(checks, 'receiving-method-choice-option-1') === 'true'
+        ? '1'
+        : '0'
+  if (node.tag === 'img' && className === 'h-50 w-full')
+    attrs['data-create-stock-chart'] =
+      createFieldValue(fieldValues, 'stock-performance-ticker-button') ?? 'VOO'
+  const selectTrigger = node.children?.find(
+    (child: any) =>
+      typeof child !== 'string' &&
+      typeof child.attrs?.id === 'string' &&
+      Object.hasOwn(boardSelects, child.attrs.id),
+  )
+  if (selectTrigger !== undefined) {
+    const id = selectTrigger.attrs.id
+    attrs['data-create-board-select'] = id
+    const value = createFieldValue(fieldValues, id)
+    if (value !== undefined) attrs['data-create-board-value'] = value
+  }
+  if (
+    node.tag === 'div' &&
+    className === 'bg-muted-foreground transition-all duration-300' &&
+    attrs.style === 'height: 50%;'
+  )
+    attrs.style = `height: ${shade}%;`
+  if (attrs.id === 'upcoming-payments-calendar') {
+    attrs['data-create-calendar-selected'] = calendarSelected
+    attrs['data-create-calendar-today'] = createCalendarTodayKey()
+  }
+  const sliderId = attrs['data-slider-id']
+  if (sliderId === shadeSliderId)
+    attrs['data-create-slider-value'] = String(shade)
+  if (sliderId === payoutSliderId)
+    attrs['data-create-slider-value'] =
+      createFieldValue(sliderValues, sliderId) ?? '2500'
+  if (typeof sliderId === 'string' && sliderId.startsWith('kitchen-island-')) {
+    const index = ['brightness', 'color-temp', 'volume', 'fade'].indexOf(
+      sliderId.slice('kitchen-island-'.length),
+    )
+    const values =
+      createKitchenSceneValues[scene] ?? createKitchenSceneValues.Cooking!
+    attrs['data-create-slider-value'] =
+      createFieldValue(sliderValues, sliderId) ?? String(values[index] ?? 0)
+    if (createFieldValue(checks, 'kitchen-island-enabled-control') === 'false')
+      attrs['data-disabled'] = ''
+  }
+  if (
+    node.tag === 'button' &&
+    ['Cooking', 'Dining', 'Nightlight', 'Focus'].includes(onlyText ?? '') &&
+    createFieldValue(checks, 'kitchen-island-enabled-control') === 'false'
+  )
+    attrs.disabled = ''
+  const faqPrefix = ['general', 'billing', 'goals'][faqTab] ?? 'general'
+  const faqItemId = attrs.id?.match(/^faq-general-item-item-(\d+)-button$/)?.[1]
+  if (faqItemId !== undefined) {
+    const itemIndex = Number(faqItemId)
+    const open = faqOpen === itemIndex
+    attrs.id = `faq-${faqPrefix}-item-item-${faqItemId}-button`
+    attrs['aria-controls'] = `faq-${faqPrefix}-item-item-${faqItemId}-panel`
+    attrs['aria-expanded'] = open ? 'true' : 'false'
+    attrs['data-create-faq-item'] = String(itemIndex)
+    if (open) attrs['data-open'] = ''
+    else delete attrs['data-open']
+  }
+  const disclosureIndex = attrs['data-disclosure-trigger']?.match(
+    /^faq-general-item-item-(\d+)-button$/,
+  )?.[1]
+  if (disclosureIndex !== undefined) {
+    const open = faqOpen === Number(disclosureIndex)
+    attrs['data-disclosure-trigger'] =
+      `faq-${faqPrefix}-item-item-${disclosureIndex}-button`
+    if (open) attrs['data-disclosure-open'] = ''
+    else delete attrs['data-disclosure-open']
+    if (typeof attrs.style === 'string')
+      attrs.style = open
+        ? attrs.style.replace(
+            'height: 0px;',
+            'height: var(--crease-disclosure-height, auto);',
+          )
+        : attrs.style.replace(
+            'height: var(--crease-disclosure-height, auto);',
+            'height: 0px;',
+          )
+    node = { ...node, attrs }
+    const firstChild = node.children?.[0]
+    if (firstChild !== undefined && typeof firstChild !== 'string') {
+      const childAttrs = { ...(firstChild.attrs ?? {}) }
+      if (open) {
+        delete childAttrs['aria-hidden']
+        delete childAttrs.inert
+      } else {
+        childAttrs['aria-hidden'] = 'true'
+        childAttrs.inert = ''
+      }
+      node = {
+        ...node,
+        children: [
+          { ...firstChild, attrs: childAttrs },
+          ...(node.children ?? []).slice(1),
+        ],
+      }
+    }
+  }
+  const faqPanelIndex = attrs.id?.match(
+    /^faq-general-item-item-(\d+)-panel$/,
+  )?.[1]
+  if (faqPanelIndex !== undefined) {
+    const open = faqOpen === Number(faqPanelIndex)
+    attrs.id = `faq-${faqPrefix}-item-item-${faqPanelIndex}-panel`
+    if (open) attrs['data-open'] = ''
+    else delete attrs['data-open']
+  }
+  if (className.includes('create-board-theme')) {
+    attrs['data-crease-style'] = config.style
+    attrs['data-icon-library'] = config.iconLibrary
+    if (canvas === 'board' && className.includes('grid-cols-7'))
+      attrs['data-create-board'] = ''
+  }
+  if (
+    node.tag === 'input' &&
+    attrs.placeholder === 'Paste code or CreaseUI URL'
+  )
+    attrs.value = presetInput
+  if (node.tag === 'input' && attrs.id === 'create-preset-input')
+    attrs['data-create-preset-input'] = 'true'
+  if (
+    node.tag === 'div' &&
+    className.includes('font-mono text-xs text-muted-foreground') &&
+    createNodeText(node).startsWith('--preset ')
+  ) {
+    attrs['data-crease-style'] = config.style
+    attrs['data-icon-library'] = config.iconLibrary
+    node = { ...node, children: [`--preset ${presetCode}`] }
+  }
+  if (
+    ['input', 'textarea', 'select'].includes(node.tag) &&
+    typeof attrs.id === 'string' &&
+    attrs.id !== 'create-preset-input'
+  ) {
+    attrs['data-create-field'] = attrs.id
+    const fieldValue = createFieldValue(fieldValues, attrs.id)
+    if (fieldValue !== undefined) attrs.value = fieldValue
+  }
+  if (node.tag === 'button' && onlyText !== undefined) {
+    const toggleGroup = ['Cooking', 'Dining', 'Nightlight', 'Focus'].includes(
+      onlyText,
+    )
+      ? 'scene'
+      : ['Stocks', 'ETFs', 'REITs'].includes(onlyText)
+        ? 'assetType'
+        : ['Open', 'Half', 'Closed'].includes(onlyText)
+          ? 'shade'
+          : undefined
+    if (toggleGroup !== undefined) {
+      const current =
+        toggleGroup === 'scene'
+          ? scene
+          : toggleGroup === 'assetType'
+            ? assetType
+            : shade === 0
+              ? 'Open'
+              : shade === 100
+                ? 'Closed'
+                : shade === 50
+                  ? 'Half'
+                  : ''
+      attrs['data-create-toggle-group'] = toggleGroup
+      attrs['data-create-toggle-value'] = onlyText
+      attrs['aria-pressed'] = current === onlyText ? 'true' : 'false'
+      if (current === onlyText) attrs['data-pressed'] = ''
+      else delete attrs['data-pressed']
+    }
+  }
+  if (
+    node.tag === 'button' &&
+    (attrs.role === 'switch' ||
+      attrs.role === 'checkbox' ||
+      attrs.role === 'radio') &&
+    typeof attrs.id === 'string'
+  ) {
+    attrs['data-create-check'] = attrs.id
+    const checked =
+      createFieldValue(checks, attrs.id) ??
+      createDefaultChecks[attrs.id] ??
+      'false'
+    attrs['aria-checked'] = checked
+    attrs['aria-labelledby'] = `${attrs.id.replace(/-control$/, '')}-label`
+    if (checked === 'true') attrs['data-checked'] = ''
+    else delete attrs['data-checked']
+    if (checked === 'mixed') attrs['data-indeterminate'] = ''
+    else delete attrs['data-indeterminate']
+  }
+  const createFaqIndex = attrs.id?.match(/^faq-tabs-tab-(\d+)$/)?.[1]
+  if (createFaqIndex !== undefined) {
+    const active = Number(createFaqIndex) === faqTab
+    attrs['data-create-faq-tab'] = createFaqIndex
+    attrs['aria-selected'] = String(active)
+    attrs.tabindex = active ? '0' : '-1'
+    if (active) attrs['aria-controls'] = `faq-tabs-panel-${faqTab}`
+    else delete attrs['aria-controls']
+  }
+  if (attrs.id === 'faq-tabs-panel-0') {
+    attrs.id = `faq-tabs-panel-${faqTab}`
+    attrs['aria-labelledby'] = `faq-tabs-tab-${faqTab}`
+  }
+  const cardMenuItems =
+    typeof attrs.id === 'string' ? boardMenuItems(attrs.id) : undefined
+  if (cardMenuItems !== undefined && typeof attrs.id === 'string') {
+    attrs['data-create-board-menu'] = attrs.id
+    attrs['aria-label'] ??= createNodeText(node).trim()
+    attrs['aria-expanded'] =
+      openPicker === `menu:${attrs.id}` ? 'true' : 'false'
+  }
+  const createActionText = node.tag === 'button' ? createNodeText(node) : ''
+  if (
+    createActionText === 'Reset' &&
+    className.includes('bg-background shadow-xs')
+  )
+    attrs['data-create-action'] = 'Reset preferences'
+  if (
+    createActionText === 'Apply Preset' ||
+    createActionText === 'Shuffle' ||
+    (createActionText === 'Reset' &&
+      attrs['data-create-action'] === undefined) ||
+    createActionText === 'Copy Registry JSON' ||
+    createActionText === 'Copied'
+  )
+    attrs['data-create-action'] = createActionText
+  const triggerPicker =
+    attrs.id === 'create-base-picker-button'
+      ? 'base'
+      : attrs.id === 'create-font-picker-button'
+        ? 'font'
+        : attrs.id === 'create-heading-picker-button'
+          ? 'heading'
+          : attrs.id === 'create-accent-picker-popover-button'
+            ? 'accent'
+            : attrs.id === 'create-surface-light-picker-popover-button'
+              ? 'surfaceLight'
+              : attrs.id === 'create-surface-dark-picker-popover-button'
+                ? 'surfaceDark'
+                : attrs.id === 'create-chart-picker-popover-button'
+                  ? 'chart'
+                  : undefined
+  if (triggerPicker !== undefined)
+    attrs['aria-expanded'] = triggerPicker === openPicker ? 'true' : 'false'
+  const tokenTrigger = attrs.id?.match(
+    /^create-token-(.+)-picker-popover-button$/,
+  )?.[1]
+  if (tokenTrigger !== undefined)
+    attrs['aria-expanded'] =
+      openPicker === `token:${tokenTrigger}` ? 'true' : 'false'
+  if (
+    createActionText === 'Copy Registry JSON' ||
+    createActionText === 'Copied'
+  )
+    attrs['data-create-preset-code'] = presetCode
+  let children = (node.children ?? []).map((child: any) =>
+    transformCreateNode(
+      child,
+      canvas,
+      scheme,
+      section,
+      config,
+      presetCode,
+      presetCopied,
+      presetInput,
+      presetError,
+      tokenScheme,
+      openPicker,
+      fieldValues,
+      scene,
+      assetType,
+      checks,
+      faqTab,
+      faqOpen,
+      shade,
+      sliderValues,
+      calendarSelected,
+    ),
+  )
+  if (
+    node.tag === 'div' &&
+    className === 'mt-2 space-y-2' &&
+    presetError !== ''
+  )
+    children = [
+      ...children.slice(0, 2),
+      {
+        tag: 'p',
+        className: 'text-xs text-destructive',
+        children: [presetError],
+      },
+      ...children.slice(2),
+    ]
+  if (
+    node.tag === 'button' &&
+    presetCopied &&
+    createNodeText(node) === 'Copy Registry JSON'
+  )
+    children = children.map(function replaceCopiedText(child: any): any {
+      if (typeof child === 'string')
+        return child === 'Copy Registry JSON' ? 'Copied' : child
+      return {
+        ...child,
+        children: (child.children ?? []).map((nested: any) =>
+          replaceCopiedText(nested),
+        ),
+      }
+    })
+  if (triggerPicker !== undefined) {
+    if (
+      ['accent', 'surfaceLight', 'surfaceDark', 'chart'].includes(triggerPicker)
+    )
+      children = updateCreateColorTriggerChildren(
+        { children },
+        createColorHex(config, triggerPicker),
+        createColorToken(config, triggerPicker),
+      ).children
+    else {
+      const triggerField = createPickerFields[triggerPicker] ?? triggerPicker
+      const triggerValue = (config as unknown as Record<string, unknown>)[
+        triggerField
+      ]
+      if (typeof triggerValue === 'string')
+        children = updateCreatePickerTriggerChildren(
+          { children },
+          createTitleCase(triggerValue),
+        ).children
+    }
+  }
+  const customTokenCount = Object.keys(config.overrides).length
+  if (
+    node.tag === 'div' &&
+    className === 'flex items-center justify-between gap-2' &&
+    customTokenCount > 0
+  )
+    children = [
+      ...children,
+      {
+        tag: 'button',
+        className:
+          'rounded-md border border-border px-2 py-1 text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+        attrs: { type: 'button', 'data-create-tokens-clear': 'true' },
+        children: [`Clear ${customTokenCount} custom`],
+      },
+    ]
+  const segmentField = createSegmentFields[node.attrs?.['data-seg'] ?? '']
+  if (segmentField !== undefined)
+    children = annotateCreateOptions(
+      { ...node, children },
+      segmentField,
+      config,
+    ).children
+  const rowKey = node.attrs?.['data-token']
+  if (typeof rowKey === 'string') {
+    const token = rowKey.replace(/^dark:/, '')
+    const key = tokenScheme === 'dark' ? `dark:${token}` : token
+    const effectiveTokens = presetTokens(
+      config,
+      tokenScheme === 'dark' ? 'dark' : 'light',
+    )
+    const value = effectiveTokens[token] ?? ''
+    const pair = tokenPair(token)
+    const ratio =
+      pair === undefined
+        ? undefined
+        : optionValue(
+            contrastRatio(
+              value,
+              effectiveTokens[pair] ?? '',
+            ) as unknown as Option.Option<number>,
+          )
+    attrs['data-token'] = key
+    const overridden = key in config.overrides
+    className = className
+      .replace('border-foreground/30 bg-accent', 'border-border bg-muted/40')
+      .replace('border-border bg-muted/40', 'border-border bg-muted/40')
+    if (overridden)
+      className = className.replace(
+        'border-border bg-muted/40',
+        'border-foreground/30 bg-accent',
+      )
+    children = updateCreateTokenChildren(
+      { ...node, children },
+      value,
+      ratio,
+    ).children
+    if (overridden)
+      children = [
+        ...children,
+        {
+          tag: 'button',
+          className:
+            'shrink-0 rounded bg-secondary px-1 py-0.5 text-xs font-semibold uppercase text-secondary-foreground transition-colors hover:bg-secondary/60',
+          attrs: {
+            type: 'button',
+            title: `Reset ${token}`,
+            'aria-label': `Reset ${token}`,
+            'data-create-token-reset': token,
+          },
+          children: ['custom'],
+        },
+      ]
+  }
+  return {
+    ...node,
+    className,
+    attrs,
+    children,
+  }
+}
+const createPageDom = (
+  canvas: string,
+  scheme: string,
+  section: string,
+  presetCode: string,
+  presetCopied: boolean,
+  presetInput: string,
+  presetError: string,
+  tokenScheme: string,
+  openPicker: string,
+  fieldValues: readonly string[],
+  scene: string,
+  assetType: string,
+  checks: readonly string[],
+  faqTab: number,
+  faqOpen: number,
+  shade: number,
+  sliderValues: readonly string[],
+  calendarSelected: string,
+  mobileCustomizerOpen: boolean,
+  drawer = false,
+) => {
+  const config = createConfig(presetCode)
+  const capturedCustomizer =
+    section === 'tokens'
+      ? createDom[2]
+      : (createSectionDom[section] ?? createDom[2])
+  const customizer =
+    typeof capturedCustomizer === 'object' && !drawer
+      ? {
+          ...capturedCustomizer,
+          attrs: {
+            ...capturedCustomizer.attrs,
+            id: 'create-customizer',
+            'data-create-customizer-panel': mobileCustomizerOpen
+              ? 'open'
+              : 'closed',
+          },
+        }
+      : capturedCustomizer
+  const capturedToolbar = createDom[0]
+  const toolbar =
+    typeof capturedToolbar === 'object'
+      ? {
+          ...capturedToolbar,
+          attrs: { ...capturedToolbar.attrs, 'data-create-canvas-toolbar': '' },
+          children: [
+            ...(capturedToolbar.children ?? []),
+            {
+              tag: 'button',
+              className:
+                'create-customizer-toggle rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground',
+              attrs: {
+                type: 'button',
+                'data-create-customizer-toggle': '',
+                'aria-expanded': String(mobileCustomizerOpen),
+                'aria-controls': 'create-customizer',
+              },
+              children: [mobileCustomizerOpen ? 'Close theme' : 'Theme'],
+            },
+          ],
+        }
+      : capturedToolbar
+  const nodes = drawer
+    ? typeof customizer === 'object'
+      ? [
+          {
+            ...customizer,
+            className: 'theme-lab-editor',
+            attrs: {
+              ...customizer.attrs,
+              'data-theme-lab-customizer': 'drawer',
+            },
+          },
+        ]
+      : []
+    : [
+        toolbar,
+        canvas === 'board'
+          ? createDom[1]
+          : canvas === 'blocks'
+            ? ''
+            : (() => {
+                const preview = createCanvasDom[canvas] ?? createDom[1]
+                return typeof preview === 'object'
+                  ? {
+                      ...preview,
+                      className: 'create-preview-stage',
+                      attrs: { ...preview.attrs, 'data-create-canvas': canvas },
+                    }
+                  : preview
+              })(),
+        customizer,
+      ]
+  return nodes.map(node =>
+    transformCreateNode(
+      node,
+      canvas,
+      scheme,
+      section,
+      config,
+      presetCode,
+      presetCopied,
+      presetInput,
+      presetError,
+      tokenScheme,
+      openPicker,
+      fieldValues,
+      scene,
+      assetType,
+      checks,
+      faqTab,
+      faqOpen,
+      shade,
+      sliderValues,
+      calendarSelected,
+    ),
+  )
+}
+const createPreviewTheme = (config: CreateConfig) =>
+  `${fontImports(config)}\n${presetCss(config)}`
+const createThemeStyle = (presetCode: string) =>
+  new HtmlElement('style').children(
+    createPreviewTheme(createConfig(presetCode)),
+  )
+
+const createSiteThemeStyle = (presetCode: string) => {
+  const config = createConfig(presetCode)
+  const css = presetCss(config).replaceAll(
+    '.create-board-theme',
+    '.effect-docs',
+  )
+  return new HtmlElement('style').children(`${fontImports(config)}\n${css}`)
+}
+
+const blockCategoryCount = (category: string) =>
+  category === 'dashboards'
+    ? 13
+    : category === 'sidebars'
+      ? 17
+      : category === 'authentication'
+        ? 2
+        : category === 'tables'
+          ? 2
+          : 34
+const blockCategoryMatches = (category: string, id: string) => {
+  if (category === 'all') return true
+  if (category === 'dashboards')
+    return (
+      id === 'dashboard-01' ||
+      id === 'chart-analytics-dashboard' ||
+      id.startsWith('creaseui-')
+    )
+  if (category === 'sidebars')
+    return id.startsWith('sidebar-') || id === 'app-shell-01'
+  if (category === 'authentication') return id.startsWith('login-')
+  if (category === 'tables') return id.startsWith('tablecn')
+  return true
+}
+const transformBlocksNode = (
+  node: SerializedNode,
+  category: string,
+  openCode?: string,
+): SerializedNode => {
+  if (typeof node === 'string')
+    return node.endsWith(' blocks · Tailwind')
+      ? `${String(blockCategoryCount(category))} blocks · Tailwind`
+      : node
+
+  const label = node.tag === 'button' ? node.children?.[0] : undefined
+  const buttonCategory =
+    label === 'All blocks'
+      ? 'all'
+      : label === 'Dashboards'
+        ? 'dashboards'
+        : label === 'Sidebars'
+          ? 'sidebars'
+          : label === 'Authentication'
+            ? 'authentication'
+            : label === 'Tables'
+              ? 'tables'
+              : undefined
+  let { attrs, className } = node
+  if (buttonCategory !== undefined) {
+    const selected = buttonCategory === category
+    attrs = { ...attrs, 'aria-pressed': String(selected) }
+    className =
+      (className ?? '')
+        .replace(' bg-foreground text-background', '')
+        .replace(' text-muted-foreground hover:text-foreground', '')
+        .replace(' bg-muted text-foreground', '') +
+      (selected
+        ? ' bg-muted text-foreground'
+        : ' text-muted-foreground hover:text-foreground')
+  }
+  if (openCode !== undefined && attrs?.['data-code-toggle'] === openCode) {
+    attrs = {
+      ...attrs,
+      'aria-pressed': 'true',
+      'aria-label': `Hide code for ${openCode}`,
+    }
+    className = (className ?? '').replace(
+      'bg-background hover:bg-accent',
+      'bg-muted text-foreground',
+    )
+  }
+
+  return {
+    ...node,
+    ...(attrs === undefined ? {} : { attrs }),
+    ...(className === undefined ? {} : { className }),
+    children: (node.children ?? []).map(child =>
+      transformBlocksNode(child, category, openCode),
+    ),
+  }
+}
+
+const selectedBlockCodeFile = (
+  entries: readonly string[],
+  id: string,
+): string | undefined =>
+  entries.find(entry => entry.startsWith(`${id}\0`))?.slice(id.length + 1)
+
+const LoadBlockPreview = Mount.make(
+  'LoadBlockPreview',
+  { args: { src: Schema.String } },
+  (frame: HTMLIFrameElement, { src }) =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        const observer = new IntersectionObserver(
+          entries => {
+            if (entries.some(entry => entry.isIntersecting)) {
+              frame.src = src
+              observer.disconnect()
+            }
+          },
+          { rootMargin: '250px' },
+        )
+        observer.observe(frame)
+        return observer
+      }),
+      observer => Effect.sync(() => observer.disconnect()),
+    ).pipe(Effect.andThen(Effect.never), Effect.as(Component.noop)),
+)
+
+const visibleBlocks = (
+  h: DocHtml,
+  category: string,
+  openBlockCodes: readonly string[],
+  blockCodeFiles: readonly string[],
+  copiedBlockCode: string,
+) =>
+  blocksDom
+    .filter(
+      node =>
+        typeof node === 'string' ||
+        node.tag !== 'section' ||
+        blockCategoryMatches(category, node.attrs?.id ?? ''),
+    )
+    .map(node => {
+      const id =
+        typeof node === 'string' ? undefined : node.attrs?.['data-block']
+      if (typeof node === 'string' || id === undefined)
+        return renderSerialized(h, transformBlocksNode(node, category)) as never
+
+      const open = openBlockCodes.includes(id)
+      return h.section
+        .key(id)
+        .class(node.className)
+        .attrs(node.attrs ?? {})
+        .children(
+          (node.children ?? []).map(child => {
+            if (typeof child !== 'string' && child.tag === 'iframe') {
+              const { src, loading: _loading, ...attrs } = child.attrs ?? {}
+              if (src !== undefined)
+                return h.div
+                  .key('preview')
+                  .class(open ? 'hidden' : 'contents')
+                  .children(
+                    h.iframe
+                      .class(child.className)
+                      .attrs({ ...attrs, 'data-preview-src': src })
+                      .onMount(LoadBlockPreview({ src })),
+                  )
+            }
+            return renderSerialized(
+              h,
+              transformBlocksNode(child, category, open ? id : undefined),
+            ) as never
+          }),
+          open
+            ? BlockSourcePanel(
+                h,
+                id,
+                selectedBlockCodeFile(blockCodeFiles, id),
+                copiedBlockCode,
+              )
+            : undefined,
+        )
+    })
+
+const findSerializedSlot = (node: any, slot: string): any => {
+  if (typeof node === 'string') return undefined
+  if (node.attrs?.['data-slot'] === slot) return node
+  for (const child of node.children ?? []) {
+    const found = findSerializedSlot(child, slot)
+    if (found !== undefined) return found
+  }
+  return undefined
+}
+const sidebarMobileDialog = (children: readonly any[], side: string): any => ({
+  tag: 'dialog',
+  className:
+    'fixed inset-0 z-50 m-0 block h-full max-h-none w-full max-w-none overflow-visible border-0 bg-transparent p-0 text-inherit md:hidden',
+  attrs: {
+    'data-slot': 'sidebar-mobile-modal',
+    'aria-label': 'Sidebar',
+    id: 'sidebar-mobile-modal',
+    style: 'position: fixed; inset: 0px; z-index: 2147483601;',
+  },
+  children: [
+    {
+      tag: 'aside',
+      className: `fixed inset-y-0 z-50 flex w-(--sidebar-width-mobile) max-w-[calc(100vw-2.75rem)] flex-col bg-sidebar text-sidebar-foreground shadow-xl md:hidden ${side === 'right' ? 'right-0 border-l' : 'left-0 border-r'}`,
+      attrs: { 'data-slot': 'sidebar-mobile' },
+      children: [
+        ...children,
+        {
+          tag: 'button',
+          className: `absolute top-2 inline-flex size-8 items-center justify-center rounded-md bg-background text-foreground shadow hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring md:hidden ${side === 'right' ? 'right-full mr-1' : 'left-full ml-1'}`,
+          attrs: {
+            type: 'button',
+            'aria-label': 'Close sidebar',
+            'data-block-mobile-close': '',
+          },
+          children: [
+            {
+              tag: 'svg',
+              className: 'lucide lucide-x',
+              attrs: {
+                xmlns: 'http://www.w3.org/2000/svg',
+                viewBox: '0 0 24 24',
+                width: '1em',
+                height: '1em',
+                fill: 'none',
+                stroke: 'currentColor',
+                'stroke-width': '2',
+                'stroke-linecap': 'round',
+                'stroke-linejoin': 'round',
+                display: 'block',
+                'aria-hidden': 'true',
+              },
+              children: [
+                { tag: 'path', attrs: { d: 'M18 6 6 18' }, children: [] },
+                { tag: 'path', attrs: { d: 'm6 6 12 12' }, children: [] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      tag: 'button',
+      className: 'fixed inset-0 z-40 bg-black/50 md:hidden',
+      attrs: {
+        type: 'button',
+        'aria-label': 'Close sidebar backdrop',
+        'data-block-mobile-close': '',
+      },
+      children: [],
+    },
+  ],
+})
+const replaceBlockVersionLabel = (node: any, selected: string): any => {
+  if (typeof node === 'string') return /^v\d/.test(node) ? `v${selected}` : node
+  return {
+    ...node,
+    children: (node.children ?? []).map((child: any) =>
+      replaceBlockVersionLabel(child, selected),
+    ),
+  }
+}
+const hasBlockVersionTrigger = (node: any): boolean => {
+  if (typeof node === 'string') return false
+  return (
+    node.attrs?.id?.endsWith('version-switcher-trigger') === true ||
+    (node.children ?? []).some((child: any) => hasBlockVersionTrigger(child))
+  )
+}
+const blockVersionCheck = {
+  tag: 'svg',
+  className: 'lucide lucide-check ml-auto size-4',
+  attrs: {
+    xmlns: 'http://www.w3.org/2000/svg',
+    viewBox: '0 0 24 24',
+    width: '1em',
+    height: '1em',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '2',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    display: 'block',
+    'aria-hidden': 'true',
+  },
+  children: [{ tag: 'path', attrs: { d: 'M20 6 9 17l-5-5' }, children: [] }],
+}
+const blockVersionMenuItem = (version: string, selected: string): any => ({
+  tag: 'div',
+  className:
+    "relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[active=true]:bg-accent data-[active=true]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  attrs: {
+    role: 'menuitem',
+    'data-active': version === selected ? 'true' : 'false',
+    tabindex: version === selected ? '0' : '-1',
+    'data-block-version': version,
+  },
+  children: [
+    {
+      tag: 'span',
+      className: 'flex-1',
+      attrs: {},
+      children: [
+        {
+          tag: 'span',
+          className: 'contents',
+          attrs: {},
+          children: [
+            `v${version}`,
+            ...(version === selected ? [blockVersionCheck] : []),
+          ],
+        },
+      ],
+    },
+  ],
+})
+const blockVersionMenu = (triggerId: string, selected: string): any => ({
+  tag: 'div',
+  className:
+    'absolute z-50 min-w-[8rem] overflow-visible rounded-md border bg-popover p-1 text-popover-foreground shadow-md top-full mt-1 left-0',
+  attrs: {
+    role: 'menu',
+    'aria-label': 'Select documentation version',
+    'data-slot': 'dropdown-menu-content',
+    id: triggerId.replace('trigger', 'content'),
+    tabindex: '-1',
+    style: `position: fixed; position-anchor: --${triggerId.replace('-trigger', '-menu')}; left: anchor(left); top: calc(0.25rem + anchor(bottom)); width: max-content; height: max-content; max-width: calc(-8px + 100vw); position-try: flip-block; max-height: calc(-8px + 100vh); overflow-y: auto;`,
+  },
+  children: ['1.0.1', '1.1.0-alpha', '2.0.0-beta1'].map(version =>
+    blockVersionMenuItem(version, selected),
+  ),
+})
+const replaceCollapsibleChevron = (node: any, open: boolean): any => {
+  if (typeof node === 'string') return node
+  const isChevron = node.className?.includes('lucide-chevron-right') === true
+  return {
+    ...node,
+    ...(isChevron
+      ? {
+          className: open
+            ? node.className.includes('rotate-90')
+              ? node.className
+              : `${node.className} rotate-90`
+            : node.className.replace(' rotate-90', ''),
+        }
+      : {}),
+    children: (node.children ?? []).map((child: any) =>
+      replaceCollapsibleChevron(child, open),
+    ),
+  }
+}
+const hasSelectedBlockRow = (node: any): boolean => {
+  if (typeof node === 'string') return false
+  return (
+    node.attrs?.['data-block-row-selected'] === 'true' ||
+    (node.children ?? []).some((child: any) => hasSelectedBlockRow(child))
+  )
+}
+const transformBlockPreviewNode = (
+  node: any,
+  collapsed: boolean,
+  collapsible: string,
+  mobileSide: string | null,
+  versionMenuOpen: boolean,
+  selectedVersion: string,
+  collapsibleToggles: readonly string[],
+  selectedRows: readonly string[],
+  sortColumn: string,
+  sortDirection: string,
+  inMobileSidebar = false,
+): any => {
+  if (typeof node === 'string') {
+    if (node === '0 of 8 rows selected.')
+      return `${String(selectedRows.length)} of 8 rows selected.`
+    return node
+  }
+  const attrs = { ...(node.attrs ?? {}) }
+  if (
+    inMobileSidebar &&
+    [
+      'calendar',
+      'dropdown-menu',
+      'popover',
+      'switch-field',
+      'sidebar-menu-button',
+    ].includes(attrs['data-slot'])
+  )
+    attrs['data-block-mobile-copy'] = ''
+  if (node.tag === 'dialog' && attrs.id === 'sidebar-13-settings-dialog') {
+    attrs['aria-labelledby'] = `${attrs.id}-dialog-title`
+    attrs['aria-describedby'] = `${attrs.id}-dialog-description`
+  }
+  if (node.tag === 'a' && attrs.href === '#')
+    attrs['data-block-placeholder-link'] = ''
+  if (node.tag === 'form') attrs['data-block-local-form'] = ''
+  if (node.tag === 'th') {
+    const text = serializedNodeText(node)
+    const sortKey =
+      text === 'Header' ? 'header' : text === 'Target' ? 'target' : undefined
+    if (sortKey !== undefined)
+      attrs['aria-sort'] = sortColumn === sortKey ? sortDirection : 'none'
+  }
+  if (node.tag === 'button') {
+    const text = serializedNodeText(node)
+    if (text === 'Header' || text === 'Target')
+      attrs['data-block-sort'] = text === 'Header' ? 'header' : 'target'
+  }
+  if (attrs['data-slot'] === 'sidebar-wrapper' && attrs.style === undefined)
+    attrs.style =
+      '--sidebar-width:16rem;--sidebar-width-mobile:18rem;--sidebar-width-icon:3rem;'
+  const isVersionTrigger =
+    attrs.id?.endsWith('version-switcher-trigger') === true
+  if (isVersionTrigger) {
+    attrs['aria-haspopup'] = 'menu'
+    attrs['aria-expanded'] = versionMenuOpen ? 'true' : 'false'
+    attrs['aria-controls'] = attrs.id.replace('trigger', 'content')
+    attrs.style = `anchor-name: --${attrs.id.replace('-trigger', '-menu')};`
+    attrs['data-block-version-trigger'] = ''
+    if (versionMenuOpen) attrs['data-open'] = ''
+    else delete attrs['data-open']
+  }
+  let children = node.children ?? []
+  if (attrs['data-slot'] === 'sidebar' && attrs['data-side'] !== undefined) {
+    attrs['data-state'] = collapsed ? 'collapsed' : 'expanded'
+    attrs['data-collapsible'] = collapsed ? collapsible : ''
+    if (mobileSide === attrs['data-side']) {
+      const inner = children
+        .map((child: any) => findSerializedSlot(child, 'sidebar-inner'))
+        .find((child: any) => child !== undefined)
+      children = [
+        sidebarMobileDialog(inner?.children ?? [], attrs['data-side']),
+        ...children,
+      ]
+    }
+  }
+  const rowMatch = attrs['aria-label']?.match(/^Select row (\d+)$/)
+  const allRows = attrs['aria-label'] === 'Select all rows on this page'
+  if (rowMatch !== null && rowMatch !== undefined) {
+    const rowId = rowMatch[1] ?? ''
+    const selected = selectedRows.includes(rowId)
+    attrs['data-block-table-row'] = rowId
+    attrs['aria-checked'] = selected ? 'true' : 'false'
+    attrs['data-block-row-selected'] = selected ? 'true' : 'false'
+    if (selected) attrs['data-checked'] = ''
+    else delete attrs['data-checked']
+  }
+  if (allRows) {
+    const pageRows = ['1', '2', '3', '4', '5']
+    const selected = pageRows.every(row => selectedRows.includes(row))
+    attrs['data-block-table-row'] = 'all'
+    attrs['aria-checked'] = selected ? 'true' : 'false'
+    attrs['data-block-row-selected'] = selected ? 'true' : 'false'
+    if (selected) attrs['data-checked'] = ''
+    else delete attrs['data-checked']
+  }
+  const collapsibleTrigger = attrs['data-slot'] === 'collapsible-trigger'
+  const collapsibleContent = attrs['data-slot'] === 'collapsible-content'
+  let collapsibleOpen = false
+  if (collapsibleTrigger || collapsibleContent) {
+    const suffix = inMobileSidebar ? '-mobile' : ''
+    const triggerId = collapsibleTrigger
+      ? attrs.id
+      : (attrs.id ?? '').replace(/-panel$/, '-button')
+    const initialOpen = attrs['data-open'] !== undefined
+    collapsibleOpen = collapsibleToggles.includes(triggerId)
+      ? !initialOpen
+      : initialOpen
+    if (collapsibleOpen) attrs['data-open'] = ''
+    else delete attrs['data-open']
+    if (collapsibleTrigger) {
+      attrs['aria-expanded'] = collapsibleOpen ? 'true' : 'false'
+      attrs['aria-controls'] =
+        `${triggerId.replace(/-button$/, '-panel')}${suffix}`
+      attrs['data-block-collapsible'] = triggerId
+    } else if (collapsibleOpen) {
+      delete attrs.hidden
+    } else {
+      attrs.hidden = ''
+    }
+    attrs.id += suffix
+  }
+  let transformedChildren = children.map((child: any) =>
+    transformBlockPreviewNode(
+      child,
+      collapsed,
+      collapsible,
+      attrs['data-side'] === undefined ? mobileSide : null,
+      versionMenuOpen,
+      selectedVersion,
+      collapsibleToggles,
+      selectedRows,
+      sortColumn,
+      sortDirection,
+      inMobileSidebar || attrs['data-slot'] === 'sidebar-mobile-modal',
+    ),
+  )
+  if (collapsibleTrigger)
+    transformedChildren = transformedChildren.map((child: any) =>
+      replaceCollapsibleChevron(child, collapsibleOpen),
+    )
+  if (
+    versionMenuOpen &&
+    attrs['data-slot'] === 'dropdown-menu' &&
+    hasBlockVersionTrigger(node)
+  ) {
+    const triggerId = findSerializedSlot(node, 'dropdown-menu-trigger')?.attrs
+      ?.id
+    transformedChildren = [
+      ...transformedChildren,
+      blockVersionMenu(
+        triggerId ?? 'sidebar-01-version-switcher-trigger',
+        selectedVersion,
+      ),
+    ]
+  }
+  if (isVersionTrigger)
+    transformedChildren = transformedChildren.map((child: any) =>
+      replaceBlockVersionLabel(child, selectedVersion),
+    )
+  if (node.tag === 'tr' && transformedChildren.some(hasSelectedBlockRow)) {
+    attrs['data-selected'] = ''
+    if (
+      typeof node.className === 'string' &&
+      !node.className.includes('bg-muted/50')
+    )
+      node = { ...node, className: `${node.className} bg-muted/50` }
+  }
+  return {
+    ...node,
+    attrs,
+    children: transformedChildren,
+  }
+}
+const blockPreviewSidebarCollapsible = (path: string) =>
+  path.includes('sidebar-07') ||
+  path.includes('sidebar-09') ||
+  path.includes('sidebar-16')
+    ? 'icon'
+    : 'offcanvas'
+const serializedNodeText = (node: any): string =>
+  typeof node === 'string'
+    ? node
+    : (node.children ?? [])
+        .map((child: any) => serializedNodeText(child))
+        .join('')
+const catalogProducts = [
+  { format: 'Template', name: 'Studio Portfolio' },
+  { format: 'Template', name: 'Field Notes Blog' },
+  { format: 'Icon set', name: 'Waypoint · 420 icons' },
+  { format: 'Icon set', name: 'Meridian · 260 icons' },
+  { format: 'Font', name: 'Copper Sans family' },
+  { format: 'Font', name: 'Ledger Mono' },
+  { format: 'Template', name: 'Atlas Docs theme' },
+  { format: 'Preset', name: 'Ember chart presets' },
+]
+const catalogKinds: Readonly<Record<string, string>> = {
+  all: 'All',
+  Template: 'Templates',
+  'Icon set': 'Icon sets',
+  Font: 'Fonts',
+  Preset: 'Presets',
+}
+const catalogProduct = (text: string) =>
+  catalogProducts.find(product => text.includes(product.name))
+const catalogVisible = (product: any, kind: string, query: string) => {
+  const normalized = query.trim().toLowerCase()
+  return (
+    (kind === 'all' || product.format === kind) &&
+    (normalized === '' ||
+      product.name.toLowerCase().includes(normalized) ||
+      product.format.toLowerCase().includes(normalized))
+  )
+}
+const catalogSearchIcon = {
+  tag: 'svg',
+  className: 'lucide lucide-search size-5 shrink-0',
+  attrs: {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '2',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+  },
+  children: [
+    { tag: 'path', attrs: { d: 'm21 21-4.34-4.34' }, children: [] },
+    { tag: 'circle', attrs: { cx: '11', cy: '11', r: '8' }, children: [] },
+  ],
+}
+const catalogEmptyNode = (query: string) => ({
+  tag: 'div',
+  className:
+    'flex min-w-0 flex-1 flex-col items-center justify-center gap-6 rounded-lg border-dashed p-6 text-center text-balance md:p-12',
+  attrs: { 'data-slot': 'empty' },
+  children: [
+    {
+      tag: 'div',
+      className:
+        "mb-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground [&_svg:not([class*='size-'])]:size-6",
+      attrs: { 'data-slot': 'empty-icon', 'data-variant': 'icon' },
+      children: [catalogSearchIcon],
+    },
+    {
+      tag: 'div',
+      className: 'flex max-w-sm flex-col items-center gap-2 text-center',
+      attrs: { 'data-slot': 'empty-header' },
+      children: [
+        {
+          tag: 'h2',
+          className: 'text-lg font-medium tracking-tight',
+          attrs: { 'data-slot': 'empty-title' },
+          children: ['No assets match'],
+        },
+        {
+          tag: 'div',
+          className:
+            'text-sm/relaxed text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary',
+          attrs: { 'data-slot': 'empty-description' },
+          children: [
+            `Nothing matches "${query}". Try a different search or clear the filter.`,
+          ],
+        },
+      ],
+    },
+    {
+      tag: 'div',
+      className:
+        'flex w-full max-w-sm min-w-0 flex-col items-center gap-4 text-sm text-balance',
+      attrs: { 'data-slot': 'empty-content' },
+      children: [
+        {
+          tag: 'button',
+          className: `group/button inline-flex shrink-0 items-center justify-center rounded-md border bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px data-[disabled]:pointer-events-none data-[disabled]:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background shadow-xs hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-9 gap-1.5 px-2.5 in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2`,
+          attrs: {
+            'data-slot': 'button',
+            'data-state': 'idle',
+            'data-variant': 'outline',
+            'data-size': 'default',
+            type: 'button',
+            tabindex: '0',
+            'data-block-catalog-clear': '',
+          },
+          children: ['Clear search'],
+        },
+      ],
+    },
+  ],
+})
+const catalogFilterButtonClass = (className: string, selected: boolean) => {
+  const ghost =
+    'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-accent-foreground dark:hover:bg-muted/50'
+  const secondary =
+    'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground'
+  return selected
+    ? className.replace(ghost, secondary)
+    : className.replace(secondary, ghost)
+}
+
+const transformCardGridNode = (node: any, kind: string, query: string): any => {
+  if (typeof node === 'string') return node
+  const attrs = { ...(node.attrs ?? {}) }
+  let className = node.className
+  if (attrs.id === 'catalog-search') attrs.value = query
+  const text = serializedNodeText(node)
+  if (node.tag === 'button') {
+    const catalogKind = Object.entries(catalogKinds).find(
+      ([, label]) => label === text,
+    )?.[0]
+    if (catalogKind !== undefined) {
+      const selected = catalogKind === kind
+      attrs['data-block-catalog-kind'] = catalogKind
+      attrs['data-variant'] = selected ? 'secondary' : 'ghost'
+      if (typeof className === 'string')
+        className = catalogFilterButtonClass(className, selected)
+    }
+  }
+  const children = (node.children ?? [])
+    .map((child: any) => {
+      const transformed = transformCardGridNode(child, kind, query)
+      if (
+        transformed !== undefined &&
+        typeof transformed !== 'string' &&
+        transformed.attrs?.['data-slot'] === 'card'
+      ) {
+        const product = catalogProduct(serializedNodeText(transformed))
+        if (product !== undefined && !catalogVisible(product, kind, query))
+          return undefined
+      }
+      return transformed
+    })
+    .filter((child: any) => child !== undefined)
+  if (
+    typeof className === 'string' &&
+    className.includes('grid-cols-1') &&
+    className.includes('min-[700px]') &&
+    !children.some(
+      (child: any) =>
+        typeof child !== 'string' && child.attrs?.['data-slot'] === 'card',
+    )
+  )
+    return catalogEmptyNode(query)
+  return {
+    ...node,
+    ...(className === node.className ? {} : { className }),
+    attrs,
+    children,
+  }
+}
+const transformTableDirectionNode = (node: any, rtl: boolean): any => {
+  if (typeof node === 'string') {
+    if (node === 'LTR' || node === 'RTL') return rtl ? 'RTL' : 'LTR'
+    return node
+  }
+  const attrs = { ...(node.attrs ?? {}) }
+  if (
+    node.className === 'flex h-full w-full flex-col gap-2.5 p-1' ||
+    node.className === 'relative flex h-dvh w-full flex-col gap-2 p-1'
+  )
+    attrs.dir = rtl ? 'rtl' : 'ltr'
+  if (node.tag === 'button' && attrs['aria-label'] !== undefined) {
+    const label = attrs['aria-label']
+    if (label === 'Switch to RTL layout' || label === 'Switch to LTR layout') {
+      attrs['aria-label'] = rtl
+        ? 'Switch to LTR layout'
+        : 'Switch to RTL layout'
+      attrs['data-block-table-direction'] = ''
+    }
+    if (label === 'LTR' || label === 'RTL') {
+      attrs['aria-label'] = rtl ? 'RTL' : 'LTR'
+      attrs['data-block-table-direction'] = ''
+    }
+  }
+  return {
+    ...node,
+    attrs,
+    children: (node.children ?? []).map((child: any) =>
+      transformTableDirectionNode(child, rtl),
+    ),
+  }
+}
+const transformBlockPreviewDom = (
+  nodes: readonly any[],
+  path: string,
+  collapsed: boolean,
+  mobileOpen: boolean,
+  versionMenuOpen: boolean,
+  selectedVersion: string,
+  collapsibleToggles: readonly string[],
+  selectedRows: readonly string[],
+  sortColumn: string,
+  sortDirection: string,
+  catalogKind: string,
+  catalogQuery: string,
+  tableRtl: boolean,
+) =>
+  nodes.flatMap(node => {
+    const transformed = transformBlockPreviewNode(
+      node,
+      collapsed,
+      blockPreviewSidebarCollapsible(path),
+      mobileOpen
+        ? (findSerializedSlot(node, 'sidebar')?.attrs?.['data-side'] ?? 'left')
+        : null,
+      versionMenuOpen,
+      selectedVersion,
+      collapsibleToggles,
+      selectedRows,
+      sortColumn,
+      sortDirection,
+    )
+    if (path.includes('tablecn'))
+      return transformTableDirectionNode(transformed, tableRtl)
+    if (path.includes('card-grid'))
+      return transformCardGridNode(transformed, catalogKind, catalogQuery)
+    return transformed
+  })
+
+const slugify = (value: string) => value.toLowerCase().replaceAll(' ', '-')
+
+const docsMain = (h: DocHtml, pageKey: string, className = '') =>
+  h.main
+    .key(pageKey)
+    .class(`docs-main${className === '' ? '' : ` ${className}`}`)
+    .attrs({ id: 'docs-main', tabindex: '-1' })
+
+const guideLinks = [
+  { href: '/docs/getting-started', label: 'Get Started' },
+  { href: '/docs/theming', label: 'Theming' },
+  { href: '/docs/lint', label: 'Lint rules' },
+  { href: '/docs/tutorial', label: 'Tutorial' },
+]
+
+const componentLink = (
+  h: DocHtml,
+  { title, slug }: (typeof catalogOrder)[number],
+  currentPath: string,
+) =>
+  h.a
+    .class('docs-nav-link')
+    .attrs({
+      href: componentPath(slug),
+      'aria-current': currentPath === componentPath(slug) ? 'page' : undefined,
+    })
+    .children(title)
+
+const groupedEntries = (query: string) => {
+  const terms = query.trim().toLowerCase().split(/\s+/)
+  return catalogGroups.flatMap(group => {
+    const entries = group.entries.filter(({ title, slug }) =>
+      terms.every(
+        term => title.toLowerCase().includes(term) || slug.includes(term),
+      ),
+    )
+    return entries.length === 0 ? [] : [{ ...group, entries }]
+  })
+}
+
+const guideNavLink = (
+  h: DocHtml,
+  href: string,
+  label: string,
+  currentPath: string,
+) =>
+  h.li.key(href).children(
+    h.a
+      .class('docs-nav-link')
+      .attrs({
+        href,
+        'aria-current': currentPath === href ? 'page' : undefined,
+      })
+      .children(label),
+  )
+
+const lintRuleNavigation = (h: DocHtml, currentPath: string) =>
+  lintRuleGroups.map(group =>
+    h.div
+      .class('docs-nav-group')
+      .key(group.id)
+      .children(
+        h.h2.class('docs-nav-group-title').children(group.label),
+        h.ul.children(
+          group.rules.map(rule =>
+            guideNavLink(h, `/docs/lint/${rule.id}`, rule.title, currentPath),
+          ),
+        ),
+      ),
+  )
+
+const tutorialNavigation = (h: DocHtml, currentPath: string) =>
+  h.nav
+    .class('docs-component-nav')
+    .attr('aria-label', 'Tutorial navigation')
+    .children(
+      h.div.class('docs-nav-group').children(
+        h.h2.class('docs-nav-group-title').children('Tutorial'),
+        h.ul.children(
+          Object.entries(guides)
+            .filter(
+              ([path]) =>
+                path === '/docs/tutorial' || path.startsWith('/docs/tutorial/'),
+            )
+            .map(([path, entry]) =>
+              guideNavLink(
+                h,
+                path,
+                path === '/docs/tutorial'
+                  ? 'Overview: the short version'
+                  : entry.title,
+                currentPath,
+              ),
+            ),
+        ),
+      ),
+      lintRuleNavigation(h, currentPath),
+    )
+
+const sidebar = (
+  h: DocHtml,
+  groups: ReturnType<typeof groupedEntries>,
+  currentPath: string,
+) =>
+  h.nav
+    .class('docs-component-nav')
+    .attr('aria-label', 'Documentation')
+    .children(
+      h.div
+        .class('docs-nav-group')
+        .children(
+          h.ul.children(
+            guideLinks.map(({ href, label }) =>
+              guideNavLink(h, href, label, currentPath),
+            ),
+          ),
+        ),
+      groups.map(({ label, entries }) =>
+        h.div
+          .key(label)
+          .class('docs-nav-group')
+          .children(
+            h.h2.class('docs-nav-group-title').children(label),
+            h.ul.children(
+              entries.map(entry =>
+                h.li
+                  .key(entry.slug)
+                  .children(componentLink(h, entry, currentPath)),
+              ),
+            ),
+          ),
+      ),
+      groups.length === 0
+        ? h.p
+            .attr('role', 'status')
+            .children('No components match your search.')
+        : undefined,
+      lintRuleNavigation(h, currentPath),
+    )
+
+const docsRendererLink = (h: DocHtml, location: URL) => {
+  const target = lintRendererLocation(location, otherRenderer.value)
+  return h.a
+    .class('docs-renderer-link')
+    .attrs({
+      href:
+        rendererPath(target, renderer, otherRenderer.value) ?? location.href,
+      'aria-label': `View ${target === location ? 'this page' : 'lint rules'} in ${otherRenderer.label}`,
+    })
+    .children(
+      h.span.class('docs-renderer-label').children(otherRenderer.label),
+      Icon(h, { name: 'arrow-up-right', size: 'sm' }),
+    )
+}
+
+const docsHeader = (
+  h: DocHtml,
+  dark: boolean,
+  groups: ReturnType<typeof groupedEntries>,
+  location: URL,
+  guidePath: string,
+  isDocsGuide: boolean,
+) =>
+  h.header.class('docs-header').children(
+    h.div.class('docs-frame', 'docs-header-content').children(
+      h.a.class('docs-brand').attr('href', '/').children('crease/ui'),
+      h.nav
+        .class('docs-global-nav')
+        .attr('aria-label', 'Documentation')
+        .children(
+          [
+            [
+              '/docs/getting-started',
+              'Docs',
+              guidePath.startsWith('/docs'),
+            ] as const,
+            ['/create', 'Create', guidePath === '/create'] as const,
+            [
+              '/charts/area',
+              'Charts',
+              guidePath.startsWith('/charts'),
+            ] as const,
+            ['/blocks', 'Blocks', guidePath.startsWith('/blocks')] as const,
+          ].map(([href, label, active]) =>
+            h.a
+              .attrs({
+                href,
+                'aria-current': active ? 'page' : undefined,
+              })
+              .children(label),
+          ),
+        ),
+      h.div.class('docs-header-actions').children(
+        h.button
+          .class('docs-search-trigger')
+          .attrs({
+            type: 'button',
+            'aria-label': 'Search documentation',
+          })
+          .on('click', () => DocsMessage.OpenedSearch())
+          .children(
+            Icon(h, { name: 'search', size: 'sm' }),
+            h.span.class('docs-search-label').children('Search docs…'),
+            h.kbd.children('Ctrl/⌘ K'),
+          ),
+        docsRendererLink(h, location),
+        h.a
+          .class('docs-github-link')
+          .attrs({
+            href: 'https://github.com/Potti1234/creaseui',
+            target: '_blank',
+            rel: 'noreferrer',
+            'aria-label': 'GitHub repository',
+            title: 'GitHub repository',
+          })
+          .children(Icon(h, { name: 'github', size: 'sm' })),
+        h.button
+          .class('docs-theme-toggle')
+          .attrs({
+            type: 'button',
+            'aria-label': dark
+              ? 'Switch to light theme'
+              : 'Switch to dark theme',
+            title: dark ? 'Switch to light theme' : 'Switch to dark theme',
+          })
+          .on('click', () => {
+            window.localStorage.setItem(
+              themeStorageKey,
+              dark ? 'light' : 'dark',
+            )
+            return DocsMessage.ToggledTheme()
+          })
+          .children(Icon(h, { name: dark ? 'sun' : 'moon', size: 'sm' })),
+        isDocsGuide
+          ? undefined
+          : h.details
+              .key(guidePath)
+              .class('docs-mobile-nav')
+              .children(
+                h.summary
+                  .attr('aria-label', 'Browse docs')
+                  .children(Icon(h, { name: 'menu', size: 'sm' })),
+                sidebar(h, groups, guidePath),
+              ),
+      ),
+    ),
+  )
+
+const catalog = (
+  h: DocHtml,
+  groups: ReturnType<typeof groupedEntries>,
+  pageKey: string,
+) =>
+  docsMain(h, pageKey).children(
+    h.h1.children('Components'),
+    h.p
+      .class('docs-description')
+      .children('Browse CreaseUI components for Effect UI.'),
+    groups.map(({ label, entries }) =>
+      h.section
+        .key(label)
+        .class('docs-category')
+        .children(
+          h.h2.children(label),
+          h.ul
+            .class('docs-directory')
+            .children(
+              entries.map(entry =>
+                h.li.key(entry.slug).children(componentLink(h, entry, '')),
+              ),
+            ),
+        ),
+    ),
+    groups.length === 0
+      ? h.p.children('No components match your search.')
+      : undefined,
+  )
+
+const sectionHeading = (h: DocHtml, id: string, title: string) =>
+  h.h2
+    .class('docs-section-heading')
+    .attr('aria-label', title)
+    .children(
+      title,
+      h.a
+        .class('docs-heading-link')
+        .attrs({ href: `#${id}`, 'aria-label': `Link to ${title}` })
+        .children('#'),
+    )
+
+const codePanel = (
+  h: DocHtml,
+  id: string,
+  code: string,
+  language = 'typescript',
+) => {
+  const inputId = `${id}-toggle`
+  return h.div.class('docs-code-panel').children(
+    h.input.class('docs-code-checkbox').attrs({
+      id: inputId,
+      type: 'checkbox',
+    }),
+    h.div.class('docs-code-clip').children(
+      CodeBlock(h, {
+        id: `${id}-code`,
+        language,
+        languageLabel: false,
+        props: { code },
+        width: '100%',
+        container: 'section',
+      }),
+    ),
+    h.label
+      .class('docs-code-expander')
+      .attrs({ for: inputId })
+      .children(
+        h.span.class('docs-view-code').children('View Code'),
+        h.span.class('docs-hide-code').children('Hide Code'),
+      ),
+  )
+}
+
+const exampleCardWithSource = (
+  h: DocHtml,
+  slug: string,
+  meta: ExampleMetadata,
+  index: number,
+  instance: 'hero' | 'section',
+  implementation: DocsExampleImplementation,
+) => {
+  const idPrefix = `docs-${slug}-${String(index)}-${instance}`
+  return h.div
+    .class('docs-example-card')
+    .attr('data-layout', meta.previewLayout)
+    .children(
+      h.div
+        .class('docs-example-stage', meta.previewClass)
+        .attr('data-example-preview', '')
+        .children(
+          implementation.view(h, { exampleIndex: index, instance, idPrefix }),
+        ),
+      codePanel(
+        h,
+        idPrefix,
+        `// ${metadataBySlug[slug]?.title ?? slug} — ${implementation.title}\n${implementation.source}`,
+      ),
+    )
+}
+
+const migrationNotice = (h: DocHtml, missing: number, expected: number) =>
+  missing === 0
+    ? undefined
+    : h.div
+        .class('docs-pending')
+        .children(
+          h.p.children(
+            `${String(missing)} of ${String(expected)} live examples for this page are still awaiting their Effect UI port.`,
+          ),
+        )
+
+const component = (
+  h: DocHtml,
+  slug: string,
+  title: string,
+  pageKey: string,
+) => {
+  const metadata = metadataBySlug[slug]
+  const docs = componentDocsPages[slug]
+  const entries = (metadata?.examples ?? []).map((meta, index) => {
+    const implementation = docs?.examples[index]
+    return {
+      meta,
+      index,
+      implementation:
+        implementation?.title === meta.title ? implementation : undefined,
+    }
+  })
+  const missing = entries.filter(
+    entry => entry.implementation === undefined,
+  ).length
+  const visibleEntries = entries.filter(entry => entry.meta.heroOnly !== true)
+  const heroEntry =
+    entries.find(entry => entry.meta.heroOnly === true) ?? entries[0]
+  const index = catalogOrder.findIndex(entry => entry.slug === slug)
+  const previous = catalogOrder[index - 1]
+  const next = catalogOrder[index + 1]
+  const pageLink = (entry: typeof previous, relation: string) =>
+    entry === undefined
+      ? undefined
+      : h.a
+          .attrs({ href: componentPath(entry.slug), rel: relation })
+          .children(
+            h.span.children(relation === 'prev' ? 'Previous' : 'Next'),
+            entry.title,
+          )
+
+  if (metadata === undefined) {
+    return docsMain(h, pageKey).children(
+      h.h1.children(title),
+      h.div
+        .class('docs-pending')
+        .children(h.p.children('Metadata for this component is missing.')),
+    )
+  }
+
+  const toc = [
+    ['architecture', 'Architecture'],
+    ['installation', 'Installation'],
+    ['usage', 'Usage'],
+    ...(metadata.sections ?? []).map(
+      section => [section.id, section.title] as const,
+    ),
+    ['composition', 'Composition'],
+    ...visibleEntries.map(({ meta, index: exampleIndex }) => {
+      const baseId = meta.sectionId ?? slugify(meta.title)
+      const id = visibleEntries.some(
+        (entry, index) =>
+          index !== exampleIndex &&
+          (entry.meta.sectionId ?? slugify(entry.meta.title)) === baseId,
+      )
+        ? `${baseId}-${String(exampleIndex)}`
+        : baseId
+      return [id, meta.title] as const
+    }),
+    ...(metadata.styling === undefined
+      ? []
+      : [['styling', 'Styling'] as const]),
+    ...(metadata.keyboard === undefined
+      ? []
+      : [['keyboard-interaction', 'Keyboard'] as const]),
+    ...(metadata.accessibility === undefined
+      ? []
+      : [['accessibility', 'Accessibility'] as const]),
+    ['api-reference', 'API Reference'],
+  ]
+
+  const usage =
+    docs?.usage ??
+    `// Effect UI usage documentation for ${title} is being migrated.\n// The live examples below are the authoritative reference.`
+
+  return h.div.class('docs-component-grid').children(
+    docsMain(h, pageKey).children(
+      h.nav
+        .class('docs-breadcrumb')
+        .attr('aria-label', 'Breadcrumb')
+        .children(
+          h.a.attr('href', '/docs/getting-started').children('Docs'),
+          h.span.attr('aria-hidden', 'true').children('/'),
+          h.a.attr('href', catalogPath).children('Components'),
+          h.span.attr('aria-hidden', 'true').children('/'),
+          h.span.attr('aria-current', 'page').children(title),
+        ),
+      h.header.class('docs-page-header').children(
+        h.h1.children(title),
+        h.p
+          .class('docs-description')
+          .children(effectText(metadata.description)),
+        h.div.class('docs-page-meta').children(
+          h.span
+            .class('docs-kind-badge')
+            .children(
+              metadata.kind === 'helper'
+                ? 'Stateless helper'
+                : metadata.kind === 'submodel'
+                  ? 'Stateful submodel'
+                  : 'Composed recipe',
+            ),
+          h.span.class('docs-muted').children('Installed as source'),
+          h.a
+            .class('docs-inline-link')
+            .attr(
+              'href',
+              metadata.apiHref?.includes('foldkit.dev') === true
+                ? 'https://github.com/Effect-TS/ui'
+                : (metadata.apiHref ?? 'https://github.com/Effect-TS/ui'),
+            )
+            .children(effectText(metadata.apiDescription ?? 'API reference')),
+          h.a
+            .class('docs-inline-link')
+            .attr(
+              'href',
+              `https://github.com/Potti1234/creaseui/blob/codex/effect-ui-port/effect-ui/src/${docs?.sourcePath ?? `ui/${slug}.ts`}`,
+            )
+            .children('Source'),
+        ),
+      ),
+      migrationNotice(h, missing, entries.length),
+      heroEntry?.implementation === undefined
+        ? undefined
+        : h.div
+            .class('docs-hero')
+            .children(
+              exampleCardWithSource(
+                h,
+                slug,
+                heroEntry.meta,
+                heroEntry.index,
+                'hero',
+                heroEntry.implementation,
+              ),
+            ),
+      h.section
+        .attr('id', 'architecture')
+        .class('docs-architecture')
+        .children(
+          h.div.children(
+            h.h2.children('How it fits Effect UI'),
+            h.p
+              .class('docs-muted')
+              .children(
+                effectText(
+                  metadata.architecture ??
+                    'Architecture documentation is pending.',
+                ),
+              ),
+          ),
+          h.code.children(metadata.kind),
+        ),
+      h.section
+        .attr('id', 'installation')
+        .class('docs-section')
+        .children(
+          sectionHeading(h, 'installation', 'Installation'),
+          h.p
+            .class('docs-muted')
+            .children(
+              'CLI (npm / pnpm / yarn / bun) · Manual: copy the registry-owned source into your app',
+            ),
+          codePanel(
+            h,
+            `docs-${slug}-installation`,
+            `npx shadcn@latest add @crease-effect/effect-${slug}`,
+            'bash',
+          ),
+        ),
+      h.section
+        .attr('id', 'usage')
+        .class('docs-section')
+        .children(
+          sectionHeading(h, 'usage', 'Usage'),
+          codePanel(h, `docs-${slug}-usage`, usage),
+        ),
+      (metadata.sections ?? []).map(section =>
+        h.section
+          .key(section.id)
+          .attr('id', section.id)
+          .class('docs-section')
+          .children(
+            sectionHeading(h, section.id, section.title),
+            h.p.class('docs-muted').children(effectText(section.description)),
+            section.code === undefined
+              ? undefined
+              : codePanel(h, `docs-${slug}-${section.id}`, section.code),
+          ),
+      ),
+      (docs?.composition ?? metadata.composition)
+        ? h.section
+            .attr('id', 'composition')
+            .class('docs-section')
+            .children(
+              sectionHeading(h, 'composition', 'Composition'),
+              codePanel(
+                h,
+                `docs-${slug}-composition`,
+                docs?.composition ?? metadata.composition ?? '',
+              ),
+            )
+        : undefined,
+      visibleEntries.map(({ meta, index: exampleIndex, implementation }) => {
+        const baseId = meta.sectionId ?? slugify(meta.title)
+        const id = visibleEntries.some(
+          (entry, index) =>
+            index !== exampleIndex &&
+            (entry.meta.sectionId ?? slugify(entry.meta.title)) === baseId,
+        )
+          ? `${baseId}-${String(exampleIndex)}`
+          : baseId
+        return h.section
+          .key(id)
+          .attr('id', id)
+          .class('docs-section', 'docs-example-section')
+          .children(
+            sectionHeading(h, id, meta.title),
+            meta.description === undefined
+              ? undefined
+              : h.p
+                  .class('docs-example-description')
+                  .children(effectText(meta.description)),
+            implementation === undefined
+              ? h.div
+                  .class('docs-pending')
+                  .children(
+                    h.p.children('This live Effect UI example is pending.'),
+                  )
+              : exampleCardWithSource(
+                  h,
+                  slug,
+                  meta,
+                  exampleIndex,
+                  'section',
+                  implementation,
+                ),
+          )
+      }),
+      metadata.styling === undefined
+        ? undefined
+        : h.section
+            .attr('id', 'styling')
+            .class('docs-section')
+            .children(
+              sectionHeading(h, 'styling', 'Styling'),
+              h.p.class('docs-muted').children(effectText(metadata.styling)),
+            ),
+      metadata.keyboard === undefined
+        ? undefined
+        : h.section
+            .attr('id', 'keyboard-interaction')
+            .class('docs-section')
+            .children(
+              sectionHeading(h, 'keyboard-interaction', 'Keyboard interaction'),
+              h.dl
+                .class('docs-keyboard-list')
+                .children(
+                  metadata.keyboard.map(([key, behavior]) =>
+                    h.div
+                      .key(key)
+                      .children(h.dt.children(key), h.dd.children(behavior)),
+                  ),
+                ),
+            ),
+      metadata.accessibility === undefined
+        ? undefined
+        : h.section
+            .attr('id', 'accessibility')
+            .class('docs-section')
+            .children(
+              sectionHeading(h, 'accessibility', 'Accessibility'),
+              h.p
+                .class('docs-muted')
+                .children(effectText(metadata.accessibility)),
+            ),
+      h.section
+        .attr('id', 'api-reference')
+        .class('docs-section')
+        .children(
+          sectionHeading(h, 'api-reference', 'API Reference'),
+          docs?.apiEntries === undefined || docs.apiEntries.length === 0
+            ? h.p
+                .class('docs-muted')
+                .children(
+                  'Accurate Effect UI API entries are being generated for this component.',
+                )
+            : h.div.class('docs-api-table').children(
+                docs.apiEntries.map(entry =>
+                  h.div
+                    .key(entry.name)
+                    .class('docs-api-entry')
+                    .children(
+                      h.h3.children(entry.name),
+                      h.p.class('docs-muted').children(entry.kind),
+                      h.pre.children(h.code.children(entry.signature)),
+                    ),
+                ),
+              ),
+        ),
+      h.nav
+        .class('docs-pager')
+        .attr('aria-label', 'Adjacent components')
+        .children(pageLink(previous, 'prev'), pageLink(next, 'next')),
+    ),
+    h.aside
+      .class('docs-toc')
+      .children(
+        h.nav
+          .attr('aria-label', 'On this page')
+          .children(
+            h.p.class('docs-toc-title').children('On this page'),
+            h.ul.children(
+              toc.map(([id, label]) =>
+                h.li
+                  .key(id)
+                  .children(h.a.attr('href', `#${id}`).children(label)),
+              ),
+            ),
+          ),
+      ),
+  )
+}
+
+const guideLayout = (
+  h: DocHtml,
+  content: View.Content<DocsMessage>,
+  toc: DocsGuide['toc'],
+) =>
+  toc === undefined || toc.length === 0
+    ? content
+    : h.div
+        .class('docs-component-grid')
+        .children(
+          content,
+          h.aside
+            .class('docs-toc')
+            .children(
+              h.nav
+                .attr('aria-label', 'On this page')
+                .children(
+                  h.p.class('docs-toc-title').children('On this page'),
+                  h.ul.children(
+                    toc.map(([id, label]) =>
+                      h.li
+                        .key(id)
+                        .children(h.a.attr('href', `#${id}`).children(label)),
+                    ),
+                  ),
+                ),
+            ),
+        )
+
+const guideBreadcrumb = (h: DocHtml, title: string, currentPath: string) =>
+  h.nav
+    .class('docs-breadcrumb')
+    .attr('aria-label', 'Breadcrumb')
+    .children(
+      h.a.attr('href', '/docs/getting-started').children('Docs'),
+      h.span.attr('aria-hidden', 'true').children('/'),
+      currentPath.startsWith('/docs/lint/')
+        ? h.a.attr('href', '/docs/lint').children('Lint rules')
+        : undefined,
+      currentPath.startsWith('/docs/lint/')
+        ? h.span.attr('aria-hidden', 'true').children('/')
+        : undefined,
+      h.span.attr('aria-current', 'page').children(title),
+    )
+
+const guidePage = (
+  h: DocHtml,
+  { title, description, toc, view }: DocsGuide,
+  currentPath: string,
+  pageKey: string,
+) =>
+  guideLayout(
+    h,
+    docsMain(h, pageKey, 'guide-main').children(
+      h.header
+        .class('guide-header')
+        .children(
+          guideBreadcrumb(h, title, currentPath),
+          h.h1.children(title),
+          description === undefined
+            ? undefined
+            : h.p.class('docs-description').children(description),
+        ),
+      h.div.class('docs-article').children(view(h)),
+    ),
+    toc,
+  )
+
+const tutorialPage = (
+  h: DocHtml,
+  guide: DocsGuide,
+  currentPath: string,
+  pageKey: string,
+) =>
+  guideLayout(
+    h,
+    docsMain(h, pageKey, 'guide-main tutorial-main').children(
+      currentPath === '/docs/tutorial'
+        ? guideBreadcrumb(h, 'Tutorial', currentPath)
+        : undefined,
+      guide.view(h),
+    ),
+    guide.toc,
+  )
+
+const notFound = (h: DocHtml, pageKey: string) =>
+  docsMain(h, pageKey).children(
+    h.h1.children('Page not found'),
+    h.p.children(h.a.attr('href', catalogPath).children('Browse components')),
+  )
+
+const searchDialog = (h: DocHtml, query: string) => {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const results = searchEntries.filter(({ title, description, href }) =>
+    terms.every(
+      term =>
+        title.toLowerCase().includes(term) ||
+        description.toLowerCase().includes(term) ||
+        href.toLowerCase().includes(term),
+    ),
+  )
+  return h.div.class('docs-search-backdrop').children(
+    h.div
+      .class('docs-search-dialog')
+      .attrs({
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': 'Search documentation',
+      })
+      .children(
+        h.div
+          .class('docs-search-heading')
+          .children(
+            h.div.children(
+              h.h2.children('Search documentation'),
+              h.p.children('Find a component, guide, lesson, or lint rule.'),
+            ),
+            h.button
+              .class('docs-search-close')
+              .attrs({ type: 'button', 'aria-label': 'Close search' })
+              .on('click', DocsMessage.ClosedSearch())
+              .children('×'),
+          ),
+        h.div.class('docs-search-bar').children(
+          Icon(h, { name: 'search', size: 'sm' }),
+          h.input
+            .class('docs-search-input')
+            .attrs({
+              type: 'search',
+              placeholder: 'Search documentation…',
+              'aria-label': 'Search documentation pages',
+            })
+            .value(query)
+            .on('input', ({ value }) =>
+              DocsMessage.SearchFiltered({ query: value }),
+            ),
+        ),
+        h.div.class('docs-search-results').children(
+          results.map(entry =>
+            h.a
+              .key(entry.href)
+              .class('docs-search-result')
+              .attr('href', entry.href)
+              .children(
+                Icon(h, { name: 'book-open', size: 'sm' }),
+                h.span
+                  .class('docs-search-result-copy')
+                  .children(
+                    h.span
+                      .class('docs-search-result-title')
+                      .children(entry.title),
+                    h.span
+                      .class('docs-search-result-description')
+                      .children(entry.description),
+                  ),
+              ),
+          ),
+          results.length === 0
+            ? h.p
+                .class('docs-search-empty')
+                .children('No documentation pages found. Try another search.')
+            : undefined,
+        ),
+        h.div
+          .class('docs-search-help')
+          .children(
+            h.span.children('Arrow keys to navigate'),
+            h.span.children('Enter to open'),
+            h.span.children('Esc to close'),
+          ),
+      ),
+  )
+}
+
+const themeStorageKey = 'creaseui-effect-docs-theme'
+const initialDark = (() => {
+  try {
+    const stored = window.localStorage.getItem(themeStorageKey)
+    if (stored === 'dark') return true
+    if (stored === 'light') return false
+  } catch {
+    // Ignore unavailable storage and use the system preference.
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+})()
+const syncPreviewTheme = Subscription.make('SyncBlockPreviewTheme', [], () =>
+  Stream.callback<DocsMessage>(queue =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        const sync = (event: StorageEvent) => {
+          if (event.key === themeStorageKey && event.newValue !== null)
+            Queue.offerUnsafe(
+              queue,
+              DocsMessage.SyncedTheme({ dark: event.newValue === 'dark' }),
+            )
+        }
+        window.addEventListener('storage', sync)
+        return sync
+      }),
+      sync => Effect.sync(() => window.removeEventListener('storage', sync)),
+    ).pipe(Effect.andThen(Effect.never)),
+  ),
+)
+const storedThemeLab = isBlockPreview ? undefined : loadThemeLab()
+const defaultPresetCode = encodePreset(DEFAULT_CONFIG)
+const initialPresetCode = storedThemeLab?.code ?? defaultPresetCode
+
+const landingApps = [
+  {
+    value: 'dashboard',
+    label: 'Dashboard',
+    block: 'dashboard-01',
+    description: 'The whole picture, in one place.',
+  },
+  {
+    value: 'inbox',
+    label: 'Inbox',
+    block: 'creaseui-inbox-table',
+    description: 'A calmer place for the next conversation.',
+  },
+  {
+    value: 'kanban',
+    label: 'Kanban',
+    block: 'creaseui-kanban-board',
+    description: 'Give your next project a little structure.',
+  },
+  {
+    value: 'checkout',
+    label: 'Checkout',
+    block: 'creaseui-checkout-form',
+    description: 'Every detail, from the cart to confirmation.',
+  },
+] as const
+const landingPreviewUrl = (block: string, dark: boolean) =>
+  `/blocks/preview/tailwind--${block}?preset=c4zqDt05ZlSWiDVrBQBe4Aa&appearance=${dark ? 'dark' : 'light'}`
+const requestedShowcaseCode = (href: string) => {
+  const url = new URL(href)
+  const code = url.searchParams.get('code')
+  return url.pathname === '/blocks' &&
+    landingApps.some(app => app.block === code)
+    ? code
+    : null
+}
+type LandingDemoState = Readonly<{
+  showcase: string
+  projectName: string
+  notifications: boolean
+  dialogOpen: boolean
+  events: readonly string[]
+  sortDescending: boolean
+  formEmail: string
+  formStatus: string
+  playgroundDialogOpen: boolean
+  chartPeriod: string
+  chartSeries: string
+  copiedInstall: boolean
+  framework: string | null
+  command: string | null
+  dateRange: { readonly start: string; readonly end: string } | null
+  dark: boolean
+}>
+const landingEventRow = (event: string, active: boolean): SerializedNode => ({
+  tag: 'li',
+  className: 'flex items-center gap-3 font-mono text-[11px]',
+  attrs: {},
+  children: [
+    {
+      tag: 'span',
+      className: `size-1 rounded-full ${active ? 'bg-emerald-400' : 'bg-zinc-700'}`,
+      attrs: {},
+      children: [],
+    },
+    {
+      tag: 'span',
+      className: active ? 'text-zinc-200' : 'text-zinc-400',
+      attrs: {},
+      children: [event],
+    },
+  ],
+})
+type LandingDialogOptions = Readonly<{
+  id: 'landing-state-dialog' | 'landing-playground-dialog'
+  title: string
+  description: string
+  content: readonly SerializedNode[]
+  closeLabel: string
+  playground?: boolean
+}>
+const landingDialogDom = (
+  options: LandingDialogOptions,
+): readonly SerializedNode[] => [
+  {
+    tag: 'div',
+    className:
+      'fixed inset-0 z-50 bg-black/50 transition duration-200 ease-out motion-reduce:transition-none data-[closed]:opacity-0',
+    attrs: {
+      style: 'min-height: 100vh;',
+      'data-landing-dialog-close': '',
+      ...(options.playground === true
+        ? { 'data-landing-playground-close': '' }
+        : {}),
+    },
+    children: [],
+  },
+  {
+    tag: 'div',
+    className:
+      'bg-background relative z-50 grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border p-6 shadow-lg outline-none sm:max-w-lg transition duration-200 ease-out motion-reduce:transition-none data-[closed]:opacity-0 data-[closed]:scale-95',
+    attrs: {
+      'data-foldkit-dialog-initial-focus': '',
+      tabindex: '-1',
+      'data-slot': 'dialog-content',
+      id: `${options.id}-panel`,
+    },
+    children: [
+      {
+        tag: 'div',
+        className: 'flex flex-col gap-2 text-center sm:text-left',
+        attrs: { 'data-slot': 'dialog-header' },
+        children: [
+          {
+            tag: 'h2',
+            className: 'text-lg leading-none font-semibold',
+            attrs: {
+              'data-slot': 'dialog-title',
+              id: `${options.id}-dialog-title`,
+            },
+            children: [options.title],
+          },
+          {
+            tag: 'p',
+            className: 'text-muted-foreground text-sm',
+            attrs: {
+              'data-slot': 'dialog-description',
+              id: `${options.id}-dialog-description`,
+            },
+            children: [options.description],
+          },
+        ],
+      },
+      ...options.content,
+      {
+        tag: 'div',
+        className: 'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
+        attrs: { 'data-slot': 'dialog-footer' },
+        children: [
+          {
+            tag: 'button',
+            className:
+              'h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground',
+            attrs: {
+              type: 'button',
+              'data-landing-dialog-close': '',
+              ...(options.playground === true
+                ? { 'data-landing-playground-close': '' }
+                : {}),
+            },
+            children: [options.closeLabel],
+          },
+        ],
+      },
+      {
+        tag: 'button',
+        className:
+          'ring-offset-background focus:ring-ring absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden cursor-pointer',
+        attrs: {
+          'data-slot': 'dialog-close',
+          'aria-label': 'Close',
+          type: 'button',
+          'data-landing-dialog-close': '',
+          ...(options.playground === true
+            ? { 'data-landing-playground-close': '' }
+            : {}),
+        },
+        children: [
+          {
+            tag: 'svg',
+            className: 'size-4',
+            attrs: {
+              xmlns: 'http://www.w3.org/2000/svg',
+              viewBox: '0 0 24 24',
+              fill: 'none',
+              stroke: 'currentColor',
+              'stroke-width': '2',
+              'stroke-linecap': 'round',
+              'stroke-linejoin': 'round',
+              'aria-hidden': 'true',
+            },
+            children: [
+              {
+                tag: 'path',
+                attrs: { d: 'M18 6 6 18' },
+                children: [],
+              },
+              {
+                tag: 'path',
+                attrs: { d: 'm6 6 12 12' },
+                children: [],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+]
+const replaceInspectorValue = (
+  children: readonly SerializedNode[],
+  key: string,
+  value: string,
+): readonly SerializedNode[] => {
+  const keyIndex = children.findIndex(
+    child =>
+      typeof child !== 'string' &&
+      child.children?.length === 1 &&
+      child.children[0] === key,
+  )
+  if (keyIndex < 0) return children
+  const valueNode = children[keyIndex + 1]
+  if (typeof valueNode === 'string') return children
+  return children.map((child, index) =>
+    index === keyIndex + 1 && typeof child !== 'string'
+      ? { ...child, children: [value] }
+      : child,
+  )
+}
+
+const landingText = (node: SerializedNode): string =>
+  typeof node === 'string'
+    ? node
+    : (node.children ?? []).map(landingText).join('')
+const landingHasNodeId = (node: SerializedNode, id: string): boolean =>
+  typeof node !== 'string' &&
+  (node.attrs?.id === id ||
+    (node.children ?? []).some(child => landingHasNodeId(child, id)))
+const replaceClassEnding = (
+  className: string,
+  from: string,
+  to: string,
+): string =>
+  className.endsWith(from)
+    ? `${className.slice(0, className.length - from.length)}${to}`
+    : className
+const pressedLandingClass = (
+  className: string,
+  active: boolean,
+  selected: string,
+  idle: string,
+): string =>
+  active
+    ? replaceClassEnding(
+        replaceClassEnding(className, selected, selected),
+        idle,
+        selected,
+      )
+    : replaceClassEnding(
+        replaceClassEnding(className, idle, idle),
+        selected,
+        idle,
+      )
+const landingChartTableRow = (
+  label: string,
+  visitors: number,
+  signups: number,
+): SerializedNode => ({
+  tag: 'tr',
+  className: '',
+  attrs: {},
+  children: [label, String(visitors), String(signups)].map(value => ({
+    tag: 'td',
+    className: '',
+    attrs: {},
+    children: [value],
+  })),
+})
+
+const transformLandingNode = (
+  node: SerializedNode,
+  state: LandingDemoState,
+): SerializedNode => {
+  if (typeof node === 'string') return node
+  const selected =
+    landingApps.find(app => app.value === state.showcase) ?? landingApps[0]
+  const attrs = { ...(node.attrs ?? {}) }
+  const tabMatch = attrs.id?.match(/^landing-showcase-tab-(\d)$/)
+  if (tabMatch !== null && tabMatch !== undefined) {
+    const app = landingApps[Number(tabMatch[1] ?? 0)] ?? landingApps[0]
+    const active = app.value === selected.value
+    if (active) attrs['data-selected'] = ''
+    else delete attrs['data-selected']
+    attrs['aria-selected'] = String(active)
+    attrs['aria-controls'] = 'landing-showcase-panel-0'
+    attrs.tabindex = active ? '0' : '-1'
+  }
+  if (attrs.id === 'landing-showcase-panel-0')
+    attrs['aria-labelledby'] =
+      `landing-showcase-tab-${landingApps.indexOf(selected)}`
+  if (
+    node.tag === 'iframe' &&
+    attrs.title?.endsWith('application preview') === true
+  ) {
+    attrs.src = `${landingPreviewUrl(selected.block, state.dark)}&showcase=1`
+    attrs.title = `${selected.label} application preview`
+    attrs['data-landing-showcase-frame'] = ''
+  }
+  if (node.tag === 'a' && attrs.href?.startsWith('/blocks#') === true)
+    attrs.href = `/blocks?code=${selected.block}#${selected.block}`
+  if (
+    node.tag === 'a' &&
+    attrs.href?.startsWith('/blocks/preview/tailwind--') === true
+  )
+    attrs.href = landingPreviewUrl(selected.block, state.dark)
+  let children = (node.children ?? []).map(child =>
+    transformLandingNode(child, state),
+  )
+  if (node.attrs?.id === 'landing-project-name') attrs.value = state.projectName
+  if (node.attrs?.id === 'landing-state-notifications-control') {
+    if (state.notifications) attrs['data-checked'] = ''
+    else delete attrs['data-checked']
+  }
+  if (
+    node.attrs?.['data-slot'] === 'switch-thumb' &&
+    typeof node.className === 'string'
+  ) {
+    const thumbClass = state.notifications
+      ? 'translate-x-[calc(100%-2px)]'
+      : 'translate-x-0'
+    return {
+      ...node,
+      attrs,
+      className: node.className.replace(
+        /translate-x-(?:\[calc\(100%-2px\)\]|0)/,
+        thumbClass,
+      ),
+      children,
+    }
+  }
+  if (node.attrs?.['data-model-inspector'] !== undefined) {
+    children = children.map(child => {
+      if (typeof child === 'string') return child
+      if (
+        typeof child.children?.[0] !== 'string' &&
+        child.children?.[0]?.children?.[0] === '  projectName:'
+      )
+        return {
+          ...child,
+          children: replaceInspectorValue(
+            child.children,
+            '  projectName:',
+            JSON.stringify(state.projectName),
+          ),
+        }
+      if (
+        typeof child.children?.[0] !== 'string' &&
+        child.children?.[0]?.children?.[0] === '  notifications:'
+      )
+        return {
+          ...child,
+          children: replaceInspectorValue(
+            child.children,
+            '  notifications:',
+            String(state.notifications),
+          ),
+        }
+      if (
+        typeof child.children?.[0] !== 'string' &&
+        child.children?.[0]?.children?.[0] === '  dialog.isOpen:'
+      )
+        return {
+          ...child,
+          children: replaceInspectorValue(
+            child.children,
+            '  dialog.isOpen:',
+            String(state.dialogOpen),
+          ),
+        }
+      return child
+    })
+  }
+  if (node.attrs?.['data-event-log'] !== undefined)
+    children = state.events.map((event, index) =>
+      landingEventRow(event, index === 0),
+    )
+  if (node.attrs?.['aria-label'] === 'Email validation demo')
+    attrs.novalidate = ''
+  if (node.attrs?.id === 'landing-form-email') {
+    attrs.value = state.formEmail
+    if (state.formStatus === 'error') attrs['aria-invalid'] = 'true'
+    else delete attrs['aria-invalid']
+  }
+  if (node.attrs?.id === 'landing-email-feedback') {
+    children = [
+      state.formStatus === 'error'
+        ? 'Enter a valid email address.'
+        : state.formStatus === 'success'
+          ? 'Looks good. You’re ready to go.'
+          : 'Try a valid address, or an incomplete one.',
+    ]
+    return {
+      ...node,
+      attrs,
+      className:
+        state.formStatus === 'error'
+          ? 'text-xs text-destructive'
+          : state.formStatus === 'success'
+            ? 'text-xs text-emerald-700 dark:text-emerald-400'
+            : 'text-xs text-muted-foreground',
+      children,
+    }
+  }
+  if (
+    node.tag === 'th' &&
+    node.className === 'text-right' &&
+    node.children?.some(
+      child =>
+        typeof child !== 'string' &&
+        child.attrs?.['aria-label'] === 'Sort projects by members',
+    )
+  )
+    attrs['aria-sort'] = state.sortDescending ? 'descending' : 'ascending'
+  if (node.attrs?.['data-slot'] === 'table-body') {
+    const rows = children.filter(
+      (
+        child,
+      ): child is SerializedNode & { children: readonly SerializedNode[] } =>
+        typeof child !== 'string' && child.tag === 'tr',
+    )
+    const rowValue = (row: SerializedNode) => {
+      if (typeof row === 'string' || row.children === undefined) return 0
+      const cell = row.children[1]
+      if (
+        cell === undefined ||
+        typeof cell === 'string' ||
+        cell.children === undefined
+      )
+        return 0
+      return Number(cell.children[0] ?? 0)
+    }
+    children = [...rows].sort((a, b) =>
+      state.sortDescending
+        ? rowValue(b) - rowValue(a)
+        : rowValue(a) - rowValue(b),
+    )
+  }
+  if (
+    node.attrs?.['aria-label'] === 'Sort projects by members' &&
+    node.children !== undefined
+  ) {
+    const content = node.children[0]
+    if (
+      content !== undefined &&
+      typeof content !== 'string' &&
+      content.children !== undefined
+    ) {
+      const nextContentChildren = content.children.map(child => {
+        if (typeof child === 'string' || child.tag !== 'img') return child
+        const path = state.sortDescending
+          ? '<path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path>'
+          : '<path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path>'
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="oklch(0.145 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" display="block" aria-hidden="true" class="lucide ${state.sortDescending ? 'lucide-arrow-down' : 'lucide-arrow-up'} size-4" style="box-sizing: border-box; vertical-align: middle; flex-shrink: 0;">${path}</svg>`
+        return {
+          ...child,
+          className: `lucide ${state.sortDescending ? 'lucide-arrow-down' : 'lucide-arrow-up'} size-4`,
+          attrs: {
+            ...child.attrs,
+            src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+          },
+        }
+      })
+      return {
+        ...node,
+        attrs,
+        children: [
+          { ...content, children: nextContentChildren } as SerializedNode,
+        ],
+      }
+    }
+  }
+  if (node.attrs?.id === 'landing-state-dialog') {
+    if (state.dialogOpen) {
+      attrs['aria-labelledby'] = 'landing-state-dialog-dialog-title'
+      attrs['aria-describedby'] = 'landing-state-dialog-dialog-description'
+      attrs['aria-modal'] = 'true'
+      attrs['data-open'] = ''
+      attrs.open = ''
+      attrs.style =
+        'width: 100%; height: 100%; max-width: 100%; max-height: 100%; padding: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; position: fixed; inset: 0px; z-index: 2147483601;'
+      children = [
+        ...landingDialogDom({
+          id: 'landing-state-dialog',
+          title: state.projectName.trim() || 'Your project',
+          description:
+            'This dialog is part of your model, too. Press Escape to close it and watch the state change.',
+          content: [
+            {
+              tag: 'pre',
+              className: 'rounded-lg bg-muted p-4 font-mono text-xs',
+              attrs: {},
+              children: ['dialog.isOpen: true'],
+            },
+          ],
+          closeLabel: 'Back to the model',
+        }),
+      ]
+    } else {
+      delete attrs['data-open']
+      delete attrs.open
+      delete attrs['aria-modal']
+      children = []
+    }
+  }
+  if (node.attrs?.id === 'landing-playground-dialog') {
+    if (state.playgroundDialogOpen) {
+      attrs['aria-labelledby'] = 'landing-playground-dialog-dialog-title'
+      attrs['aria-describedby'] = 'landing-playground-dialog-dialog-description'
+      attrs['aria-modal'] = 'true'
+      attrs['data-open'] = ''
+      attrs.open = ''
+      attrs.style =
+        'width: 100%; height: 100%; max-width: 100%; max-height: 100%; padding: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; position: fixed; inset: 0px; z-index: 2147483601;'
+      children = [
+        ...landingDialogDom({
+          id: 'landing-playground-dialog',
+          title: 'A little room to focus.',
+          description:
+            'The rest of the page can wait. Your keyboard focus stays here until you close the dialog.',
+          content: [
+            {
+              tag: 'div',
+              className: 'grid gap-2',
+              attrs: { 'data-slot': 'input-field', 'data-state': 'valid' },
+              children: [
+                {
+                  tag: 'label',
+                  className:
+                    'flex items-center gap-2 text-sm leading-none font-medium select-none',
+                  attrs: {
+                    'data-slot': 'input-label',
+                    for: 'landing-dialog-note',
+                  },
+                  children: ['A read-only example'],
+                },
+                {
+                  tag: 'input',
+                  className:
+                    'file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-8 w-full min-w-0 rounded-md border bg-transparent px-2.5 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
+                  attrs: {
+                    'data-readonly': '',
+                    'data-slot': 'input',
+                    id: 'landing-dialog-note',
+                    type: 'text',
+                    readonly: '',
+                    value: 'Hello from crease/ui',
+                  },
+                  children: [],
+                },
+              ],
+            },
+          ],
+          closeLabel: 'Done',
+          playground: true,
+        }),
+      ]
+    } else {
+      delete attrs['data-open']
+      delete attrs.open
+      delete attrs['aria-modal']
+      children = []
+    }
+  }
+  if (
+    node.tag === 'button' &&
+    node.children?.length === 1 &&
+    typeof node.children[0] === 'string'
+  ) {
+    const text = node.children[0]
+    if (text === '7 days' || text === '30 days' || text === '90 days') {
+      const period =
+        text === '7 days' ? 'week' : text === '30 days' ? 'month' : 'quarter'
+      const active = state.chartPeriod === period
+      attrs['aria-pressed'] = String(active)
+      return {
+        ...node,
+        attrs,
+        className: pressedLandingClass(
+          node.className ?? '',
+          active,
+          'bg-background text-foreground shadow-sm',
+          'text-foreground/75 hover:text-foreground',
+        ),
+        children,
+      }
+    }
+    if (text === 'Both series' || text === 'Visitors' || text === 'Signups') {
+      const series =
+        text === 'Both series'
+          ? 'both'
+          : text === 'Visitors'
+            ? 'visitors'
+            : 'signups'
+      const active = state.chartSeries === series
+      attrs['aria-pressed'] = String(active)
+      return {
+        ...node,
+        attrs,
+        className: pressedLandingClass(
+          node.className ?? '',
+          active,
+          'bg-muted text-foreground',
+          'text-foreground/75 hover:bg-muted/50',
+        ),
+        children,
+      }
+    }
+  }
+  if (
+    node.tag === 'p' &&
+    node.className === 'text-sm text-muted-foreground' &&
+    (node.children?.[0] === 'Total visitors' ||
+      node.children?.[0] === 'Total signups')
+  )
+    children = [
+      state.chartSeries === 'signups' ? 'Total signups' : 'Total visitors',
+    ]
+  if (
+    node.tag === 'p' &&
+    node.className?.includes('mt-2 text-3xl font-semibold tracking-tight') ===
+      true
+  ) {
+    const data =
+      LANDING_CHART_DATA[
+        state.chartPeriod as keyof typeof LANDING_CHART_DATA
+      ] ?? LANDING_CHART_DATA.month
+    const values =
+      state.chartSeries === 'signups' ? data.signups : data.visitors
+    children = [
+      values.reduce((sum, value) => sum + value, 0).toLocaleString('en-US'),
+    ]
+  }
+  if (node.attrs?.['data-slot'] === 'echart-region') {
+    const days =
+      state.chartPeriod === 'week'
+        ? '7'
+        : state.chartPeriod === 'month'
+          ? '30'
+          : '90'
+    const originalLabel = findSerializedSlot(node, 'echart')?.attrs?.[
+      'aria-label'
+    ]
+    const hero = originalLabel === LANDING_HERO_CHART_LABEL
+    attrs['data-landing-chart-id'] = hero
+      ? LANDING_HERO_CHART_ID
+      : LANDING_CHART_ID
+    attrs['data-landing-chart-variant'] = hero
+      ? ''
+      : `${state.chartPeriod}:${state.chartSeries}`
+    attrs['data-landing-chart-label'] = hero
+      ? LANDING_HERO_CHART_LABEL
+      : `Visitors and signups over ${days} days`
+  }
+  if (
+    node.tag === 'div' &&
+    node.attrs?.['data-slot'] === 'echart-accessible-alternative'
+  ) {
+    const data =
+      LANDING_CHART_DATA[
+        state.chartPeriod as keyof typeof LANDING_CHART_DATA
+      ] ?? LANDING_CHART_DATA.month
+    const table = children[0]
+    if (
+      table !== undefined &&
+      typeof table !== 'string' &&
+      table.children !== undefined
+    ) {
+      const nextTableChildren = table.children.map(sectionNode => {
+        if (typeof sectionNode === 'string' || sectionNode.tag !== 'tbody')
+          return sectionNode
+        return {
+          ...sectionNode,
+          children: data.labels.map((label, index) =>
+            landingChartTableRow(
+              label,
+              data.visitors[index] ?? 0,
+              data.signups[index] ?? 0,
+            ),
+          ),
+        }
+      })
+      children = [{ ...table, children: nextTableChildren } as SerializedNode]
+    }
+  }
+  if (
+    node.attrs?.['aria-label'] === 'Copy install command' ||
+    node.attrs?.['aria-label'] === 'Install command copied'
+  ) {
+    attrs['aria-label'] = state.copiedInstall
+      ? 'Install command copied'
+      : 'Copy install command'
+    const content = children[0]
+    if (
+      content !== undefined &&
+      typeof content !== 'string' &&
+      content.children !== undefined
+    ) {
+      const nextContentChildren = content.children.map(child => {
+        if (typeof child === 'string' || child.tag !== 'img') return child
+        const paths = state.copiedInstall
+          ? '<path d="M20 6 9 17l-5-5"></path>'
+          : '<rect height="14" rx="2" ry="2" width="14" x="8" y="8"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>'
+        const iconName = state.copiedInstall ? 'check' : 'copy'
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="oklch(0.145 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" display="block" aria-hidden="true" class="lucide lucide-${iconName} size-4" style="box-sizing: border-box; vertical-align: middle; flex-shrink: 0;">${paths}</svg>`
+        return {
+          ...child,
+          className: `lucide lucide-${iconName} size-4`,
+          attrs: {
+            ...child.attrs,
+            src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+          },
+        }
+      })
+      children = [
+        { ...content, children: nextContentChildren } as SerializedNode,
+      ]
+    }
+  }
+  if (
+    node.attrs?.['data-slot'] === 'command' &&
+    landingText(node).includes('Search frameworks') === false &&
+    node.children?.some(
+      child =>
+        typeof child !== 'string' &&
+        child.attrs?.id === 'landing-framework-input-wrapper',
+    ) === true
+  )
+    attrs['data-landing-framework-value'] = state.framework ?? ''
+  if (
+    node.tag === 'p' &&
+    node.className === 'text-xs text-muted-foreground' &&
+    (node.children?.[0] === 'Try typing “Effect UI”.' ||
+      (typeof node.children?.[0] === 'string' &&
+        node.children[0].endsWith(' selected.')))
+  )
+    children = [
+      state.framework === null
+        ? 'Try typing “Effect UI”.'
+        : `${state.framework} selected.`,
+    ]
+  if (
+    node.attrs?.['data-slot'] === 'command' &&
+    node.children?.some(
+      child =>
+        typeof child !== 'string' &&
+        child.children?.some(
+          grandchild =>
+            typeof grandchild !== 'string' &&
+            grandchild.attrs?.id === 'landing-command-input',
+        ) === true,
+    ) === true
+  )
+    attrs['data-landing-command-value'] = state.command ?? ''
+  if (
+    node.tag === 'p' &&
+    node.className === 'text-xs text-muted-foreground' &&
+    (node.children?.[0] === 'Search, then use the arrow keys and Enter.' ||
+      node.children?.[0] === 'Create project' ||
+      node.children?.[0] === 'Invite a teammate' ||
+      node.children?.[0] === 'Open settings' ||
+      node.children?.[0] === 'View documentation')
+  )
+    children = [state.command ?? 'Search, then use the arrow keys and Enter.']
+  if (
+    node.attrs?.['data-slot'] === 'field' &&
+    landingHasNodeId(node, 'landing-date-range-popover-button')
+  )
+    attrs['data-landing-date-range'] =
+      state.dateRange === null ? '' : JSON.stringify(state.dateRange)
+  if (node.attrs?.['data-slot'] === 'map')
+    attrs['data-landing-map-theme'] = state.dark ? 'dark' : 'light'
+  const labels = landingApps.map(app => app.label)
+  const descriptions = landingApps.map(app => app.description)
+  if (
+    node.tag === 'span' &&
+    node.className?.includes('text-xs font-medium text-foreground/80') ===
+      true &&
+    children.length === 1 &&
+    typeof children[0] === 'string' &&
+    labels.includes(children[0] as any)
+  )
+    children = [selected.label]
+  if (
+    node.tag === 'p' &&
+    node.className === 'text-sm text-muted-foreground' &&
+    children.length === 1 &&
+    typeof children[0] === 'string' &&
+    descriptions.includes(children[0] as any)
+  )
+    children = [selected.description]
+  return { ...node, attrs, children }
+}
+const transformLandingDom = (state: LandingDemoState) =>
+  landingDom.map(node => transformLandingNode(node, state))
+
+const LANDING_INSTALL =
+  'npx --yes shadcn@latest add Potti1234/creaseui/button --yes'
+const CopyLandingInstall = Command.make(
+  'CopyLandingInstall',
+  { args: {}, mode: 'switch' },
+  () =>
+    Effect.tryPromise(() =>
+      navigator.clipboard.writeText(LANDING_INSTALL),
+    ).pipe(
+      Effect.match({
+        onSuccess: () =>
+          DocsMessage.CompletedLandingCopyInstall({ success: true }),
+        onFailure: () =>
+          DocsMessage.CompletedLandingCopyInstall({ success: false }),
+      }),
+    ),
+)
+const ClearLandingCopyInstall = Command.make(
+  'ClearLandingCopyInstall',
+  { args: {}, mode: 'switch' },
+  () =>
+    Effect.as(
+      Effect.sleep('2 seconds'),
+      DocsMessage.ClearedLandingCopyInstall(),
+    ),
+)
+const CopyBlockCode = Command.make(
+  'CopyBlockCode',
+  {
+    args: { id: Schema.String, path: Schema.String },
+    mode: 'switch',
+  },
+  ({ id, path }) =>
+    Effect.tryPromise(async () => {
+      const code = readBlockSource(path)
+      if (code === undefined) return false
+      await navigator.clipboard.writeText(code)
+      return true
+    }).pipe(
+      Effect.match({
+        onSuccess: copied => DocsMessage.CopiedBlockCode({ id, path, copied }),
+        onFailure: () =>
+          DocsMessage.CopiedBlockCode({ id, path, copied: false }),
+      }),
+    ),
+)
+const ResetCopiedBlockCode = Command.make(
+  'ResetCopiedBlockCode',
+  { args: {}, mode: 'switch' },
+  () => Effect.as(Effect.sleep('2 seconds'), DocsMessage.ResetBlockCodeCopy()),
+)
+const CopyCreatePreset = Command.make(
+  'CopyCreatePreset',
+  { args: { code: Schema.String }, mode: 'switch' },
+  ({ code }) =>
+    Effect.tryPromise(() =>
+      navigator.clipboard.writeText(presetRegistryJson(createConfig(code))),
+    ).pipe(
+      Effect.match({
+        onSuccess: () => DocsMessage.CopiedCreatePreset({ copied: true }),
+        onFailure: () => DocsMessage.CopiedCreatePreset({ copied: false }),
+      }),
+    ),
+)
+const ResetCopiedCreatePreset = Command.make(
+  'ResetCopiedCreatePreset',
+  { args: {}, mode: 'switch' },
+  () =>
+    Effect.as(Effect.sleep('2 seconds'), DocsMessage.ResetCreatePresetCopy()),
+)
+
+// Component overlays handle document keydown before the docs shell.
+const dismissOnEscape = (message: DocsMessage) =>
+  Subscription.make('DismissDocsSurface', [message._tag], () =>
+    Stream.callback<DocsMessage>(queue =>
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          const dismiss = (event: KeyboardEvent) => {
+            if (
+              event.key !== 'Escape' ||
+              event.defaultPrevented ||
+              event.isComposing ||
+              event.repeat ||
+              event.altKey ||
+              event.ctrlKey ||
+              event.metaKey
+            )
+              return
+            event.preventDefault()
+            Queue.offerUnsafe(queue, message)
+          }
+          window.addEventListener('keydown', dismiss)
+          return dismiss
+        }),
+        dismiss =>
+          Effect.sync(() => window.removeEventListener('keydown', dismiss)),
+      ).pipe(Effect.andThen(Effect.never)),
+    ),
+  )
+
+const root = document.getElementById('root')
+if (root === null) throw new Error('Missing docs root')
+
+const Docs = Html.component({
+  name: 'CreaseEffectDocs',
+  model: Schema.Struct({
+    location: DocsLocation,
+    query: Schema.String,
+    dark: Schema.Boolean,
+    themeLabOpen: Schema.Boolean,
+    themeLabApplied: Schema.Boolean,
+    searchOpen: Schema.Boolean,
+    search: Schema.String,
+    blockCategory: Schema.String,
+    blockPreviewSidebarCollapsed: Schema.Boolean,
+    blockPreviewSidebarMobileOpen: Schema.Boolean,
+    blockVersionMenuOpen: Schema.Boolean,
+    blockSelectedVersion: Schema.String,
+    blockCollapsibleToggles: Schema.Array(Schema.String),
+    blockSelectedRows: Schema.Array(Schema.String),
+    blockSortColumn: Schema.String,
+    blockSortDirection: Schema.String,
+    blockCatalogKind: Schema.String,
+    blockCatalogQuery: Schema.String,
+    blockTableRtl: Schema.Boolean,
+    openBlockCodes: Schema.Array(Schema.String),
+    blockCodeFiles: Schema.Array(Schema.String),
+    copiedBlockCode: Schema.String,
+    createCanvas: Schema.String,
+    createScheme: Schema.String,
+    createSection: Schema.String,
+    createPresetCode: Schema.String,
+    createPresetCopied: Schema.Boolean,
+    createPresetInput: Schema.String,
+    createPresetError: Schema.String,
+    createTokenScheme: Schema.String,
+    createOpenPicker: Schema.String,
+    createTokenPickerY: Schema.Number,
+    createFieldValues: Schema.Array(Schema.String),
+    createScene: Schema.String,
+    createAssetType: Schema.String,
+    createChecks: Schema.Array(Schema.String),
+    createFaqTab: Schema.Number,
+    createFaqOpen: Schema.Number,
+    createShade: Schema.Number,
+    createSliderValues: Schema.Array(Schema.String),
+    createCalendarSelected: Schema.String,
+    createMobileCustomizerOpen: Schema.Boolean,
+    chartVariants: Schema.Array(Schema.String),
+    chartOpenSelect: Schema.String,
+    landingShowcase: Schema.String,
+    landingProjectName: Schema.String,
+    landingNotifications: Schema.Boolean,
+    landingStateDialogOpen: Schema.Boolean,
+    landingEvents: Schema.Array(Schema.String),
+    landingSortDescending: Schema.Boolean,
+    landingFormEmail: Schema.String,
+    landingFormStatus: Schema.String,
+    landingPlaygroundDialogOpen: Schema.Boolean,
+    landingChartPeriod: Schema.String,
+    landingChartSeries: Schema.String,
+    landingCopiedInstall: Schema.Boolean,
+    landingFramework: Schema.NullOr(Schema.String),
+    landingCommand: Schema.NullOr(Schema.String),
+    landingDateRange: Schema.NullOr(
+      Schema.Struct({ start: Schema.String, end: Schema.String }),
+    ),
+  }),
+  message: DocsMessage,
+}).make({
+  init: () => ({
+    location: initialLocation,
+    query: '',
+    dark: initialDark,
+    themeLabOpen: false,
+    themeLabApplied: storedThemeLab?.applied ?? false,
+    searchOpen: false,
+    search: '',
+    blockCategory: 'all',
+    blockPreviewSidebarCollapsed: false,
+    blockPreviewSidebarMobileOpen: false,
+    blockVersionMenuOpen: false,
+    blockSelectedVersion: '1.0.1',
+    blockCollapsibleToggles: [],
+    blockSelectedRows: [],
+    blockSortColumn: '',
+    blockSortDirection: 'ascending',
+    blockCatalogKind: 'all',
+    blockCatalogQuery: '',
+    blockTableRtl: false,
+    openBlockCodes: landingApps
+      .filter(app => app.block === requestedShowcaseCode(initialLocation.href))
+      .map(app => app.block),
+    blockCodeFiles: [],
+    copiedBlockCode: '',
+    createCanvas: 'board',
+    createScheme: 'auto',
+    createSection: 'tokens',
+    createPresetCode: initialPresetCode,
+    createPresetCopied: false,
+    createPresetInput: initialPresetCode,
+    createPresetError: '',
+    createTokenScheme: 'light',
+    createOpenPicker: '',
+    createTokenPickerY: 337,
+    createFieldValues: [],
+    createScene: 'Cooking',
+    createAssetType: 'ETFs',
+    createChecks: [],
+    createFaqTab: 0,
+    createFaqOpen: 0,
+    createShade: 50,
+    createSliderValues: [],
+    createCalendarSelected: createCalendarTodayKey(),
+    createMobileCustomizerOpen: false,
+    chartVariants: [],
+    chartOpenSelect: '',
+    landingShowcase: 'dashboard',
+    landingProjectName: 'My next project',
+    landingNotifications: true,
+    landingStateDialogOpen: false,
+    landingEvents: ['Initialized'],
+    landingSortDescending: true,
+    landingFormEmail: '',
+    landingFormStatus: 'idle',
+    landingPlaygroundDialogOpen: false,
+    landingChartPeriod: 'month',
+    landingChartSeries: 'both',
+    landingCopiedInstall: false,
+    landingFramework: null,
+    landingCommand: null,
+    landingDateRange: null,
+  }),
+  update: {
+    Navigated: ($, { href, scrollTop, focusPage }) => {
+      const code = requestedShowcaseCode(href)
+      return $.evolve({
+        location: { href, scrollTop, focusPage },
+        searchOpen: false,
+        search: '',
+        createOpenPicker: '',
+        chartOpenSelect: '',
+        openBlockCodes:
+          code === null
+            ? $.model.openBlockCodes
+            : [...new Set([...$.model.openBlockCodes, code])],
+      })
+    },
+    Filtered: ($, { query }) => $.evolve({ query }),
+    SearchFiltered: ($, { query }) => $.evolve({ search: query }),
+    SelectedBlockCategory: ($, { category }) =>
+      $.evolve({ blockCategory: category }),
+    ToggledBlockPreviewSidebar: $ =>
+      $.evolve({
+        blockPreviewSidebarCollapsed: current => !current,
+      }),
+    ToggledBlockPreviewMobileSidebar: $ =>
+      $.evolve({
+        blockPreviewSidebarMobileOpen: current => !current,
+      }),
+    ClosedBlockPreviewMobileSidebar: $ =>
+      $.evolve({ blockPreviewSidebarMobileOpen: false }),
+    ToggledBlockVersionMenu: $ =>
+      $.evolve({ blockVersionMenuOpen: current => !current }),
+    SelectedBlockVersion: ($, { value }) =>
+      $.evolve({ blockSelectedVersion: value, blockVersionMenuOpen: false }),
+    ToggledBlockCollapsible: ($, { id }) =>
+      $.evolve({
+        blockCollapsibleToggles: entries =>
+          entries.includes(id)
+            ? entries.filter(entry => entry !== id)
+            : [...entries, id],
+      }),
+    ToggledBlockTableRow: ($, { id }) =>
+      $.evolve({
+        blockSelectedRows: rows =>
+          id === 'all'
+            ? ['1', '2', '3', '4', '5'].every(row => rows.includes(row))
+              ? []
+              : ['1', '2', '3', '4', '5']
+            : rows.includes(id)
+              ? rows.filter(row => row !== id)
+              : [...rows, id],
+      }),
+    ClickedBlockSort: ($, { column }) =>
+      $.evolve({
+        blockSortColumn: column,
+        blockSortDirection:
+          $.model.blockSortColumn === column &&
+          $.model.blockSortDirection === 'ascending'
+            ? 'descending'
+            : 'ascending',
+      }),
+    ChangedBlockCatalogQuery: ($, { value }) =>
+      $.evolve({ blockCatalogQuery: value }),
+    SelectedBlockCatalogKind: ($, { value }) =>
+      $.evolve({ blockCatalogKind: value }),
+    ClickedBlockCatalogClear: $ =>
+      $.evolve({ blockCatalogQuery: '', blockCatalogKind: 'all' }),
+    ToggledBlockTableDirection: $ => $.evolve({ blockTableRtl: rtl => !rtl }),
+    ToggledBlockCode: ($, { id }) =>
+      $.evolve({
+        openBlockCodes: ids =>
+          ids.includes(id) ? ids.filter(open => open !== id) : [...ids, id],
+      }),
+    SelectedBlockCodeFile: ($, { id, path }) =>
+      $.evolve({
+        blockCodeFiles: entries => [
+          ...entries.filter(entry => !entry.startsWith(`${id}\0`)),
+          `${id}\0${path}`,
+        ],
+      }),
+    RequestedBlockCodeCopy: ($, { id, path }) =>
+      $.run(CopyBlockCode.make({ id, path })),
+    CopiedBlockCode: ($, { id, path, copied }) =>
+      copied
+        ? $.evolve({ copiedBlockCode: `${id}\0${path}` }).run(
+            ResetCopiedBlockCode.make({}),
+          )
+        : $,
+    ResetBlockCodeCopy: $ => $.evolve({ copiedBlockCode: '' }),
+    SelectedCreateCanvas: ($, { canvas }) => $.evolve({ createCanvas: canvas }),
+    SelectedCreateScheme: ($, { scheme }) => $.evolve({ createScheme: scheme }),
+    SelectedCreateSection: ($, { section }) =>
+      $.evolve({ createSection: section }),
+    SelectedCreateTokenScheme: ($, { scheme }) =>
+      $.evolve({ createTokenScheme: scheme }),
+    SelectedCreatePreset: ($, { name }) => {
+      const preset = presets.find(entry => entry.name === name)
+      return preset === undefined
+        ? $
+        : $.evolve({
+            createPresetCode: encodePreset(preset.config),
+            createPresetInput: encodePreset(preset.config),
+            createPresetError: '',
+            createScheme: () => preset.scheme ?? 'auto',
+          })
+    },
+    SelectedCreateStyle: ($, { style }) =>
+      $.evolve({
+        createPresetCode: code => updateCreateConfig(code, { style }),
+        createPresetInput: code => updateCreateConfig(code, { style }),
+        createPresetError: '',
+      }),
+    SelectedCreateIconLibrary: ($, { iconLibrary }) =>
+      $.evolve({
+        createPresetCode: code => updateCreateConfig(code, { iconLibrary }),
+        createPresetInput: code => updateCreateConfig(code, { iconLibrary }),
+        createPresetError: '',
+      }),
+    SelectedCreateCalendarDay: ($, { date }) =>
+      $.evolve({
+        createCalendarSelected: date,
+      }),
+    ToggledCreateCustomizer: $ =>
+      $.evolve({
+        createMobileCustomizerOpen: open => !open,
+        createOpenPicker: '',
+      }),
+    OpenedCreateBoardMenu: ($, { id }) =>
+      $.evolve({ createOpenPicker: `menu:${id}` }),
+    SelectedCreateCardOption: ($, { id, value }) =>
+      $.evolve({
+        createOpenPicker: '',
+        createFieldValues: entries => [
+          ...entries.filter(entry => !entry.startsWith(`${id}\0`)),
+          `${id}\0${value}`,
+        ],
+      }),
+    ClosedCreatePicker: $ => $.evolve({ createOpenPicker: '' }),
+    ToggledCreatePicker: ($, { picker }) =>
+      $.evolve({
+        createOpenPicker: current => (current === picker ? '' : picker),
+      }),
+    SelectedCreateOption: ($, { field, value }) =>
+      $.evolve({
+        createOpenPicker: '',
+        createPresetCode: code =>
+          updateCreateConfig(code, {
+            [field]: value,
+          } as Partial<CreateConfig>),
+        createPresetInput: code =>
+          updateCreateConfig(code, {
+            [field]: value,
+          } as Partial<CreateConfig>),
+        createPresetError: '',
+      }),
+    ClickedCreateShuffle: $ => {
+      const shuffled = encodePreset(shufflePreset())
+      return $.evolve({
+        createPresetCode: shuffled,
+        createPresetInput: shuffled,
+        createPresetCopied: false,
+        createPresetError: '',
+      })
+    },
+    ClickedCreateReset: $ =>
+      $.evolve({
+        createPresetCode: encodePreset(DEFAULT_CONFIG),
+        createPresetInput: encodePreset(DEFAULT_CONFIG),
+        createPresetCopied: false,
+        createPresetError: '',
+      }),
+    ResetCreatePreferences: $ =>
+      $.evolve({
+        createChecks: entries =>
+          entries.filter(entry => !entry.startsWith('preferences-')),
+        createFieldValues: entries =>
+          entries.filter(entry => !entry.startsWith('preferences-')),
+      }),
+    DraggedCreateSlider: ($, { id, value }) =>
+      id === shadeSliderId
+        ? $.evolve({ createShade: value })
+        : $.evolve({
+            createSliderValues: entries => [
+              ...entries.filter(entry => !entry.startsWith(`${id}\0`)),
+              `${id}\0${String(value)}`,
+            ],
+          }),
+    ClickedCreateFaqItem: ($, { index }) =>
+      $.evolve({ createFaqOpen: $.model.createFaqOpen === index ? -1 : index }),
+    SelectedCreateFaqTab: ($, { index }) =>
+      $.evolve({ createFaqTab: index, createFaqOpen: 0 }),
+    ToggledCreateCheck: ($, { id }) => {
+      const notificationIds = [
+        'notification-settings-transactions',
+        'notification-settings-security',
+        'notification-settings-goals',
+        'notification-settings-market',
+      ]
+      const currentOf = (entries: readonly string[], key: string) =>
+        createFieldValue(entries, key) ?? createDefaultChecks[key] ?? 'false'
+      const currentEntries = $.model.createChecks
+      if (id.startsWith('receiving-method-choice-option-')) {
+        const selected = id.endsWith('-0') ? '0' : '1'
+        return $.evolve({
+          createChecks: [
+            ...currentEntries.filter(
+              entry => !entry.startsWith('receiving-method-choice-option-'),
+            ),
+            `receiving-method-choice-option-0\0${selected === '0' ? 'true' : 'false'}`,
+            `receiving-method-choice-option-1\0${selected === '1' ? 'true' : 'false'}`,
+          ],
+        })
+      }
+      const values = Object.fromEntries(
+        notificationIds.map(key => [key, currentOf(currentEntries, key)]),
+      )
+      const nextValues = { ...values }
+      if (id === 'notification-settings-all') {
+        const allOn = notificationIds.every(key => values[key] === 'true')
+        for (const key of notificationIds)
+          nextValues[key] = allOn ? 'false' : 'true'
+      } else if (id in nextValues)
+        nextValues[id] = nextValues[id] === 'true' ? 'false' : 'true'
+      else
+        return $.evolve({
+          createChecks: entries => [
+            ...entries.filter(entry => !entry.startsWith(`${id}\0`)),
+            `${id}\0${currentOf(entries, id) === 'true' ? 'false' : 'true'}`,
+          ],
+        })
+      const allCount = notificationIds.filter(
+        key => nextValues[key] === 'true',
+      ).length
+      nextValues['notification-settings-all'] =
+        allCount === notificationIds.length
+          ? 'true'
+          : allCount === 0
+            ? 'false'
+            : 'mixed'
+      const entries = Object.entries(nextValues).map(
+        ([key, value]) => `${key}\0${value}`,
+      )
+      return $.evolve({
+        createChecks: [
+          ...currentEntries.filter(
+            entry => !entry.startsWith('notification-settings-'),
+          ),
+          ...entries,
+        ],
+      })
+    },
+    SelectedCreateToggle: ($, { group, value }) =>
+      $.evolve(
+        group === 'scene'
+          ? {
+              createScene: value,
+              createSliderValues: (entries: readonly string[]) =>
+                entries.filter(entry => !entry.startsWith('kitchen-island-')),
+            }
+          : group === 'assetType'
+            ? { createAssetType: value }
+            : {
+                createShade:
+                  value === 'Open' ? 0 : value === 'Closed' ? 100 : 50,
+              },
+      ),
+    ChangedCreateField: ($, { id, value }) =>
+      $.evolve({
+        createFieldValues: entries => [
+          ...entries.filter(entry => !entry.startsWith(`${id}\0`)),
+          `${id}\0${value}`,
+        ],
+      }),
+    PickedCreateColorChannel: ($, { target, channel, xRatio, yRatio }) => {
+      if (channel !== 'area' && channel !== 'hue') return $
+      const isToken = target.startsWith('token:')
+      const token = isToken ? target.slice('token:'.length) : ''
+      const config = createConfig($.model.createPresetCode)
+      const currentHex = isToken
+        ? (optionValue(
+            tokenToHex(
+              presetTokens(
+                config,
+                $.model.createTokenScheme === 'dark' ? 'dark' : 'light',
+              )[token] ?? '',
+            ) as unknown as Option.Option<string>,
+          ) ?? '#000000')
+        : createColorHex(config, target)
+      const [red, green, blue] = hexToRgbValues(currentHex)
+      const [hue, saturation, value] = rgbToHsvValues(red, green, blue)
+      const nextHex = hsvToHex(
+        channel === 'hue' ? clamp01(xRatio) * 360 : hue,
+        channel === 'area' ? clamp01(xRatio) : saturation,
+        channel === 'area' ? 1 - clamp01(yRatio) : value,
+      )
+      const patched = patchCreateColorHex(
+        $.model.createPresetCode,
+        target,
+        $.model.createTokenScheme,
+        nextHex,
+      )
+      return patched === undefined
+        ? $
+        : $.evolve({
+            createPresetCode: patched,
+            createPresetInput: patched,
+            createPresetError: '',
+          })
+    },
+    ChangedCreateColorFormat: ($, { target, value }) =>
+      $.evolve({
+        createFieldValues: entries => [
+          ...entries.filter(
+            entry => !entry.startsWith(`color-format:${target}\0`),
+          ),
+          `color-format:${target}\0${value}`,
+        ],
+      }),
+    ToggledCreateTokenPicker: ($, { token, y }) =>
+      $.evolve({
+        createOpenPicker: current =>
+          current === `token:${token}` ? '' : `token:${token}`,
+        createTokenPickerY: y - 16,
+      }),
+    ChangedCreateTokenColor: ($, { token, value }) => {
+      const parsed = optionValue(
+        hexToToken(
+          createColorHexInput(value),
+        ) as unknown as Option.Option<string>,
+      )
+      if (parsed === undefined) return $
+      const patch = (code: string) => {
+        const config = createConfig(code)
+        const key =
+          $.model.createTokenScheme === 'dark' ? `dark:${token}` : token
+        return encodePreset({
+          ...config,
+          overrides: { ...config.overrides, [key]: parsed },
+        })
+      }
+      return $.evolve({
+        createPresetCode: patch,
+        createPresetInput: patch,
+        createPresetError: '',
+      })
+    },
+    ClearedCreateTokens: $ => {
+      const patch = (code: string) => {
+        const config = createConfig(code)
+        return encodePreset({ ...config, overrides: {} })
+      }
+      return $.evolve({
+        createPresetCode: patch,
+        createPresetInput: patch,
+        createPresetError: '',
+      })
+    },
+    ClearedCreateToken: ($, { token }) => {
+      const patch = (code: string) => {
+        const config = createConfig(code)
+        const key =
+          $.model.createTokenScheme === 'dark' ? `dark:${token}` : token
+        const overrides = { ...config.overrides }
+        delete overrides[key]
+        return encodePreset({ ...config, overrides })
+      }
+      return $.evolve({
+        createPresetCode: patch,
+        createPresetInput: patch,
+        createPresetError: '',
+      })
+    },
+    ChangedCreateColor: ($, { target, value }) => {
+      const token = optionValue(
+        hexToToken(value) as unknown as Option.Option<string>,
+      )
+      const parsed =
+        token === undefined
+          ? undefined
+          : optionValue(
+              tokenOklch(token) as unknown as Option.Option<
+                readonly [number, number, number]
+              >,
+            )
+      if (parsed === undefined) return $
+      const [l, c, hue] = parsed
+      const patch = (code: string) =>
+        encodePreset(applyCreateColor(createConfig(code), target, l, c, hue))
+      return $.evolve({
+        createPresetCode: patch,
+        createPresetInput: patch,
+        createPresetError: '',
+      })
+    },
+    ChangedCreatePresetInput: ($, { value }) =>
+      $.evolve({ createPresetInput: value, createPresetError: '' }),
+    AppliedCreatePresetInput: $ => {
+      const parsed = parsePresetInput($.model.createPresetInput)
+      return Option.match(parsed as unknown as Option.Option<CreateConfig>, {
+        onNone: () =>
+          $.evolve({
+            createPresetError:
+              'Enter a valid CreaseUI preset code, URL, or --preset flag.',
+          }),
+        onSome: decoded =>
+          $.evolve({
+            createPresetCode: encodePreset(decoded),
+            createPresetInput: encodePreset(decoded),
+            createPresetError: '',
+          }),
+      })
+    },
+    RequestedCreatePresetCopy: ($, { code }) =>
+      $.run(CopyCreatePreset.make({ code })),
+    CopiedCreatePreset: ($, { copied }) =>
+      copied
+        ? $.evolve({ createPresetCopied: true }).run(
+            ResetCopiedCreatePreset.make({}),
+          )
+        : $,
+    ResetCreatePresetCopy: $ => $.evolve({ createPresetCopied: false }),
+    ToggledTheme: $ => $.evolve({ dark: value => !value }),
+    SyncedTheme: ($, { dark }) => $.evolve({ dark }),
+    ToggledThemeLab: $ =>
+      $.evolve({ themeLabOpen: open => !open, createOpenPicker: '' }),
+    ClosedThemeLab: $ =>
+      $.evolve({ themeLabOpen: false, createOpenPicker: '' }),
+    ToggledThemeLabApply: $ =>
+      $.evolve({ themeLabApplied: applied => !applied }),
+    ResetSiteTheme: $ =>
+      $.evolve({
+        themeLabApplied: false,
+        createPresetCode: defaultPresetCode,
+        createPresetInput: defaultPresetCode,
+        createPresetError: '',
+        createOpenPicker: '',
+      }),
+    SelectedTheme: ($, { dark }) => $.evolve({ dark }),
+    OpenedSearch: $ => $.evolve({ searchOpen: true }),
+    ClosedSearch: $ => $.evolve({ searchOpen: false }),
+    ChartEvent: $ => $,
+    SelectedLandingShowcase: ($, { value }) =>
+      $.evolve({ landingShowcase: value }),
+    ChangedLandingProjectName: ($, { value }) =>
+      $.evolve({
+        landingProjectName: value,
+        landingEvents: events => ['ChangedProjectName', ...events].slice(0, 4),
+      }),
+    ToggledLandingNotifications: $ =>
+      $.evolve({
+        landingNotifications: enabled => !enabled,
+        landingEvents: events =>
+          ['ToggledNotifications', ...events].slice(0, 4),
+      }),
+    OpenedLandingStateDialog: $ =>
+      $.evolve({
+        landingStateDialogOpen: true,
+        landingEvents: events => ['OpenedDialog', ...events].slice(0, 4),
+      }),
+    ClosedLandingStateDialog: $ =>
+      $.evolve({
+        landingStateDialogOpen: false,
+        landingEvents: events => ['ClosedDialog', ...events].slice(0, 4),
+      }),
+    ResetLandingStateDemo: $ =>
+      $.evolve({
+        landingProjectName: 'My next project',
+        landingNotifications: true,
+        landingEvents: ['ResetDemo'],
+      }),
+    ToggledLandingSort: $ =>
+      $.evolve({ landingSortDescending: descending => !descending }),
+    ChangedLandingFormEmail: ($, { value }) =>
+      $.evolve({ landingFormEmail: value, landingFormStatus: 'idle' }),
+    SubmittedLandingForm: $ =>
+      $.evolve({
+        landingFormStatus: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+          $.model.landingFormEmail.trim(),
+        )
+          ? 'success'
+          : 'error',
+      }),
+    OpenedLandingPlaygroundDialog: $ =>
+      $.evolve({ landingPlaygroundDialogOpen: true }),
+    ClosedLandingPlaygroundDialog: $ =>
+      $.evolve({ landingPlaygroundDialogOpen: false }),
+    SelectedLandingChartPeriod: ($, { value }) =>
+      $.evolve({ landingChartPeriod: value }),
+    SelectedLandingChartSeries: ($, { value }) =>
+      $.evolve({ landingChartSeries: value }),
+    ClickedLandingCopyInstall: $ => $.run(CopyLandingInstall.make({})),
+    CompletedLandingCopyInstall: ($, { success }) =>
+      success
+        ? $.evolve({ landingCopiedInstall: true }).run(
+            ClearLandingCopyInstall.make({}),
+          )
+        : $,
+    ClearedLandingCopyInstall: $ => $.evolve({ landingCopiedInstall: false }),
+    PickedLandingFramework: ($, { value }) =>
+      $.evolve({ landingFramework: value }),
+    PickedLandingCommand: ($, { value }) => $.evolve({ landingCommand: value }),
+    PickedLandingDateRange: ($, { value }) =>
+      $.evolve({ landingDateRange: value }),
+    SelectedChartVariant: ($, { hostId, variant }) =>
+      $.evolve({
+        chartOpenSelect: '',
+        chartVariants: entries => [
+          ...entries.filter(entry => !entry.startsWith(`${hostId}\0`)),
+          `${hostId}\0${variant}`,
+        ],
+      }),
+    ToggledChartSelect: ($, { hostId }) =>
+      $.evolve({
+        chartOpenSelect: current => (current === hostId ? '' : hostId),
+      }),
+  },
+  subscriptions: ({ model }) => {
+    const dismiss = model.searchOpen
+      ? DocsMessage.ClosedSearch()
+      : model.createOpenPicker !== ''
+        ? DocsMessage.ClosedCreatePicker()
+        : model.themeLabOpen
+          ? DocsMessage.ClosedThemeLab()
+          : undefined
+    return [
+      isBlockPreview && syncPreviewTheme,
+      !isBlockPreview && watchDocsNavigation(root),
+      !isBlockPreview &&
+        persistThemeLab(model.createPresetCode, model.themeLabApplied),
+      HtmlSubscription.shortcuts([
+        {
+          key: 'k',
+          mod: true,
+          whileTyping: true,
+          message: DocsMessage.OpenedSearch(),
+        },
+      ]),
+      dismiss === undefined ? undefined : dismissOnEscape(dismiss),
+    ]
+  },
+  view: (
+    h,
+    {
+      location: { href, scrollTop, focusPage },
+      query,
+      dark,
+      themeLabOpen,
+      themeLabApplied,
+      searchOpen,
+      search,
+      blockCategory,
+      blockPreviewSidebarCollapsed,
+      blockPreviewSidebarMobileOpen,
+      blockVersionMenuOpen,
+      blockSelectedVersion,
+      blockCollapsibleToggles,
+      blockSelectedRows,
+      blockSortColumn,
+      blockSortDirection,
+      blockCatalogKind,
+      blockCatalogQuery,
+      blockTableRtl,
+      openBlockCodes,
+      blockCodeFiles,
+      copiedBlockCode,
+      createCanvas,
+      createScheme,
+      createSection,
+      createPresetCode,
+      createPresetCopied,
+      createPresetInput,
+      createPresetError,
+      createTokenScheme,
+      createOpenPicker,
+      createTokenPickerY,
+      createFieldValues,
+      createScene,
+      createAssetType,
+      createChecks,
+      createFaqTab,
+      createFaqOpen,
+      createShade,
+      createSliderValues,
+      createCalendarSelected,
+      createMobileCustomizerOpen,
+      chartVariants,
+      chartOpenSelect,
+      landingShowcase,
+      landingProjectName,
+      landingNotifications,
+      landingStateDialogOpen,
+      landingEvents,
+      landingSortDescending,
+      landingFormEmail,
+      landingFormStatus,
+      landingPlaygroundDialogOpen,
+      landingChartPeriod,
+      landingChartSeries,
+      landingCopiedInstall,
+      landingFramework,
+      landingCommand,
+      landingDateRange,
+    },
+  ) => {
+    const location = new URL(href)
+    const pageKey = location.pathname + location.search
+    const route = docsRoute(location.pathname)
+    const guidePath = location.pathname.replace(/\/+$/, '')
+    const guide = guides[guidePath]
+    const isDocsGuide = guide !== undefined && guidePath.startsWith('/docs/')
+    const isTutorial =
+      guidePath === '/docs/tutorial' || guidePath.startsWith('/docs/tutorial/')
+    const isBlocksGallery =
+      guidePath === '/blocks' ||
+      guidePath === '/blocks/sidebar' ||
+      guidePath === '/blocks-stylex'
+    const isTablePlayground = guidePath === '/blocks-stylex/table'
+    const isHome = guidePath === ''
+    const pageTitle =
+      guide?.title ??
+      (route.tag === 'component'
+        ? route.title
+        : route.tag === 'catalog'
+          ? 'Components'
+          : 'Page not found')
+    const title = isHome
+      ? 'CreaseUI for Effect UI'
+      : `${pageTitle} · CreaseUI for Effect UI`
+    const groups = groupedEntries(query)
+    const previewConfig = createConfig(createPresetCode)
+    const createEditor = (drawer = false) => [
+      ...createPageDom(
+        createCanvas,
+        createScheme,
+        createSection,
+        createPresetCode,
+        createPresetCopied,
+        createPresetInput,
+        createPresetError,
+        createTokenScheme,
+        createOpenPicker,
+        createFieldValues,
+        createScene,
+        createAssetType,
+        createChecks,
+        createFaqTab,
+        createFaqOpen,
+        createShade,
+        createSliderValues,
+        createCalendarSelected,
+        createMobileCustomizerOpen,
+        drawer,
+      ).map((node, index) =>
+        !drawer && index === 1 && createCanvas === 'blocks'
+          ? (createBlocksPreview(
+              h,
+              createPreviewTheme(previewConfig),
+              createScheme === 'auto' ? dark : createScheme === 'dark',
+            ) as never)
+          : (renderSerialized(
+              h,
+              node,
+              element =>
+                createThemeControl(h, element, previewConfig, target =>
+                  createColorHex(previewConfig, target),
+                ) ??
+                renderCreateBoardControl(h, element, previewConfig.iconLibrary),
+            ) as never),
+      ),
+      ...(createOpenPicker === ''
+        ? []
+        : createOpenPicker.startsWith('token:') &&
+            createColorPopoverDom.accent !== undefined
+          ? [
+              renderSerialized(
+                h,
+                transformCreateTokenPopover(
+                  createColorPopoverDom.accent,
+                  createOpenPicker.slice('token:'.length),
+                  presetTokens(
+                    createConfig(createPresetCode),
+                    createTokenScheme === 'dark' ? 'dark' : 'light',
+                  )[createOpenPicker.slice('token:'.length)] ?? '',
+                  createTokenPickerY,
+                ),
+              ) as never,
+            ]
+          : createPickerPopoverDom[createOpenPicker] !== undefined
+            ? [
+                renderSerialized(
+                  h,
+                  transformCreatePickerPopover(
+                    createPickerPopoverDom[createOpenPicker],
+                    createOpenPicker,
+                    createConfig(createPresetCode),
+                  ),
+                ) as never,
+              ]
+            : createColorPopoverDom[createOpenPicker] !== undefined
+              ? [
+                  renderSerialized(
+                    h,
+                    transformCreateColorPopover(
+                      createColorPopoverDom[createOpenPicker],
+                      createOpenPicker,
+                      createConfig(createPresetCode),
+                      createFieldValues,
+                    ),
+                  ) as never,
+                ]
+              : []),
+    ]
+    const shell = h.div
+      .class('effect-docs', dark ? 'dark' : 'light')
+      .onMount(SetDocsPage({ title, url: href, scrollTop, focusPage }))
+    return shell.children(
+      themeLabApplied
+        ? (createSiteThemeStyle(createPresetCode) as never)
+        : undefined,
+      !isBlockPreview && guidePath !== '/create'
+        ? ThemeLab(h, themeLabOpen, themeLabApplied, () => createEditor(true))
+        : undefined,
+      isBlockPreview
+        ? undefined
+        : h.a
+            .class('docs-skip')
+            .attr('href', '#docs-main')
+            .children('Skip to content'),
+      isBlockPreview
+        ? undefined
+        : docsHeader(h, dark, groups, location, guidePath, isDocsGuide),
+      !isBlockPreview && searchOpen ? searchDialog(h, search) : undefined,
+      isBlockPreview && guide !== undefined
+        ? h.main
+            .key(pageKey)
+            .class(
+              'block-preview-page',
+              isEmbeddedShowcase ? 'block-showcase-page' : undefined,
+            )
+            .attrs({ id: 'docs-main', tabindex: '-1' })
+            .children(
+              ...(blockPreviewDom[guidePath] !== undefined
+                ? transformBlockPreviewDom(
+                    blockPreviewDom[guidePath] ?? [],
+                    guidePath,
+                    blockPreviewSidebarCollapsed,
+                    blockPreviewSidebarMobileOpen,
+                    blockVersionMenuOpen,
+                    blockSelectedVersion,
+                    blockCollapsibleToggles,
+                    blockSelectedRows,
+                    blockSortColumn,
+                    blockSortDirection,
+                    blockCatalogKind,
+                    blockCatalogQuery,
+                    blockTableRtl,
+                  ).map(
+                    node =>
+                      renderSerialized(h, node, element => {
+                        if (
+                          guidePath.endsWith('--dashboard-01') &&
+                          element.attrs?.['data-region'] === 'table'
+                        )
+                          return ShowcaseDashboard(h, {
+                            key: 'document-sections',
+                          })
+                        if (
+                          guidePath.endsWith('--creaseui-kanban-board') &&
+                          element.attrs?.['data-transfer-surface'] !== undefined
+                        )
+                          return ShowcaseKanban(h, { key: 'showcase-kanban' })
+                        if (
+                          guidePath.endsWith('--creaseui-inbox-table') &&
+                          element.attrs?.['data-recipe'] === 'master-detail'
+                        )
+                          return ShowcaseInbox(h, {
+                            key: 'showcase-inbox',
+                            onEmit: {
+                              ToggledSidebar: ({ mobile }) =>
+                                mobile
+                                  ? DocsMessage.ToggledBlockPreviewMobileSidebar()
+                                  : DocsMessage.ToggledBlockPreviewSidebar(),
+                            },
+                          })
+                        if (
+                          guidePath.endsWith('--creaseui-checkout-form') &&
+                          element.attrs?.['data-recipe'] === 'master-detail'
+                        )
+                          return ShowcaseCheckout(h, {
+                            key: 'showcase-checkout',
+                          })
+                        if (
+                          guidePath.endsWith('--tablecn') &&
+                          element.attrs?.['data-slot'] === 'data-table'
+                        )
+                          return BlockTasks(h, { key: 'block-tasks' })
+                        if (
+                          guidePath.endsWith('--tablecn-grid') &&
+                          element.attrs?.['data-slot'] === 'grid-wrapper'
+                        )
+                          return BlockPeople(h)
+                        return (
+                          renderBlockChart(h, element) ??
+                          renderBlockControl(h, guidePath, element)
+                        )
+                      }) as never,
+                  )
+                : [
+                    guide.view(h, {
+                      blockCategory,
+                      chartVariants,
+                      chartOpenSelect,
+                    }),
+                  ]),
+            )
+        : isHome
+          ? h.main
+              .key(pageKey)
+              .class('site-page')
+              .attrs({ id: 'docs-main', tabindex: '-1' })
+              .children(
+                ...transformLandingDom({
+                  showcase: landingShowcase,
+                  projectName: landingProjectName,
+                  notifications: landingNotifications,
+                  dialogOpen: landingStateDialogOpen,
+                  events: landingEvents,
+                  sortDescending: landingSortDescending,
+                  formEmail: landingFormEmail,
+                  formStatus: landingFormStatus,
+                  playgroundDialogOpen: landingPlaygroundDialogOpen,
+                  chartPeriod: landingChartPeriod,
+                  chartSeries: landingChartSeries,
+                  copiedInstall: landingCopiedInstall,
+                  framework: landingFramework,
+                  command: landingCommand,
+                  dateRange: landingDateRange,
+                  dark,
+                }).map(
+                  node =>
+                    renderSerialized(h, node, element =>
+                      element.children?.some(
+                        child =>
+                          typeof child !== 'string' &&
+                          child.attrs?.src === '/comparison/shadcn-board.png',
+                      )
+                        ? LandingComparison(h, { key: 'board-comparison' })
+                        : undefined,
+                    ) as never,
+                ),
+              )
+          : (guide !== undefined &&
+                (guidePath === '/create' ||
+                  guidePath.startsWith('/charts') ||
+                  guidePath.startsWith('/blocks'))) ||
+              isBlocksGallery ||
+              isTablePlayground
+            ? h.main
+                .key(pageKey)
+                .class(
+                  guidePath === '/create'
+                    ? 'relative min-h-[calc(100vh-3.5rem)]'
+                    : isTablePlayground
+                      ? 'style__base.sizing x9f619 box__styles.surfacePage xks7y9e x1hvrl0v space__styles.paddingXl x1xzs1ae box__styles.minHeightCreatePage x1r8btfv'
+                      : isBlocksGallery
+                        ? 'mx-auto flex w-full max-w-[1400px] flex-col gap-8 px-4 py-8 md:px-8'
+                        : 'site-page',
+                )
+                .attrs({ id: 'docs-main', tabindex: '-1' })
+                .children(
+                  ...(isBlocksGallery
+                    ? visibleBlocks(
+                        h,
+                        blockCategory,
+                        openBlockCodes,
+                        blockCodeFiles,
+                        copiedBlockCode,
+                      )
+                    : guidePath === '/create'
+                      ? [
+                          createThemeStyle(createPresetCode) as never,
+                          ...createEditor(),
+                        ]
+                      : isTablePlayground
+                        ? tablePlaygroundDom.map(
+                            node => renderSerialized(h, node) as never,
+                          )
+                        : guide === undefined
+                          ? []
+                          : [
+                              guide.view(h, {
+                                blockCategory,
+                                chartVariants,
+                                chartOpenSelect,
+                              }),
+                            ]),
+                )
+            : route.tag === 'not-found' && guide === undefined
+              ? notFound(h, pageKey)
+              : h.div.class('docs-layout').children(
+                  isDocsGuide
+                    ? h.details
+                        .key(pageKey)
+                        .class('guide-mobile-nav')
+                        .children(
+                          h.summary.children(
+                            'Browse docs',
+                            Icon(h, { name: 'chevron-down', size: 'sm' }),
+                          ),
+                          isTutorial
+                            ? tutorialNavigation(h, guidePath)
+                            : sidebar(h, groups, guidePath),
+                        )
+                    : undefined,
+                  h.aside
+                    .class('docs-sidebar')
+                    .children(
+                      isTutorial
+                        ? tutorialNavigation(h, guidePath)
+                        : sidebar(h, groups, guidePath),
+                    ),
+                  guide !== undefined
+                    ? isTutorial
+                      ? tutorialPage(h, guide, guidePath, pageKey)
+                      : guidePage(h, guide, guidePath, pageKey)
+                    : route.tag === 'catalog'
+                      ? catalog(h, groups, pageKey)
+                      : route.tag === 'component'
+                        ? component(h, route.slug, route.title, pageKey)
+                        : notFound(h, pageKey),
+                ),
+    )
+  },
+})
+
+const app = BrowserHost.mount(Docs, {}, root)
+const docsHost =
+  import.meta.env.DEV && window === window.top
+    ? app.pipe(
+        Layer.provide(
+          (await import('@effect/ui-devtools')).DevTools.layer({
+            position: 'BottomRight',
+            webMcp: false,
+          }),
+        ),
+      )
+    : app
+Layer.launch(docsHost).pipe(Effect.runFork)

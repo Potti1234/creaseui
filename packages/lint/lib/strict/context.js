@@ -92,6 +92,13 @@ export const replacementFor = (strict, contract, filename) => {
   if (contract.startsWith('adapter.'))
     return `Render it through a registered ${contract} adapter (crease.lock.json role "adapter").`
   const item = registryItemFor(contract, strict.renderer)
+  if (item !== undefined && strict.ownership.runtime === 'effect-ui') {
+    const artifact =
+      strict.renderer === 'tailwind'
+        ? `effect-${item}`
+        : `${strict.renderer}-effect-components`
+    return `Install the replacement with \`npx shadcn@latest add @crease-effect/${artifact}\`.`
+  }
   return item === undefined
     ? `No installed component implements ${contract}; register one in crease.lock.json.`
     : `Install the replacement with \`${installInstruction(item)}\`.`

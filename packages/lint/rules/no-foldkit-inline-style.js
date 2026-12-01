@@ -1,9 +1,10 @@
+import { createFileAnalysis } from '../lib/strict/resolver.js'
+
 export const noFoldkitInlineStyle = {
   meta: {
     type: 'problem',
     docs: {
-      description:
-        'Disallow Foldkit h.Style so styling remains statically verifiable.',
+      description: 'Disallow inline styling on Foldkit and Effect UI builders.',
     },
     schema: [
       {
@@ -17,9 +18,12 @@ export const noFoldkitInlineStyle = {
     messages: {
       inline:
         'h.Style() bypasses the design-system styling contract. Use Tailwind classes, StyleX, or an approved custom-property adapter.',
+      fluent:
+        'Element .style() bypasses the design-system styling contract. Use the renderer stylesheet or an approved custom-property adapter.',
     },
   },
   create(context) {
+    const analysis = createFileAnalysis(context)
     return {
       CallExpression(node) {
         if (
@@ -31,6 +35,8 @@ export const noFoldkitInlineStyle = {
           node.callee.property.name === 'Style'
         )
           context.report({ node, messageId: 'inline' })
+        else if (analysis.elementMethod(node.callee)?.name === 'style')
+          context.report({ node, messageId: 'fluent' })
       },
     }
   },

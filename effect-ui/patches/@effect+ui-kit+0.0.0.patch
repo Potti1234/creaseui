@@ -1,0 +1,44 @@
+diff --git a/node_modules/@effect/ui-kit/dist/Slider.js b/node_modules/@effect/ui-kit/dist/Slider.js
+index d26025b..22e5d35 100644
+--- a/node_modules/@effect/ui-kit/dist/Slider.js
++++ b/node_modules/@effect/ui-kit/dist/Slider.js
+@@ -192,6 +192,17 @@ const collide = (s, initial, index, next) => {
+       index
+     };
+   }
++  if (s.collision === "swap" && s.gap === 0) {
++    // A pointer update can cross several neighbours. Reinsert only the
++    // dragged value so every crossed thumb keeps its value.
++    const swapped = values.slice();
++    swapped.splice(index, 1);
++    let target = index;
++    while (target < swapped.length && next > swapped[target]) target++;
++    while (target > 0 && next < swapped[target - 1]) target--;
++    swapped.splice(target, 0, next);
++    return { values: swapped, index: target };
++  }
+   const candidate = values.slice();
+   const previous = values[index - 1];
+   const following = values[index + 1];
+diff --git a/node_modules/@effect/ui-kit/src/Slider.ts b/node_modules/@effect/ui-kit/src/Slider.ts
+index d24adc8..1c83597 100644
+--- a/node_modules/@effect/ui-kit/src/Slider.ts
++++ b/node_modules/@effect/ui-kit/src/Slider.ts
+@@ -454,6 +454,17 @@ const collide = (
+   if (s.collision === "push") {
+     return { values: pushed(s, values, index, next), index }
+   }
++  if (s.collision === "swap" && s.gap === 0) {
++    // A pointer update can cross several neighbours. Reinsert only the
++    // dragged value so every crossed thumb keeps its value.
++    const swapped = values.slice()
++    swapped.splice(index, 1)
++    let target = index
++    while (target < swapped.length && next > swapped[target]!) target++
++    while (target > 0 && next < swapped[target - 1]!) target--
++    swapped.splice(target, 0, next)
++    return { values: swapped, index: target }
++  }
+   const candidate = values.slice()
+   const previous = values[index - 1]
+   const following = values[index + 1]

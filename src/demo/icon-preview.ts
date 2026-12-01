@@ -7,6 +7,8 @@ import { iconNodes as remixiconNodes } from '../../registry/icons/remixicon/icon
 import { iconNodes as tablerNodes } from '../../registry/icons/tabler/icon-nodes'
 import { cn } from '@/lib/utils'
 
+import { previewIconName } from './preview-icon-names'
+
 type IconLibrary = 'lucide' | 'hugeicons' | 'tabler' | 'phosphor' | 'remixicon'
 type IconTag = 'circle' | 'ellipse' | 'g' | 'path' | 'rect'
 type IconNode = readonly [
@@ -56,19 +58,33 @@ const nodeView = <Msg>(h: HtmlBuilder<Msg>, node: IconNode): Html => {
 
 const libraryIcon = <Msg>(
   library: IconLibrary,
-  _definitions: Readonly<Record<string, IconDefinition>>,
+  definitions: Readonly<Record<string, IconDefinition>>,
   name: string,
   h: HtmlBuilder<Msg>,
-): Html =>
-  h.svg(
+): Html => {
+  const resolvedName = previewIconName(name)
+  const missing = !Object.hasOwn(definitions, resolvedName)
+  return h.svg(
     [
       h.Xmlns('http://www.w3.org/2000/svg'),
       h.ViewBox('0 0 24 24'),
       h.Class(`crease-preview-icon-${library} size-full`),
       h.AriaHidden(true),
+      ...(missing ? [h.DataAttribute('icon-missing', name)] : []),
     ],
-    [h.use([h.Attribute('href', `#crease-preview-${library}-${name}`)], [])],
+    [
+      h.use(
+        [
+          h.Attribute(
+            'href',
+            `#crease-preview-${library}-${missing ? 'circle-question-mark' : resolvedName}`,
+          ),
+        ],
+        [],
+      ),
+    ],
   )
+}
 
 export const spriteDefinitions = <Msg>(h: HtmlBuilder<Msg>): Html =>
   h.svg(

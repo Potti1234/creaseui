@@ -684,5 +684,124 @@
     "hugeicons": "rotate-left-01",
     "phosphor": "arrow-counter-clockwise",
     "remixicon": "anticlockwise-line"
+  },
+  "activity": {
+    "lucide": "activity",
+    "tabler": "activity",
+    "hugeicons": "activity-01",
+    "phosphor": "activity",
+    "remixicon": "pulse-line"
+  },
+  "arrow-left-right": {
+    "lucide": "arrow-left-right",
+    "tabler": "arrows-left-right",
+    "hugeicons": "arrow-left-right",
+    "phosphor": "arrows-left-right",
+    "remixicon": "arrow-left-right-line"
+  },
+  "audio-lines": {
+    "lucide": "audio-lines",
+    "tabler": "wave-sine",
+    "hugeicons": "audio-wave-01",
+    "phosphor": "waveform",
+    "remixicon": "sound-module-line"
+  },
+  "bell": {
+    "lucide": "bell",
+    "tabler": "bell",
+    "hugeicons": "notification-01",
+    "phosphor": "bell",
+    "remixicon": "notification-3-line"
+  },
+  "building-2": {
+    "lucide": "building-2",
+    "tabler": "building",
+    "hugeicons": "building-03",
+    "phosphor": "building-office",
+    "remixicon": "building-2-line"
+  },
+  "camera": {
+    "lucide": "camera",
+    "tabler": "camera",
+    "hugeicons": "camera-01",
+    "phosphor": "camera",
+    "remixicon": "camera-line"
+  },
+  "circle-plus": {
+    "lucide": "circle-plus",
+    "tabler": "circle-plus",
+    "hugeicons": "add-circle",
+    "phosphor": "plus-circle",
+    "remixicon": "add-circle-line"
+  },
+  "cloud": {
+    "lucide": "cloud",
+    "tabler": "cloud",
+    "hugeicons": "cloud",
+    "phosphor": "cloud",
+    "remixicon": "cloud-line"
+  },
+  "credit-card": {
+    "lucide": "credit-card",
+    "tabler": "credit-card",
+    "hugeicons": "credit-card",
+    "phosphor": "credit-card",
+    "remixicon": "bank-card-line"
+  },
+  "file-chart-column": {
+    "lucide": "file-chart-column",
+    "tabler": "file-analytics",
+    "hugeicons": "file-chart-column",
+    "phosphor": "chart-bar",
+    "remixicon": "file-chart-line"
+  },
+  "file-text": {
+    "lucide": "file-text",
+    "tabler": "file-text",
+    "hugeicons": "file-01",
+    "phosphor": "file-text",
+    "remixicon": "file-text-line"
+  },
+  "globe": {
+    "lucide": "globe",
+    "tabler": "world",
+    "hugeicons": "globe-02",
+    "phosphor": "globe",
+    "remixicon": "global-line"
+  },
+  "message-square": {
+    "lucide": "message-square",
+    "tabler": "message",
+    "hugeicons": "message-01",
+    "phosphor": "chat-centered-text",
+    "remixicon": "chat-1-line"
+  },
+  "paintbrush": {
+    "lucide": "paintbrush",
+    "tabler": "brush",
+    "hugeicons": "paint-brush-01",
+    "phosphor": "paint-brush",
+    "remixicon": "brush-line"
+  },
+  "shield": {
+    "lucide": "shield",
+    "tabler": "shield",
+    "hugeicons": "shield-01",
+    "phosphor": "shield",
+    "remixicon": "shield-line"
+  },
+  "target": {
+    "lucide": "target",
+    "tabler": "target",
+    "hugeicons": "target-01",
+    "phosphor": "target",
+    "remixicon": "target-line"
+  },
+  "user": {
+    "lucide": "user",
+    "tabler": "user",
+    "hugeicons": "user",
+    "phosphor": "user",
+    "remixicon": "user-line"
   }
 }

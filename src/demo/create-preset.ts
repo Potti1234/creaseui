@@ -989,11 +989,22 @@ const baseSaturation = (base: string | undefined): number =>
     ? bases[base as Exclude<(typeof BASES)[number], 'accent'>].c
     : DEFAULT_CONFIG.surfaceSaturation
 
-const fontFamily = (font: string): string =>
-  `"${font
+const fontWords: Readonly<Record<string, string>> = {
+  dm: 'DM',
+  eb: 'EB',
+  ibm: 'IBM',
+  jetbrains: 'JetBrains',
+}
+export const fontLabel = (font: string): string =>
+  font
     .split('-')
-    .map(part => part[0]?.toUpperCase() + part.slice(1))
-    .join(' ')}", ui-sans-serif, system-ui, sans-serif`
+    .map(
+      word => fontWords[word] ?? word.charAt(0).toUpperCase() + word.slice(1),
+    )
+    .join(' ')
+
+const fontFamily = (font: string): string =>
+  `"${fontLabel(font)}", ui-sans-serif, system-ui, sans-serif`
 
 /* Preset geometry is declared per semantic role group rather than per
    component, so every control (not only Button/Input) follows the style.
@@ -1344,14 +1355,11 @@ export const presetCss = (config: Config): string =>
   )
 
 const fontImport = (font: string): string => {
-  const family = font
-    .split('-')
-    .map(part => part[0]?.toUpperCase() + part.slice(1))
-    .join('+')
+  const family = fontLabel(font).replaceAll(' ', '+')
   return `@import url('https://fonts.googleapis.com/css2?family=${family}:wght@400;500;600;700&display=swap');`
 }
 
-const fontImports = (config: Config): string => {
+export const fontImports = (config: Config): string => {
   const headingFont =
     config.fontHeading === 'inherit' ? config.font : config.fontHeading
   return Array.from(new Set([config.font, headingFont]))

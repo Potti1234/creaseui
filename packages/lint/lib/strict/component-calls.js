@@ -285,13 +285,34 @@ export const analyzeCall = ({
   const renderer = strict?.renderer ?? 'tailwind'
   const props = call.arguments[record.propsArgument]
   if (props === undefined) return findings
+  const variants = { ...record.variants }
+  if (record.builderArgument === 0 && analysis.hasTypes) {
+    const checker = analysis.checker
+    const tsCall = analysis.services.esTreeNodeToTSNodeMap.get(call)
+    const parameter = checker.getResolvedSignature(tsCall)?.getParameters()[
+      record.propsArgument
+    ]
+    if (parameter !== undefined) {
+      const options = checker.getTypeOfSymbolAtLocation(parameter, tsCall)
+      for (const key of ['variant', 'size']) {
+        if (variants[key] !== undefined) continue
+        const option = options.getProperty(key)
+        if (option === undefined) continue
+        const type = checker.getTypeOfSymbolAtLocation(option, tsCall)
+        const values = (type.isUnion() ? type.types : [type]).filter(
+          part => (part.flags & ts.TypeFlags.Undefined) === 0,
+        )
+        if (values.length > 0 && values.every(part => part.isStringLiteral()))
+          variants[key] = values.map(part => part.value)
+      }
+    }
+  }
 
   /* The override advice may only name `size` when the component has one:
      a `size` variant on the receipt, or — with types — a `size` field on
      the declared props argument (input and narrowed props have none). */
   const hasSizeOption = (() => {
-    if (Array.isArray(record.variants?.size) && record.variants.size.length > 0)
-      return true
+    if (Array.isArray(variants.size) && variants.size.length > 0) return true
     if (!analysis.hasTypes) return false
     try {
       const tsCall = analysis.services.esTreeNodeToTSNodeMap.get(call)
@@ -662,7 +683,7 @@ export const analyzeCall = ({
   const squareChoices = !ownsGeometry(record.contract)
     ? []
     : sizeChoices === null
-      ? (record.variants.size ?? []).some(isSquareSize)
+      ? (variants.size ?? []).some(isSquareSize)
         ? null
         : []
       : [...new Set(sizeChoices.filter(isSquareSize))]
@@ -742,12 +763,12 @@ export const analyzeCall = ({
               element,
               `Direct string children in ${label(record)}; render text through Text or a typography helper.`,
             )
-      } else if (Array.isArray(record.variants[key])) {
+      } else if (Array.isArray(variants[key])) {
         const choice = analysis.resolveLiteral(value)
-        if (choice !== null && !record.variants[key].includes(choice))
+        if (choice !== null && !variants[key].includes(choice))
           violation(
             value,
-            `\`${key}: ${typeof choice === 'string' ? `'${choice}'` : String(choice)}\` is not a ${label(record)} variant (allowed: ${record.variants[key].join(', ')}).`,
+            `\`${key}: ${typeof choice === 'string' ? `'${choice}'` : String(choice)}\` is not a ${label(record)} variant (allowed: ${variants[key].join(', ')}).`,
           )
       }
     }

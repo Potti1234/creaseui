@@ -1,3 +1,5 @@
+import type { LintDocsRenderer } from './cases'
+
 export type LintRuleGroupId =
   | 'application'
   | 'component-authoring'
@@ -8,6 +10,7 @@ export type LintRuleSummary = Readonly<{
   id: string
   title: string
   summary: string
+  renderers?: readonly LintDocsRenderer[]
 }>
 
 export type LintRuleGroup = Readonly<{
@@ -82,12 +85,14 @@ export const LINT_RULE_GROUPS: ReadonlyArray<LintRuleGroup> = [
     rules: [
       {
         id: 'no-component-restyle',
+        renderers: ['tailwind'],
         title: 'No component restyle',
         summary:
           'Appearance passed into a component instead of a named variant.',
       },
       {
         id: 'require-static-class',
+        renderers: ['tailwind'],
         title: 'Require static class',
         summary: 'Class values that lint cannot fully inspect.',
       },
@@ -98,34 +103,40 @@ export const LINT_RULE_GROUPS: ReadonlyArray<LintRuleGroup> = [
       },
       {
         id: 'stylex-component-contract',
+        renderers: ['stylex', 'pleat'],
         title: 'StyleX component contract',
         summary:
           'StyleX components called with styles outside their layout contract.',
       },
       {
         id: 'no-stylex-escape',
+        renderers: ['stylex'],
         title: 'No StyleX escape',
         summary: 'Raw StyleX APIs outside reviewed adapters.',
       },
       {
         id: 'pleat-prop-limits',
+        renderers: ['pleat'],
         title: 'Pleat prop limits',
         summary: 'Raw Pleat property values instead of semantic tokens.',
       },
       {
         id: 'prefer-composition-primitives',
+        renderers: ['stylex'],
         title: 'Prefer composition primitives',
         summary:
           'Hand-written layout instead of the closed Crease composition vocabulary.',
       },
       {
         id: 'no-raw-colors',
+        renderers: ['tailwind'],
         title: 'No raw colors',
         summary:
           'Hard-coded colors instead of theme tokens (shadcn/no-raw-colors).',
       },
       {
         id: 'no-arbitrary-values',
+        renderers: ['tailwind'],
         title: 'No arbitrary values',
         summary:
           'Arbitrary Tailwind values instead of the scale (shadcn/no-arbitrary-values).',
@@ -257,6 +268,14 @@ export const LINT_RULE_GROUPS: ReadonlyArray<LintRuleGroup> = [
     ],
   },
 ]
+
+export const lintRuleGroupsFor = (renderer: LintDocsRenderer) =>
+  LINT_RULE_GROUPS.flatMap(group => {
+    const rules = group.rules.filter(
+      rule => rule.renderers?.includes(renderer) ?? true,
+    )
+    return rules.length === 0 ? [] : [{ ...group, rules }]
+  })
 
 export const findLintRule = (
   id: string,

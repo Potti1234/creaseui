@@ -294,6 +294,7 @@ export const buildOwnership = ({
       return undefined
     },
     renderer: receipt.renderer,
+    runtime: receipt.runtime === 'effect-ui' ? 'effect-ui' : 'foldkit',
   }
 }
 

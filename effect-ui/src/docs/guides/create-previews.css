@@ -1,0 +1,69 @@
+.create-preview-stage {
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+  min-width: 0;
+  min-height: calc(100svh - var(--docs-header-height));
+  align-content: start;
+  padding: clamp(0.75rem, 3vw, 2rem);
+  background: var(--muted);
+}
+.create-preview-stage > div {
+  min-width: 0;
+  width: 100%;
+}
+.create-preview-stage :is(.create-type-specimen, .create-palette-specimen) {
+  width: min(100%, 55rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.create-preview-stage .create-type-specimen {
+  max-width: 47.5rem;
+}
+.create-palette-specimen > div {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.create-palette-specimen .font-mono {
+  overflow-wrap: anywhere;
+}
+.create-preview-block {
+  width: min(100%, 70rem);
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+.create-preview-block > h2 {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.create-preview-frame {
+  display: block;
+  width: 100%;
+  height: 32rem;
+  border: 0;
+}
+.create-theme-color {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+[data-create-canvas-toolbar] button {
+  touch-action: manipulation;
+}
+[data-theme-lab-customizer] [data-slot='select'] {
+  display: grid;
+  gap: 0.5rem;
+}
+@media (width >= 64rem) {
+  .create-preview-stage {
+    margin-inline-start: 20.625rem;
+    padding-block-start: 5rem;
+  }
+}

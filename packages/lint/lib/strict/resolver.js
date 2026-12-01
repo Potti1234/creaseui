@@ -1,5 +1,4 @@
-/* Lexical (scope-manager) and, when available, type-checker resolution of
-   Foldkit builders. Nothing is classified by spelling alone. */
+/* Lexical and type-checker resolution of Foldkit and Effect UI builders. */
 
 import ts from 'typescript'
 
@@ -45,6 +44,35 @@ const FOLDKIT = /^foldkit$/u
 const DOM_LIB = /[\\/]lib\.dom(?:\.[^\\/]+)?\.d\.ts$|[\\/]@types[\\/]web[\\/]/u
 const FOLDKIT_HTML_DECLARATION =
   /[\\/]foldkit[\\/]dist[\\/]html[\\/][^\\/]+\.d\.ts$/u
+const EFFECT_HTML = /^@effect\/ui\/html(?:\/Html)?$/u
+const EFFECT_HTML_DECLARATION =
+  /[\\/]@effect[\\/]ui[\\/](?:dist|src)[\\/]html[\\/]Html(?:\.d)?\.ts$/u
+const EFFECT_VIEW_DECLARATION =
+  /[\\/]@effect[\\/]ui[\\/](?:dist|src)[\\/]View(?:\.d)?\.ts$/u
+const EFFECT_COMPONENT_DECLARATION =
+  /[\\/]@effect[\\/]ui[\\/](?:dist|src)[\\/]Component(?:\.d)?\.ts$/u
+const EFFECT_ELEMENT_TYPES = new Set([
+  'Element',
+  'VoidElement',
+  'CustomElementBuilder',
+  'ElementBuilder',
+  'ContainerBuilder',
+])
+const EFFECT_ELEMENT_METHODS = new Set([
+  'attr',
+  'attrs',
+  'class',
+  'forward',
+  'key',
+  'on',
+  'prop',
+  'ref',
+  'style',
+  'value',
+  'checked',
+  'onMount',
+  'onUnmount',
+])
 
 export const createFileAnalysis = context => {
   const { sourceCode } = context
@@ -74,8 +102,18 @@ export const createFileAnalysis = context => {
     seen.add(symbol)
     for (const declaration of symbol.declarations ?? []) {
       if (
-        symbol.escapedName === 'HtmlBuilder' &&
-        FOLDKIT_HTML_DECLARATION.test(declaration.getSourceFile().fileName)
+        (symbol.escapedName === 'HtmlBuilder' &&
+          FOLDKIT_HTML_DECLARATION.test(
+            declaration.getSourceFile().fileName,
+          )) ||
+        (symbol.escapedName === 'H' &&
+          EFFECT_HTML_DECLARATION.test(declaration.getSourceFile().fileName)) ||
+        (symbol.escapedName === 'WithTags' &&
+          EFFECT_VIEW_DECLARATION.test(declaration.getSourceFile().fileName)) ||
+        (symbol.escapedName === 'ViewHelper' &&
+          EFFECT_COMPONENT_DECLARATION.test(
+            declaration.getSourceFile().fileName,
+          ))
       )
         return true
       if (
@@ -135,7 +173,8 @@ export const createFileAnalysis = context => {
     const name = importedName(definition.node)
     return (
       (FOLDKIT.test(source) && name === 'Html') ||
-      (FOLDKIT_HTML.test(source) && name === '*')
+      (FOLDKIT_HTML.test(source) && name === '*') ||
+      (EFFECT_HTML.test(source) && (name === 'Html' || name === '*'))
     )
   }
 
@@ -143,20 +182,29 @@ export const createFileAnalysis = context => {
     if (typeNode?.type !== 'TSTypeReference' || seen.has(typeNode)) return false
     seen.add(typeNode)
     const name = typeNode.typeName
-    const typed = typedReferenceIsBuilder(name)
-    if (typed !== undefined) return typed
-    if (name.type === 'TSQualifiedName')
+    if (typedReferenceIsBuilder(name) === true) return true
+    if (name.type === 'TSQualifiedName') {
+      const binding =
+        name.left.type === 'Identifier'
+          ? variableOf(name.left)?.defs[0]
+          : undefined
+      if (binding?.type !== 'ImportBinding') return false
+      const source = importSource(binding)
       return (
-        name.right.name === 'HtmlBuilder' &&
-        name.left.type === 'Identifier' &&
-        isHtmlNamespace(name.left)
+        isHtmlNamespace(name.left) &&
+        (EFFECT_HTML.test(source)
+          ? name.right.name === 'H'
+          : name.right.name === 'HtmlBuilder')
       )
+    }
     const variable = variableOf(name)
     for (const definition of variable?.defs ?? []) {
       if (definition.type === 'ImportBinding')
         return (
-          FOLDKIT_HTML.test(importSource(definition)) &&
-          importedName(definition.node) === 'HtmlBuilder'
+          (FOLDKIT_HTML.test(importSource(definition)) &&
+            importedName(definition.node) === 'HtmlBuilder') ||
+          (EFFECT_HTML.test(importSource(definition)) &&
+            importedName(definition.node) === 'H')
         )
       if (definition.node.type === 'TSTypeAliasDeclaration')
         return isBuilderTypeNode(definition.node.typeAnnotation, seen)
@@ -344,6 +392,55 @@ export const createFileAnalysis = context => {
     return null
   }
 
+  const typedEffectElement = node => {
+    if (!hasTypes) return false
+    try {
+      const type = checker.getTypeAtLocation(
+        services.esTreeNodeToTSNodeMap.get(node),
+      )
+      const symbol = type.getSymbol()
+      return (
+        EFFECT_ELEMENT_TYPES.has(symbol?.getName()) &&
+        (symbol.declarations ?? []).some(
+          declaration =>
+            EFFECT_VIEW_DECLARATION.test(
+              declaration.getSourceFile().fileName,
+            ) ||
+            EFFECT_HTML_DECLARATION.test(declaration.getSourceFile().fileName),
+        )
+      )
+    } catch {
+      return false
+    }
+  }
+
+  /** Find the native tag at the base of a fluent element builder. */
+  const fluentElement = (expression, seen = new Set()) => {
+    const node = unwrap(expression)
+    const member = builderMember(node)
+    if (member !== null && member.name !== null) return member.name
+    if (node?.type === 'Identifier') {
+      const binding = memberBinding(node)
+      if (binding !== null) return binding.name
+      const init = constInit(node, seen)
+      return init === null ? null : fluentElement(init, seen)
+    }
+    if (node?.type !== 'CallExpression') return null
+    if (calleeMember(node.callee)?.name === 'el')
+      return resolveString(node.arguments[0])
+    const callee = unwrap(node.callee)
+    return callee?.type === 'MemberExpression' &&
+      EFFECT_ELEMENT_METHODS.has(memberName(callee))
+      ? fluentElement(callee.object, seen)
+      : null
+  }
+
+  const elementMethod = node =>
+    node?.type === 'MemberExpression' &&
+    (typedEffectElement(node.object) || fluentElement(node.object) !== null)
+      ? { name: memberName(node), node }
+      : null
+
   /** Whether a member's property symbol is declared by the DOM lib; null
       when the checker cannot tell (no types, `any` receivers). */
   const domPropertyByType = member => {
@@ -458,6 +555,8 @@ export const createFileAnalysis = context => {
     checker,
     constInit,
     destructuredMember,
+    elementMethod,
+    fluentElement,
     hasTypes,
     isHtmlNamespace,
     isBuilderExpression,

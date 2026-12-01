@@ -6,6 +6,7 @@ import * as Mount from 'foldkit/mount'
 import * as HoverCardBehavior from '@/lib/hover-card'
 import * as stylex from '@stylexjs/stylex'
 import type { StaticStyles } from '@stylexjs/stylex'
+import { themedAnchor } from './overlay-boundary'
 import { overlayStyles } from './overlay-tokens.stylex'
 import type {
   ButtonVariant,
@@ -169,14 +170,14 @@ export const hoverCard = <Msg>(
                   Mount.mapMessage(
                     HoverCardBehavior.AnchorHoverCard({
                       buttonId: triggerId,
-                      anchor: {
+                      anchor: themedAnchor({
                         placement:
                           PLACEMENTS[props.side ?? 'bottom'][
                             props.align ?? 'center'
                           ],
                         gap: 8,
                         padding: 8,
-                      },
+                      }),
                     }),
                     props.toParentMessage,
                   ),

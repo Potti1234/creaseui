@@ -1,4 +1,5 @@
 import { docsUrl } from '../lib/strict/context.js'
+import { createFileAnalysis } from '../lib/strict/resolver.js'
 
 /* Static half of review R11, narrowed by review F7: a footer submit's
    literal form: reference is an error only inside a closed composition. That
@@ -16,8 +17,17 @@ import { docsUrl } from '../lib/strict/context.js'
    called (`./externalForm`), is an ordinary helper that may render a Form. */
 const CREASE_MODULE =
   /(?:^|\/)@?(?:ui|stylex|pleat)\/(form|button)(?:\.[cm]?[jt]s)?$/u
-const creaseComponent = (source, name) =>
-  CREASE_MODULE.exec(source)?.[1] === name ? { name, source } : null
+const EFFECT_MODULE =
+  /(?:^|\/)effect\/(?:ui|stylex|pleat)(?:\/(form|button))?(?:\.[cm]?[jt]s)?$/u
+const creaseComponent = (source, name) => {
+  if (CREASE_MODULE.exec(source)?.[1] === name) return { name, source }
+  const effect = EFFECT_MODULE.exec(source)
+  if (effect === null || (name !== 'Button' && name !== 'Form')) return null
+  const kind = name.toLowerCase()
+  return effect[1] === undefined || effect[1] === kind
+    ? { effect: true, name: kind, source }
+    : null
+}
 
 const propertyValue = (object, name) =>
   object.properties.find(
@@ -64,6 +74,7 @@ export const formAssociation = {
     },
   },
   create(context) {
+    const analysis = createFileAnalysis(context)
     const sourceCode = context.sourceCode ?? context.getSourceCode()
     const compositions = new Map()
     const at = fn => {
@@ -120,6 +131,56 @@ export const formAssociation = {
     }
     const formModules = new Set()
     const calls = []
+    const fluentMethods = new Set([
+      'attr',
+      'attrs',
+      'class',
+      'children',
+      'key',
+      'on',
+      'style',
+    ])
+    const fluent = node =>
+      node?.type === 'CallExpression' &&
+      node.callee.type === 'MemberExpression' &&
+      !node.callee.computed &&
+      fluentMethods.has(node.callee.property.name)
+    const attribute = (node, key) => {
+      if (!fluent(node)) return undefined
+      const method = node.callee.property.name
+      const [name, value] = node.arguments
+      if (method === 'attr' && stringOf(name) === key) return value
+      if (method === 'attrs' && name?.type === 'ObjectExpression') {
+        const match = propertyValue(name, key)
+        if (match !== undefined) return match
+      }
+      return attribute(node.callee.object, key)
+    }
+    const effectAttribute = (call, props, key) => {
+      let outer = call
+      while (
+        outer.parent?.type === 'MemberExpression' &&
+        outer.parent.object === outer &&
+        fluent(outer.parent.parent)
+      )
+        outer = outer.parent.parent
+      return (
+        attribute(outer, key) ??
+        (props?.type === 'ObjectExpression'
+          ? attribute(propertyValue(props, 'element'), key)
+          : undefined)
+      )
+    }
+    const isEffectChain = node => {
+      if (!fluent(node)) return false
+      let base = node.callee.object
+      while (fluent(base)) base = base.callee.object
+      return (
+        analysis.fluentElement(base) !== null ||
+        (base.type === 'CallExpression' &&
+          componentOf(base.callee)?.effect === true)
+      )
+    }
     return {
       CallExpression(node) {
         const component = componentOf(node.callee)
@@ -134,7 +195,7 @@ export const formAssociation = {
            as its builder argument. */
         const builders = new Set()
         for (const { component, node } of calls) {
-          const builder = node.arguments[1]
+          const builder = node.arguments[component?.effect === true ? 0 : 1]
           if (component !== null && builder?.type === 'Identifier') {
             const variable = variableOf(builder)
             if (variable !== null) builders.add(variable)
@@ -142,24 +203,30 @@ export const formAssociation = {
         }
         for (const { component, node } of calls) {
           const composition = at(compositionOf(node))
-          const props = node.arguments[0]
+          const props = node.arguments[component?.effect === true ? 1 : 0]
           if (component?.name === 'form') {
             const id =
-              props?.type === 'ObjectExpression'
-                ? stringOf(propertyValue(props, 'id'))
-                : null
+              component.effect === true
+                ? stringOf(effectAttribute(node, props, 'id'))
+                : props?.type === 'ObjectExpression'
+                  ? stringOf(propertyValue(props, 'id'))
+                  : null
             if (id === null) composition.closed = false
             else composition.forms.add(id)
             continue
           }
           if (component?.name === 'button') {
-            if (props?.type !== 'ObjectExpression') continue
-            const value = propertyValue(props, 'form')
+            const value =
+              component.effect === true
+                ? effectAttribute(node, props, 'form')
+                : props?.type === 'ObjectExpression'
+                  ? propertyValue(props, 'form')
+                  : undefined
             const id = stringOf(value)
             if (id !== null) composition.references.push({ id, node: value })
             continue
           }
-          if (component !== null) continue
+          if (component !== null || isEffectChain(node)) continue
           /* Calls that could render a Form this function cannot see: any
              call except the element builder the Crease components receive
              (`h.div(...)`) and other members of the Form's own component

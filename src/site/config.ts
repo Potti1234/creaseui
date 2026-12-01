@@ -1,4 +1,6 @@
-export type Renderer = 'tailwind' | 'stylex' | 'pleat' | 'pleat'
+import { LEGACY_SITE_ORIGINS, SITE_ORIGINS } from './origins'
+
+export type Renderer = keyof typeof SITE_ORIGINS
 
 const RENDERER_ORDER: ReadonlyArray<Renderer> = ['tailwind', 'stylex', 'pleat']
 
@@ -30,7 +32,9 @@ export const rendererLabel = RENDERER_LABELS[renderer]
 export const otherRendererLabel = RENDERER_LABELS[otherRenderer]
 
 export const siteOrigin = (skin: Renderer): string =>
-  skin === 'tailwind' ? 'https://creaseui.com' : `https://${skin}.creaseui.com`
+  typeof __CREASEUI_LEGACY__ !== 'undefined' && __CREASEUI_LEGACY__
+    ? LEGACY_SITE_ORIGINS[skin]
+    : SITE_ORIGINS[skin]
 
 export const counterpartUrl = (url: URL): string => {
   const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1'

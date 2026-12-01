@@ -1,6 +1,6 @@
 # @creaseui/lint
 
-Agent-first ESLint rules for Foldkit design systems using Tailwind, StyleX or Pleat.
+ESLint rules for CreaseUI design systems using Tailwind, StyleX or Pleat.
 
 ```sh
 npm install --save-dev @creaseui/lint eslint typescript
@@ -8,6 +8,15 @@ npx creaseui-lint init --renderer tailwind
 ```
 
 Use `--renderer stylex` or `--renderer pleat` for the other renderers.
+
+For Effect UI, install the lint package from this checkout after installing
+the components. Point initialization to the installed Effect UI source.
+
+```sh
+npm install -D eslint typescript ../crease/packages/lint
+npx creaseui-lint init --renderer tailwind --components src/ui/effect
+npx eslint src
+```
 
 Unlike JSX-oriented design-system linters, this package understands Foldkit
 component calls:

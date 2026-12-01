@@ -37,6 +37,7 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - run: npm ci
+      - run: npm --prefix effect-ui ci
       - run: npx playwright install --with-deps chromium
       - run: npm run release:lint:check
 
@@ -59,6 +60,7 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
       - run: npm ci
+      - run: npm --prefix effect-ui ci
       - name: Install Chromium for rendered audit tests
         run: npx playwright install --with-deps chromium
       - name: Version or publish lint package

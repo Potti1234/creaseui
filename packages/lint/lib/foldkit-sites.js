@@ -98,7 +98,12 @@ export const createFoldkitTracker = (options = {}) => {
     if (binding === undefined) return null
     if (ignoredExports.some(pattern => pattern.test(exportName))) return null
 
-    const argument = resolveObject(node.arguments[0], variables)
+    const propsIndex = /(?:^|\/)effect\/(?:ui|stylex|pleat)(?:\/|$)/u.test(
+      binding.source,
+    )
+      ? 1
+      : 0
+    const argument = resolveObject(node.arguments[propsIndex], variables)
     if (argument === null) {
       return {
         component: pascalCase(exportName),

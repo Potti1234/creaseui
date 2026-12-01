@@ -15,6 +15,7 @@ import {
   STYLE_MODULE,
 } from '../../lib/strict/contracts.js'
 import {
+  EFFECT_KIT_COMPONENTS,
   EXTERNAL_RENDERERS,
   NAMED_ATTRIBUTE_MEMBERS,
   STYLE_ATTRIBUTE_NAMES,
@@ -73,14 +74,29 @@ const rawRule = (rule, category, description) => ({
     return {
       CallExpression(node) {
         const member = analysis.calleeMember(node.callee)
-        if (member?.name !== 'keyed') return
+        if (member?.name !== 'keyed' && member?.name !== 'el') return
         const tag = analysis.resolveString(node.arguments[0])
-        if (tag !== null) report(node, tag)
+        if (tag === null) return
+        if (
+          member.name === 'el' &&
+          category === 'composition' &&
+          tag.includes('-')
+        )
+          context.report({
+            message: `Custom element \`${tag}\` renders outside the component contracts (${rule}). Wrap it in a registered adapter.`,
+            node,
+          })
+        else report(node, tag)
       },
       ...(category === 'composition'
         ? {
             ImportDeclaration(node) {
-              if (node.source.value !== 'foldkit/html') return
+              if (
+                !/^(?:foldkit\/html|@effect\/ui\/html(?:\/Html)?)$/u.test(
+                  node.source.value,
+                )
+              )
+                return
               for (const specifier of valueSpecifiers(node))
                 if (
                   (specifier.imported?.name ?? specifier.imported?.value) ===
@@ -129,7 +145,7 @@ export const noRawComposition = rawRule(
 export const noUnapprovedRenderer = {
   meta: meta(
     'no-unapproved-renderer',
-    'Disallow external render providers, headless @foldkit/ui views and implementation-only render exports in application views.',
+    'Disallow external render providers, headless kit views and implementation-only render exports in application views.',
   ),
   create(context) {
     const strict = strictContextOf(context)
@@ -151,6 +167,7 @@ export const noUnapprovedRenderer = {
         : member.property.type === 'Identifier'
           ? member.property.name
           : null
+    const effectKit = /^@effect\/ui-kit(?:\/[^/]+)?$/u
     /* Headless origins: a @foldkit/ui module name, '*' for the package
        namespace, `{ barrel }` for a local namespace import, `{ view }` for
        an unstyled render export and `{ unresolved }` for an unknown key. */
@@ -160,12 +177,19 @@ export const noUnapprovedRenderer = {
       const target = strict.modules.namespaceTarget(barrel, key)
       if (target === null) return undefined
       if (target.file !== undefined) return { barrel: target.file }
+      if (effectKit.test(target.source)) return { effectKit: true }
       const match = /^@foldkit\/ui(?:\/([^/]+))?$/u.exec(target.source)
       return match === null ? undefined : (match[1] ?? '*')
     }
     const memberOf = (owner, key) => {
       if (owner === undefined || owner.view || owner.unresolved)
         return undefined
+      if (owner.effectKit)
+        return key === null
+          ? { unresolved: true }
+          : EFFECT_KIT_COMPONENTS.has(key)
+            ? { view: true }
+            : undefined
       if (owner === '*') return key === null ? undefined : camel(key)
       if (typeof owner === 'string') {
         if (key === null) return { unresolved: true }
@@ -174,6 +198,11 @@ export const noUnapprovedRenderer = {
       if (key === null || strict === null) return undefined
       const origin = strict.modules.externalOrigin(owner.barrel, key)
       if (origin === null) return namespaceOwner(owner.barrel, key)
+      if (
+        effectKit.test(origin.source) &&
+        EFFECT_KIT_COMPONENTS.has(origin.name)
+      )
+        return { view: true }
       const match =
         origin === null
           ? null
@@ -206,7 +235,7 @@ export const noUnapprovedRenderer = {
       if (outcome?.unresolved)
         report(
           node,
-          `\`${context.sourceCode.getText(node)}\` reads a headless @foldkit/ui module with a key that cannot be resolved; it could select an unstyled view`,
+          `\`${context.sourceCode.getText(node)}\` reads a headless kit module with a key that cannot be resolved; it could select an unstyled view`,
         )
       else if (outcome?.view)
         report(
@@ -222,9 +251,21 @@ export const noUnapprovedRenderer = {
         if (EXTERNAL_RENDERERS.some(pattern => pattern.test(source)))
           report(
             node,
-            `'${source}' renders outside Foldkit's builder; register an adapter for it instead`,
+            `'${source}' renders outside the app builder; register an adapter for it instead`,
           )
         const headlessImport = (specifier, origin, name) => {
+          if (effectKit.test(origin)) {
+            if (name === '*')
+              headless.set(analysis.variableOf(specifier.local), {
+                effectKit: true,
+              })
+            else if (EFFECT_KIT_COMPONENTS.has(name))
+              report(
+                specifier,
+                `\`${name}\` from '${origin}' is an unstyled headless view; use the installed Crease component that wraps it`,
+              )
+            return
+          }
           const match = /^@foldkit\/ui(?:\/([^/]+))?$/u.exec(origin)
           if (match === null) return
           const variable = analysis.variableOf(specifier.local)
@@ -409,17 +450,52 @@ export const noApplicationStyles = {
       },
       CallExpression(node) {
         const member = analysis.calleeMember(node.callee)
-        if (member !== null && NAMED_ATTRIBUTE_MEMBERS.has(member.name)) {
+        const element = analysis.elementMethod(node.callee)
+        if (element?.name === 'attrs') {
+          const attributes = unwrap(node.arguments[0])
+          if (
+            attributes?.type !== 'ObjectExpression' ||
+            attributes.properties.some(
+              property => property.type === 'SpreadElement',
+            )
+          )
+            report(
+              node,
+              '`attrs` receives attributes that cannot be checked for class or style.',
+            )
+          else
+            for (const property of attributes.properties) {
+              const name =
+                property.computed || property.key.type !== 'Identifier'
+                  ? analysis.resolveString(property.key)
+                  : property.key.name
+              if (
+                name === null ||
+                STYLE_ATTRIBUTE_NAMES.has(name.toLowerCase())
+              )
+                report(
+                  property,
+                  '`attrs` sets a styling attribute or a name that cannot be resolved.',
+                )
+            }
+          return
+        }
+        if (
+          element?.name === 'attr' ||
+          element?.name === 'prop' ||
+          (member !== null && NAMED_ATTRIBUTE_MEMBERS.has(member.name))
+        ) {
+          const method = (element ?? member).name
           const name = analysis.resolveString(node.arguments[0])
           if (name === null)
             report(
               node,
-              `\`${member.name}\` is called with an attribute name that cannot be resolved; it could set class or style.`,
+              `\`${method}\` is called with an attribute name that cannot be resolved; it could set class or style.`,
             )
           else if (STYLE_ATTRIBUTE_NAMES.has(name.toLowerCase()))
             report(
               node,
-              `\`${member.name}('${name}', …)\` recreates a styling attribute.`,
+              `\`${method}('${name}', …)\` recreates a styling attribute.`,
             )
           return
         }
@@ -466,6 +542,9 @@ export const noApplicationStyles = {
       },
       MemberExpression(node) {
         escapeMember(analysis.builderMember(node))
+        const element = analysis.elementMethod(node)
+        if (element?.name === 'class' || element?.name === 'style')
+          report(node, `\`${element.name}\` authors appearance directly.`)
       },
       Property(node) {
         if (node.parent.type === 'ObjectPattern')
@@ -545,12 +624,12 @@ const contractRule = (rule, kind, description) => ({
         handlers.CallExpression(node)
         const member = analysis.calleeMember(node.callee)
         if (
-          member?.name === 'keyed' &&
+          (member?.name === 'keyed' || member?.name === 'el') &&
           analysis.resolveString(node.arguments[0]) === null
         )
           report(
             node,
-            '`keyed` is called with a tag that cannot be resolved to a classified element.',
+            `\`${member.name}\` is called with a tag that cannot be resolved to a classified element.`,
           )
       },
       MemberExpression(node) {
@@ -563,10 +642,7 @@ const contractRule = (rule, kind, description) => ({
             `Computed builder access \`${context.sourceCode.getText(node)}\` cannot be resolved to a classified element or attribute.`,
           )
         else if (isTagLike(member.name) && tagCategory(member.name) === null)
-          report(
-            node,
-            `\`${member.name}\` is not a classified Foldkit element.`,
-          )
+          report(node, `\`${member.name}\` is not a classified element.`)
       },
       Property(node) {
         handlers.Property(node)
