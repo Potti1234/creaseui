@@ -61,6 +61,7 @@ import {
 } from './guides/landing-chart'
 import { ThemeLab, loadThemeLab, persistThemeLab } from './guides/theme-lab'
 import { landingDom } from './guides/landing-static'
+import { LandingComparison } from './guides/landing-comparison'
 import type { SerializedNode } from './guides/tutorial-static'
 import { renderSerialized } from './guides/tutorial'
 import { pageMetadata } from './metadata'
@@ -4915,7 +4916,18 @@ const Docs = Html.component({
                   command: landingCommand,
                   dateRange: landingDateRange,
                   dark,
-                }).map(node => renderSerialized(h, node) as never),
+                }).map(
+                  node =>
+                    renderSerialized(h, node, element =>
+                      element.children?.some(
+                        child =>
+                          typeof child !== 'string' &&
+                          child.attrs?.src === '/comparison/shadcn-board.png',
+                      )
+                        ? LandingComparison(h, { key: 'board-comparison' })
+                        : undefined,
+                    ) as never,
+                ),
               )
           : (guide !== undefined &&
                 (guidePath === '/create' ||
