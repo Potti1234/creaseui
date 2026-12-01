@@ -14,7 +14,9 @@ import { iconNodes as lucide } from '../../../../registry/icons/lucide/icon-node
 import { iconNodes as phosphor } from '../../../../registry/icons/phosphor/icon-nodes'
 import { iconNodes as remixicon } from '../../../../registry/icons/remixicon/icon-nodes'
 import { iconNodes as tabler } from '../../../../registry/icons/tabler/icon-nodes'
+import { previewIconName } from '../../../../src/demo/preview-icon-names'
 import { CheckboxBehavior } from '../../behaviors/checkbox'
+import { hasIcon } from '../../behaviors/icon'
 import { SliderBehavior } from '../../behaviors/slider'
 import { SwitchBehavior } from '../../behaviors/switch'
 import { DocsMessage } from '../types'
@@ -167,7 +169,7 @@ const renderCapturedChart = (h: H, source: string) => {
   return renderChartElement(h, chart)
 }
 
-const previewIconName = (node: Element) => {
+const capturedIconName = (node: Element) => {
   for (const child of node.children ?? []) {
     if (typeof child === 'string') continue
     const source = child.attrs?.src
@@ -180,12 +182,13 @@ const previewIconName = (node: Element) => {
 
 const previewIcon = (h: H, node: Element, library: string) => {
   if (!node.className?.startsWith('crease-preview-icon ')) return
-  const name = previewIconName(node)
-  if (name === undefined) return
+  const capturedName = capturedIconName(node)
+  if (capturedName === undefined) return
+  const name = previewIconName(capturedName)
   const iconsFallback: Readonly<Record<string, IconDefinition>> = lucide
   const icons = iconLibraries[library] ?? iconsFallback
-  const icon = icons[name] ?? iconsFallback[name]
-  if (icon === undefined) return
+  const missing = !Object.hasOwn(icons, name)
+  const icon = missing ? lucide['circle-question-mark'] : icons[name]!
   const render = ([tag, attrs, children]: IconNode): View.Content<
     DocsMessage,
     any
@@ -199,6 +202,7 @@ const previewIcon = (h: H, node: Element, library: string) => {
         .attrs({
           class: `crease-preview-icon-${library} size-full`,
           viewBox: `0 0 ${icon.width} ${icon.height}`,
+          'data-icon-missing': missing ? capturedName : undefined,
           'aria-hidden': 'true',
           focusable: 'false',
         })
@@ -468,5 +472,13 @@ export const renderCreateBoardControl = (
     })
   }
 
-  return previewIcon(h, node, library)
+  const icon = previewIcon(h, node, library)
+  if (icon !== undefined) return icon
+  const capturedGlyph =
+    node.tag === 'img' &&
+    source?.startsWith('data:image/svg+xml;charset=utf-8,')
+      ? node.className?.match(/(?:^| )lucide-([\w-]+)(?= |$)/)?.[1]
+      : undefined
+  if (capturedGlyph !== undefined && hasIcon(capturedGlyph))
+    return Icon(h, { name: capturedGlyph, className: node.className ?? '' })
 }

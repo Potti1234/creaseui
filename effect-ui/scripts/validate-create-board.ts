@@ -59,11 +59,59 @@ const touchDrag = async (
 const waitForRangeValue = (slider: Locator, value: number) =>
   slider.and(slider.page().locator(`[aria-valuenow="${value}"]`)).waitFor()
 
+const exerciseIconLibraries = async (page: Page) => {
+  const panel = page.locator('#create-customizer')
+  await panel.getByRole('button', { name: 'Themes', exact: true }).click()
+  const choices = panel.locator('[data-seg="Icons"]')
+  for (const name of [
+    'Hugeicons',
+    'Tabler',
+    'Phosphor',
+    'Remixicon',
+    'Lucide',
+  ]) {
+    await choices.getByRole('button', { name, exact: true }).click()
+    const board = page.locator(
+      `[data-create-board][data-icon-library="${name.toLowerCase()}"]`,
+    )
+    await board.waitFor()
+    const icons = board.locator('.crease-preview-icon')
+    assert.ok((await icons.count()) > 0)
+    const missing = await icons.evaluateAll(wrappers =>
+      wrappers
+        .filter(wrapper => {
+          const svg = wrapper.querySelector('svg')
+          return (
+            svg === null ||
+            svg.hasAttribute('data-icon-missing') ||
+            svg.querySelector('path, circle, rect, ellipse') === null ||
+            getComputedStyle(svg).display === 'none'
+          )
+        })
+        .map(
+          wrapper =>
+            wrapper
+              .closest('button, [data-slot="empty-icon"]')
+              ?.textContent?.trim() || wrapper.outerHTML,
+        ),
+    )
+    assert.deepEqual(missing, [], `${name} preview icons`)
+  }
+  const board = page.locator('[data-create-board]')
+  const toolbar = page.locator('[data-create-canvas-toolbar]')
+  await toolbar.getByRole('button', { name: 'Dark', exact: true }).click()
+  await board.and(page.locator('.dark')).waitFor()
+  assert.equal(await board.locator('img[class*="lucide-"]').count(), 0)
+  await toolbar.getByRole('button', { name: 'Auto', exact: true }).click()
+}
+
 const exerciseBoard = async (page: Page) => {
   await page.goto(`${baseUrl}/create`, { waitUntil: 'domcontentloaded' })
   const board = page.locator('[data-create-board]')
   await board.waitFor()
   assert.equal(await board.locator('[data-slot="card"]').count(), 37)
+
+  await exerciseIconLibraries(page)
 
   const qr = board.getByRole('img', { name: /QR code linking/ })
   assert.ok(
