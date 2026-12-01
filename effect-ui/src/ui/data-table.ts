@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { CalendarDate } from '../behaviors/calendar'
@@ -248,13 +248,15 @@ export const DataTable = <Row, Msg, R = never>(
               .children(title),
           }),
           parts
-            .portal(h.dialog.attr('aria-label', label))
+            .portal(h.div)
             ?.children(
               parts.backdrop(h.div),
               parts
                 .positioner(h.div)
                 .children(
-                  parts.popup(h.div.class(styles.panel)).children(content),
+                  parts
+                    .popup(h.div.class(styles.panel).attr('aria-label', label))
+                    .children(content),
                 ),
             ),
         ),
@@ -269,7 +271,8 @@ export const DataTable = <Row, Msg, R = never>(
       .class(styles.checkbox)
       .attrs({
         role: 'checkbox',
-        'aria-checked': String(checked),
+        'aria-checked':
+          checked === 'mixed' ? 'mixed' : checked ? 'true' : 'false',
         'aria-label': label,
       })
       .disabled(disabled)
@@ -377,9 +380,9 @@ export const DataTable = <Row, Msg, R = never>(
                             .key(option.value)
                             .class(styles.option)
                             .attrs({
-                              'aria-pressed': String(
-                                selected.includes(option.value),
-                              ),
+                              'aria-pressed': selected.includes(option.value)
+                                ? 'true'
+                                : 'false',
                             }),
                           DataTableAction.FilterOptionToggled({
                             column: key,
@@ -440,188 +443,187 @@ export const DataTable = <Row, Msg, R = never>(
       const facetPanel =
         facet === undefined
           ? undefined
-          : parts.facetPopover
-              .portal(h.dialog.attr('aria-label', facetLabel))
-              ?.children(
-                parts.facetPopover.backdrop(h.div),
-                parts.facetPopover.positioner(h.div).children(
-                  parts.facetPopover
-                    .popup(
-                      h.div.class(styles.panel).attrs({
+          : parts.facetPopover.portal(h.div)?.children(
+              parts.facetPopover.backdrop(h.div),
+              parts.facetPopover.positioner(h.div).children(
+                parts.facetPopover
+                  .popup(
+                    h.div
+                      .class(styles.panel)
+                      .attr('aria-label', facetLabel)
+                      .attrs({
                         dir: direction,
                         'data-slot': 'data-table-facet-panel',
                       }),
-                    )
-                    .children(
-                      h.span.class(styles.panelLabel).children(facetLabel),
-                      facet._tag === 'Numeric'
-                        ? (() => {
-                            const range = state.rangeFilters[facet.column]
-                            const slider = parts.facetSlider
-                            return [
-                              h.div
-                                .style({
-                                  display: 'grid',
-                                  gridTemplateColumns:
-                                    'repeat(2, minmax(0, 1fr))',
-                                  width: 'min(14rem, 75vw)',
-                                })
-                                .children(
-                                  (['min', 'max'] as const).map(endpoint =>
-                                    h.label
-                                      .key(endpoint)
-                                      .class(styles.filterField)
-                                      .children(
-                                        endpoint === 'min'
-                                          ? 'Minimum'
-                                          : 'Maximum',
-                                        parts.range(
-                                          h.input
-                                            .class(styles.input)
-                                            .style({ width: '100%' })
-                                            .attrs({
-                                              type: 'number',
-                                              min: String(facet.min),
-                                              max: String(facet.max),
-                                              step: String(facet.step),
-                                              placeholder: String(
-                                                facet[endpoint],
-                                              ),
-                                            })
-                                            .value(
-                                              String(range?.[endpoint] ?? ''),
-                                            ),
-                                          facet.column,
-                                          endpoint,
-                                        ),
-                                      ),
-                                  ),
-                                ),
-                              slider
-                                .root(
-                                  h.div
-                                    .attr('aria-label', facetLabel)
-                                    .style({ paddingInline: '0.75rem' }),
-                                )
-                                .children(
-                                  slider
-                                    .control(
-                                      h.div.style({
-                                        position: 'relative',
-                                        height: '2rem',
-                                        minWidth: '10rem',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        touchAction: 'none',
-                                      }),
-                                    )
+                  )
+                  .children(
+                    h.span.class(styles.panelLabel).children(facetLabel),
+                    facet._tag === 'Numeric'
+                      ? (() => {
+                          const range = state.rangeFilters[facet.column]
+                          const slider = parts.facetSlider
+                          return [
+                            h.div
+                              .style({
+                                display: 'grid',
+                                gridTemplateColumns:
+                                  'repeat(2, minmax(0, 1fr))',
+                                width: 'min(14rem, 75vw)',
+                              })
+                              .children(
+                                (['min', 'max'] as const).map(endpoint =>
+                                  h.label
+                                    .key(endpoint)
+                                    .class(styles.filterField)
                                     .children(
-                                      slider
-                                        .track(
-                                          h.div.style({
-                                            position: 'relative',
-                                            width: '100%',
-                                            height: '0.375rem',
-                                            borderRadius: '1rem',
-                                            background: 'var(--muted)',
-                                          }),
-                                        )
-                                        .children(
-                                          slider.indicator(
-                                            h.div.style({
-                                              position: 'absolute',
-                                              insetBlock: '0',
-                                              left: 'var(--slider-indicator-start)',
-                                              width:
-                                                'var(--slider-indicator-size)',
-                                              background: 'var(--primary)',
-                                              borderRadius: '1rem',
-                                            }),
+                                      endpoint === 'min'
+                                        ? 'Minimum'
+                                        : 'Maximum',
+                                      parts.range(
+                                        h.input
+                                          .class(styles.input)
+                                          .style({ width: '100%' })
+                                          .attrs({
+                                            type: 'number',
+                                            min: String(facet.min),
+                                            max: String(facet.max),
+                                            step: String(facet.step),
+                                            placeholder: String(
+                                              facet[endpoint],
+                                            ),
+                                          })
+                                          .value(
+                                            String(range?.[endpoint] ?? ''),
                                           ),
-                                        ),
-                                      slider.values.map((_, index) =>
-                                        slider.thumb({
-                                          index,
-                                          element: h.div
-                                            .key(String(index))
-                                            .style({
-                                              position: 'absolute',
-                                              top: '50%',
-                                              left: 'var(--slider-thumb-position)',
-                                              translate: '-50% -50%',
-                                              width: '1rem',
-                                              height: '1rem',
-                                              borderRadius: '50%',
-                                              border:
-                                                '1px solid var(--primary)',
-                                              background: 'var(--background)',
-                                              boxShadow:
-                                                slider.activeThumbIndex ===
-                                                index
-                                                  ? '0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent)'
-                                                  : undefined,
-                                            }),
-                                          input: h.input.attr(
-                                            'aria-label',
-                                            `${index === 0 ? 'Minimum' : 'Maximum'} ${facetColumn?.header ?? 'value'}`,
-                                          ),
-                                        }),
+                                        facet.column,
+                                        endpoint,
                                       ),
                                     ),
                                 ),
-                              range?.min != null || range?.max != null
-                                ? button(
-                                    'Clear',
-                                    DataTableAction.RangeSet({
-                                      column: facet.column,
-                                      min: null,
-                                      max: null,
+                              ),
+                            slider
+                              .root(
+                                h.div
+                                  .attr('aria-label', facetLabel)
+                                  .style({ paddingInline: '0.75rem' }),
+                              )
+                              .children(
+                                slider
+                                  .control(
+                                    h.div.style({
+                                      position: 'relative',
+                                      height: '2rem',
+                                      minWidth: '10rem',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      touchAction: 'none',
                                     }),
                                   )
-                                : undefined,
-                            ]
-                          })()
-                        : (() => {
-                            const dates = state.dateFilters[facet.column]
-                            return [
-                              calendarView(
-                                h,
-                                parts.facetCalendar,
-                                { direction },
-                                calendarStyles,
-                                { locale: options.props?.locale },
-                              ),
-                              ...(['from', 'to'] as const).map(endpoint =>
-                                h.label
-                                  .key(endpoint)
-                                  .class(styles.filterField)
                                   .children(
-                                    endpoint === 'from' ? 'From' : 'To',
-                                    parts.date(
-                                      h.input
-                                        .class(styles.input)
-                                        .attr('type', 'date')
-                                        .value(dates?.[endpoint] ?? ''),
-                                      facet.column,
-                                      endpoint,
+                                    slider
+                                      .track(
+                                        h.div.style({
+                                          position: 'relative',
+                                          width: '100%',
+                                          height: '0.375rem',
+                                          borderRadius: '1rem',
+                                          background: 'var(--muted)',
+                                        }),
+                                      )
+                                      .children(
+                                        slider.indicator(
+                                          h.div.style({
+                                            position: 'absolute',
+                                            insetBlock: '0',
+                                            left: 'var(--slider-indicator-start)',
+                                            width:
+                                              'var(--slider-indicator-size)',
+                                            background: 'var(--primary)',
+                                            borderRadius: '1rem',
+                                          }),
+                                        ),
+                                      ),
+                                    slider.values.map((_, index) =>
+                                      slider.thumb({
+                                        index,
+                                        element: h.div
+                                          .key(String(index))
+                                          .style({
+                                            position: 'absolute',
+                                            top: '50%',
+                                            left: 'var(--slider-thumb-position)',
+                                            translate: '-50% -50%',
+                                            width: '1rem',
+                                            height: '1rem',
+                                            borderRadius: '50%',
+                                            border: '1px solid var(--primary)',
+                                            background: 'var(--background)',
+                                            boxShadow:
+                                              slider.activeThumbIndex === index
+                                                ? '0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent)'
+                                                : undefined,
+                                          }),
+                                        input: h.input.attr(
+                                          'aria-label',
+                                          `${index === 0 ? 'Minimum' : 'Maximum'} ${facetColumn?.header ?? 'value'}`,
+                                        ),
+                                      }),
                                     ),
                                   ),
                               ),
-                              dates?.from || dates?.to
-                                ? button(
-                                    'Clear',
-                                    DataTableAction.DateSet({
-                                      column: facet.column,
-                                      from: '',
-                                      to: '',
-                                    }),
-                                  )
-                                : undefined,
-                            ]
-                          })(),
-                    ),
-                ),
-              )
+                            range?.min != null || range?.max != null
+                              ? button(
+                                  'Clear',
+                                  DataTableAction.RangeSet({
+                                    column: facet.column,
+                                    min: null,
+                                    max: null,
+                                  }),
+                                )
+                              : undefined,
+                          ]
+                        })()
+                      : (() => {
+                          const dates = state.dateFilters[facet.column]
+                          return [
+                            calendarView(
+                              h,
+                              parts.facetCalendar,
+                              { direction },
+                              calendarStyles,
+                              { locale: options.props?.locale },
+                            ),
+                            ...(['from', 'to'] as const).map(endpoint =>
+                              h.label
+                                .key(endpoint)
+                                .class(styles.filterField)
+                                .children(
+                                  endpoint === 'from' ? 'From' : 'To',
+                                  parts.date(
+                                    h.input
+                                      .class(styles.input)
+                                      .attr('type', 'date')
+                                      .value(dates?.[endpoint] ?? ''),
+                                    facet.column,
+                                    endpoint,
+                                  ),
+                                ),
+                            ),
+                            dates?.from || dates?.to
+                              ? button(
+                                  'Clear',
+                                  DataTableAction.DateSet({
+                                    column: facet.column,
+                                    from: '',
+                                    to: '',
+                                  }),
+                                )
+                              : undefined,
+                          ]
+                        })(),
+                  ),
+              ),
+            )
       const toolbar =
         displaySearch ||
         faceted ||
@@ -783,9 +785,9 @@ export const DataTable = <Row, Msg, R = never>(
                                   .key(column.key)
                                   .class(styles.option)
                                   .attrs({
-                                    'aria-pressed': String(
-                                      !hidden.has(column.key),
-                                    ),
+                                    'aria-pressed': !hidden.has(column.key)
+                                      ? 'true'
+                                      : 'false',
                                   })
                                   .disabled(
                                     !hidden.has(column.key) &&
@@ -909,7 +911,9 @@ export const DataTable = <Row, Msg, R = never>(
                         .attrs({
                           'data-row-key': key,
                           'aria-selected': enableRowSelection
-                            ? String(checked)
+                            ? checked
+                              ? 'true'
+                              : 'false'
                             : undefined,
                         })
                         .children(
@@ -1106,40 +1110,36 @@ export const DataTable = <Row, Msg, R = never>(
                   : undefined,
               ),
             ),
-          alert
-            .portal(h.dialog.attr('data-slot', 'data-table-delete'))
-            ?.forward(element => element.attr('role', 'alertdialog'))
-            .children(
-              alert.backdrop(h.div.class(styles.alertBackdrop)),
+          alert.portal(h.div.attr('data-slot', 'data-table-delete'))?.children(
+            alert.backdrop(h.div.class(styles.alertBackdrop)),
+            alert.viewport(h.div.class(styles.alertViewport)).children(
               alert
-                .viewport(h.div.class(styles.alertViewport))
+                .popup(h.div.class(styles.alert))
+                .attr('role', 'alertdialog')
                 .children(
                   alert
-                    .popup(h.div.class(styles.alert))
+                    .title(h.h2.class(styles.alertTitle))
+                    .children(deleteTitle),
+                  alert
+                    .description(h.p.class(styles.muted))
+                    .children('This action cannot be undone.'),
+                  h.div
+                    .class(styles.alertActions)
                     .children(
                       alert
-                        .title(h.h2.class(styles.alertTitle))
-                        .children(deleteTitle),
-                      alert
-                        .description(h.p.class(styles.muted))
-                        .children('This action cannot be undone.'),
-                      h.div
-                        .class(styles.alertActions)
-                        .children(
-                          alert
-                            .initialFocus(
-                              alert.close(h.button.class(styles.button)),
-                            )
-                            .children('Cancel'),
-                          parts
-                            .confirmDelete(
-                              h.button.class(styles.button, styles.danger),
-                            )
-                            .children('Delete'),
-                        ),
+                        .initialFocus(
+                          alert.close(h.button.class(styles.button)),
+                        )
+                        .children('Cancel'),
+                      parts
+                        .confirmDelete(
+                          h.button.class(styles.button, styles.danger),
+                        )
+                        .children('Delete'),
                     ),
                 ),
             ),
+          ),
         )
     },
   })

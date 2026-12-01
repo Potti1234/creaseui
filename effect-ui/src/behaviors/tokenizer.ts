@@ -1,6 +1,6 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { Combobox, makeComboboxFilter } from '@effect/ui-kit'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import { Combobox, makeComboboxFilter } from 'effect/ui/kit'
 import { Schema } from 'effect'
 
 export const TokenizerToken = Schema.Struct({

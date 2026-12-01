@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { ListBehavior, type ListProps } from '../behaviors/list'
 
 const tailwind = {

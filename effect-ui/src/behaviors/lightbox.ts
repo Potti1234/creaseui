@@ -1,6 +1,6 @@
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { Dialog, DialogDismissReason, DialogProps } from '@effect/ui-kit'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import { Dialog, DialogDismissReason, DialogProps } from 'effect/ui/kit'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 export const ZOOMED_SCALE = 2
@@ -355,7 +355,7 @@ export const LightboxBehavior = Html.component({
             .attrs({
               role: 'button',
               tabindex: '0',
-              'aria-pressed': String(zoomed),
+              'aria-pressed': zoomed ? 'true' : 'false',
               'aria-label': zoomed
                 ? 'Zoom out. Use arrow keys or drag to pan.'
                 : 'Zoom in. Double-click or press Enter to zoom.',

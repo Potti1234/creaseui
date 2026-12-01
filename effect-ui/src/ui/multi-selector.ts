@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from '../behaviors/icon'
 import { MultiSelectorBehavior } from '../behaviors/multi-selector'
@@ -309,7 +309,7 @@ export const MultiSelector = <Msg>(
           ),
           sheet
             ? drawer
-                .portal(h.dialog.attr('data-slot', 'multi-selector-dialog'))
+                .portal(h.div.attr('data-slot', 'multi-selector-dialog'))
                 ?.children(
                   drawer.backdrop(h.div.class(styles.overlay)),
                   drawer

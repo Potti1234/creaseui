@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from './icon'
 import { FocusPopoverBehavior } from './focus-popover'
@@ -55,7 +55,7 @@ export const InfoTipBehavior = <Msg, R = never>(
             closeDelay: 100,
           }),
           tip
-            .portal(h.dialog.attr('aria-label', label))
+            .portal(h.div)
             ?.children(
               tip
                 .positioner(h.div)
@@ -63,6 +63,7 @@ export const InfoTipBehavior = <Msg, R = never>(
                   tip
                     .popup(
                       h.div
+                        .attr('aria-label', label)
                         .class(styles.panel)
                         .attr('data-slot', 'info-tip-content'),
                     )

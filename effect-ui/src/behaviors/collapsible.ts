@@ -1,9 +1,5 @@
-import { Html } from '@effect/ui/html'
-import {
-  Collapsible,
-  CollapsibleEvents,
-  CollapsibleProps,
-} from '@effect/ui-kit'
+import { Html } from 'effect/ui/html'
+import { Collapsible, CollapsibleEvents, CollapsibleProps } from 'effect/ui/kit'
 import { Schema } from 'effect'
 
 const Props = Schema.Struct({

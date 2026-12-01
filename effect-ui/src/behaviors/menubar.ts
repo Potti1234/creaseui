@@ -1,4 +1,4 @@
-export { Menubar as MenubarBehavior, MenubarProps } from '@effect/ui-kit'
+export { Menubar as MenubarBehavior, MenubarProps } from 'effect/ui/kit'
 
 export const nextOpenMenu = (
   current: string | null,

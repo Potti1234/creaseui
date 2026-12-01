@@ -48,7 +48,7 @@ export const effectLintDiagnostics: Readonly<
     {
       ruleId: 'crease/no-unapproved-renderer',
       message:
-        "`Button` from '@effect/ui-kit' is an unstyled headless view; use the installed Crease component that wraps it (no-unapproved-renderer)",
+        "`Button` from 'effect/ui/kit' is an unstyled headless view; use the installed Crease component that wraps it (no-unapproved-renderer)",
       line: 1,
       column: 10,
       endLine: 1,
@@ -337,7 +337,7 @@ export const effectLintDiagnostics: Readonly<
     {
       ruleId: 'crease/no-unapproved-renderer',
       message:
-        "`Button` from '@effect/ui-kit' is an unstyled headless view; use the installed Crease component that wraps it (no-unapproved-renderer)",
+        "`Button` from 'effect/ui/kit' is an unstyled headless view; use the installed Crease component that wraps it (no-unapproved-renderer)",
       line: 1,
       column: 10,
       endLine: 1,
@@ -538,7 +538,7 @@ export const effectLintDiagnostics: Readonly<
     {
       ruleId: 'crease/no-unapproved-renderer',
       message:
-        "`Button` from '@effect/ui-kit' is an unstyled headless view; use the installed Crease component that wraps it (no-unapproved-renderer)",
+        "`Button` from 'effect/ui/kit' is an unstyled headless view; use the installed Crease component that wraps it (no-unapproved-renderer)",
       line: 1,
       column: 10,
       endLine: 1,

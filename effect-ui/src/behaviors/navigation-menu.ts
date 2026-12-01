@@ -1,4 +1,4 @@
 export {
   NavigationMenu as NavigationMenuBehavior,
   NavigationMenuProps,
-} from '@effect/ui-kit'
+} from 'effect/ui/kit'

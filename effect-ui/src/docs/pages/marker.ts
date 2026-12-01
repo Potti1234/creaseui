@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { Icon, Marker, Spinner } from '#components'
 import {
   defineComponentDocs,

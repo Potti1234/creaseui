@@ -1,5 +1,5 @@
-import type { Html } from '@effect/ui/html'
-import { View } from '@effect/ui'
+import type { Html } from 'effect/ui/html'
+import { View } from 'effect/ui'
 
 import { IconBehavior } from '../behaviors/icon'
 import { TextBehavior, type TextProps } from '../behaviors/text'

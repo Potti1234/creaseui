@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import {
   DataGridBehavior,
@@ -256,13 +256,15 @@ export const DataGrid = <Row, Msg, R = never>(
               .children(label),
           }),
           parts
-            .portal(h.dialog.attr('aria-label', label))
+            .portal(h.div)
             ?.children(
               parts.backdrop(h.div),
               parts
                 .positioner(h.div)
                 .children(
-                  parts.popup(h.div.class(styles.panel)).children(content),
+                  parts
+                    .popup(h.div.class(styles.panel).attr('aria-label', label))
+                    .children(content),
                 ),
             ),
         ),
@@ -308,7 +310,8 @@ export const DataGrid = <Row, Msg, R = never>(
           )
           .attrs({
             role: 'checkbox',
-            'aria-checked': String(value),
+            'aria-checked':
+              value === 'mixed' ? 'mixed' : value ? 'true' : 'false',
             'aria-label': label,
           })
           .children(
@@ -435,7 +438,10 @@ export const DataGrid = <Row, Msg, R = never>(
                   h.button
                     .key(column.id)
                     .class(styles.quietButton)
-                    .attr('aria-pressed', String(entry !== undefined)),
+                    .attr(
+                      'aria-pressed',
+                      entry !== undefined ? 'true' : 'false',
+                    ),
                   Message.Sorted({ column: column.id, extend: false }),
                 )
                 .children(
@@ -457,7 +463,10 @@ export const DataGrid = <Row, Msg, R = never>(
                   h.button
                     .key(value)
                     .class(styles.quietButton)
-                    .attr('aria-checked', String(state.rowHeight === value)),
+                    .attr(
+                      'aria-checked',
+                      state.rowHeight === value ? 'true' : 'false',
+                    ),
                   Message.HeightChanged({ value }),
                 )
                 .children(
@@ -477,7 +486,7 @@ export const DataGrid = <Row, Msg, R = never>(
                     .class(styles.quietButton)
                     .attrs({
                       role: 'menuitemcheckbox',
-                      'aria-checked': String(visible),
+                      'aria-checked': visible ? 'true' : 'false',
                     })
                     .disabled(visible && parts.columns.length <= 1),
                   Message.ColumnToggled({ column: column.id }),
@@ -611,7 +620,7 @@ export const DataGrid = <Row, Msg, R = never>(
                           .class(styles.quietButton)
                           .attrs({
                             role: 'option',
-                            'aria-selected': String(checked),
+                            'aria-selected': checked ? 'true' : 'false',
                             tabindex: index === tabIndex ? '0' : '-1',
                             'data-grid-editor-input':
                               !multiple && index === tabIndex ? '' : undefined,
@@ -956,7 +965,7 @@ export const DataGrid = <Row, Msg, R = never>(
                               .key(row.key)
                               .class(styles.row)
                               .attrs({
-                                'aria-selected': String(rowSelected),
+                                'aria-selected': rowSelected ? 'true' : 'false',
                                 'data-row-key': row.key,
                               }),
                           })
@@ -1004,7 +1013,9 @@ export const DataGrid = <Row, Msg, R = never>(
                                     .attrs({
                                       role: 'gridcell',
                                       tabindex: focused ? '0' : '-1',
-                                      'aria-selected': String(selected),
+                                      'aria-selected': selected
+                                        ? 'true'
+                                        : 'false',
                                       'aria-readonly':
                                         disableEditing || column.readOnly
                                           ? 'true'

@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { Button, HStack, Icon, Section, VStack } from '#components'
 import { defineComponentDocs, type DocsMessage } from '../types'

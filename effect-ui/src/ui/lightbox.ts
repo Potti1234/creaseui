@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from '../behaviors/icon'
 import { LightboxBehavior } from '../behaviors/lightbox'
@@ -135,7 +135,7 @@ export const Lightbox = <Msg, R = never>(
           ? undefined
           : dialog
               .portal(
-                h.dialog
+                h.div
                   .class(styles.root, className)
                   .attr('data-slot', 'lightbox'),
               )

@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 export type MarkerPurpose = 'annotation' | 'status' | 'decorative'
 type Classes = Partial<Record<'root' | 'icon' | 'content' | 'line', string>>

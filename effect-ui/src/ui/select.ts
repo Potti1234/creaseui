@@ -1,6 +1,6 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
-import type { SelectItem } from '@effect/ui-kit'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
+import type { SelectItem } from 'effect/ui/kit'
 
 import { SelectBehavior } from '../behaviors/select'
 

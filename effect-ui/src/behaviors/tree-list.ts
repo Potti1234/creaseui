@@ -1,6 +1,6 @@
-import { Command, Mount, UiSchema } from '@effect/ui'
-import { Html, HtmlCommand } from '@effect/ui/html'
-import { makeComboboxFilter } from '@effect/ui-kit'
+import { Command, Mount, UiSchema } from 'effect/ui'
+import { Html, HtmlCommand } from 'effect/ui/html'
+import { makeComboboxFilter } from 'effect/ui/kit'
 import { Effect, Schema, Stream } from 'effect'
 
 import { Placement, place, placementFor } from './tree-list-reorder'

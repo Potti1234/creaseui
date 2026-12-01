@@ -1,6 +1,6 @@
-import { Command, UiSchema } from '@effect/ui'
-import { Html, HtmlCommand } from '@effect/ui/html'
-import { makeComboboxFilter } from '@effect/ui-kit'
+import { Command, UiSchema } from 'effect/ui'
+import { Html, HtmlCommand } from 'effect/ui/html'
+import { makeComboboxFilter } from 'effect/ui/kit'
 import { Schema } from 'effect'
 
 const Option = Schema.Struct({

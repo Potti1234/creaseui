@@ -1,5 +1,5 @@
-import { Command, Mount, UiSchema } from '@effect/ui'
-import { Html, HtmlCommand } from '@effect/ui/html'
+import { Command, Mount, UiSchema } from 'effect/ui'
+import { Html, HtmlCommand } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 import { Badge, Button, Icon, Input, Select } from '#components'
@@ -495,12 +495,13 @@ export const ShowcaseKanban = Html.component({
     },
   },
   view: (h, model) => {
-    const dragAttrs = (kind: Drop['kind'], id: string) => ({
-      'data-kanban-grip': id,
-      'data-kanban-kind': kind,
-      'aria-pressed': String(model.moving?.id === id),
-      'aria-roledescription': 'draggable',
-    })
+    const dragAttrs = (kind: Drop['kind'], id: string) =>
+      ({
+        'data-kanban-grip': id,
+        'data-kanban-kind': kind,
+        'aria-pressed': model.moving?.id === id ? 'true' : 'false',
+        'aria-roledescription': 'draggable',
+      }) as const
     const onKey =
       (kind: Drop['kind'], id: string) =>
       ({ key }: { key: string }) =>

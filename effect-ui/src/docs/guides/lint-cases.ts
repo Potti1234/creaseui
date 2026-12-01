@@ -5,7 +5,7 @@ import {
 } from '../../../../src/docs/lint/cases'
 import { LINT_CLI_CASES } from '../../../../src/docs/lint/cli-cases'
 
-const header = "import type { Html } from '@effect/ui/html'\n"
+const header = "import type { Html } from 'effect/ui/html'\n"
 const buttonText = (label: string, props?: string) =>
   `Button(h${props === undefined ? '' : `, ${props}`}).children(${JSON.stringify(label)})`
 
@@ -90,7 +90,7 @@ export const effectLintCase = (
       )
     case 'no-unapproved-renderer':
       return pair(
-        `import { Button } from '@effect/ui-kit'
+        `import { Button } from 'effect/ui/kit'
 ${header}
 export const view = <Msg>(h: Html.H<Msg>) =>
   Button(h).children('Delete')

@@ -1,5 +1,5 @@
-import { Mount, Subscription, type View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Mount, Subscription, type View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { Effect, Stream } from 'effect'
 
 import { Icon } from '#components'
@@ -146,7 +146,7 @@ export const ThemeLab = (
         'data-theme-lab': 'launcher',
         'aria-label': open ? 'Close theme lab' : 'Open theme lab',
         'aria-controls': 'site-theme-lab',
-        'aria-expanded': String(open),
+        'aria-expanded': open ? 'true' : 'false',
       })
       .on('click', DocsMessage.ToggledThemeLab())
       .onMount(AlignWithInspector())
@@ -196,7 +196,7 @@ export const ThemeLab = (
                     .attrs({
                       type: 'button',
                       'data-theme-lab': 'apply',
-                      'aria-pressed': String(applied),
+                      'aria-pressed': applied ? 'true' : 'false',
                     })
                     .on('click', DocsMessage.ToggledThemeLabApply())
                     .children(applied ? 'Applied' : 'Apply'),

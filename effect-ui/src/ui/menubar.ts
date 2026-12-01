@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { DropdownMenuBehavior, type MenuItem } from '../behaviors/dropdown-menu'
 import {
@@ -7,7 +7,12 @@ import {
   nextOpenMenu,
   type MenubarProps as KitProps,
 } from '../behaviors/menubar'
-import { MenuPopup, type MenuAppearance, menuStyles } from './dropdown-menu'
+import {
+  MenuPopup,
+  menuItemsWithCheckedState,
+  type MenuAppearance,
+  menuStyles,
+} from './dropdown-menu'
 
 export type MenubarProps<Msg, R = never> = {
   readonly props?: KitProps
@@ -84,7 +89,7 @@ export const Menubar = <Msg, R = never>(
                   open: openMenu === id,
                   align: 'start',
                   sideOffset: 4,
-                  items,
+                  items: menuItemsWithCheckedState(items, decorateItem),
                   disabled: disabled === true,
                 },
                 onEmit: {

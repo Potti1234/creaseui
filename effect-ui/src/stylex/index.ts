@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { chart, dataTable, dataGrid } from './data-styles.stylex'
 import { EChart as RenderEChart } from '../ui/chart'
 import { ChartContainer as RenderChartContainer } from '../ui/chart'

@@ -1,5 +1,5 @@
-import { UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import {
@@ -524,7 +524,7 @@ const switcherView =
 const source = exampleApplicationSource({
   imports: `import { Button, Input, Sheet } from '@/ui/effect/ui'`,
   state: {
-    declarations: `import { UiSchema } from '@effect/ui'
+    declarations: `import { UiSchema } from 'effect/ui'
 const Message = UiSchema.TaggedEnum({
   ChangedOpen: { open: Schema.Boolean },
   ChangedName: { name: Schema.String },

@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { ToggleBehavior } from '../behaviors/toggle'
 

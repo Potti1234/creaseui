@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { MobileNavPosition, type MobileNavSide } from '../behaviors/mobile-nav'
 import { Drawer, drawerClasses, type DrawerOptions } from './drawer'

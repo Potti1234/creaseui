@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { SeparatorBehavior, type SeparatorProps } from '../behaviors/separator'
 

@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 type Orientation = 'horizontal' | 'vertical'
 type Classes = Partial<Record<'root' | 'separator' | 'text', string>>

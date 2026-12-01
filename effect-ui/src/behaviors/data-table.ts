@@ -1,6 +1,6 @@
-import { Command, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { Dialog, Popover, Slider } from '@effect/ui-kit'
+import { Command, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import { Dialog, Popover, Slider } from 'effect/ui/kit'
 import { Effect, Schema } from 'effect'
 
 import { CalendarDate, RangeCalendarBehavior } from './calendar'

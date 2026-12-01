@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { DatePickerBehavior } from '../behaviors/date-picker'
 import { calendarClasses, calendarView } from './calendar'
@@ -94,12 +94,13 @@ export const DatePicker = <Msg, R = never>(
                   .attr('aria-label', `Clear ${label}`),
               ).children('×')
             : undefined,
-          popup.portal(h.dialog.attr('aria-label', label))?.children(
+          popup.portal(h.div)?.children(
             popup.backdrop(h.div),
             popup.positioner(h.div).children(
               popup
                 .popup(
                   h.div
+                    .attr('aria-label', label)
                     .class(styles.panel)
                     .attr('data-slot', 'date-picker-content'),
                 )

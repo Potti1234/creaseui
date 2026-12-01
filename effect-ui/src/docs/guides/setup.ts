@@ -1,14 +1,15 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { CodeBlock } from '#components'
+import { dependencies } from '../../../package.json'
 import { docsRenderer, rendererChoices, rendererPath } from '../routes'
 import type { DocsGuide, DocsMessage } from '../types'
 import { exampleApplicationSource } from '../pages/source'
 
 const renderer = docsRenderer(import.meta.env.MODE)
 const registryUrl = `${window.location.origin}/.registry/{name}.json`
-const snapshot = '5ea1d77'
+export const effectInstallSpec = `effect@${dependencies.effect}`
 const setups = {
   tailwind: {
     name: 'Tailwind',
@@ -234,7 +235,7 @@ const starter = exampleApplicationSource({
 })
 
 const controlled = exampleApplicationSource({
-  imports: `import { UiSchema } from '@effect/ui'\n${appImports(true)}`,
+  imports: `import { UiSchema } from 'effect/ui'\n${appImports(true)}`,
   state: {
     declarations:
       'const Message = UiSchema.TaggedEnum({ SetOpen: { open: Schema.Boolean } })',
@@ -321,7 +322,7 @@ export const gettingStarted: DocsGuide = {
         ),
         h.p.children(
           setup.requirement,
-          ' Start with a Vite project and Node.js 22.12 or later. This guide uses Effect 4.1.5 and the Effect UI snapshot pinned by the catalog.',
+          ' Start with a Vite project and Node.js 22.12 or later. Use the Effect monorepo snapshot pinned by the catalog.',
         ),
       ),
       section(
@@ -329,14 +330,14 @@ export const gettingStarted: DocsGuide = {
         'install-dependencies',
         'Install dependencies',
         h.p.children(
-          'Install the Effect runtime, Effect UI, its UI kit, and the tooling for your renderer.',
+          'Install Effect, which includes Effect UI and the UI kit, and the tooling for your renderer.',
         ),
         code(
           h,
           'setup-runtime',
           'Install Effect UI',
           'bash',
-          `npm install effect@4.1.5 "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@${snapshot}" "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@${snapshot}"`,
+          `npm install "${effectInstallSpec}"`,
         ),
         code(
           h,

@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { DateTime, Schema } from 'effect'
 
 import { CalendarDate } from '../behaviors/calendar'
@@ -148,10 +148,9 @@ export const DateInput = <Msg, R = never>(
       id,
       'data-size': size,
       'data-slot': 'date-input-control',
-      'aria-invalid':
-        invalid === undefined
-          ? element.elementAttrs['aria-invalid']
-          : String(invalid),
+      ...(invalid === undefined
+        ? {}
+        : { 'aria-invalid': invalid ? 'true' : 'false' }),
       'aria-describedby': describedBy(),
     })
   const frame = (
@@ -246,9 +245,7 @@ export const DateInput = <Msg, R = never>(
                     (textFormat === undefined || textFormat === 'system_date'
                       ? 'YYYY-MM-DD'
                       : undefined),
-                  'aria-invalid': field.invalid
-                    ? 'true'
-                    : input.elementAttrs['aria-invalid'],
+                  ...(field.invalid ? { 'aria-invalid': 'true' } : {}),
                   'aria-describedby': describedBy(field.invalid),
                 }),
                 formatted,
@@ -357,7 +354,7 @@ export const DateInput = <Msg, R = never>(
         ),
         compact
           ? drawer
-              .portal(h.dialog.attr('data-slot', 'date-input-sheet'))
+              .portal(h.div.attr('data-slot', 'date-input-sheet'))
               ?.children(
                 drawer.backdrop(
                   h.div.style({
@@ -416,15 +413,18 @@ export const DateInput = <Msg, R = never>(
                       ),
                   ),
               )
-          : popover.portal(h.dialog.attr('aria-label', pickerLabel))?.children(
+          : popover.portal(h.div)?.children(
               popover.backdrop(h.div),
               popover.positioner(h.div).children(
                 popover
                   .popup(
-                    h.div.style(calendarPanelStyle).attrs({
-                      dir: direction,
-                      'data-slot': 'date-input-calendar-popover',
-                    }),
+                    h.div
+                      .attr('aria-label', pickerLabel)
+                      .style(calendarPanelStyle)
+                      .attrs({
+                        dir: direction,
+                        'data-slot': 'date-input-calendar-popover',
+                      }),
                   )
                   .children(picker),
               ),

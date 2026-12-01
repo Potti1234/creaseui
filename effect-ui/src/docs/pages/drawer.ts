@@ -1,5 +1,5 @@
-import { UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Button, Dialog, Drawer, Input, Label } from '#components'
@@ -367,7 +367,7 @@ const view =
 const source = exampleApplicationSource({
   imports: `import { Button, Drawer } from '@/ui/effect/ui'`,
   state: {
-    declarations: `import { UiSchema } from '@effect/ui'
+    declarations: `import { UiSchema } from 'effect/ui'
 const Message = UiSchema.TaggedEnum({
   ChangedOpen: { open: Schema.Boolean },
   ChangedGoal: { delta: Schema.Number },

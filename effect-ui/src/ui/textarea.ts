@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import {
   TextareaBehavior,
@@ -47,10 +47,9 @@ export const Textarea = <Msg, R = never>(
       .attrs({
         id,
         'aria-describedby': describedBy || undefined,
-        'aria-invalid':
-          invalid === undefined
-            ? element.elementAttrs['aria-invalid']
-            : String(invalid),
+        ...(invalid === undefined
+          ? {}
+          : { 'aria-invalid': invalid ? 'true' : 'false' }),
         'data-resize': resize,
       })
       .style({ resize }),

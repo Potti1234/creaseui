@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import {
   NativeSelectBehavior,
@@ -54,10 +54,9 @@ export const NativeSelect = <Msg, R = never>(
             id,
             'data-size': size,
             'aria-describedby': describedBy || undefined,
-            'aria-invalid':
-              invalid === undefined
-                ? element.elementAttrs['aria-invalid']
-                : String(invalid),
+            ...(invalid === undefined
+              ? {}
+              : { 'aria-invalid': invalid ? 'true' : 'false' }),
           }),
       }),
       h.span

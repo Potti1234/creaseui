@@ -1,5 +1,5 @@
-import { Command, UiSchema, type View } from '@effect/ui'
-import { Html, HtmlCommand } from '@effect/ui/html'
+import { Command, UiSchema, type View } from 'effect/ui'
+import { Html, HtmlCommand } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Button, Field, Form, Input, RadioGroup, Select } from '#components'

@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { PopoverBehavior } from '../behaviors/popover'
 
@@ -61,35 +61,30 @@ export const Popover = <Msg, R = never>(
           }),
           ...triggerOptions,
         }),
-        popover
-          .portal(h.dialog.attr('aria-label', ariaLabel))
-          ?.children(
-            popover.backdrop(h.div),
+        popover.portal(h.div)?.children(
+          popover.backdrop(h.div),
+          popover.positioner(h.div).children(
             popover
-              .positioner(h.div)
-              .children(
-                popover
-                  .popup(
-                    h.div
-                      .class(
-                        className
-                          ? `${styles.popup} ${className}`
-                          : styles.popup,
-                      )
-                      .attr('data-slot', 'popover-content'),
+              .popup(
+                h.div
+                  .attr('aria-label', ariaLabel)
+                  .class(
+                    className ? `${styles.popup} ${className}` : styles.popup,
                   )
-                  .children(
-                    title === undefined
-                      ? undefined
-                      : popover.title(h.h2.class(styles.title)).children(title),
-                    description === undefined
-                      ? undefined
-                      : popover
-                          .description(h.p.class(styles.description))
-                          .children(description),
-                    content,
-                  ),
+                  .attr('data-slot', 'popover-content'),
+              )
+              .children(
+                title === undefined
+                  ? undefined
+                  : popover.title(h.h2.class(styles.title)).children(title),
+                description === undefined
+                  ? undefined
+                  : popover
+                      .description(h.p.class(styles.description))
+                      .children(description),
+                content,
               ),
           ),
+        ),
       ),
   })

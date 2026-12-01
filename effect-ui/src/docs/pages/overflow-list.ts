@@ -1,5 +1,5 @@
-import { UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Badge, Button, MoreMenu, OverflowList } from '#components'
@@ -322,7 +322,7 @@ import './overflow-list.css'`,
 const renderer = docsRenderer(import.meta.env.MODE)
 const actionSource = (fixture: Fixture) =>
   exampleApplicationSource({
-    imports: `import { UiSchema } from '@effect/ui'
+    imports: `import { UiSchema } from 'effect/ui'
 import { Button, MoreMenu, OverflowList } from '@/ui/effect/${renderer === 'tailwind' ? 'ui' : renderer}'`,
     mainClassName: false,
     state: {

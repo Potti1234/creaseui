@@ -1,6 +1,6 @@
-import { Command, Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { Drawer } from '@effect/ui-kit'
+import { Command, Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import { Drawer } from 'effect/ui/kit'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 const Side = Schema.Literals(['left', 'right'])
@@ -202,7 +202,9 @@ export const SidebarBehavior = Html.component({
             .attrs({
               type: 'button',
               'aria-controls': `${p.props.id}-panel`,
-              'aria-expanded': String(model.mobile ? mobileOpen : open),
+              'aria-expanded': (model.mobile ? mobileOpen : open)
+                ? 'true'
+                : 'false',
             })
             .on('click', Message.Toggled()),
         ),

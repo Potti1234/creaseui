@@ -1,12 +1,12 @@
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import {
   Popover,
   PopoverEvents,
   PopoverDismissReason,
   PopoverOpenReason,
   PopoverProps,
-} from '@effect/ui-kit'
+} from 'effect/ui/kit'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 const FocusEvent = UiSchema.TaggedEnum({

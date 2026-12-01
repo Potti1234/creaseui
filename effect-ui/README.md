@@ -4,7 +4,7 @@ The [registry](registry.json) lists the installable components. The behaviors ca
 
 Run `npm --prefix effect-ui run migration:status` from the repository root to see which original catalog entries have an installable Effect UI component and standalone behavior. The report also lists known partial ports. Append `-- --check` to require full catalog coverage.
 
-This package uses Effect 4.1.5 and pins both Effect UI packages to snapshot `5ea1d77`. It has its own lockfile because the Foldkit application still requires Effect 4.0.0-rc.117.
+This package pins the Effect monorepo snapshot `855acf5`, which exports `effect/ui`, `effect/ui/html`, and `effect/ui/kit`. DevTools uses the matching snapshot. The legacy Foldkit application uses its own Effect version and lockfile.
 
 ## Preview locally
 

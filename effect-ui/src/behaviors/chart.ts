@@ -5,8 +5,8 @@ import type {
   XAXisOption,
   YAXisOption,
 } from 'echarts/types/dist/shared'
-import { Command, Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 let echartsPromise: Promise<typeof EChartsCore> | undefined

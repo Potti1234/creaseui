@@ -1,4 +1,4 @@
-import type { View } from '@effect/ui'
+import type { View } from 'effect/ui'
 
 export { NavigationMenuBehavior as TopNavBehavior } from './navigation-menu'
 

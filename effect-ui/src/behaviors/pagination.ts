@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 export type PaginationItem = number | 'start-ellipsis' | 'end-ellipsis'
 
@@ -118,7 +118,7 @@ export const PaginationBehavior = <Msg, R = never>(
       'aria-current':
         relation === undefined && target === page ? 'page' : undefined,
       'data-direction': relation,
-    }
+    } as const
     if (navigation.kind === 'link') {
       return h.a
         .class(styles.link)

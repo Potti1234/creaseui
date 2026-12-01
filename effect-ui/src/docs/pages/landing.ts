@@ -1,4 +1,4 @@
-import { UiSchema } from '@effect/ui'
+import { UiSchema } from 'effect/ui'
 
 import {
   areaGradient,
@@ -8,7 +8,7 @@ import {
   updateAnimation,
   valueAxis,
 } from '../../behaviors/chart'
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import {
@@ -85,7 +85,7 @@ const pill = (
           : 'bg-muted/70 text-foreground/75 hover:bg-muted hover:text-foreground'
       }`,
     )
-    .attrs({ type: 'button', 'aria-pressed': String(selected) })
+    .attrs({ type: 'button', 'aria-pressed': selected ? 'true' : 'false' })
     .on('click', () => message)
     .children(label)
 
@@ -456,7 +456,7 @@ const studio = (
                       .attrs({
                         type: 'button',
                         'aria-label': `Studio ${value}`,
-                        'aria-pressed': String(value === accent),
+                        'aria-pressed': value === accent ? 'true' : 'false',
                       })
                       .on('click', () => Message.SelectedAccent({ value }))
                       .children(

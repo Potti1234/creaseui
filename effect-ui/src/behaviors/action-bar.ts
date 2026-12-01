@@ -1,4 +1,4 @@
-import { Mount } from '@effect/ui'
+import { Mount } from 'effect/ui'
 import { Effect, Queue, Stream } from 'effect'
 
 export { ToolbarBehavior as ActionBarBehavior } from './toolbar'

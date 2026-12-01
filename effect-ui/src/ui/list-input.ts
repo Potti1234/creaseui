@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from '../behaviors/icon'
 import {
@@ -281,7 +281,7 @@ export const ListInput = <T, Msg, R = never>(
                                   type: 'button',
                                   'data-slot': 'list-input-reorder',
                                   'aria-label': `Reorder ${itemName} ${position + 1}`,
-                                  'aria-pressed': String(grabbed),
+                                  'aria-pressed': grabbed ? 'true' : 'false',
                                   'aria-describedby': `${id}-reorder-instructions`,
                                 })
                                 .disabled(unavailable || value.length < 2),

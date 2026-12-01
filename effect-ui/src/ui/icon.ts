@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 
 import { IconBehavior, type IconProps } from '../behaviors/icon'
 export {

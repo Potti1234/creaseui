@@ -1,6 +1,6 @@
-import { UiSchema } from '@effect/ui'
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 export const DocsLocation = Schema.Struct({

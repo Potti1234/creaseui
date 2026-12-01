@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { MapPopupBehavior, type MapPopupProps } from '../behaviors/map-popup'
 import { mapClasses, type MapClasses } from './map'
 

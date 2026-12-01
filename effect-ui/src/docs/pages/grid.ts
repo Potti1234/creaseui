@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { Card, Grid, GridSpan, ResizableGroup, Stat } from '#components'
 import {

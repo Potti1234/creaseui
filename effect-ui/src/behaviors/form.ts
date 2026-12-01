@@ -1,9 +1,9 @@
-import { Component, Mount, type View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Component, Mount, type View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 import { Effect } from 'effect'
 
-export { Form as FormBehavior } from '@effect/ui-kit'
-export type { FormEvents } from '@effect/ui-kit'
+export { Form as FormBehavior } from 'effect/ui/kit'
+export type { FormEvents } from 'effect/ui/kit'
 
 export const formControlIds = (id: string) => ({
   descriptionId: `${id}-description`,

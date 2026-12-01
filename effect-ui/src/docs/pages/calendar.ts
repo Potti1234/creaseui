@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Button, Calendar, RangeCalendar, TimeInput } from '#components'
@@ -216,7 +216,7 @@ const source = exampleApplicationSource({
 })`,
 })
 const timeSource = exampleApplicationSource({
-  imports: `import { UiSchema } from '@effect/ui'
+  imports: `import { UiSchema } from 'effect/ui'
 import { Calendar, TimeInput } from '@/ui/effect/ui'`,
   state: {
     declarations: `const Value = Schema.NullOr(Schema.String)

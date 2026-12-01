@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 import { Link, Text } from '#components'
 import { defineComponentDocs, type DocsExampleImplementation } from '../types'

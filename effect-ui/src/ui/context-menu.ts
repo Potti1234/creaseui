@@ -1,8 +1,13 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { ContextMenuBehavior } from '../behaviors/context-menu'
-import { MenuPopup, menuStyles, type MenuUiOptions } from './dropdown-menu'
+import {
+  MenuPopup,
+  menuItemsWithCheckedState,
+  menuStyles,
+  type MenuUiOptions,
+} from './dropdown-menu'
 
 type Options<Msg> = Parameters<typeof ContextMenuBehavior<Msg>>[1]
 
@@ -25,6 +30,13 @@ export const ContextMenu = <Msg, R = never>(
 ) =>
   ContextMenuBehavior(h, {
     ...options,
+    props: {
+      ...options.props,
+      items: menuItemsWithCheckedState(
+        options.props.items,
+        options.decorateItem,
+      ),
+    },
     view: menu =>
       h.div.attr('dir', options.direction).children(
         menu

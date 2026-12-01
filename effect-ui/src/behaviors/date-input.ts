@@ -1,13 +1,13 @@
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { DateField, Drawer, Popover } from '@effect/ui-kit'
-import type { DateFieldProps } from '@effect/ui-kit'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import { DateField, Drawer, Popover } from 'effect/ui/kit'
+import type { DateFieldProps } from 'effect/ui/kit'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 import { CalendarBehavior, CalendarDate } from './calendar'
 
 export { DateField as DateInputBehavior }
-export type { DateFieldEvents, DateFieldProps } from '@effect/ui-kit'
+export type { DateFieldEvents, DateFieldProps } from 'effect/ui/kit'
 
 export type SharedDateFormat =
   | 'date'

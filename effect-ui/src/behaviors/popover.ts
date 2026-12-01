@@ -1,5 +1,5 @@
-import { Html } from '@effect/ui/html'
-import { Popover, PopoverEvents, PopoverProps } from '@effect/ui-kit'
+import { Html } from 'effect/ui/html'
+import { Popover, PopoverEvents, PopoverProps } from 'effect/ui/kit'
 import { Schema } from 'effect'
 
 const Props = Schema.Struct({

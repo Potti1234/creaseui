@@ -1,6 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { Element } from '@effect/ui/html/Html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Badge, Button, Icon, Switch } from '#components'
@@ -58,7 +57,7 @@ const choices = <T extends string | number>(
             .class('studio-choice')
             .attrs({
               type: 'button',
-              'aria-pressed': String(item.value === current),
+              'aria-pressed': item.value === current ? 'true' : 'false',
             })
             .on('click', choose(item.value))
             .children(item.label),
@@ -169,7 +168,8 @@ export const LandingStudio = Html.component({
                         .attrs({
                           type: 'button',
                           'aria-label': `Studio ${color.label}`,
-                          'aria-pressed': String(color.value === model.color),
+                          'aria-pressed':
+                            color.value === model.color ? 'true' : 'false',
                         })
                         .on(
                           'click',
@@ -204,7 +204,7 @@ export const LandingStudio = Html.component({
                 ),
             ),
             h.div.class('landing-studio min-w-0').children(
-              new Element('style').children(css) as never,
+              new Html.Element('style').children(css) as never,
               h.div
                 .class(
                   'landing-studio-preview grid min-h-[420px] place-items-center rounded-2xl bg-muted/40 p-5 sm:p-10',

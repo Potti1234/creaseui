@@ -1,13 +1,13 @@
-import { Mount } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { OTPField, OTPFieldEvents, OTPFieldProps } from '@effect/ui-kit'
+import { Mount } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import { OTPField, OTPFieldEvents, OTPFieldProps } from 'effect/ui/kit'
 import { Effect, Queue, Redacted, Schema, Stream } from 'effect'
 
 export type {
   OTPFieldEvents,
   OTPFieldProps,
   OTPFieldValidationType,
-} from '@effect/ui-kit'
+} from 'effect/ui/kit'
 
 const Pattern = Schema.Struct({ source: Schema.String, flags: Schema.String })
 export type InputOtpPattern = typeof Pattern.Type

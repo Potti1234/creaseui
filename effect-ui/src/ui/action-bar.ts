@@ -1,5 +1,5 @@
-import { Mount, type View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { Mount, type View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import {
   ActionBarBehavior,

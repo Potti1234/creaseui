@@ -425,7 +425,7 @@ const openColorPicker = async (page: Page, trigger: Locator, touch = false) => {
       sample() {
         const current = document.getElementById(anchorId)
         const panel = current?.parentElement?.querySelector(
-          'dialog [data-slot="color-picker-content"]',
+          '[data-dialog-portal] [data-slot="color-picker-content"]',
         )
         if (current && panel) {
           const box = panel.getBoundingClientRect()
@@ -481,7 +481,9 @@ const openColorPicker = async (page: Page, trigger: Locator, touch = false) => {
 
   if (touch) await trigger.tap()
   else await trigger.click()
-  const panel = page.locator('dialog [data-slot="color-picker-content"]')
+  const panel = page.locator(
+    '[data-dialog-portal] [data-slot="color-picker-content"]',
+  )
   await panel.waitFor({ timeout: 5_000 })
   await page.waitForFunction(sample => sample.painted >= 2, frames, {
     timeout: 5_000,
@@ -1583,12 +1585,12 @@ const validateOverlayAnchor = async (
       const samples = []
       for (let index = 0; index < 10; index += 1) {
         await new Promise(resolve => requestAnimationFrame(resolve))
-        const portal = document.getElementById(
+        const popup = document.getElementById(
           element.getAttribute('aria-controls') ?? '',
         )
-        const positioner = portal?.querySelector(
-          `[data-slot="${popupSlot}"]`,
-        )?.parentElement
+        const positioner = popup?.matches(`[data-slot="${popupSlot}"]`)
+          ? popup.parentElement
+          : undefined
         const anchor = element.getBoundingClientRect()
         const bounds = positioner?.getBoundingClientRect()
         samples.push({

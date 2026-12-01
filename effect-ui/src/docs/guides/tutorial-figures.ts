@@ -1,5 +1,5 @@
-import { UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Badge, Button, CodeBlock, Icon } from '#components'
@@ -87,7 +87,7 @@ const selectedPanel = (
                 )
                 .attrs({
                   type: 'button',
-                  'aria-pressed': String(index === optionIndex),
+                  'aria-pressed': index === optionIndex ? 'true' : 'false',
                 })
                 .on('click', Selected.Picked({ index: optionIndex }))
                 .children(
@@ -553,7 +553,7 @@ export const TutorialStepper = Html.component({
               )
               .attrs({
                 type: 'button',
-                'aria-pressed': String(model.flow === index),
+                'aria-pressed': model.flow === index ? 'true' : 'false',
               })
               .on('click', Flow.ChangedFlow({ index }))
               .children(label),
@@ -571,7 +571,7 @@ export const TutorialStepper = Html.component({
               )
               .attrs({
                 type: 'button',
-                'aria-pressed': String(model.step === index),
+                'aria-pressed': model.step === index ? 'true' : 'false',
               })
               .on('click', Flow.ChangedStep({ index }))
               .children(
@@ -917,7 +917,8 @@ const OverrideQuiz = Html.component({
                     )
                     .attrs({
                       type: 'button',
-                      'aria-pressed': String(model[item.id] === owner),
+                      'aria-pressed':
+                        model[item.id] === owner ? 'true' : 'false',
                     })
                     .on('click', OwnerAnswers.Chosen({ id: item.id, owner }))
                     .children(label),
@@ -971,7 +972,7 @@ const RowWidth = Html.component({
               variant: model.compact === compact ? 'default' : 'outline',
               element: h.button.attr(
                 'aria-pressed',
-                String(model.compact === compact),
+                model.compact === compact ? 'true' : 'false',
               ),
               onPress: WidthChoice.Switched({ compact }),
             }).children(compact ? 'Chapter 5' : 'Chapter 4'),
@@ -1115,7 +1116,8 @@ const Placement = Html.component({
                               )
                               .attrs({
                                 type: 'button',
-                                'aria-pressed': String(selected === index),
+                                'aria-pressed':
+                                  selected === index ? 'true' : 'false',
                                 'aria-label':
                                   className +
                                   ' on ' +
@@ -1328,7 +1330,10 @@ const compareOptions = (
               ? 'bg-foreground text-background'
               : 'bg-background ring-1 ring-border',
           )
-          .attrs({ type: 'button', 'aria-pressed': String(index === active) })
+          .attrs({
+            type: 'button',
+            'aria-pressed': index === active ? 'true' : 'false',
+          })
           .on('click', choose(index))
           .children(value),
       ),

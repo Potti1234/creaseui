@@ -14,7 +14,7 @@ export const exampleApplicationSource = ({
     init: string
     update: string
   }>
-}>): string => `import { BrowserHost, Html } from '@effect/ui/html'
+}>): string => `import { BrowserHost, Html } from 'effect/ui/html'
 import { Effect, Layer, Schema } from 'effect'
 ${imports}${state === undefined ? '' : `\n\n${state.declarations}`}
 

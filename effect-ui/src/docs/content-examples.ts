@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import {
@@ -13,8 +13,8 @@ import {
 } from '#components'
 import type { DocsExample } from './types'
 
-const counter = `import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+const counter = `import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 const Message = UiSchema.TaggedEnum({

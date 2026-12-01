@@ -21,19 +21,17 @@
     "registry:build": "npx --yes shadcn@4.23.1 build registry.json --cwd .. --output effect-ui/.registry"
   },
   "dependencies": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@5ea1d77",
-    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@5ea1d77",
     "@pleat/core": "file:../packages/pleat-core",
     "@stylexjs/stylex": "^0.19.2",
     "chrono-node": "^2.10.2",
     "echarts": "6.1.0",
-    "effect": "4.1.5",
+    "effect": "https://pkg.pr.new/Effect-TS/effect/effect@855acf5",
     "embla-carousel": "8.6.0",
     "embla-carousel-autoplay": "^8.6.0",
     "maplibre-gl": "6.13.0"
   },
   "devDependencies": {
-    "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@5ea1d77",
+    "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/effect/@effect/ui-devtools@855acf5",
     "@fontsource-variable/inter": "^5.3.0",
     "@stylexjs/unplugin": "^0.19.2",
     "@tailwindcss/vite": "^4.3.1",

@@ -1,5 +1,5 @@
-import { UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 const Disclosure = Html.component({
@@ -189,7 +189,7 @@ export const MetadataListBehavior = <Msg, R = never>(
                   'data-slot': 'metadata-list-toggle',
                   type: 'button',
                   'aria-controls': contentId,
-                  'aria-expanded': String(expanded),
+                  'aria-expanded': expanded ? 'true' : 'false',
                 }),
               ).children(expanded ? lessLabel : moreLabel),
         ),

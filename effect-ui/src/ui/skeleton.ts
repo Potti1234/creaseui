@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { SkeletonBehavior, type SkeletonProps } from '../behaviors/skeleton'
 

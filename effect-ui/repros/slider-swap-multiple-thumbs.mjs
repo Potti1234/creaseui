@@ -1,8 +1,8 @@
-import { Mount } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { HtmlScene } from '@effect/ui/html/testing'
-import { Slider } from '@effect/ui-kit'
 import { Effect, Stream } from 'effect'
+import { Mount } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import { HtmlScene } from 'effect/ui/html/testing'
+import { Slider } from 'effect/ui/kit'
 
 // HtmlScene matches an issued mount by name. Supply the values the pointer
 // stream would send after grabbing a thumb and moving it in one event.

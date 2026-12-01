@@ -1,4 +1,4 @@
-import { Mount } from '@effect/ui'
+import { Mount } from 'effect/ui'
 import { Effect, Schema, Stream } from 'effect'
 
 export {
@@ -7,7 +7,7 @@ export {
   ToastProviderProps,
   type ToastData,
   type ToastItem,
-} from '@effect/ui-kit'
+} from 'effect/ui/kit'
 
 const SwipeDirection = Schema.Literals(['left', 'right', 'start', 'end'])
 type Swipe = {

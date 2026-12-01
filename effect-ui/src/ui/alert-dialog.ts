@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { AlertDialogBehavior } from '../behaviors/alert-dialog'
 
@@ -69,7 +69,7 @@ export const AlertDialog = <Msg, R = never>(
     view: alert =>
       h.div(
         trigger === undefined ? undefined : alert.trigger(trigger),
-        alert.portal(h.dialog.attr('data-slot', 'alert-dialog'))?.children(
+        alert.portal(h.div.attr('data-slot', 'alert-dialog'))?.children(
           alert.backdrop(h.div.class(styles.backdrop)),
           alert.viewport(h.div.class(styles.viewport)).children(
             alert

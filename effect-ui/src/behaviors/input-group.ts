@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 export type InputGroupAlignment =
   | 'inline-start'
@@ -17,7 +17,7 @@ type Input<Msg, R> = Html.VoidElement<
   HTMLInputElement,
   'input'
 >
-type Textarea<Msg, R> = Html.Element<
+type Textarea<Msg, R> = Html.VoidElement<
   Msg,
   R,
   Html.EventsOf<'textarea'>,

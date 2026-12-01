@@ -1,4 +1,4 @@
-import type { View } from '@effect/ui'
+import type { View } from 'effect/ui'
 
 import { Markdown } from '#components'
 import {

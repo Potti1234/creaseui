@@ -1,8 +1,8 @@
-import { Html } from '@effect/ui/html'
-import { Tooltip, TooltipEvents, TooltipProps } from '@effect/ui-kit'
+import { Html } from 'effect/ui/html'
+import { Tooltip, TooltipEvents, TooltipProps } from 'effect/ui/kit'
 import { Schema } from 'effect'
 
-export { TooltipProvider } from '@effect/ui-kit'
+export { TooltipProvider } from 'effect/ui/kit'
 
 const Props = Schema.Struct({
   ...TooltipProps.fields,

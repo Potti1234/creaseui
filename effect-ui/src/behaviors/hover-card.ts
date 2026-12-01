@@ -1,9 +1,5 @@
-import { Html } from '@effect/ui/html'
-import {
-  PreviewCard,
-  PreviewCardEvents,
-  PreviewCardProps,
-} from '@effect/ui-kit'
+import { Html } from 'effect/ui/html'
+import { PreviewCard, PreviewCardEvents, PreviewCardProps } from 'effect/ui/kit'
 import { Schema } from 'effect'
 
 export { FocusPopoverBehavior as HoverCardButtonBehavior } from './focus-popover'

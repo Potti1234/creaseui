@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from '../behaviors/icon'
 import { SidebarBehavior } from '../behaviors/sidebar'
@@ -130,10 +130,11 @@ const slots = <Msg>(h: Html.H<Msg>, styles: Classes, iconOnly: boolean) => {
         'data-variant': variant,
         'data-size': size,
         'aria-disabled': disabled ? 'true' : undefined,
-        'aria-expanded': expanded === undefined ? undefined : String(expanded),
+        'aria-expanded':
+          expanded === undefined ? undefined : expanded ? 'true' : 'false',
         'aria-label': iconOnly ? label : undefined,
         title: iconOnly ? label : undefined,
-      }
+      } as const
       const content = [
         icon === undefined
           ? iconOnly
@@ -163,7 +164,8 @@ const slots = <Msg>(h: Html.H<Msg>, styles: Classes, iconOnly: boolean) => {
             .attrs({
               ...attributes,
               type: 'button',
-              'aria-pressed': active === undefined ? undefined : String(active),
+              'aria-pressed':
+                active === undefined ? undefined : active ? 'true' : 'false',
             })
             .disabled(disabled === true)
             .on('click', () => onSelect)
@@ -336,7 +338,7 @@ export const Sidebar = <Msg, R = never>(
             ),
           sidebar.mobile
             ? sidebar.drawer
-                .portal(h.dialog.attr('data-slot', 'sidebar-mobile'))
+                .portal(h.div.attr('data-slot', 'sidebar-mobile'))
                 ?.children(
                   sidebar.drawer.backdrop(h.div.class(styles.backdrop)),
                   sidebar.drawer

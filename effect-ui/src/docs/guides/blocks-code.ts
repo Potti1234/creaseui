@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { CodeBlock, Icon } from '#components'
 import appShell from '../../../../src/demo/blocks/app-shell.ts?raw'
@@ -153,7 +153,7 @@ export const BlockSourcePanel = (
                     .attrs({
                       type: 'button',
                       title: path.slice(5),
-                      'aria-pressed': String(path === file),
+                      'aria-pressed': path === file ? 'true' : 'false',
                       'data-code-file': path,
                     })
                     .on(

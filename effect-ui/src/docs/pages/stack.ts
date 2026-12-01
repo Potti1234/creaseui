@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { Avatar, Badge, Button, HStack, StackItem, VStack } from '#components'
 import {

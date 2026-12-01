@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { parseDate } from 'chrono-node'
 import { Schema } from 'effect'
 
@@ -253,7 +253,7 @@ const datePickerSource = `DatePicker(h, {
   },
 })`
 const source = exampleApplicationSource({
-  imports: `import { UiSchema } from '@effect/ui'
+  imports: `import { UiSchema } from 'effect/ui'
 import { DatePicker } from '@/ui/effect/ui'`,
   state: {
     declarations: `const today = new Date().toISOString().slice(0, 10)
@@ -266,7 +266,7 @@ const Message = UiSchema.TaggedEnum({ Picked: { value: Schema.NullOr(Schema.Stri
   body: datePickerSource,
 })
 const timeSource = exampleApplicationSource({
-  imports: `import { UiSchema } from '@effect/ui'
+  imports: `import { UiSchema } from 'effect/ui'
 import { DatePicker, TimeInput } from '@/ui/effect/ui'`,
   state: {
     declarations: `const today = new Date().toISOString().slice(0, 10)

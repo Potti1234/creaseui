@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Accordion, Card } from '#components'
@@ -195,7 +195,7 @@ const renderAccordion = <Msg>(
 const fixtureSource = (
   fixture: Fixture,
   body: string,
-) => `import { BrowserHost, Html } from '@effect/ui/html'
+) => `import { BrowserHost, Html } from 'effect/ui/html'
 import { Effect, Layer, Schema } from 'effect'
 import { Accordion } from '@/ui/effect/ui/accordion'${fixture.title === 'Card' ? "\nimport { Card } from '@/ui/effect/ui/card'" : ''}
 

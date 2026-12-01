@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { TokenBehavior, type TokenProps } from '../behaviors/token'
 
 const tailwind = {

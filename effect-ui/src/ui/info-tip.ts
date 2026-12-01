@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { InfoTipBehavior, type InfoTipProps } from '../behaviors/info-tip'
 

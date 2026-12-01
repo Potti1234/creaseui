@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { Button, Icon, Kbd, Tooltip } from '#components'
 import {

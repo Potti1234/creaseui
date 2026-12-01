@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { EChart, Icon } from '#components'
 import {
@@ -4983,7 +4983,8 @@ const blocksGuide: DocsGuide = {
               .key(category)
               .attrs({
                 type: 'button',
-                'aria-pressed': String(category === selectedCategory),
+                'aria-pressed':
+                  category === selectedCategory ? 'true' : 'false',
               })
               .on('click', () =>
                 DocsMessage.SelectedBlockCategory({ category }),

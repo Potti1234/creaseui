@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import {
   TopNavBehavior,
@@ -77,7 +77,8 @@ export const TopNav = <Msg, R = never>(
   renderDropdown: typeof DropdownMenu = DropdownMenu,
   renderPopover: typeof Popover = Popover,
 ) =>
-  TopNavBehavior(h, {
+  TopNavBehavior<Msg, R>(h, {
+    props: { value: null },
     key: key ?? label,
     view: nav => {
       const text = (
@@ -257,7 +258,11 @@ export const TopNav = <Msg, R = never>(
                 ...attrs,
                 type: 'button',
                 'aria-pressed':
-                  entry.active === undefined ? undefined : String(entry.active),
+                  entry.active === undefined
+                    ? undefined
+                    : entry.active
+                      ? 'true'
+                      : 'false',
               })
               .disabled(entry.disabled === true)
               .on('click', () => entry.onSelect)

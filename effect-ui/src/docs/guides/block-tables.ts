@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Badge, Button, DataGrid, DataTable, Icon } from '#components'
@@ -29,7 +29,7 @@ const directionButton = (h: Html.H<Message>, rtl: boolean) =>
   })
     .attrs({
       'aria-label': `Switch to ${rtl ? 'LTR' : 'RTL'} layout`,
-      'aria-pressed': String(rtl),
+      'aria-pressed': rtl ? 'true' : 'false',
     })
     .children(Icon(h, { name: 'languages', size: 'sm' }), rtl ? 'RTL' : 'LTR')
 

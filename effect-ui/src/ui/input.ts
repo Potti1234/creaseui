@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { InputBehavior } from '../behaviors/input'
 
@@ -44,7 +44,7 @@ export const Input = <Msg, R = never>(
       id,
       'data-slot': 'input',
       'aria-describedby': describedBy || undefined,
-      'aria-invalid': invalid ? 'true' : element.elementAttrs['aria-invalid'],
+      ...(invalid ? { 'aria-invalid': 'true' } : {}),
       readonly: readOnly ? '' : element.elementAttrs.readonly,
     }),
   })

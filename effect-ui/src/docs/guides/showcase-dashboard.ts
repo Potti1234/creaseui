@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Badge, Button, DataTable } from '#components'
@@ -77,7 +77,7 @@ export const ShowcaseDashboard = Html.component({
                 size: 'sm',
                 onPress: Message.SelectedView({ view }),
               })
-                .attr('aria-pressed', String(view === model.view))
+                .attr('aria-pressed', view === model.view ? 'true' : 'false')
                 .children(view),
             ),
           ),

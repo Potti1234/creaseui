@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import {
   DrawerBehavior,
@@ -278,7 +278,7 @@ export const drawerView = <Msg, R>(
     swipeArea?.(drawer),
     drawer
       .portal(
-        h.dialog
+        h.div
           .attr('data-slot', slot)
           .style(nonModal ? { pointerEvents: 'none' } : {}),
       )

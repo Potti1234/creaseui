@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { Html, HtmlServer } from '@effect/ui/html'
-import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing'
-import { TestHost } from '@effect/ui/testing'
+import { Html, HtmlServer } from 'effect/ui/html'
+import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
+import { TestHost } from 'effect/ui/testing'
 import { Effect, Schema } from 'effect'
 
 import { constrainLightboxPose } from '../src/behaviors/lightbox'

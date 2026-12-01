@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { CodeBlock, Markdown } from '#components'
 import { behaviors as foldkitBehaviors } from '../../../../src/docs/generated-behavior-docs'
@@ -13,7 +13,7 @@ type Reference = {
 
 const references: Readonly<Record<string, Reference>> = {
   'roving-focus': {
-    api: 'ListNavigation from @effect/ui-kit',
+    api: 'ListNavigation from effect/ui/kit',
     components: ['tabs', 'toolbar', 'radio-group'],
     explanation:
       'Give the composite one tab stop and let arrow keys move between its items. Use the kit part builders to attach focus attributes and navigation handlers.',
@@ -24,13 +24,13 @@ const references: Readonly<Record<string, Reference>> = {
       'The Data Grid behavior coordinates the active row and column with its visible window. Grid focus is available through the Data Grid behavior item.',
   },
   typeahead: {
-    api: 'Typeahead from @effect/ui-kit',
+    api: 'Typeahead from effect/ui/kit',
     components: ['select', 'dropdown-menu', 'tree-list'],
     explanation:
       'Typeahead collects sequential key presses for matching labels. The kit Select and menu parts apply the match to the currently available options.',
   },
   parts: {
-    api: 'Html.component from @effect/ui/html',
+    api: 'Html.component from effect/ui/html',
     components: ['accordion', 'popover'],
     explanation:
       'Define headless parts with p.part inside a component. Attach the returned functions to native element builders. Use p.child to compose another behavior and forward its events.',
@@ -46,13 +46,13 @@ const references: Readonly<Record<string, Reference>> = {
       'Keep committed values in the parent for a controlled view. Each behavior emits its requested change for the parent to accept, reject, or persist.',
   },
   listbox: {
-    api: 'Select from @effect/ui-kit',
+    api: 'Select from effect/ui/kit',
     components: ['select', 'multi-selector'],
     explanation:
       'Apply the headless item builder to each option. The kit tracks the active option, selected values, keyboard movement, and form contribution.',
   },
   'anchored-listbox': {
-    api: 'Select and Combobox from @effect/ui-kit',
+    api: 'Select and Combobox from effect/ui/kit',
     components: ['select', 'combobox', 'multi-selector'],
     explanation:
       'The trigger and option list use the same behavior instance. The positioner anchors the list and reacts to the available space.',
@@ -63,7 +63,7 @@ const references: Readonly<Record<string, Reference>> = {
       'The grid behavior owns the current selection rectangle. It extends the range when navigating with Shift or dragging across cells.',
   },
   virtualizer: {
-    api: 'VirtualList from @effect/ui-kit',
+    api: 'VirtualList from effect/ui/kit',
     components: ['data-grid'],
     explanation:
       'Render a visible window while preserving scrolling and item identity. The CreaseUI Data Grid implements virtualization together with row and column focus.',
@@ -74,61 +74,61 @@ const references: Readonly<Record<string, Reference>> = {
       'The Message Scroller behavior follows the latest message while the reader is near the bottom and exposes a control for returning to the newest entry.',
   },
   popup: {
-    api: 'Popover from @effect/ui-kit',
+    api: 'Popover from effect/ui/kit',
     components: ['popover', 'dropdown-menu', 'hover-card'],
     explanation:
       'Compose a trigger, portal, positioner, and visible popup. Place the panel content in the popup part so the kit can coordinate focus, dismissal, and positioning.',
   },
   'popup-behavior': {
-    api: 'Popover from @effect/ui-kit',
+    api: 'Popover from effect/ui/kit',
     components: ['popover', 'select', 'combobox'],
     explanation:
       'The kit owns trigger identity, popup placement, and dismissal. The CreaseUI Popover adapter can hold local open state or expose it to a parent.',
   },
   modal: {
-    api: 'Dialog and Drawer from @effect/ui-kit',
+    api: 'Dialog and Drawer from effect/ui/kit',
     components: ['dialog', 'alert-dialog', 'drawer', 'sheet'],
     explanation:
       'Supply a title and description and use the kit portal and popup parts. The behavior manages modal focus, Escape and pointer dismissal, and focus restoration.',
   },
   portal: {
-    api: 'Dialog and Popover from @effect/ui-kit',
+    api: 'Dialog and Popover from effect/ui/kit',
     components: ['dialog', 'popover'],
     explanation:
       'The portal part owns the outer top-layer element. Apply panel styling and content to the inner popup part.',
   },
   'popup-controller': {
-    api: 'Popover from @effect/ui-kit',
+    api: 'Popover from effect/ui/kit',
     components: ['popover', 'dialog'],
     explanation:
       'Set controlled open state in props and map requested open or close events into parent messages. The adapter also supports default open state for local disclosure.',
   },
   'hover-intent': {
-    api: 'PreviewCard and Tooltip from @effect/ui-kit',
+    api: 'PreviewCard and Tooltip from effect/ui/kit',
     components: ['hover-card', 'tooltip', 'info-tip'],
     explanation:
       'Hover delay and close delay remain attached to the trigger. Hover Card and Info Tip also support keyboard focus on button triggers.',
   },
   layer: {
-    api: 'Dialog and Popover from @effect/ui-kit',
+    api: 'Dialog and Popover from effect/ui/kit',
     components: ['dialog', 'popover', 'sheet'],
     explanation:
       'The kit portal handles the top layer. Use the kit overlay parts in their documented order so nested overlays dismiss and restore focus in sequence.',
   },
   position: {
-    api: 'Positioning from @effect/ui-kit',
+    api: 'Positioning from effect/ui/kit',
     components: ['popover', 'tooltip', 'dropdown-menu'],
     explanation:
       'Pass side, alignment, and offsets through the kit props. Positioner parts expose the resolved side and alignment for styling.',
   },
   disclosure: {
-    api: 'Collapsible and Accordion from @effect/ui-kit',
+    api: 'Collapsible and Accordion from effect/ui/kit',
     components: ['collapsible', 'accordion'],
     explanation:
       'Use the trigger and panel parts to link controls and content. The CreaseUI adapters support both local defaults and controlled open state.',
   },
   'drag-and-drop': {
-    api: 'FileDrop from @effect/ui-kit',
+    api: 'FileDrop from effect/ui/kit',
     components: ['file-input', 'transfer-list', 'tree-list'],
     explanation:
       'File Drop validates an incoming file batch and emits accepted or rejected events. Transfer List and Tree List use their own drag and keyboard reordering behaviors.',
@@ -159,13 +159,13 @@ const references: Readonly<Record<string, Reference>> = {
       'Swipe Actions provides a foreground row and revealed action controls. Drawer and Toast use the gesture behavior appropriate to their overlays.',
   },
   'hold-repeat': {
-    api: 'NumberField from @effect/ui-kit',
+    api: 'NumberField from effect/ui/kit',
     components: ['number-input'],
     explanation:
       'The Number Field increment and decrement parts provide repeated stepping while pressed. Supply bounds, step size, and the accessible input label.',
   },
   findable: {
-    api: 'Collapsible and Accordion from @effect/ui-kit',
+    api: 'Collapsible and Accordion from effect/ui/kit',
     components: ['collapsible', 'accordion'],
     explanation:
       'Set hiddenUntilFound when collapsed content should remain available to browser Find in Page.',
@@ -176,19 +176,19 @@ const references: Readonly<Record<string, Reference>> = {
       'The inline editor tracks its current draft and lets the parent decide how to apply a committed edit. The grid applies the same distinction between navigation and editing.',
   },
   'file-drop': {
-    api: 'FileDrop from @effect/ui-kit',
+    api: 'FileDrop from effect/ui/kit',
     components: ['file-input'],
     explanation:
       'Attach the root and trigger parts for file selection and drop. The CreaseUI adapter adds file count and size limits and can mirror approved files in a named multipart form control.',
   },
   announce: {
-    api: 'Toast from @effect/ui-kit',
+    api: 'Toast from effect/ui/kit',
     components: ['toast'],
     explanation:
       'Use the Toast provider for status announcements. The kit owns the announcement region and updates it as notifications change.',
   },
   'avoid-keyboard': {
-    api: 'VirtualKeyboard from @effect/ui-kit',
+    api: 'VirtualKeyboard from effect/ui/kit',
     components: ['avoid-keyboard'],
     explanation:
       'Use Avoid Keyboard to keep affected UI above the on-screen keyboard. Browser viewport behavior affects which geometry is available.',

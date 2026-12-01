@@ -1,5 +1,5 @@
-import { Command, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Button, DataTable, Dialog, Input } from '#components'
@@ -315,7 +315,7 @@ const view =
 const source = (kind: string) => {
   const editable = kind === 'actions' || kind === 'bulk'
   return exampleApplicationSource({
-    imports: `import { Command${editable ? ', UiSchema' : ''} } from '@effect/ui'
+    imports: `import { Command${editable ? ', UiSchema' : ''} } from 'effect/ui'
 import { ${editable ? 'Button, DataTable, Dialog, Input' : 'DataTable'} } from '@/ui/effect/ui'
 import {
   applyBulkValue, DataTableEvents, DataTableState, downloadRowsCsv,

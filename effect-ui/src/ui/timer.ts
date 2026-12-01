@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { TimerBehavior } from '../behaviors/timer'
 import { TextBehavior, type TextProps } from '../behaviors/text'

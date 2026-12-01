@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import {
@@ -189,7 +189,7 @@ const SidebarToggle = Html.component({
           .class(
             'flex h-8 w-full items-center gap-2 rounded-md p-2 text-start text-sm hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring',
           )
-          .attrs({ type: 'button', 'aria-pressed': String(checked) })
+          .attrs({ type: 'button', 'aria-pressed': checked ? 'true' : 'false' })
           .on('click', ToggleMessage.Toggled())
           .children(
             h.span

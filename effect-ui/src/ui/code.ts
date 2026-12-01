@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 
 import { CodeBehavior, type CodeProps } from '../behaviors/code'
 

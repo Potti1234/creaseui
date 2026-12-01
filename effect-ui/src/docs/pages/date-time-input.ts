@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { DateTimeInput } from '#components'
@@ -129,7 +129,7 @@ const view =
 
 const dateTimeSource = (suggestions = false) =>
   exampleApplicationSource({
-    imports: `import { UiSchema } from '@effect/ui'
+    imports: `import { UiSchema } from 'effect/ui'
 import { DateTimeInput } from '@/ui/effect/ui'`,
     state: {
       declarations: `const Value = Schema.NullOr(Schema.String)

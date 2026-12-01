@@ -1,5 +1,5 @@
-import { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { BannerBehavior } from '../behaviors/banner'
 import { IconBehavior, type IconName } from '../behaviors/icon'

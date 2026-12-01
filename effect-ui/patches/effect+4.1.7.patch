@@ -1,14 +1,13 @@
-diff --git a/node_modules/@effect/ui-kit/dist/Slider.js b/node_modules/@effect/ui-kit/dist/Slider.js
-index d26025b..22e5d35 100644
---- a/node_modules/@effect/ui-kit/dist/Slider.js
-+++ b/node_modules/@effect/ui-kit/dist/Slider.js
-@@ -192,6 +192,17 @@ const collide = (s, initial, index, next) => {
+diff --git a/node_modules/effect/dist/ui/kit/Slider.js b/node_modules/effect/dist/ui/kit/Slider.js
+index b07ecb9..123a028 100644
+--- a/node_modules/effect/dist/ui/kit/Slider.js
++++ b/node_modules/effect/dist/ui/kit/Slider.js
+@@ -360,6 +360,16 @@ const collide = (s, initial, index, next) => {
        index
      };
    }
 +  if (s.collision === "swap" && s.gap === 0) {
-+    // A pointer update can cross several neighbours. Reinsert only the
-+    // dragged value so every crossed thumb keeps its value.
++    // Move only the dragged value when a pointer update crosses several thumbs.
 +    const swapped = values.slice();
 +    swapped.splice(index, 1);
 +    let target = index;
@@ -20,17 +19,16 @@ index d26025b..22e5d35 100644
    const candidate = values.slice();
    const previous = values[index - 1];
    const following = values[index + 1];
-diff --git a/node_modules/@effect/ui-kit/src/Slider.ts b/node_modules/@effect/ui-kit/src/Slider.ts
-index d24adc8..1c83597 100644
---- a/node_modules/@effect/ui-kit/src/Slider.ts
-+++ b/node_modules/@effect/ui-kit/src/Slider.ts
-@@ -454,6 +454,17 @@ const collide = (
+diff --git a/node_modules/effect/src/ui/kit/Slider.ts b/node_modules/effect/src/ui/kit/Slider.ts
+index 4e2fe42..ad7ef24 100644
+--- a/node_modules/effect/src/ui/kit/Slider.ts
++++ b/node_modules/effect/src/ui/kit/Slider.ts
+@@ -442,6 +442,16 @@ const collide = (
    if (s.collision === "push") {
      return { values: pushed(s, values, index, next), index }
    }
 +  if (s.collision === "swap" && s.gap === 0) {
-+    // A pointer update can cross several neighbours. Reinsert only the
-+    // dragged value so every crossed thumb keeps its value.
++    // Move only the dragged value when a pointer update crosses several thumbs.
 +    const swapped = values.slice()
 +    swapped.splice(index, 1)
 +    let target = index

@@ -174,7 +174,7 @@ const bodies: Record<HeadingExampleKind, string> = {
 
 const sourceFor = (
   kind: HeadingExampleKind,
-) => `import { BrowserHost, Html } from '@effect/ui/html'
+) => `import { BrowserHost, Html } from 'effect/ui/html'
 import { Effect, Layer, Schema } from 'effect'
 import { ${kind === 'cardGrid' ? 'Card, Heading, Text' : kind === 'pageHierarchy' ? 'Heading, Text' : 'Heading'} } from '@/ui/effect/ui'
 import './heading.css'

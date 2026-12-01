@@ -1,7 +1,7 @@
 /// <reference path="./map-assets.d.ts" />
 
 import { Effect, Queue, Schema as S, Stream } from 'effect'
-import { Mount, UiSchema } from '@effect/ui'
+import { Mount, UiSchema } from 'effect/ui'
 import type {
   Map as MapLibreMap,
   MapMouseEvent,

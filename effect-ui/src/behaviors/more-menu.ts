@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { MenuItem } from '@effect/ui-kit'
+import type { View } from 'effect/ui'
+import type { MenuItem } from 'effect/ui/kit'
 
 export { DropdownMenuBehavior as MoreMenuBehavior } from './dropdown-menu'
 

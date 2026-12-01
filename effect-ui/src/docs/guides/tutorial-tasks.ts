@@ -1,5 +1,5 @@
-import { Command as EffectCommand, UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command as EffectCommand, UiSchema, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 
 import {
@@ -679,9 +679,10 @@ export const TutorialTasks = Html.component({
                       )
                       .attrs({
                         type: 'button',
-                        'aria-pressed': String(
-                          model.storageFails === option.fails,
-                        ),
+                        'aria-pressed':
+                          model.storageFails === option.fails
+                            ? 'true'
+                            : 'false',
                       })
                       .on(
                         'click',
@@ -786,7 +787,7 @@ export const TutorialTasks = Html.component({
                                 )
                                 .attrs({
                                   type: 'button',
-                                  'aria-expanded': String(open),
+                                  'aria-expanded': open ? 'true' : 'false',
                                   'aria-label':
                                     (open ? 'Collapse ' : 'Expand ') +
                                     STATUS_LABEL[status],

@@ -1,7 +1,6 @@
-import { Command, Component, Mount, Subscription, type View } from '@effect/ui'
-import type { Html as HtmlTypes } from '@effect/ui/html'
-import { BrowserHost, Html, HtmlSubscription } from '@effect/ui/html'
-import { Element as HtmlElement } from '@effect/ui/html/Html'
+import { Command, Component, Mount, Subscription, type View } from 'effect/ui'
+import type { Html as HtmlTypes } from 'effect/ui/html'
+import { BrowserHost, Html, HtmlSubscription } from 'effect/ui/html'
 import { Effect, Layer, Option, Queue, Schema, Stream } from 'effect'
 
 import { CodeBlock, Icon } from '#components'
@@ -1446,7 +1445,7 @@ const createPageDom = (
               attrs: {
                 type: 'button',
                 'data-create-customizer-toggle': '',
-                'aria-expanded': String(mobileCustomizerOpen),
+                'aria-expanded': mobileCustomizerOpen ? 'true' : 'false',
                 'aria-controls': 'create-customizer',
               },
               children: [mobileCustomizerOpen ? 'Close theme' : 'Theme'],
@@ -1513,7 +1512,7 @@ const createPageDom = (
 const createPreviewTheme = (config: CreateConfig) =>
   `${fontImports(config)}\n${presetCss(config)}`
 const createThemeStyle = (presetCode: string) =>
-  new HtmlElement('style').children(
+  new Html.Element('style').children(
     createPreviewTheme(createConfig(presetCode)),
   )
 
@@ -1523,7 +1522,7 @@ const createSiteThemeStyle = (presetCode: string) => {
     '.create-board-theme',
     '.effect-docs',
   )
-  return new HtmlElement('style').children(`${fontImports(config)}\n${css}`)
+  return new Html.Element('style').children(`${fontImports(config)}\n${css}`)
 }
 
 const blockCategoryCount = (category: string) =>
@@ -1576,7 +1575,7 @@ const transformBlocksNode = (
   let { attrs, className } = node
   if (buttonCategory !== undefined) {
     const selected = buttonCategory === category
-    attrs = { ...attrs, 'aria-pressed': String(selected) }
+    attrs = { ...attrs, 'aria-pressed': selected ? 'true' : 'false' }
     className =
       (className ?? '')
         .replace(' bg-foreground text-background', '')
@@ -5161,7 +5160,7 @@ const docsHost =
     ? app.pipe(
         Layer.provide(
           (await import('@effect/ui-devtools')).DevTools.layer({
-            position: 'BottomRight',
+            position: 'BottomLeft',
             webMcp: false,
           }),
         ),

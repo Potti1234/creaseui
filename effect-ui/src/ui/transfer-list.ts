@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from '../behaviors/icon'
 import {
@@ -212,7 +212,9 @@ export const TransferList = <Msg, R = never>(
                                       type: 'button',
                                       'data-slot': 'transfer-list-reorder',
                                       'aria-label': `Reorder ${item.label}`,
-                                      'aria-pressed': String(grabbed),
+                                      'aria-pressed': grabbed
+                                        ? 'true'
+                                        : 'false',
                                       'aria-describedby': instructions,
                                       title: !canReorder
                                         ? item.disabledMessage

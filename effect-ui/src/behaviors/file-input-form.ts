@@ -1,11 +1,11 @@
-import { Command, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import {
   FileDrop,
   FileDropEvents,
   FileDropProps,
   FileDropRejectReason,
-} from '@effect/ui-kit'
+} from 'effect/ui/kit'
 import { Effect, Schema } from 'effect'
 
 const FileArray = Schema.Array(

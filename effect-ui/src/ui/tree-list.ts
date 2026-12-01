@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from '../behaviors/icon'
 import { TreeListBehavior, type TreeListNode } from '../behaviors/tree-list'
@@ -163,9 +163,17 @@ export const TreeList = <Msg, R = never>(
                 tabindex: tree.focused === node.id ? '0' : '-1',
                 'data-slot': 'tree-list-item',
                 'data-grabbed': grabbed ? '' : undefined,
-                'aria-expanded': branch ? String(row.expanded) : undefined,
+                'aria-expanded': branch
+                  ? row.expanded
+                    ? 'true'
+                    : 'false'
+                  : undefined,
                 'aria-selected':
-                  node.isSelected === undefined ? undefined : String(selected),
+                  node.isSelected === undefined
+                    ? undefined
+                    : selected
+                      ? 'true'
+                      : 'false',
                 'aria-disabled': disabled ? 'true' : undefined,
                 'aria-level': String(row.depth),
                 'aria-posinset': String(row.position),

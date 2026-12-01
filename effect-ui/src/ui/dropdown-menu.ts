@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { Icon } from './icon'
 import {
@@ -57,6 +57,21 @@ export type MenuUiOptions<Msg, R = never> = {
   readonly decorateItem?: (item: MenuItem) => MenuAppearance<Msg, R>
   readonly groupLabel?: (group: string) => string
 }
+
+export const menuItemsWithCheckedState = <Msg, R>(
+  items: readonly MenuItem[],
+  decorateItem: MenuUiOptions<Msg, R>['decorateItem'],
+): readonly MenuItem[] =>
+  decorateItem === undefined
+    ? items
+    : items.map(item => {
+        const appearance = decorateItem(item)
+        if (appearance.kind === 'checkbox')
+          return { ...item, checked: appearance.checked }
+        if (appearance.kind === 'radio')
+          return { ...item, checked: appearance.selectedValue === item.value }
+        return item
+      })
 
 export const menuStyles = {
   contextTrigger:
@@ -125,22 +140,20 @@ export const MenuPopup = <Msg, R = never>(
     const element = h.div.class(styles.item).attrs(attrs)
     const config = { element, value, closeOnClick: visual.closeOnClick }
     if (visual.kind === 'checkbox') {
-      return parts
-        .checkboxItem({ ...config, checked: visual.checked })
-        .children(
-          parts
-            .checkboxItemIndicator({
-              element: marker,
-              value,
-              keepMounted: true,
-            })
-            ?.children(
-              visual.checked
-                ? Icon(h, { name: 'check', size: 'sm', className: 'size-4' })
-                : '',
-            ),
-          ...content,
-        )
+      return parts.checkboxItem(config).children(
+        parts
+          .checkboxItemIndicator({
+            element: marker,
+            value,
+            keepMounted: true,
+          })
+          ?.children(
+            visual.checked
+              ? Icon(h, { name: 'check', size: 'sm', className: 'size-4' })
+              : '',
+          ),
+        ...content,
+      )
     }
     if (visual.kind === 'radio') {
       return parts
@@ -179,9 +192,7 @@ export const MenuPopup = <Msg, R = never>(
   const renderGroup = (entries: typeof decorated) => {
     const radio = entries.find(entry => entry.visual.kind === 'radio')?.visual
     return radio?.kind === 'radio'
-      ? parts
-          .radioGroup({ element: h.div, value: radio.selectedValue })
-          .children(renderItems(entries))
+      ? parts.radioGroup(h.div).children(renderItems(entries))
       : renderItems(entries)
   }
 
@@ -271,6 +282,13 @@ export const DropdownMenu = <Msg, R = never>(
 ) =>
   DropdownMenuBehavior(h, {
     ...options,
+    props: {
+      ...options.props,
+      items: menuItemsWithCheckedState(
+        options.props.items,
+        options.decorateItem,
+      ),
+    },
     view: menu =>
       h.div
         .attrs({ 'data-slot': 'dropdown-menu', dir: options.direction })

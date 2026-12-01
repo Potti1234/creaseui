@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { DateTime } from 'effect'
 
 import { CalendarBehavior, RangeCalendarBehavior } from '../behaviors/calendar'
@@ -244,7 +244,7 @@ export const calendarView = <Msg>(
                           role: 'gridcell',
                           'data-calendar-choice': '',
                           'aria-label': cell.name,
-                          'aria-selected': String(cell.selected),
+                          'aria-selected': cell.selected ? 'true' : 'false',
                           'aria-current': cell.today ? 'date' : undefined,
                           'data-selected': cell.selected ? '' : undefined,
                           'data-disabled': cell.unavailable ? '' : undefined,
@@ -267,6 +267,7 @@ export const calendarView = <Msg>(
         .children('Back to calendar'),
     )
   }
+  const [month] = calendar.months
   return root.children(
     h.div.class(styles.header).children(
       calendar
@@ -276,9 +277,9 @@ export const calendarView = <Msg>(
             .attr('aria-label', previousMonthLabel ?? 'Previous month'),
         )
         .children(earlier),
-      calendar.heading(h.h2.class(styles.month)).children(
+      month.heading(h.h2.class(styles.month)).children(
         captionLayout === 'label' || disabled
-          ? calendar.title
+          ? month.title
           : navigation
               .caption(
                 h.button.class(styles.month).style(captionStyle).attrs({
@@ -287,7 +288,7 @@ export const calendarView = <Msg>(
                   'data-slot': 'calendar-caption-trigger',
                 }),
               )
-              .children(calendar.title, captionChevron),
+              .children(month.title, captionChevron),
       ),
       calendar
         .next(
@@ -297,7 +298,7 @@ export const calendarView = <Msg>(
         )
         .children(later),
     ),
-    calendar.grid(h.table.class(styles.table)).children(
+    month.grid(h.table.class(styles.table)).children(
       h.thead.children(
         h.tr.children(
           weekNumbers
@@ -319,8 +320,8 @@ export const calendarView = <Msg>(
       h.tbody.children(
         (() => {
           const weeks = locale?.startsWith('fa')
-            ? [...calendar.weeks]
-            : [...calendar.weeks]
+            ? [...month.weeks]
+            : [...month.weeks]
           if (!locale?.startsWith('fa'))
             while (weeks.length < 6) {
               const last = weeks.at(-1)?.at(-1)
@@ -345,10 +346,10 @@ export const calendarView = <Msg>(
               : undefined,
             week.map(date => {
               const iso = DateTime.formatIsoDateUtc(date)
-              return calendar
+              return month
                 .cell({ date, element: h.td.key(iso).class(styles.cell) })
                 .children(
-                  calendar
+                  month
                     .day({
                       date,
                       unavailable: calendar.unavailable(date),

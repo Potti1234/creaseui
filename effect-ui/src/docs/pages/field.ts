@@ -1,5 +1,5 @@
-import { UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import {
@@ -653,7 +653,7 @@ const view =
 export const paymentView = view('payment')
 
 const source = exampleApplicationSource({
-  imports: `import { UiSchema } from '@effect/ui'
+  imports: `import { UiSchema } from 'effect/ui'
 import { Field, Input } from '@/ui/effect/ui'`,
   state: {
     declarations: `const Message = UiSchema.TaggedEnum({ Changed: { value: Schema.String } })`,
@@ -676,7 +676,7 @@ import { Field, Input } from '@/ui/effect/ui'`,
 })
 
 const selectSource = exampleApplicationSource({
-  imports: `import { UiSchema } from '@effect/ui'
+  imports: `import { UiSchema } from 'effect/ui'
 import { Field, Select } from '@/ui/effect/ui'`,
   state: {
     declarations: `const items = ${JSON.stringify(departments, null, 2)}
@@ -702,7 +702,7 @@ const Message = UiSchema.TaggedEnum({ Picked: { value: Schema.String } })`,
 })
 
 export const paymentSource = exampleApplicationSource({
-  imports: `import { UiSchema } from '@effect/ui'
+  imports: `import { UiSchema } from 'effect/ui'
 import { Field, Select } from '@/ui/effect/ui'`,
   state: {
     declarations: `const months = Array.from({ length: 12 }, (_, index) => {

@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 export type BreadcrumbTrailItem =
   | { readonly kind: 'link'; readonly label: string; readonly href: string }

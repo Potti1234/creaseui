@@ -1,9 +1,9 @@
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import {
   Calendar as CalendarPrimitive,
   RangeCalendar as RangeCalendarPrimitive,
-} from '@effect/ui-kit'
+} from 'effect/ui/kit'
 import { DateTime, Effect, Schema, Stream } from 'effect'
 
 /** Date-only ISO values keep the public state independent of the host time zone. */

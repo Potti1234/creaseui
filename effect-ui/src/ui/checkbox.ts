@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { CheckboxBehavior } from '../behaviors/checkbox'
 import { IconBehavior } from '../behaviors/icon'

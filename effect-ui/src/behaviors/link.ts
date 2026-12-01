@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from './icon'
 import { TextBehavior, type TextProps } from './text'
@@ -78,7 +78,7 @@ export const LinkBehavior = <Msg, R = never>(
           ? `${label} ${newTabLabel}`
           : label,
     'aria-disabled': disabled ? 'true' : undefined,
-  }
+  } as const
   const content = [
     TextBehavior(h, {
       ...format,

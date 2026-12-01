@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import {
   HoverCardBehavior,
@@ -103,12 +103,16 @@ export const HoverCard = <Msg, R = never>(
           closeDelay,
         }),
         card
-          .portal(h.dialog.attr('aria-label', ariaLabel))
+          .portal(h.div)
           ?.children(
             card.backdrop(h.div),
             card
               .positioner(h.div)
-              .children(card.popup(panel).children(content)),
+              .children(
+                card
+                  .popup(panel.attr('aria-label', ariaLabel))
+                  .children(content),
+              ),
           ),
       ),
   })

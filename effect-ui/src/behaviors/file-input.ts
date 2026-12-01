@@ -1,6 +1,6 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
-import type { FileDrop, FileDropRejectReason } from '@effect/ui-kit'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
+import type { FileDrop, FileDropRejectReason } from 'effect/ui/kit'
 import { FileInputFormBehavior, limitSelectedFiles } from './file-input-form'
 
 export { formatFileSize } from './file-input-form'

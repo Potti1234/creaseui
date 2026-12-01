@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { StatBehavior, type StatProps } from '../behaviors/stat'
 
 const tailwind = {

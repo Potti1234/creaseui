@@ -1,11 +1,11 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import {
   Combobox,
   ComboboxItem,
   Drawer,
   makeComboboxFilter,
-} from '@effect/ui-kit'
+} from 'effect/ui/kit'
 import { Schema } from 'effect'
 
 export type MultiSelectorOption = {

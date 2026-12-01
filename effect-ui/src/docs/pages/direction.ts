@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Button, Direction, Icon } from '#components'
@@ -32,8 +32,8 @@ const DirectionDemo = Html.component({
     }),
 })
 
-const interactiveSource = `import { UiSchema } from '@effect/ui'
-import { BrowserHost, Html } from '@effect/ui/html'
+const interactiveSource = `import { UiSchema } from 'effect/ui'
+import { BrowserHost, Html } from 'effect/ui/html'
 import { Effect, Layer, Schema } from 'effect'
 import { Button, Direction, Icon } from '@/ui/effect/ui'
 import './direction.css'

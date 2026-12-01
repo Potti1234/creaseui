@@ -1,4 +1,4 @@
-import type { View } from '@effect/ui'
+import type { View } from 'effect/ui'
 
 import {
   Avatar,
@@ -17,7 +17,7 @@ import {
 import { exampleApplicationSource } from './source'
 import './empty.css'
 
-type H = import('@effect/ui/html').Html.H<DocsMessage>
+type H = import('effect/ui/html').Html.H<DocsMessage>
 const action = (
   h: H,
   variant: 'default' | 'outline',

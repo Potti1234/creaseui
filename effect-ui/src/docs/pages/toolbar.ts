@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 
 import { Button, Icon, Input, Toolbar } from '#components'
 import {

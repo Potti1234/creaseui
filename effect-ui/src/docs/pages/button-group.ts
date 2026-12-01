@@ -1,5 +1,5 @@
-import { UiSchema, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import {
@@ -352,7 +352,7 @@ const ButtonGroupDemo = Html.component({
                     className: 'rounded-full aria-pressed:bg-accent',
                     element: h.button.attrs({
                       'aria-label': 'Voice Mode',
-                      'aria-pressed': String(model.voiceEnabled),
+                      'aria-pressed': model.voiceEnabled ? 'true' : 'false',
                     }),
                     onPress: Message.ToggledVoice(),
                   }).children(Icon(h, { name: 'audio-lines', size: '2xs' })),
@@ -527,7 +527,7 @@ const source = exampleApplicationSource({
 })
 
 const dropdownSource = exampleApplicationSource({
-  imports: `import { UiSchema } from '@effect/ui'
+  imports: `import { UiSchema } from 'effect/ui'
 import { Button, ButtonGroup, DropdownMenu, Icon } from '@/ui/effect/ui'`,
   state: {
     declarations: `const items = ${JSON.stringify(conversationActions, null, 2)} as const
@@ -568,7 +568,7 @@ const Message = UiSchema.TaggedEnum({ SetOpen: { open: Schema.Boolean } })`,
 })
 
 const popoverSource = exampleApplicationSource({
-  imports: `import { UiSchema } from '@effect/ui'
+  imports: `import { UiSchema } from 'effect/ui'
 import { Button, ButtonGroup, Icon, Popover, Textarea } from '@/ui/effect/ui'`,
   state: {
     declarations: `const Message = UiSchema.TaggedEnum({ ChangedTask: { value: Schema.String } })`,
@@ -610,8 +610,8 @@ import { Button, ButtonGroup, Icon, Popover, Textarea } from '@/ui/effect/ui'`,
 })`,
 })
 
-const selectSource = `import { UiSchema } from '@effect/ui'
-import { BrowserHost, Html } from '@effect/ui/html'
+const selectSource = `import { UiSchema } from 'effect/ui'
+import { BrowserHost, Html } from 'effect/ui/html'
 import { Effect, Layer, Schema } from 'effect'
 import { Button, ButtonGroup, Icon, Input, Select } from '@/ui/effect/ui'
 

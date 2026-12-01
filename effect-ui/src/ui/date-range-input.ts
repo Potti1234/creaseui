@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import type { CalendarRange } from '../behaviors/calendar'
 import { DateRangeInputBehavior } from '../behaviors/date-range-input'
@@ -134,12 +134,13 @@ export const DateRangeInput = <Msg, R = never>(
                   ).children('×')
                 : undefined,
             ),
-          popup.portal(h.dialog.attr('aria-label', label))?.children(
+          popup.portal(h.div)?.children(
             popup.backdrop(h.div),
             popup.positioner(h.div).children(
               popup
                 .popup(
                   h.div
+                    .attr('aria-label', label)
                     .class(styles.panel)
                     .attr('data-slot', 'date-range-input-content'),
                 )

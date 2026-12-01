@@ -1,6 +1,6 @@
-import { Command, Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { Menu, VirtualList, VirtualListScrollTarget } from '@effect/ui-kit'
+import { Command, Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import { Menu, VirtualList, VirtualListScrollTarget } from 'effect/ui/kit'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 import { CalendarBehavior, CalendarDate } from './calendar'

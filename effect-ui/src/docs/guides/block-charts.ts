@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import type { EChartsOption } from 'echarts/types/dist/shared'
 
 import { EChart } from '#components'

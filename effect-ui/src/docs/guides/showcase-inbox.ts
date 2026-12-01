@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Button, Checkbox, Icon, Input, Table, Textarea } from '#components'
@@ -233,7 +233,10 @@ export const ShowcaseInbox = Html.component({
                       size: 'sm',
                       onPress: Message.Filtered({ filter }),
                     })
-                      .attr('aria-pressed', String(model.filter === filter))
+                      .attr(
+                        'aria-pressed',
+                        model.filter === filter ? 'true' : 'false',
+                      )
                       .children(filter),
                   ),
                   Button(h, {
@@ -381,7 +384,9 @@ export const ShowcaseInbox = Html.component({
                           })
                             .attr(
                               'aria-pressed',
-                              String(model.starred.includes(active.id)),
+                              model.starred.includes(active.id)
+                                ? 'true'
+                                : 'false',
                             )
                             .children('Star'),
                           Button(h, {

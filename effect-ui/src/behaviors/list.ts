@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 export type ListDensity = 'compact' | 'balanced' | 'spacious'
 export type ListMarkerStyle = 'none' | 'disc' | 'decimal' | 'circle'
@@ -95,7 +95,9 @@ export const ListBehavior = <Msg, R = never>(
             onClick,
             className: itemClass,
           }) => {
-            const shared = { 'aria-disabled': disabled ? 'true' : undefined }
+            const shared = {
+              'aria-disabled': disabled ? 'true' : undefined,
+            } as const
             const content = [
               h.span.attr('data-slot', 'list-item-label').children(label),
               description === undefined

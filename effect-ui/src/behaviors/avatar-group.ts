@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 export type AvatarGroupSize = 'sm' | 'md' | 'lg' | number
 export type AvatarShape = 'circle' | 'rounded' | 'square'

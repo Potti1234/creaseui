@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Fieldset, Input } from '#components'
@@ -48,7 +48,7 @@ const view =
 
 const source = (disabled: boolean) =>
   exampleApplicationSource({
-    imports: `import { UiSchema } from '@effect/ui'
+    imports: `import { UiSchema } from 'effect/ui'
 import { Fieldset, Input } from '@/ui/effect/ui'`,
     state: {
       declarations: `const Message = UiSchema.TaggedEnum({ ChangedEmail: { value: Schema.String } })`,

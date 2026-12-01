@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { MarkerBehavior, type MarkerProps } from '../behaviors/marker'
 
 const tailwind = {

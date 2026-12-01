@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { ProgressBehavior, type ProgressProps } from '../behaviors/progress'
 

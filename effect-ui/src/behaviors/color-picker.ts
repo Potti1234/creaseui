@@ -1,6 +1,6 @@
-import { Command, Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import { Popover, Slider } from '@effect/ui-kit'
+import { Command, Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import { Popover, Slider } from 'effect/ui/kit'
 import { Effect, Option, Queue, Schema, Stream } from 'effect'
 
 import {
@@ -316,8 +316,12 @@ export const ColorPickerBehavior = Html.component({
         .attr('type', 'button')
         .disabled(disabled)
         .on('click', Message.Chosen({ text: value }))
-        .on('mouseenter', Message.Previewed({ text: value }))
-        .on('mouseleave', Message.Previewed({ text: null })),
+        .on('pointerenter', ({ pointerType }) =>
+          pointerType === 'touch'
+            ? undefined
+            : Message.Previewed({ text: value }),
+        )
+        .on('pointerleave', Message.Previewed({ text: null })),
     )
     return p.child(Popover, {
       props: {

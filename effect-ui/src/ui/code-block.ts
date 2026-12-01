@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import {
   CodeBlockBehavior,
@@ -167,7 +167,7 @@ export const CodeBlock = <Msg>(
         block.toggle(
           h.button.class(className).attrs({
             'data-slot': 'code-block-toggle',
-            'aria-expanded': String(!block.collapsed),
+            'aria-expanded': !block.collapsed ? 'true' : 'false',
             'aria-controls': id,
           }),
         )

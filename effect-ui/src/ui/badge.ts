@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 
 import { BadgeBehavior, type BadgeProps } from '../behaviors/badge'
 

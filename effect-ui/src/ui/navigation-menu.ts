@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from '../behaviors/icon'
 import { linkTarget } from '../behaviors/link'
@@ -132,7 +132,7 @@ const navigationDisclosure = <Msg, R>(
         .children(
           trigger,
           popover
-            .portal(h.dialog.attr('dir', direction))
+            .portal(h.div.attr('dir', direction))
             ?.children(
               popover
                 .positioner(h.div)
@@ -165,8 +165,8 @@ export const NavigationMenu = <Msg, R = never>(
   }: NavigationMenuProps<NoInfer<Msg>, R>,
   styles: typeof tailwind = tailwind,
 ) =>
-  NavigationMenuBehavior(h, {
-    props: { orientation },
+  NavigationMenuBehavior<Msg, R>(h, {
+    props: { orientation, value: null },
     key: key ?? label,
     view: menu =>
       menu

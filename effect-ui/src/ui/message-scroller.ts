@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { MessageScrollerBehavior } from '../behaviors/message-scroller'
 import { ScrollAreaBehavior } from '../behaviors/scroll-area'

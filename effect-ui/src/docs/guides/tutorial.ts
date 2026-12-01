@@ -1,4 +1,4 @@
-import { Component, Mount, type View } from '@effect/ui'
+import { Component, Mount, type View } from 'effect/ui'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 import {
@@ -21,7 +21,7 @@ import { DocsMessage, type DocsGuide } from '../types'
 import { LANDING_HERO_CHART_ID } from './landing-chart'
 import { LandingStudio } from './landing-studio'
 import { SizeShowcaseFrame } from './showcase-frame'
-import { section } from './setup'
+import { effectInstallSpec, section } from './setup'
 import { renderTutorialFigure } from './tutorial-figures'
 import { tutorialChapterDom, type SerializedNode } from './tutorial-static'
 import { TutorialTasks } from './tutorial-tasks'
@@ -108,9 +108,7 @@ const tutorialReferences = (
   })
 
 const registryInstall = `# Use the registry and pinned runtime from Get Started
-npm install effect@4.1.5 \\
-  @effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@5ea1d77 \\
-  @effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@5ea1d77
+npm install "${effectInstallSpec}"
 npx shadcn@latest add @crease-effect/effect-button @crease-effect/effect-item --yes`
 
 const voidTags = new Set([
@@ -908,7 +906,7 @@ const effectIntro: Readonly<
     ],
     [
       /^Node and npm, and enough TypeScript/u,
-      'Use Node and npm with the pinned Effect 4.1.5 and Effect UI snapshot 5ea1d77 from Get Started. An Effect UI component has a model, messages, update handlers and a view. Commands run effects such as writes to storage.',
+      'Use Node and npm with the Effect monorepo snapshot from Get Started. An Effect UI component has a model, messages, update handlers and a view. Commands run effects such as writes to storage.',
     ],
   ],
   '02': [
@@ -935,7 +933,7 @@ const effectIntro: Readonly<
   ],
 }
 
-const TutorialSaveCode = `import { Command, UiSchema } from '@effect/ui'
+const TutorialSaveCode = `import { Command, UiSchema } from 'effect/ui'
 import { Effect, Schema } from 'effect'
 
 const Message = UiSchema.TaggedEnum({

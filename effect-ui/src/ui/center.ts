@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { CenterBehavior, type CenterProps } from '../behaviors/center'
 

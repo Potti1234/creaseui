@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { TimeInput } from '#components'
@@ -245,7 +245,7 @@ const wheelsView: DocsExampleImplementation['view'] = h =>
 
 const timeSource = (select = false) =>
   exampleApplicationSource({
-    imports: `import { UiSchema } from '@effect/ui'
+    imports: `import { UiSchema } from 'effect/ui'
 import { TimeInput } from '@/ui/effect/ui'`,
     state: {
       declarations: `const Value = Schema.NullOr(Schema.String)

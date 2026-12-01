@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 export type TextareaBehaviorProps<Msg, R = never> = {
   readonly value: string
@@ -6,7 +6,7 @@ export type TextareaBehaviorProps<Msg, R = never> = {
   readonly onChange?: (value: string) => Msg
   readonly disabled?: boolean
   readonly readOnly?: boolean
-  readonly element?: Html.Element<
+  readonly element?: Html.VoidElement<
     Msg,
     R,
     Html.EventsOf<'textarea'>,

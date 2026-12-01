@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Checkbox, Label } from '#components'
@@ -51,7 +51,7 @@ const terms =
 
 const source = (rtl: boolean) =>
   exampleApplicationSource({
-    imports: `import { UiSchema } from '@effect/ui'
+    imports: `import { UiSchema } from 'effect/ui'
 import { Checkbox, Label } from '@/ui/effect/ui'`,
     state: {
       declarations: `const Message = UiSchema.TaggedEnum({

@@ -1,12 +1,12 @@
-import { Command, type Component, Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, type Component, Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import {
   Drawer,
   DrawerDismissReason,
   DrawerEvents,
   DrawerProps,
   DrawerSnapPoint,
-} from '@effect/ui-kit'
+} from 'effect/ui/kit'
 import { Effect, Schema, Stream } from 'effect'
 
 export { DrawerEvents as SheetEvents }

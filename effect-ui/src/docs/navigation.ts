@@ -1,4 +1,4 @@
-import { Component, Mount, Subscription } from '@effect/ui'
+import { Component, Mount, Subscription } from 'effect/ui'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 import { componentPath, docsRoute } from './routes'

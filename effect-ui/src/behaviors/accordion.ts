@@ -1,9 +1,9 @@
-import { Html } from '@effect/ui/html'
-import { Accordion, AccordionEvents, AccordionProps } from '@effect/ui-kit'
+import { Html } from 'effect/ui/html'
+import { Accordion, AccordionEvents, AccordionProps } from 'effect/ui/kit'
 import { Schema } from 'effect'
 
-export { AccordionItem as AccordionItemBehavior } from '@effect/ui-kit'
-export type { AccordionItemProps } from '@effect/ui-kit'
+export { AccordionItem as AccordionItemBehavior } from 'effect/ui/kit'
+export type { AccordionItemProps } from 'effect/ui/kit'
 
 const Values = Schema.Array(Schema.String)
 const Props = Schema.Struct({

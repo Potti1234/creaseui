@@ -4441,7 +4441,7 @@ export const pageMetadata = {
     composition:
       'nav landmark\n└── ul\n    ├── li → active/current link\n    └── li → disclosure trigger\n        └── Popover child Model → navigation links',
     apiHref:
-      'https://github.com/Effect-TS/ui/blob/5ea1d77/packages/ui-kit/src/NavigationMenu.ts',
+      'https://github.com/Effect-TS/effect/blob/855acf5/packages/effect/src/ui/kit/NavigationMenu.ts',
     examples: [
       {
         title: 'Semantic links',
@@ -5318,7 +5318,7 @@ export const pageMetadata = {
       ],
     ],
     apiHref:
-      'https://github.com/Effect-TS/ui/blob/5ea1d77/packages/ui-kit/src/Slider.ts',
+      'https://github.com/Effect-TS/effect/blob/855acf5/packages/effect/src/ui/kit/Slider.ts',
     examples: [
       {
         title: 'Basic',

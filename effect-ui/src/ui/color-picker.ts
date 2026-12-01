@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { Option } from 'effect'
 
 import {
@@ -225,7 +225,8 @@ export const ColorPicker = <Msg>(
                         .class(styles.preset)
                         .attrs({
                           'aria-label': label,
-                          'aria-pressed': String(normalized === picker.hex),
+                          'aria-pressed':
+                            normalized === picker.hex ? 'true' : 'false',
                           'data-slot': 'color-picker-preset',
                         })
                         .style({ background: checker }),
@@ -280,7 +281,7 @@ export const ColorPicker = <Msg>(
           inline
             ? undefined
             : picker.popup
-                .portal(h.dialog.attr('aria-label', label))
+                .portal(h.div)
                 ?.children(
                   picker.popup
                     .positioner(
@@ -290,7 +291,9 @@ export const ColorPicker = <Msg>(
                     )
                     .children(
                       shell.children(
-                        picker.popup.popup(panel).children(contents),
+                        picker.popup
+                          .popup(panel.attr('aria-label', label))
+                          .children(contents),
                       ),
                     ),
                 ),

@@ -1,4 +1,4 @@
-import { Html } from '@effect/ui/html'
+import { Html } from 'effect/ui/html'
 
 import { DataGrid, Icon } from '#components'
 import type { FileCellData } from '../../behaviors/data-grid'

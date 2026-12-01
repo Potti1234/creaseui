@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { Code, CodeBlock, Typography } from '#components'
 import { docsRenderer, rendererChoices, rendererPath } from '../routes'
@@ -132,7 +132,7 @@ const scopedTheme = `.terminal-theme {
   color: var(--foreground);
 }`
 
-const scopedView = `import type { Html } from '@effect/ui/html'
+const scopedView = `import type { Html } from 'effect/ui/html'
 import { Button } from '@/ui/effect/pleat'
 
 export const terminalActions = <Msg>(h: Html.H<Msg>) =>

@@ -1,5 +1,5 @@
-import type { Component, View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { Component, View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import {
   SheetBehavior,

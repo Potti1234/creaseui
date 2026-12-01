@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
 
 import { NumberInputBehavior } from '../behaviors/number-input'
 import type { FieldStatusProps } from '../behaviors/field-status'

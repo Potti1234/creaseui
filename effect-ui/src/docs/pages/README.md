@@ -26,7 +26,7 @@ Requirements for every assigned `<slug>`:
   only exist in the Tailwind build. Use the shared `.ex-*` utilities, inline
   styles, or page-local classes in `<slug>.css`.
 - `source` must show Effect UI code, never Foldkit code. It should be a
-  complete or clearly runnable application/example using `@effect/ui` imports.
+  complete or clearly runnable application/example using `effect/ui` imports.
 - Supply `usage` when the component's normal usage is not already obvious from
   the examples.
 - Run `npm --prefix effect-ui ci` once if dependencies are missing, then

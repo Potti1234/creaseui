@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Button, Toast } from '#components'
@@ -247,7 +247,7 @@ $.send(ToastBehavior, {
 })`,
 })
 const positionSource = exampleApplicationSource({
-  imports: `import { UiSchema } from '@effect/ui'
+  imports: `import { UiSchema } from 'effect/ui'
 import { Button, Toast } from '@/ui/effect/ui'
 import { ToastBehavior } from '@/ui/effect/behaviors/toast'
 

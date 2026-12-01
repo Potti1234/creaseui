@@ -1,17 +1,13 @@
-import { Mount, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import {
-  NumberField,
-  NumberFieldEvents,
-  NumberFieldProps,
-} from '@effect/ui-kit'
+import { Mount, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import { NumberField, NumberFieldEvents, NumberFieldProps } from 'effect/ui/kit'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 export type {
   NumberFieldEvents,
   NumberFieldFormat,
   NumberFieldProps,
-} from '@effect/ui-kit'
+} from 'effect/ui/kit'
 
 /** A complete fractional draft is invalid in integer mode. Let the kit
  * handle incomplete signs, locale accents, range checks and formatting. */

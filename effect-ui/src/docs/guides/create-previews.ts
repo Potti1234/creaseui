@@ -1,4 +1,4 @@
-import type { Html } from '@effect/ui/html'
+import type { Html } from 'effect/ui/html'
 import { Option } from 'effect'
 
 import { ColorPicker, Select } from '#components'
