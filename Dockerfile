@@ -9,14 +9,17 @@ RUN npm ci
 
 FROM dependencies AS foldkit-build
 COPY . .
-RUN CREASEUI_SITE_VARIANT=legacy npm run build
+# Keep the two memory-intensive builds from overlapping on Compose hosts.
+RUN --mount=type=cache,id=creaseui-site-build,sharing=locked,target=/tmp/creaseui-build-lock \
+    CREASEUI_SITE_VARIANT=legacy npm run build
 
 FROM dependencies AS effect-build
 COPY effect-ui/package.json effect-ui/package-lock.json ./effect-ui/
 COPY effect-ui/patches ./effect-ui/patches
 RUN npm --prefix effect-ui ci
 COPY . .
-RUN npm --prefix effect-ui run build && npm --prefix effect-ui run registry:build
+RUN --mount=type=cache,id=creaseui-site-build,sharing=locked,target=/tmp/creaseui-build-lock \
+    npm --prefix effect-ui run build && npm --prefix effect-ui run registry:build
 
 FROM nginx:1.30.6-alpine AS runtime
 
