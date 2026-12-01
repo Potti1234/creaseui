@@ -1,14 +1,14 @@
 # Contributing a fix to Effect UI
 
-Use the Effect UI issue tracker and a focused branch in a fork of
-`Effect-TS/ui`. Check who can open a PR before submitting. On 2026-11-26,
-GitHub reported that `Effect-TS/ui` limited PR creation to collaborators.
-With read access, share the tested commit and diff in the issue so
-maintainers can review or adopt it.
+Use the `Effect-TS/effect` issue tracker and a focused branch in a fork of
+that monorepo. The UI runtime and kit now live under
+`packages/effect/src/ui`. If GitHub limits PR creation, share the tested
+commit and diff in the issue so maintainers can review it.
+[Monorepo migration](https://github.com/Effect-TS/effect/pull/11180)
 
-The project's README describes its development commands.
-Effect UI also inherits Effect-TS's contribution guide, code of conduct, and
-PR template. [Effect UI development](https://github.com/Effect-TS/ui#development) ·
+The monorepo's package manifest lists the development commands. Effect-TS's
+contribution guide, code of conduct, and PR template apply.
+[Effect development commands](https://github.com/Effect-TS/effect/blob/main/package.json) ·
 [Effect-TS contribution guide](https://github.com/Effect-TS/.github/blob/main/CONTRIBUTING.md) ·
 [PR template](https://github.com/Effect-TS/.github/blob/main/.github/PULL_REQUEST_TEMPLATE.md)
 
@@ -43,20 +43,16 @@ and also shows how it affected the kit's Button.
    must identify `Potti1234`. Check `git var GIT_AUTHOR_IDENT` and
    `git var GIT_COMMITTER_IDENT` before committing for GitHub. Both emails
    must be `lukas.pottner@gmail.com`.
-2. Start a focused branch in the Effect UI fork from upstream `main`. Reuse
+2. Start a focused branch in the monorepo fork from upstream `main`. Reuse
    the upstream tests and add a regression that fails before the fix. For
    the headless-part bug, use an `HtmlPlay` test that asserts the child
    updates and the parent stays mounted. Keep the patch and test in the same
-   PR. [Creating a PR from a fork](https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-a-pull-request-from-a-fork) ·
-   [Upstream HtmlPlay tests](https://github.com/Effect-TS/ui/blob/main/packages/ui/test/html/HtmlPlay.test.ts)
-3. Install with the checkout's `packageManager` version. On the checked
-   snapshot it is `pnpm@11.20.0`, while the shared guide still mentions
-   pnpm 8. Run the focused regression, `pnpm check`, and `pnpm lint`. Run
-   `pnpm test --run` for the suite and add a changeset with `pnpm changeset`
-   for a published package change, as the Effect UI README requests.
-   [Effect UI package configuration](https://github.com/Effect-TS/ui/blob/7ef62340bef8776d7d3f0d0668d64525ea8d434f/package.json) ·
-   [Development and changesets](https://github.com/Effect-TS/ui#development)
-4. Open the PR against `Effect-TS/ui:main`. Fill the template with the change
+   PR. [Creating a PR from a fork](https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-a-pull-request-from-a-fork)
+3. Install with the checkout's `packageManager` version. Run the focused
+   regression, `pnpm test-ui`, `pnpm check`, and `pnpm lint`. Add a changeset
+   with `pnpm changeset` for a published package change.
+   [Effect monorepo scripts](https://github.com/Effect-TS/effect/blob/main/package.json)
+4. Open the PR against `Effect-TS/effect:main`. Fill the template with the change
    type, summary, and test results. Put `Fixes #123` in the PR body if merging
    it should close issue 123. Use a plain issue link for related work or for
    the downstream CreaseUI commit that adopts the fix. [Linking issues and PRs](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue)
