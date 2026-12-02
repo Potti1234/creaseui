@@ -309,7 +309,7 @@ const renderItem = <Msg>(
                   'relative box-border flex items-center gap-2 overflow-hidden rounded-md px-2 text-start text-sm [margin-inline-start:var(--_tree-indent,0px)]',
                   DENSITY_CLASS[ctx.density],
                   interactive &&
-                    'cursor-pointer transition-[background-image] duration-150 hover:bg-accent group-focus-visible:ring-[3px] group-focus-visible:ring-ring/50 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
+                    'cursor-pointer transition-[background-image] duration-150 hover:bg-accent [li:focus-visible>div>&]:ring-[3px] [li:focus-visible>div>&]:ring-ring/50 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
                   disabled && 'cursor-default opacity-50',
                   item.isSelected === true && 'bg-accent',
                 ),

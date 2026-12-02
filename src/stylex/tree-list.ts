@@ -107,7 +107,7 @@ const styles = stylex.create({
     },
     boxShadow: {
       default: 'none',
-      [stylex.when.ancestor(':focus-visible', treeItemScope)]:
+      [stylex.when.ancestor(':focus-visible > div', treeItemScope)]:
         tokens.focusRingShadow,
       ':has(:focus-visible)': tokens.focusRingShadow,
     },
