@@ -322,7 +322,7 @@ export const gettingStarted: DocsGuide = {
         ),
         h.p.children(
           setup.requirement,
-          ' Start with a Vite project and Node.js 22.12 or later. Use the Effect monorepo snapshot pinned by the catalog.',
+          ' Start with a Vite project and Node.js 22.12 or later. Install effect@4.2.0 or later, which ships effect/ui.',
         ),
       ),
       section(
