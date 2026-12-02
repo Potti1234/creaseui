@@ -164,8 +164,8 @@ export const resolveTimeInputCommit = (
   }
   const resolved = resolveTimeDraft(pendingInput, options)
   return Option.match(resolved, {
-    onSome: value => ({ kind: 'commit', value }) as TimeInputCommit,
-    onNone: () => ({ kind: 'revert' }) as TimeInputCommit,
+    onSome: (value): TimeInputCommit => ({ kind: 'commit', value }),
+    onNone: (): TimeInputCommit => ({ kind: 'revert' }),
   })
 }
 
@@ -257,8 +257,11 @@ export const timePartValue = (
   if (parsed === null) return Option.none()
   const hour = Math.floor(parsed.minutes / 60)
   switch (part) {
-    case 'hour':
-      return Option.some(pad2(hourFormat === '12h' ? hour % 12 || 12 : hour))
+    case 'hour': {
+      // 12h clocks show 12 for noon and midnight, not 0.
+      const shown = hourFormat === '12h' ? hour % 12 : hour
+      return Option.some(pad2(hourFormat === '12h' && shown === 0 ? 12 : shown))
+    }
     case 'minute':
       return Option.some(pad2(parsed.minutes % 60))
     case 'second':

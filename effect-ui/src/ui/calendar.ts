@@ -16,12 +16,16 @@ type RangeParts = Parameters<RangeOptions<never>['view']>[0]
 export type CalendarLabels = Pick<
   VisualOptions,
   | 'weekNumberLabel'
+  | 'weekNumberHeader'
   | 'previousMonthLabel'
   | 'nextMonthLabel'
   | 'previousYearsPageLabel'
   | 'nextYearsPageLabel'
   | 'daysHeadingButtonLabel'
   | 'monthsHeadingButtonLabel'
+  | 'monthGridLabel'
+  | 'yearGridLabel'
+  | 'backToDaysLabel'
 >
 
 type VisualOptions = {
@@ -37,12 +41,20 @@ type VisualOptions = {
   readonly cellSize?: string | undefined
   /** Accessible name of the week-number column. */
   readonly weekNumberLabel?: string
+  /** Visible heading of the week-number column; `Wk` by default. */
+  readonly weekNumberHeader?: string
   readonly previousMonthLabel?: string
   readonly nextMonthLabel?: string
   readonly previousYearsPageLabel?: string
   readonly nextYearsPageLabel?: string
   readonly daysHeadingButtonLabel?: string
   readonly monthsHeadingButtonLabel?: string
+  /** Accessible name of the month grid; `Choose a month` by default. */
+  readonly monthGridLabel?: string
+  /** Accessible name of the year grid; `Choose a year` by default. */
+  readonly yearGridLabel?: string
+  /** Text of the button that leaves the month or year grid; `Back to calendar` by default. */
+  readonly backToDaysLabel?: string
 }
 
 export const calendarClasses = {
@@ -103,12 +115,16 @@ export const calendarView = <Msg>(
     weekNumbers,
     cellSize,
     weekNumberLabel = 'Week number',
+    weekNumberHeader = 'Wk',
     previousMonthLabel,
     nextMonthLabel,
     previousYearsPageLabel,
     nextYearsPageLabel,
     daysHeadingButtonLabel,
     monthsHeadingButtonLabel,
+    monthGridLabel = 'Choose a month',
+    yearGridLabel = 'Choose a year',
+    backToDaysLabel = 'Back to calendar',
   }: VisualOptions,
   styles: typeof calendarClasses,
   {
@@ -187,7 +203,7 @@ export const calendarView = <Msg>(
       selectedIndex < 0
         ? cells.findIndex(cell => !cell.unavailable)
         : selectedIndex
-    const label = months ? 'Choose a month' : 'Choose a year'
+    const label = months ? monthGridLabel : yearGridLabel
     return root.children(
       h.div.class(styles.header).children(
         months
@@ -292,7 +308,7 @@ export const calendarView = <Msg>(
           h.button.class(styles.month).style(captionStyle),
           navigation.show('days'),
         )
-        .children('Back to calendar'),
+        .children(backToDaysLabel),
     )
   }
   const [month] = calendar.months
@@ -333,7 +349,7 @@ export const calendarView = <Msg>(
             ? h.th
                 .class(styles.weekday)
                 .attrs({ scope: 'col', 'aria-label': weekNumberLabel })
-                .children('Wk')
+                .children(weekNumberHeader)
             : undefined,
           calendar.weekdays.map(({ short }, index) =>
             calendar

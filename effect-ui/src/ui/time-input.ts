@@ -36,6 +36,17 @@ export type TimeInputProps<Msg, R = never> = {
   readonly hideLabel?: boolean
   readonly placeholder?: string
   readonly clearable?: boolean
+  /** Accessible name of the clear button; `Clear <label>` by default. */
+  readonly clearLabel?: string
+  /**
+   * Names of the segments in the `select` presentation, read after the label
+   * (`<label>, <part>`); the part's English key by default.
+   */
+  readonly partLabels?: Partial<Readonly<Record<TimePart, string>>>
+  /** Accessible name of the suggestions select; `<label> suggestions` by default. */
+  readonly suggestionsLabel?: string
+  /** Text of the suggestions select while none is picked; `Choose a time` by default. */
+  readonly suggestionsPlaceholder?: string
   readonly invalid?: boolean
   readonly presentation?: 'input' | 'select'
   readonly size?: 'sm' | 'md' | 'lg'
@@ -57,6 +68,10 @@ export const TimeInput = <Msg, R = never>(
     hideLabel,
     placeholder,
     clearable,
+    clearLabel,
+    partLabels,
+    suggestionsLabel,
+    suggestionsPlaceholder = 'Choose a time',
     invalid,
     presentation = 'input',
     size = 'md',
@@ -92,11 +107,12 @@ export const TimeInput = <Msg, R = never>(
           min: props.min,
           max: props.max,
         })
-      const suggestions = options?.map(label => ({
+      const suggestions = (options ?? []).map(label => ({
         label,
         value: label,
         disabled: Option.isNone(resolveSuggestion(label)),
       }))
+      const ignore = () => undefined
       return h.div
         .class(cn(styles.root, className))
         .attrs({ 'data-slot': 'time-input', dir: direction })
@@ -112,7 +128,7 @@ export const TimeInput = <Msg, R = never>(
                     resolveTimePart(time.value, part, value, time.pickerOptions)
                   return renderSelect(h, {
                     key: `${id}-${part}`,
-                    ariaLabel: `${label}, ${part}`,
+                    ariaLabel: `${label}, ${partLabels?.[part] ?? part}`,
                     ariaDescribedBy: describedBy,
                     className: styles.segment,
                     invalid: invalid === true,
@@ -132,14 +148,15 @@ export const TimeInput = <Msg, R = never>(
                         disabled: resolvePart(value) === null,
                       })),
                     },
-                    onEmit: event => {
-                      if (
-                        event._tag !== 'Picked' ||
-                        typeof event.value !== 'string'
-                      )
-                        return undefined
-                      const next = resolvePart(event.value)
-                      return next === null ? undefined : onCommit(next)
+                    onEmit: {
+                      RequestedOpen: ignore,
+                      RequestedClose: ignore,
+                      Settled: ignore,
+                      Picked: ({ value }) => {
+                        if (typeof value !== 'string') return undefined
+                        const next = resolvePart(value)
+                        return next === null ? undefined : onCommit(next)
+                      },
                     },
                   })
                 })
@@ -157,24 +174,28 @@ export const TimeInput = <Msg, R = never>(
                       invalid || time.invalid ? 'true' : undefined,
                   }),
                 ),
-            presentation === 'input' && suggestions?.length
+            presentation === 'input' && suggestions.length > 0
               ? renderSelect(h, {
                   key: `${id}-suggestions`,
-                  ariaLabel: `${label} suggestions`,
+                  ariaLabel: suggestionsLabel ?? `${label} suggestions`,
                   ariaDescribedBy: describedBy,
                   props: {
                     items: suggestions,
                     disabled,
-                    placeholder: 'Choose a time',
+                    placeholder: suggestionsPlaceholder,
                     positionMethod: 'fixed',
                   },
-                  onEmit: event =>
-                    event._tag === 'Picked' && typeof event.value === 'string'
-                      ? Option.map(
-                          resolveSuggestion(event.value),
-                          onCommit,
-                        ).pipe(Option.getOrUndefined)
-                      : undefined,
+                  onEmit: {
+                    RequestedOpen: ignore,
+                    RequestedClose: ignore,
+                    Settled: ignore,
+                    Picked: ({ value }) =>
+                      typeof value === 'string'
+                        ? Option.map(resolveSuggestion(value), onCommit).pipe(
+                            Option.getOrUndefined,
+                          )
+                        : undefined,
+                  },
                 })
               : undefined,
             clearable &&
@@ -185,7 +206,7 @@ export const TimeInput = <Msg, R = never>(
                   .clear(
                     h.button
                       .class(styles.clear)
-                      .attr('aria-label', `Clear ${label}`),
+                      .attr('aria-label', clearLabel ?? `Clear ${label}`),
                   )
                   .children('×')
               : undefined,

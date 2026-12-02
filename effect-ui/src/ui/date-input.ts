@@ -13,7 +13,7 @@ import {
   type ParseDateText,
   type SharedDateFormat,
 } from '../behaviors/date-input'
-import { calendarClasses, calendarView } from './calendar'
+import { calendarClasses, calendarView, type CalendarLabels } from './calendar'
 import { cn } from '../lib/cn'
 
 /* `invalid` wins; unset, the element keeps an aria-invalid it already has,
@@ -69,6 +69,16 @@ export type DateInputProps<Msg, R = never> = {
   readonly status?: View.Input<Msg, R>
   readonly suffix?: View.Input<Msg, R>
   readonly clearable?: boolean
+  /** Accessible name of the clear button; `Clear <label>` by default. */
+  readonly clearLabel?: string
+  /** Name of the calendar button and panel; `Choose date for <label>` by default. */
+  readonly pickerLabel?: string
+  /** Text of the close button in the bottom sheet; `Close` by default. */
+  readonly closeLabel?: string
+  /** Shown and reported while typed text is no date in range. */
+  readonly invalidMessage?: string
+  /** Accessible names inside the calendar panel, e.g. for another language. */
+  readonly calendarLabels?: CalendarLabels
   readonly invalid?: boolean
   readonly size?: 'sm' | 'md' | 'lg'
   readonly className?: string
@@ -127,6 +137,11 @@ export const DateInput = <Msg, R = never>(
     status,
     suffix,
     clearable,
+    clearLabel,
+    pickerLabel = `Choose date for ${label}`,
+    closeLabel = 'Close',
+    invalidMessage = 'Enter a valid date within the allowed range.',
+    calendarLabels,
     invalid,
     size = 'md',
     className,
@@ -142,7 +157,7 @@ export const DateInput = <Msg, R = never>(
   const descId = description === undefined ? undefined : `${id}-description`
   const statusId = status === undefined ? undefined : `${id}-status`
   const errorId = `${id}-invalid`
-  const error = 'Enter a valid date within the allowed range.'
+  const error = invalidMessage
   const describedBy = (invalidDraft = false) =>
     [
       descId,
@@ -189,7 +204,10 @@ export const DateInput = <Msg, R = never>(
           clearable && iso !== null && !props.disabled && !props.readOnly
             ? h.button
                 .class(styles.clear)
-                .attrs({ type: 'button', 'aria-label': `Clear ${label}` })
+                .attrs({
+                  type: 'button',
+                  'aria-label': clearLabel ?? `Clear ${label}`,
+                })
                 .on('click', () => onCommit(null))
                 .children('×')
             : undefined,
@@ -315,7 +333,6 @@ export const DateInput = <Msg, R = never>(
     disabled: props.disabled,
     readOnly: props.readOnly,
   }
-  const pickerLabel = `Choose date for ${label}`
   const trigger = h.button
     .class(styles.clear)
     .attrs({
@@ -357,7 +374,7 @@ export const DateInput = <Msg, R = never>(
       const picker = calendarView(
         h,
         calendar,
-        { direction },
+        { ...calendarLabels, direction },
         calendarStyles,
         calendarProps,
       )
@@ -429,7 +446,7 @@ export const DateInput = <Msg, R = never>(
                               paddingInline: '0.75rem',
                             }),
                           )
-                          .children('Close'),
+                          .children(closeLabel),
                       ),
                   ),
               )

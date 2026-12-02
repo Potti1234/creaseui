@@ -240,14 +240,13 @@ export const FormattedDateInputBehavior = Html.component({
             .on('blur', commit)
             .on(
               'keydown',
-              ({ key, composing }) =>
-                composing
-                  ? undefined
-                  : key === 'Enter'
-                    ? commit()
-                    : key === 'Escape' && draft !== null
-                      ? TextMessage.Reverted()
-                      : undefined,
+              ({ key, composing }) => {
+                if (composing) return undefined
+                if (key === 'Enter') return commit()
+                return key === 'Escape' && draft !== null
+                  ? TextMessage.Reverted()
+                  : undefined
+              },
               { preventDefault: true },
             )
         },
