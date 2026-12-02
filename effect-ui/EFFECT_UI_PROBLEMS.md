@@ -162,8 +162,8 @@ whether it was fixed here and why.
   `--no-drawer` or `--not-nested` it prints `data-nested=false,
 backdrop=true`.
 - **`crease-theme` installs `@fontsource-variable/inter` (kept, by design).**
-  The theme sets `--font-sans` to `'Inter Variable', 'Inter', ui-sans-serif,
-system-ui, sans-serif` and imports the font so every renderer matches the
+  The theme sets `--font-sans` to
+  `'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif` and imports the font so every renderer matches the
   reference design. Removing the import would silently change the typeface
   for anyone who re-adds the theme. A separate font item would still be
   pulled in through the theme's dependency, and an Inter-free copy of the
@@ -200,6 +200,18 @@ system-ui, sans-serif` and imports the font so every renderer matches the
   popups now set `text-start font-normal whitespace-normal`. The kit shows
   the portal as a manual popover in the top layer by design and never moves
   it in the DOM, so CSS inheritance from the drawing position remains.
+- **Effect 4.2.0 replaces the `855acf5` snapshot.** `effect-ui/package.json`,
+  its lockfile and every `effect-*` registry item now use the published
+  `effect@^4.2.0` (DevTools `@effect/ui-devtools@^4.2.0`) instead of the
+  pkg.pr.new snapshot. Type-check, tests and the registry build passed
+  without source changes. Between the snapshot and 4.2.0, `effect/ui`
+  dropped the `KeepAlive` view types and added bound children
+  (`Component.child`, `childMany`, `Bound`, placers); the kit changed focus
+  return and outside-press handling in Dialog, Drawer, Menu, Select, Toast
+  and VirtualList. None of these are used by CreaseUI in a way that broke.
+  The slider swap patch still applies to 4.2.0 and is still needed, so it is
+  renamed to `patches/effect+4.2.0.patch`. The Foldkit application keeps its
+  own `effect@4.0.0-rc.117`.
 - **Out of scope here:** creaseui.com serving HTML for `/.registry/*.json`
   (deployment) and the move to the Effect monorepo (done in the previous
   commits).

@@ -1,6 +1,6 @@
 # Effect UI migration progress
 
-The port uses Effect monorepo snapshot `855acf5` for `effect/ui`, `effect/ui/html`, and `effect/ui/kit`. DevTools uses the matching snapshot. The migration moved the docs and the registry to the same pin and preserved the local slider patch.
+The port uses the published `effect@4.2.0` for `effect/ui`, `effect/ui/html`, and `effect/ui/kit`, after starting on monorepo snapshot `855acf5`. DevTools uses `@effect/ui-devtools@4.2.0`. The docs and the registry use the same version, and the local slider patch is preserved.
 
 The port inventory below was recorded on 2026-11-30 on `codex/effect-ui-port`.
 

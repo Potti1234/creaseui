@@ -150,13 +150,13 @@ Run `node effect-ui/repros/slider-swap-multiple-thumbs.mjs` after installing
 the snapshot. The repro exercises both directions and checks `Moved` and
 `Committed`. A clean install with `--ignore-scripts` exposes the snapshot
 failure. The preview's `postinstall` applies the patch and the repro passes.
-The patch also passes on `6679263` with Effect 4.1.6. The current monorepo
-snapshot `855acf5` still needs the patch.
+The patch also passes on `6679263` with Effect 4.1.6. Monorepo snapshot
+`855acf5` and the published Effect 4.2.0 still need the patch.
 [Standalone repro](repros/slider-swap-multiple-thumbs.mjs) ·
-[Preview patch](patches/effect+4.1.7.patch)
+[Preview patch](patches/effect+4.2.0.patch)
 
-The registry uses the published snapshot. Registry installs will pick up
-the fast-drag fix when the registry adopts a snapshot containing it.
+The registry declares `effect@^4.2.0`. Registry installs will pick up the
+fast-drag fix with the first Effect release that contains it.
 
 ## Foldkit regressions to carry into the port
 

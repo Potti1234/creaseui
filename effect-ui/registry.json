@@ -19,7 +19,7 @@
       "name": "effect-connect",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -33,7 +33,7 @@
       "name": "effect-button-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -47,7 +47,7 @@
       "name": "effect-dialog-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -61,7 +61,7 @@
       "name": "effect-combobox-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -75,7 +75,7 @@
       "name": "effect-calendar-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -89,7 +89,7 @@
       "name": "effect-select-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -103,7 +103,7 @@
       "name": "effect-popover-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -213,7 +213,7 @@
       "name": "effect-checkbox-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -244,7 +244,7 @@
       "name": "effect-switch-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -274,7 +274,7 @@
       "name": "effect-tooltip-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -304,7 +304,7 @@
       "name": "effect-tabs-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -334,7 +334,7 @@
       "name": "effect-accordion-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -363,7 +363,7 @@
       "name": "effect-collapsible-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -392,7 +392,7 @@
       "name": "effect-progress-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -422,7 +422,7 @@
       "name": "effect-separator-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -452,7 +452,7 @@
       "name": "effect-toggle-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -482,7 +482,7 @@
       "name": "effect-input-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -512,7 +512,7 @@
       "name": "effect-radio-group-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -542,7 +542,7 @@
       "name": "effect-slider-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -572,7 +572,7 @@
       "name": "effect-field-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -602,7 +602,7 @@
       "name": "effect-fieldset-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -632,7 +632,7 @@
       "name": "effect-aspect-ratio-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -662,7 +662,7 @@
       "name": "effect-blockquote-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -692,7 +692,7 @@
       "name": "effect-badge-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -722,7 +722,7 @@
       "name": "effect-kbd-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -752,7 +752,7 @@
       "name": "effect-label-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -782,7 +782,7 @@
       "name": "effect-visually-hidden-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -812,7 +812,7 @@
       "name": "effect-status-dot-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -842,7 +842,7 @@
       "name": "effect-skeleton-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -872,7 +872,7 @@
       "name": "effect-spinner-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -903,7 +903,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-layout-utils"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -932,7 +932,7 @@
       "name": "effect-direction-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -961,7 +961,7 @@
       "name": "effect-toggle-group-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -991,7 +991,7 @@
       "name": "effect-input-otp-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1021,7 +1021,7 @@
       "name": "effect-number-input-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1052,7 +1052,7 @@
       "name": "effect-avatar-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1082,7 +1082,7 @@
       "name": "effect-alert-dialog-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1118,7 +1118,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-layout-utils"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1148,7 +1148,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-layout-utils"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1178,7 +1178,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-layout-utils"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1207,7 +1207,7 @@
       "name": "effect-textarea-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1237,7 +1237,7 @@
       "name": "effect-native-select-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1268,7 +1268,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1299,7 +1299,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1329,7 +1329,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1359,7 +1359,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1389,7 +1389,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1418,7 +1418,7 @@
       "name": "effect-code-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1448,7 +1448,7 @@
       "name": "effect-typography-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1478,7 +1478,7 @@
       "name": "effect-text-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1508,7 +1508,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-text-behavior"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1537,7 +1537,7 @@
       "name": "effect-scroll-area-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1567,7 +1567,7 @@
       "name": "effect-toolbar-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1598,7 +1598,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1628,7 +1628,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1657,7 +1657,7 @@
       "name": "effect-dropdown-menu-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1688,7 +1688,7 @@
       "name": "effect-context-menu-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1718,7 +1718,7 @@
       "name": "effect-drawer-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1748,7 +1748,7 @@
       "name": "effect-sheet-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1788,7 +1788,7 @@
       "name": "effect-circular-progress-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1819,7 +1819,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1849,7 +1849,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1879,7 +1879,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1922,7 +1922,7 @@
       "name": "effect-map-layer-utilities",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5",
+        "effect@^4.2.0",
         "maplibre-gl@6.13.0"
       ],
       "files": [
@@ -1938,7 +1938,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-map-style-utilities", "@crease-effect/effect-map-layer-utilities"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -1971,7 +1971,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn", "@crease-effect/effect-map-localization-behavior"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2002,7 +2002,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2033,7 +2033,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn", "@crease-effect/effect-map-localization-behavior"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2064,7 +2064,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-map-style-utilities"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2094,7 +2094,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-map-style-utilities"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2124,7 +2124,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-map-layer-utilities"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2154,7 +2154,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-map-layer-utilities"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2184,7 +2184,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-map-layer-utilities"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2214,7 +2214,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-map-layer-utilities"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2246,7 +2246,7 @@
         "@crease-effect/effect-calendar-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2277,7 +2277,7 @@
       "name": "effect-time-input-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2309,7 +2309,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-time-input-behavior"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2342,7 +2342,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-calendar-behavior"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2374,7 +2374,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-calendar-behavior"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2406,7 +2406,7 @@
       "name": "effect-icon-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2442,7 +2442,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn", "@crease-effect/effect-icon-behavior"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2472,7 +2472,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn", "@crease-effect/effect-icon-behavior"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2502,7 +2502,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2532,7 +2532,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2576,7 +2576,7 @@
         "@crease-effect/effect-text-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2607,7 +2607,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2640,7 +2640,7 @@
         "@crease-effect/effect-icon-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2679,7 +2679,7 @@
       "name": "effect-focus-popover-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2696,7 +2696,7 @@
         "@crease-effect/effect-focus-popover-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2731,7 +2731,7 @@
         "@crease-effect/effect-focus-popover-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2761,7 +2761,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2791,7 +2791,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2821,7 +2821,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2851,7 +2851,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2881,7 +2881,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2915,7 +2915,7 @@
       "name": "effect-toast-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2959,7 +2959,7 @@
         "@crease-effect/effect-toolbar-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -2990,7 +2990,7 @@
       "name": "effect-menubar-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3021,7 +3021,7 @@
       "name": "effect-navigation-menu-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3057,7 +3057,7 @@
         "@crease-effect/effect-dropdown-menu-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3092,7 +3092,7 @@
         "@crease-effect/effect-drawer-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3125,7 +3125,7 @@
         "@crease-effect/effect-navigation-menu-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3159,7 +3159,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3191,7 +3191,7 @@
         "@crease-effect/effect-collapsible-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3222,7 +3222,7 @@
       "name": "effect-message-scroller-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3257,7 +3257,7 @@
         "@crease-effect/effect-message-scroller-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3290,7 +3290,7 @@
       "type": "registry:lib",
       "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3322,7 +3322,7 @@
         "@crease-effect/effect-checkbox-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3362,7 +3362,7 @@
       "name": "effect-timer-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3392,7 +3392,7 @@
       "name": "effect-timestamp-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3433,7 +3433,7 @@
         "@crease-effect/effect-collapsible-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3465,7 +3465,7 @@
       "type": "registry:lib",
       "dependencies": [
         "embla-carousel@8.6.0",
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3496,7 +3496,7 @@
       "name": "effect-resizable-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3526,7 +3526,7 @@
       "name": "effect-stepper-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3557,7 +3557,7 @@
       "name": "effect-color-picker-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3593,7 +3593,7 @@
       "name": "effect-sidebar-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3624,7 +3624,7 @@
       "name": "effect-code-block-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3660,7 +3660,7 @@
       "name": "effect-markdown-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3694,7 +3694,7 @@
       "name": "effect-overflow-list-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3724,7 +3724,7 @@
       "name": "effect-lightbox-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3755,7 +3755,7 @@
       "name": "effect-command-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3791,7 +3791,7 @@
       "name": "effect-multi-selector-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3822,7 +3822,7 @@
       "name": "effect-list-input-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3853,7 +3853,7 @@
       "name": "effect-tokenizer-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3884,7 +3884,7 @@
       "name": "effect-transfer-list-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3915,7 +3915,7 @@
       "name": "effect-tree-list-behavior",
       "type": "registry:lib",
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3952,7 +3952,7 @@
       "type": "registry:lib",
       "dependencies": [
         "echarts@6.1.0",
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -3985,7 +3985,7 @@
         "@crease-effect/effect-calendar-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
@@ -4022,7 +4022,7 @@
         "@crease-effect/effect-calendar-behavior"
       ],
       "dependencies": [
-        "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
+        "effect@^4.2.0"
       ],
       "files": [
         {
