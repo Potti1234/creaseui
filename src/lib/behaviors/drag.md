@@ -9,3 +9,6 @@ on either axis), or roll back on cancellation. A drop-target surface can
 feed client coordinates to `createAutoScroll` and stop it on release,
 cancellation, and unmount. Resizable, Drawer, Color Picker, and Lightbox
 keep their own sizing, dismissal, channel, and pan policies.
+
+For an opt-in decorative pointer copy, pair this binding with
+[`bindDragPreview`](drag-preview.md).

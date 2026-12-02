@@ -204,6 +204,7 @@ export default defineConfig(({ mode }) => {
           ...[
             'anchored-popup',
             'component',
+            'drag-preview',
             'move',
             'swipe-actions',
             'transfer',

@@ -646,6 +646,23 @@
       ]
     },
     {
+      "name": "drag-preview-behavior",
+      "type": "registry:lib",
+      "title": "Foldkit Drag Preview Behavior",
+      "description": "Inert, pointer-transparent drag copies with optional native top-layer rendering.",
+      "registryDependencies": [
+        "Potti1234/creaseui/portal-behavior",
+        "Potti1234/creaseui/ui-sdk-license"
+      ],
+      "files": [
+        {
+          "path": "behaviors/drag-preview.ts",
+          "type": "registry:lib",
+          "target": "@lib/behaviors/drag-preview.ts"
+        }
+      ]
+    },
+    {
       "name": "drawer-behavior",
       "type": "registry:lib",
       "title": "Foldkit Drawer Interaction Behavior",

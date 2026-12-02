@@ -613,10 +613,17 @@ export const update = (model: Model, message: Message): UpdateReturn =>
         M.value(request).pipe(
           withUpdateReturn,
           M.tagsExhaustive({
-            Internal: ({ url }) => ({
-              model: model,
-              commands: [NavigateInternal({ url: urlToString(url) })],
-            }),
+            Internal: ({ url }) => {
+              const href = urlToString(url)
+              return {
+                model,
+                commands: [
+                  url.pathname.startsWith('/src/docs/examples/')
+                    ? LoadExternal({ href })
+                    : NavigateInternal({ url: href }),
+                ],
+              }
+            },
             External: ({ href }) => ({
               model: model,
               commands: [LoadExternal({ href })],

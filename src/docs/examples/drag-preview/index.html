@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Drag Preview · CreaseUI</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font: 1rem/1.5 system-ui, sans-serif;
+      }
+      main { max-width: 34rem; margin: 2rem auto; padding-inline: 0.75rem; }
+      dialog { max-width: min(20rem, calc(100% - 4rem)); border-radius: 0.75rem; }
+      button { font: inherit; }
+      .frame { overflow: hidden; border: 1px dashed GrayText; padding: 0.75rem; margin-block: 1rem; }
+      .frame .card {
+        background-color: #174d72;
+        color: white;
+        font-weight: 650;
+        padding: 0.75rem 1rem;
+        border: 2px solid #226c9b;
+        border-radius: 0.5rem;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Drag Preview</h1>
+      <p>
+        See how a drag copy can escape a clipped surface without moving the
+        source.
+      </p>
+      <button type="button" id="open">Open demo</button>
+      <dialog aria-labelledby="demo-title">
+        <h2 id="demo-title">Drag outside the frame</h2>
+        <p>Release or press Escape to clear the copy.</p>
+        <div class="frame">
+          <div class="card" id="source">
+            <span id="card-label">Drag this card</span>
+          </div>
+        </div>
+        <form method="dialog"><button>Close</button></form>
+      </dialog>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
