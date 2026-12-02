@@ -1,5 +1,6 @@
 import { Option } from 'effect'
 import type { Html, HtmlBuilder } from 'foldkit/html'
+import * as Mount from 'foldkit/mount'
 import { checkboxControlAttributes } from '@/lib/checkbox'
 
 import {
@@ -7,6 +8,9 @@ import {
   type Message,
   type Model,
   Message as DataTableStateMessages,
+  ObserveRowRange,
+  rowRangeMessage,
+  rangeKeys,
   filterCount,
   pageRows,
   rangeBounds,
@@ -2009,6 +2013,15 @@ const facetedDataTable = <Row, Msg>(
   return h.div(
     [
       h.DataAttribute('slot', 'data-table'),
+      h.OnMount(
+        Mount.mapMessage(
+          ObserveRowRange({
+            anchorKey: model.anchorKey,
+            visibleKeys: JSON.stringify(rows.map(props.rowKey)),
+          }),
+          message => emit(rowRangeMessage(message)),
+        ),
+      ),
       h.Dir(model.direction),
       h.Class(cn('flex h-full w-full flex-col gap-2.5 p-1', props.class)),
     ],
@@ -2140,7 +2153,16 @@ const facetedDataTable = <Row, Msg>(
                       ...(withSelection
                         ? [
                             h.td(
-                              [h.Class('p-2 align-middle')],
+                              [
+                                h.Class('p-2 align-middle'),
+                                h.DataAttribute('row-key', key),
+                                h.DataAttribute(
+                                  'row-range-keys',
+                                  JSON.stringify(
+                                    rangeKeys(model, config, props.rows, key),
+                                  ),
+                                ),
+                              ],
                               [
                                 h.span(
                                   [h.Class('inline-flex translate-y-0.5')],

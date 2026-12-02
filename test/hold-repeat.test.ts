@@ -168,6 +168,55 @@ describe('Hold/Repeat', () => {
     assert.equal(Hold.update(Hold.init(), release()).outMessage, undefined)
   })
 
+  it('mouse and keyboard release preserve repeated counts and parent values when an in-flight tick arrives', () => {
+    for (const input of ['mouse', 'keyboard'] as const) {
+      const wrap = (message: Hold.Message) =>
+        NumberInput.Message.HeldStepper({
+          message,
+          direction: 1,
+          value: 10,
+          min: null,
+          max: null,
+          step: null,
+          isIntegerOnly: false,
+          disabled: false,
+        })
+      let held = Hold.update(Hold.init(), press(input))
+      let number = NumberInput.update(
+        NumberInput.init({ id: 'quantity' }),
+        wrap(press(input)),
+      )
+      for (let index = 0; index < 2; index++) {
+        held = Hold.update(held.model, tick(held.model))
+        number = NumberInput.update(number.model, wrap(tick(number.model.hold)))
+      }
+      assert.equal(held.model.count, 3)
+      assert.equal(Option.getOrNull(number.model.stepValue), 13)
+      const pending = tick(held.model)
+      const pendingNumber = wrap(tick(number.model.hold))
+      const released = Hold.Message.Released({
+        pointerId: 7,
+        key: input === 'keyboard' ? 'Enter' : '',
+        canceled: false,
+      })
+      const stopped = Hold.update(held.model, released)
+      assert.equal(stopped.outMessage?._tag, 'Ended')
+      assert.equal(stopped.model.count, held.model.count)
+      assert.equal(stopped.model.active, false)
+      assert.equal(stopped.model.version, held.model.version + 1)
+      assert.deepEqual(Hold.update(stopped.model, pending), {
+        model: stopped.model,
+      })
+      const stoppedNumber = NumberInput.update(number.model, wrap(released))
+      assert.equal(stoppedNumber.outMessage, undefined)
+      assert.equal(Option.getOrNull(stoppedNumber.model.stepValue), 13)
+      assert.deepEqual(NumberInput.update(stoppedNumber.model, pendingNumber), {
+        model: stoppedNumber.model,
+        commands: [],
+      })
+    }
+  })
+
   it('keyboard starts once, matches keyup, and assistive clicks step once', () => {
     const started = Hold.update(Hold.init(), press('keyboard')).model
     assert.equal(Hold.update(started, press('keyboard')).model.count, 1)

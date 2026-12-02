@@ -62,6 +62,7 @@ const treeView = <Msg>(
   tree: {
     variant: TreeList.TreeListVariant
     ariaLabel: string
+    reorderable?: boolean
     caption?: string
   },
   items: ReadonlyArray<TreeListFixtureItem>,
@@ -77,7 +78,7 @@ const treeView = <Msg>(
     viewInputs: {
       items: decorateItems(items, h),
       variant: tree.variant,
-      reorderable: tree.ariaLabel === 'Project files',
+      reorderable: tree.reorderable === true,
       ariaLabel: tree.ariaLabel,
     },
     toParentMessage: message =>
@@ -151,7 +152,10 @@ export const treeListTailwindPreviewProgram = definePreviewProgram<
         trees: { ...model.trees, [message.key]: treeOp__.model },
         maybeSelectedId: Option.match(maybeOut, {
           onNone: () => model.maybeSelectedId,
-          onSome: selected => Option.some(selected.id),
+          onSome: outMessage =>
+            outMessage._tag === 'SelectedTreeListItem'
+              ? Option.some(outMessage.id)
+              : model.maybeSelectedId,
         }),
       },
       commands: Command.mapMessages(commands, next =>

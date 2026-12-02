@@ -3,18 +3,19 @@
    (arrows, Home/End, Enter/Space activation, 500ms typeahead buffer) adapted
    to foldkit's model/update/command structure. */
 
-import { Effect, Option, Schema as S, Stream } from 'effect'
+import { Effect, Option, Schema as S } from 'effect'
 import type { Update } from 'foldkit'
 import * as Command from 'foldkit/command'
 import * as Dom from 'foldkit/dom'
 import { defineMessageUnion } from 'foldkit/message'
-import * as Mount from 'foldkit/mount'
-import * as Drag from '@/lib/behaviors/drag'
-
+import { afterCommit } from 'foldkit/render'
+import * as Announce from '@/lib/behaviors/announce'
 import * as Parts from '@/lib/behaviors/parts'
 import * as TreeReorder from '@/lib/behaviors/tree-reorder'
 import * as TreeCollection from '@/lib/behaviors/tree-collection'
 import * as Typeahead from '@/lib/behaviors/typeahead'
+
+export { prepareAnnouncements } from '@/lib/behaviors/announce'
 
 export type TreeListDensity = 'compact' | 'balanced' | 'spacious'
 export type TreeListVariant = 'lineGuides' | 'noGuides'
@@ -51,13 +52,13 @@ export const Model = S.Struct({
       hook performs on mount. */
   focusedId: S.Option(S.String),
   typeahead: Typeahead.Model,
-  treePlacements: S.optional(S.Array(TreeReorder.Placement)),
-  treeDraft: S.optional(
-    S.Struct({
-      id: S.String,
-      placements: S.Array(TreeReorder.Placement),
-    }),
-  ),
+  reorder: TreeReorder.Model,
+  /** Uncontrolled committed row order. Controlled owners instead apply
+      TreeReordered and pass their updated items back in. */
+  reorderedRows: S.optional(S.Array(TreeReorder.Row)),
+  /** Version protecting the zero-delay controlled proposal settle. */
+  reorderVersion: S.Int,
+  announcer: Announce.Model,
 })
 export type Model = typeof Model.Type
 
@@ -71,11 +72,15 @@ const TypeaheadCandidate = S.Struct({
 })
 
 export const Message = defineMessageUnion({
-  DroppedTreePointer: { placement: TreeReorder.Placement },
-  GrabbedTreeListItem: { id: S.String },
-  RepositionedTreeListItem: { placement: TreeReorder.Placement },
-  DroppedTreeListItem: {},
-  CancelledTreeListReorder: {},
+  Ignored: {},
+  GotTreeReorderMessage: {
+    message: TreeReorder.Message,
+    rows: S.Array(TreeReorder.Row),
+    shown: S.Array(S.String),
+    labels: S.Record(S.String, S.String),
+    disabled: S.Array(S.String),
+    controlled: S.Boolean,
+  },
   ToggledTreeListItem: { id: S.String, isExpanded: S.Boolean },
   FocusedTreeListItem: { id: S.String },
   MovedTreeListFocus: { id: S.String },
@@ -88,11 +93,25 @@ export const Message = defineMessageUnion({
   CompletedFocusTreeListItem: {},
   CompletedClickTreeListItemAction: {},
   GotTypeaheadMessage: { message: Typeahead.Message },
+  GotAnnouncementMessage: { message: Announce.Message },
+  CompletedTreeReorderSettle: { version: S.Int },
 })
 export type Message = typeof Message.Type
 
 export const OutMessage = defineMessageUnion({
   SelectedTreeListItem: { id: S.String },
+  TreeReordered: {
+    rows: S.Array(TreeReorder.Row),
+    key: S.String,
+    parent: S.Option(S.String),
+    index: S.Int,
+    reason: TreeReorder.Reason,
+    announcement: S.String,
+  },
+  ReorderAnnouncement: {
+    type: TreeReorder.AnnouncementType,
+    announcement: S.String,
+  },
 })
 export type OutMessage = typeof OutMessage.Type
 
@@ -108,126 +127,214 @@ export const init = (config: InitConfig): Model => ({
   ),
   focusedId: Option.none(),
   typeahead: Typeahead.init(),
+  reorder: TreeReorder.init(),
+  reorderVersion: 0,
+  announcer: Announce.init(),
 })
 
 // ---------------------------------------------------------------------------
 // Pure helpers shared by view (resolving keydown intents) and tests.
 // ---------------------------------------------------------------------------
 
+export const rowsFromItems = (
+  items: ReadonlyArray<TreeListItemData>,
+  depth = 0,
+): ReadonlyArray<TreeReorder.Row> =>
+  items.flatMap(item => [
+    { key: item.id, depth },
+    ...rowsFromItems(item.children ?? [], depth + 1),
+  ])
+
+type ItemNode = Readonly<{
+  item: Omit<TreeListItemData, 'children'>
+  hadChildren: boolean
+  children: Array<ItemNode>
+}>
+
+const materializeItems = (
+  nodes: ReadonlyArray<ItemNode>,
+): ReadonlyArray<TreeListItemData> =>
+  nodes.map(node => ({
+    ...node.item,
+    ...(node.hadChildren || node.children.length > 0
+      ? { children: materializeItems(node.children) }
+      : {}),
+  }))
+
+/** Rebuilds nested item data from flat ui-sdk rows. Item payloads come from
+    the current input, so labels and actions stay parent-owned. */
+export const itemsFromRows = (
+  rows: ReadonlyArray<TreeReorder.Row>,
+  items: ReadonlyArray<TreeListItemData>,
+): ReadonlyArray<TreeListItemData> => {
+  const sources = new Map<string, TreeListItemData>()
+  const collect = (list: ReadonlyArray<TreeListItemData>) => {
+    for (const item of list) {
+      if (!sources.has(item.id)) sources.set(item.id, item)
+      collect(item.children ?? [])
+    }
+  }
+  collect(items)
+  const roots: Array<ItemNode> = []
+  const stack: Array<Readonly<{ depth: number; node: ItemNode }>> = []
+  for (const row of rows) {
+    const source = sources.get(row.key)
+    if (source === undefined) continue
+    const { children: sourceChildren, ...item } = source
+    const node: ItemNode = {
+      item,
+      hadChildren: sourceChildren !== undefined,
+      children: [],
+    }
+    while (
+      stack.length > 0 &&
+      (stack[stack.length - 1]?.depth ?? 0) >= row.depth
+    )
+      stack.pop()
+    const parent = stack[stack.length - 1]?.node
+    if (parent === undefined || row.depth === 0) roots.push(node)
+    else parent.children.push(node)
+    stack.push({ depth: row.depth, node })
+  }
+  return materializeItems(roots)
+}
+
+/** Committed flat rows for the current input. Rows for removed items drop out;
+    rows for newly supplied items append in their input order. */
+export const committedRows = (
+  items: ReadonlyArray<TreeListItemData>,
+  model: Model,
+): ReadonlyArray<TreeReorder.Row> => {
+  const base = rowsFromItems(items)
+  if (model.reorderedRows === undefined) return base
+  const valid = new Set(base.map(row => row.key))
+  const retained = model.reorderedRows.filter(row => valid.has(row.key))
+  const retainedKeys = new Set(retained.map(row => row.key))
+  return [...retained, ...base.filter(row => !retainedKeys.has(row.key))]
+}
+
+/** Items in the draft or committed row order. */
 export const reorderedItems = (
   items: ReadonlyArray<TreeListItemData>,
   model: Model,
 ): ReadonlyArray<TreeListItemData> =>
-  [
-    ...(model.treePlacements ?? []),
-    ...(model.treeDraft?.placements ?? []),
-  ].reduce((current, placement) => TreeReorder.place(current, placement), items)
+  itemsFromRows(
+    TreeReorder.rows(model.reorder, committedRows(items, model)),
+    items,
+  )
 
-const reorderRowSelector = '[data-slot="tree-list-item"]'
-const reorderItemSelector = '[role="treeitem"][data-tree-id]'
-const treeSelector = '[data-slot="tree-list"]'
+const collectReorderFacts = (
+  items: ReadonlyArray<TreeListItemData>,
+  into: Readonly<{
+    labels: Record<string, string>
+    disabled: Array<string>
+  }>,
+) => {
+  for (const item of items) {
+    into.labels[item.id] = itemText(item) || item.id
+    if (item.isDisabled === true) into.disabled.push(item.id)
+    collectReorderFacts(item.children ?? [], into)
+  }
+}
 
-export const ObserveTreeReorder = Mount.defineStream('ObserveTreeReorder', {
-  messages: [Message.DroppedTreePointer],
-  execute: ({ element }) =>
-    !(element instanceof HTMLElement)
-      ? Stream.empty
-      : Drag.observeDrag<typeof Message.DroppedTreePointer.Type>(
-          element,
-          (down, send) => {
-            if (
-              !(down.target instanceof Element) ||
-              down.pointerType !== 'mouse'
-            )
-              return
-            const row = down.target.closest<HTMLElement>(reorderRowSelector)
-            const source = row?.closest<HTMLElement>(reorderItemSelector)
-            const id = source?.dataset.treeId
-            if (
-              row === null ||
-              row === undefined ||
-              source === undefined ||
-              source === null ||
-              id === undefined ||
-              source.hasAttribute('data-tree-disabled') ||
-              row.closest(treeSelector) !== element
-            )
-              return
-            let active = false
-            return {
-              captureElement: row,
-              threshold: Drag.dragThreshold,
-              cancelOnEscape: true,
-              onStart: () => {
-                active = true
-              },
-              onMove: () => {},
-              onEnd: (event, cancelled) => {
-                if (!active || cancelled) return
-                const targetRow = element.ownerDocument
-                  .elementFromPoint(event.clientX, event.clientY)
-                  ?.closest<HTMLElement>(reorderRowSelector)
-                const target =
-                  targetRow?.closest<HTMLElement>(reorderItemSelector)
-                const targetId = target?.dataset.treeId
-                if (
-                  targetRow == null ||
-                  target == null ||
-                  targetId === undefined ||
-                  source.contains(target) ||
-                  target.closest(treeSelector) !== element
-                )
-                  return
+export type ReorderFacts = Readonly<{
+  rows: ReadonlyArray<TreeReorder.Row>
+  shown: ReadonlyArray<string>
+  labels: Record<string, string>
+  disabled: ReadonlyArray<string>
+  controlled: boolean
+}>
 
-                const rect = targetRow.getBoundingClientRect()
-                const isMiddle =
-                  event.clientY > rect.top + rect.height / 3 &&
-                  event.clientY < rect.bottom - rect.height / 3
-                const nest =
-                  isMiddle && !target.hasAttribute('data-tree-disabled')
-                const parent =
-                  target.parentElement?.closest<HTMLElement>(
-                    reorderItemSelector,
-                  )
-                const siblings =
-                  target.parentElement === null
-                    ? []
-                    : Parts.elements(
-                        target.parentElement,
-                        reorderItemSelector,
-                        'data-tree-id',
-                        { direct: true },
-                      )
-                const next =
-                  siblings[
-                    siblings.findIndex(part => part.element === target) + 1
-                  ]
-                if (
-                  !nest &&
-                  event.clientY >= rect.top + rect.height / 2 &&
-                  next?.element === source
-                )
-                  return
-                send(
-                  Message.DroppedTreePointer({
-                    placement: {
-                      id,
-                      parent: nest
-                        ? targetId
-                        : (parent?.dataset.treeId ?? null),
-                      before: nest
-                        ? null
-                        : event.clientY < rect.top + rect.height / 2
-                          ? targetId
-                          : (next?.key ?? null),
-                    },
-                  }),
-                )
-              },
-            }
-          },
-        ),
-})
+/** Serializable facts the view supplies with every TreeReorder message. */
+export const reorderFacts = (
+  items: ReadonlyArray<TreeListItemData>,
+  model: Model,
+  controlled: boolean,
+): ReorderFacts => {
+  const labels: Record<string, string> = {}
+  const disabled: Array<string> = []
+  collectReorderFacts(items, { labels, disabled })
+  return {
+    rows: committedRows(items, model),
+    shown: visibleItems(reorderedItems(items, model), model).map(
+      item => item.id,
+    ),
+    labels,
+    disabled,
+    controlled,
+  }
+}
+
+export const wrapTreeReorderMessage = (
+  items: ReadonlyArray<TreeListItemData>,
+  model: Model,
+  controlled: boolean,
+  message: TreeReorder.Message,
+): Message => {
+  const live = TreeReorder.inputFactsOf(message)
+  const facts = reorderFacts(items, model, controlled)
+  return Message.GotTreeReorderMessage({
+    message,
+    rows: live?.rows ?? facts.rows,
+    shown: live?.shown ?? facts.shown,
+    labels: live?.labels ?? facts.labels,
+    disabled: live?.disabled ?? facts.disabled,
+    controlled,
+  })
+}
+
+export const TrackTreeReorderInput = TreeReorder.TrackInput
+
+export const reorderInputFactsAttribute = TreeReorder.inputFactsAttribute
+
+export const isItemReordering = (model: Model, id: string): boolean =>
+  TreeReorder.moving(model.reorder, id)
+
+export const isItemReorderDragging = (model: Model, id: string): boolean =>
+  TreeReorder.dragging(model.reorder, id)
+
+export const isReorderActive = (model: Model): boolean =>
+  Option.isSome(model.reorder.draft)
+
+/** Whether a collapsed branch must render open so the row moving beneath it stays visible. */
+export const hasReorderingDescendant = (
+  model: Model,
+  item: TreeListItemData,
+): boolean =>
+  (item.children ?? []).some(
+    child =>
+      isItemReordering(model, child.id) ||
+      hasReorderingDescendant(model, child),
+  )
+
+export const reorderTabMessage = (
+  items: ReadonlyArray<TreeListItemData>,
+  model: Model,
+  controlled: boolean,
+): Message =>
+  wrapTreeReorderMessage(
+    items,
+    model,
+    controlled,
+    TreeReorder.Message.PressedKey({
+      key: Option.getOrElse(model.focusedId, () => ''),
+      pressedKey: 'Tab',
+      modified: false,
+      direction: 'ltr',
+    }),
+  )
+
+export const cancelTreeReorderMessage = (
+  items: ReadonlyArray<TreeListItemData>,
+  model: Model,
+  controlled: boolean,
+): Message =>
+  wrapTreeReorderMessage(
+    items,
+    model,
+    controlled,
+    TreeReorder.Message.CancelledTreeReorder(),
+  )
 
 export const reorderKey = (
   items: ReadonlyArray<TreeListItemData>,
@@ -240,55 +347,40 @@ export const reorderKey = (
     metaKey: boolean
   }>,
   direction: 'ltr' | 'rtl',
+  controlled = false,
 ): Option.Option<Message> => {
   if (modifiers.altKey || modifiers.ctrlKey || modifiers.metaKey)
     return Option.none()
-  const draft = model.treeDraft
-  if (draft === undefined) {
-    const id = Option.getOrUndefined(model.focusedId)
-    if (
-      key !== ' ' ||
-      !modifiers.shiftKey ||
-      id === undefined ||
-      !visibleItems(items, model).some(
+  if (key === 'Tab') return Option.none()
+  const active = isReorderActive(model)
+  // Tree List keeps plain Space for branch expansion and activation. The
+  // ui-sdk pickup gesture enters through Shift+Space here; once picked up,
+  // the behavior owns the same keys as upstream.
+  if (!active && !(key === ' ' && modifiers.shiftKey)) return Option.none()
+  const id = Option.getOrUndefined(model.focusedId)
+  if (
+    id === undefined ||
+    (!active &&
+      !visibleItems(reorderedItems(items, model), model).some(
         item => item.id === id && !item.isDisabled,
-      )
-    )
-      return Option.none()
-    return Option.some(Message.GrabbedTreeListItem({ id }))
-  }
-  if (key === 'Escape' || key === 'Tab')
-    return key === 'Escape'
-      ? Option.some(Message.CancelledTreeListReorder())
-      : Option.none()
-  if (key === ' ' || key === 'Enter')
-    return Option.some(Message.DroppedTreeListItem())
-  const movement =
-    key === 'ArrowUp'
-      ? 'up'
-      : key === 'ArrowDown'
-        ? 'down'
-        : key === 'ArrowRight'
-          ? direction === 'rtl'
-            ? 'outdent'
-            : 'indent'
-          : key === 'ArrowLeft'
-            ? direction === 'rtl'
-              ? 'indent'
-              : 'outdent'
-            : undefined
-  if (movement === undefined) return Option.none()
-  const placement = TreeReorder.placementFor(items, draft.id, movement)
-  return placement === undefined
-    ? Option.some(Message.GrabbedTreeListItem({ id: draft.id }))
-    : Option.some(Message.RepositionedTreeListItem({ placement }))
+      ))
+  )
+    return Option.none()
+  return Option.map(
+    TreeReorder.keydown(model.reorder, {
+      key,
+      itemKey: id,
+      direction,
+      altKey: modifiers.altKey,
+      ctrlKey: modifiers.ctrlKey,
+      metaKey: modifiers.metaKey,
+    }),
+    message => wrapTreeReorderMessage(items, model, controlled, message),
+  )
 }
 
 export const isItemExpanded = (item: TreeListItemData, model: Model): boolean =>
-  model.treeDraft?.placements.some(
-    placement => placement.parent === item.id,
-  ) === true ||
-  (model.expandedOverrides[item.id] ?? item.isExpanded === true)
+  model.expandedOverrides[item.id] ?? item.isExpanded === true
 
 export const hasChildren = (item: TreeListItemData): boolean =>
   item.children !== undefined && item.children.length > 0
@@ -309,7 +401,7 @@ const visibleRows = (items: ReadonlyArray<TreeListItemData>, model: Model) =>
   TreeCollection.visibleTreeRowsBy(
     items,
     item => item.id,
-    item => isItemExpanded(item, model),
+    item => isItemExpanded(item, model) || hasReorderingDescendant(model, item),
   )
 
 const toVisibleItem = (
@@ -572,14 +664,38 @@ export const resolveKey = (
 // ---------------------------------------------------------------------------
 
 export const FocusTreeListItem = Command.define('FocusTreeListItem', {
-  args: { domId: S.String },
+  args: { domId: S.String, focusIndex: S.optionalKey(S.Int) },
   messages: [Message.CompletedFocusTreeListItem],
-  execute: ({ domId }) =>
-    Dom.focus(`#${CSS.escape(domId)}`).pipe(
-      Effect.ignore,
+  execute: ({ domId, focusIndex }) =>
+    afterCommit.pipe(
+      Effect.andThen(
+        Effect.sync(() => {
+          const item = document.getElementById(domId)
+          const inner =
+            item === null
+              ? undefined
+              : TreeReorder.focusableAt(item, focusIndex)
+          const target = inner ?? item
+          if (target instanceof HTMLElement) target.focus()
+        }),
+      ),
       Effect.as(Message.CompletedFocusTreeListItem()),
     ),
 })
+
+// ui-sdk's settleDraft gives the owner this commit turn to accept a
+// controlled proposal, then reverts proposals the owner leaves unchanged.
+export const WaitBeforeSettlingTreeReorder = Command.define(
+  'WaitBeforeSettlingTreeReorder',
+  {
+    args: { version: S.Int },
+    messages: [Message.CompletedTreeReorderSettle],
+    execute: ({ version }) =>
+      Effect.sleep('0 millis').pipe(
+        Effect.as(Message.CompletedTreeReorderSettle({ version })),
+      ),
+  },
+)
 
 export const ClickTreeListItemAction = Command.define(
   'ClickTreeListItemAction',
@@ -606,71 +722,115 @@ export type UpdateReturn = Update.ReturnWithOutMessage<
 
 export const update = (model: Model, message: Message): UpdateReturn => {
   switch (message._tag) {
-    case 'DroppedTreePointer': {
-      if (model.treeDraft !== undefined) return { model }
-      const { placement } = message
+    case 'Ignored':
+      return { model }
+    case 'GotAnnouncementMessage': {
+      const next = Announce.update(model.announcer, message.message)
       return {
-        model: {
-          ...model,
-          focusedId: Option.some(placement.id),
-          treePlacements: [...(model.treePlacements ?? []), placement],
-          expandedOverrides:
-            placement.parent === null
-              ? model.expandedOverrides
-              : { ...model.expandedOverrides, [placement.parent]: true },
-        },
-        commands: [
-          FocusTreeListItem({ domId: itemDomId(model.id, placement.id) }),
+        model: { ...model, announcer: next.model },
+        commands: Command.mapMessages(next.commands ?? [], child =>
+          Message.GotAnnouncementMessage({ message: child }),
+        ),
+      }
+    }
+    case 'GotTreeReorderMessage': {
+      const result = TreeReorder.update(model.reorder, message.message, {
+        value: message.rows,
+        controlled: message.controlled,
+        interaction: 'sibling',
+        disabled: key => message.disabled.includes(key),
+        isShown: key => message.shown.includes(key),
+        label: key => message.labels[key],
+      })
+      let next: Model = { ...model, reorder: result.model }
+      let outMessage: OutMessage | undefined
+      let announcement: string | undefined
+      let settleCommands: Array<
+        ReturnType<typeof WaitBeforeSettlingTreeReorder>
+      > = []
+      for (const out of result.outMessages) {
+        if (out._tag === 'Announced') {
+          announcement = out.announcement
+          outMessage = OutMessage.ReorderAnnouncement({
+            type: out.type,
+            announcement: out.announcement,
+          })
+        } else {
+          announcement = out.announcement
+          if (message.controlled) {
+            const version = next.reorderVersion + 1
+            next = { ...next, reorderVersion: version }
+            settleCommands = [WaitBeforeSettlingTreeReorder({ version })]
+          } else {
+            next = { ...next, reorderedRows: out.rows }
+          }
+          if (Option.isSome(out.parent))
+            next = {
+              ...next,
+              expandedOverrides: {
+                ...next.expandedOverrides,
+                [out.parent.value]: true,
+              },
+            }
+          outMessage = OutMessage.TreeReordered({
+            rows: out.rows,
+            key: out.key,
+            parent: out.parent,
+            index: out.index,
+            reason: out.reason,
+            announcement: out.announcement,
+          })
+        }
+      }
+      const focusCommands = Option.match(result.maybeFocus, {
+        onNone: (): Array<ReturnType<typeof FocusTreeListItem>> => [],
+        onSome: target => [
+          FocusTreeListItem({
+            domId: itemDomId(model.id, target.key),
+            ...(target.focusIndex === undefined
+              ? {}
+              : { focusIndex: target.focusIndex }),
+          }),
         ],
-      }
-    }
-    case 'GrabbedTreeListItem':
-      return model.treeDraft === undefined
-        ? { model: { ...model, treeDraft: { id: message.id, placements: [] } } }
-        : { model }
-    case 'RepositionedTreeListItem': {
-      const draft = model.treeDraft
-      const { placement } = message
-      if (draft === undefined || draft.id !== placement.id) return { model }
+      })
+      // Restored focus may land on a descendant control, whose focus events
+      // never reach the row's own OnFocus; the model must still track the row.
+      const focusedNext = Option.match(result.maybeFocus, {
+        onNone: () => next,
+        onSome: target => ({ ...next, focusedId: Option.some(target.key) }),
+      })
+      if (announcement === undefined)
+        return {
+          model: focusedNext,
+          commands: [...focusCommands, ...settleCommands],
+          ...(outMessage === undefined ? {} : { outMessage }),
+        }
+      const announced = Announce.update(
+        focusedNext.announcer,
+        Announce.Message.RequestedAnnouncement({
+          text: announcement,
+          priority: 'assertive',
+        }),
+      )
       return {
-        model: {
-          ...model,
-          treeDraft: { ...draft, placements: [...draft.placements, placement] },
-        },
-        commands: [FocusTreeListItem({ domId: itemDomId(model.id, draft.id) })],
-      }
-    }
-    case 'DroppedTreeListItem': {
-      if (model.treeDraft === undefined) return { model }
-      const { treeDraft, ...rest } = model
-      return {
-        model: {
-          ...rest,
-          expandedOverrides: {
-            ...rest.expandedOverrides,
-            ...Object.fromEntries(
-              treeDraft.placements.flatMap(placement =>
-                placement.parent === null ? [] : [[placement.parent, true]],
-              ),
-            ),
-          },
-          treePlacements: [
-            ...(model.treePlacements ?? []),
-            ...treeDraft.placements,
-          ],
-        },
-      }
-    }
-    case 'CancelledTreeListReorder': {
-      if (model.treeDraft === undefined) return { model }
-      const { treeDraft, ...rest } = model
-      return {
-        model: rest,
+        model: { ...focusedNext, announcer: announced.model },
         commands: [
-          FocusTreeListItem({ domId: itemDomId(model.id, treeDraft.id) }),
+          ...focusCommands,
+          ...settleCommands,
+          ...Command.mapMessages(announced.commands ?? [], child =>
+            Message.GotAnnouncementMessage({ message: child }),
+          ),
         ],
+        ...(outMessage === undefined ? {} : { outMessage }),
       }
     }
+    case 'CompletedTreeReorderSettle':
+      return {
+        model:
+          message.version === model.reorderVersion
+            ? { ...model, reorder: TreeReorder.settle(model.reorder) }
+            : model,
+      }
     case 'ToggledTreeListItem': {
       const next = { ...model.expandedOverrides }
       // `isExpanded` carries the resolved next value — the view computed it

@@ -9,9 +9,47 @@ import { authoredPages } from '@/docs/components/pages'
 import { LINT_RULE_GROUPS } from '@/docs/lint/rules'
 import { TUTORIAL_CHAPTERS } from '@/docs/tutorial/chapter-meta'
 import * as Icon from '@/lib/icon'
+import {
+  behaviorDocsPath,
+  behaviorsPath,
+  componentDocsPath,
+  gettingStartedPath,
+  lintRulePath,
+  lintRulesPath,
+  themingPath,
+  tutorialChapterPath,
+  tutorialIndexPath,
+} from '@/route'
 import { CommandMenu, Dialog } from '@/site/docs-search-ui'
 import { skin } from '@/site/skin'
 import { docsSearchFields } from '@/site/docs-search-fields'
+
+const navigationPages = [
+  {
+    slug: 'guide:getting-started',
+    title: 'Get Started',
+    description:
+      'Set up a Foldkit app, install Crease UI components as source, and use them in views.',
+  },
+  {
+    slug: 'guide:theming',
+    title: 'Theming',
+    description:
+      'Customize components through the shared semantic theme tokens.',
+  },
+  {
+    slug: 'index:behaviors',
+    title: 'Behaviors',
+    description:
+      'Browse headless Foldkit primitives for existing and custom components.',
+  },
+  {
+    slug: 'index:lint',
+    title: 'Lint rules',
+    description:
+      'Browse strict consumer rules for architecture, styling, and component contracts.',
+  },
+]
 
 // Search the same registry that supplies the actual documentation routes.
 export const DOC_PAGES = Object.values(authoredPages)
@@ -21,6 +59,7 @@ export const DOC_PAGES = Object.values(authoredPages)
     description: page.definition.description,
   }))
   .concat(
+    navigationPages,
     coreBehaviors.map(behavior => ({
       slug: `behavior:${behavior.slug}`,
       title: `${behavior.title} (behavior)`,
@@ -42,6 +81,21 @@ export const DOC_PAGES = Object.values(authoredPages)
   .sort((left, right) => left.title.localeCompare(right.title, 'en'))
 
 const pagesBySlug = new Map(DOC_PAGES.map(page => [page.slug, page]))
+
+export const docPagePath = (slug: string): string => {
+  if (slug === 'tutorial') return tutorialIndexPath()
+  if (slug.startsWith('tutorial:'))
+    return tutorialChapterPath(slug.slice('tutorial:'.length))
+  if (slug.startsWith('lint:')) return lintRulePath(slug.slice('lint:'.length))
+  if (slug.startsWith('behavior:'))
+    return behaviorDocsPath(slug.slice('behavior:'.length))
+  if (slug === 'guide:getting-started') return gettingStartedPath()
+  if (slug === 'guide:theming') return themingPath()
+  if (slug === 'index:behaviors') return behaviorsPath()
+  if (slug === 'index:lint') return lintRulesPath()
+  return componentDocsPath(slug)
+}
+
 const palette = CommandMenu.create<string>()
 
 export const Model = S.Struct({
@@ -147,7 +201,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
       model: model.dialog,
       toParentMessage: message => Message.GotDialogMessage({ message }),
       title: 'Search documentation',
-      description: 'Find a component by name or what it does.',
+      description: 'Find documentation by name or what it does.',
       content: () => [
         h.div(
           [h.Class(skin.searchResults)],

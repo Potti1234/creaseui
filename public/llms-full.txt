@@ -4607,7 +4607,7 @@ Examples: Tree List, TreeList — File Tree With Icons, TreeList — Interactive
 - `export { UpdateReturn } from '@/lib/tree-list'` (re-export)
 - `export { TreeListVariant } from '@/lib/tree-list'` (re-export)
 - `export { VisibleItem } from '@/lib/tree-list'` (re-export)
-- `ViewInputs = Readonly<{ reorderable?: boolean; items: ReadonlyArray<TreeListBehavior.TreeListItemData>; density?: TreeListBehavior.TreeListDensity; variant?: TreeListBehavior.TreeListVariant; header?: Html; ariaLabel?: string; direction?: 'ltr' | 'rtl'; class…` (type)
+- `ViewInputs = Readonly<{ reorderable?: boolean; reorderControlled?: boolean; items: ReadonlyArray<TreeListBehavior.TreeListItemData>; density?: TreeListBehavior.TreeListDensity; variant?: TreeListBehavior.TreeListVariant; header?: Html; ariaLabel?: string; dir…` (type)
 - `view: value` (value)
 - `TreeListProps<Msg> = ViewInputs & Readonly<{ model: TreeListBehavior.Model; toParentMessage: (message: TreeListBehavior.Message) => Msg; }>` (type)
 - `treeList<Msg>(props: TreeListProps<Msg>, h: HtmlBuilder<Msg>): Html` (function)

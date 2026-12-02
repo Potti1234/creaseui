@@ -32,7 +32,6 @@ import {
   applyBulkValue,
   applyColumnValue,
   downloadRowsCsv,
-  filteredRows,
   pageRows,
   removeRowsByKeys,
 } from '@/lib/data-table-state'
@@ -414,6 +413,13 @@ export const init = (view: ActiveView = 'data-table'): Model => ({
 
 type UpdateReturn = Update.Return<Model, Message>
 
+const visibleSelectedTasks = (model: Model): ReadonlyArray<Task> => {
+  const selected = new Set(model.table.selectedRowKeys)
+  return pageRows(model.table, taskDataTableConfig, model.tasks).rows.filter(
+    row => selected.has(row.id),
+  )
+}
+
 const liftTable = (
   model: Model,
   message: TableMessage,
@@ -459,7 +465,7 @@ export const update = (model: Model, message: Message): UpdateReturn => {
   }
   if (message._tag === 'TablecnToolbarMount') return { model }
   if (message._tag === 'TablecnGotTableMessage')
-    return liftTable(model, message.message as TableMessage)
+    return update(model, message.message as Message)
   if (message._tag === 'TablecnSheetLabelSelect')
     return sheetField(
       model,
@@ -568,7 +574,7 @@ export const update = (model: Model, message: Message): UpdateReturn => {
           applyBulkValue(
             model.tasks,
             taskDataTableConfig,
-            model.table.selectedRowKeys,
+            visibleSelectedTasks(model).map(row => row.id),
             m.columnId,
             m.value,
           ),
@@ -606,7 +612,7 @@ export const update = (model: Model, message: Message): UpdateReturn => {
           model: { ...model, table: next.model },
           commands: [
             downloadRowsCsv(
-              filteredRows(model.table, taskDataTableConfig, model.tasks),
+              visibleSelectedTasks(model),
               taskDataTableConfig,
               'tasks.csv',
             ),
@@ -736,6 +742,7 @@ const COLUMNS = (
     sortable: true,
     filterVariant: 'options',
     get: task => task.status,
+    sortValue: task => taskStatuses.indexOf(task.status),
     options: taskStatuses.map(value => ({
       value,
       label: value === 'in-progress' ? 'In-Progress' : capitalize(value),
@@ -749,6 +756,7 @@ const COLUMNS = (
     sortable: true,
     filterVariant: 'options',
     get: task => task.priority,
+    sortValue: task => taskPriorities.indexOf(task.priority),
     options: taskPriorities.map(value => ({
       value,
       label: capitalize(value),
@@ -762,6 +770,7 @@ const COLUMNS = (
     sortable: true,
     filterVariant: 'range',
     get: task => String(task.estimatedHours),
+    sortValue: task => task.estimatedHours,
     getNumber: task => task.estimatedHours,
     rangeStep: 1,
     cell: task =>
@@ -776,6 +785,10 @@ const COLUMNS = (
       task.createdAt instanceof Date
         ? task.createdAt.toISOString().slice(0, 10)
         : String(task.createdAt),
+    sortValue: task =>
+      task.createdAt instanceof Date
+        ? task.createdAt.getTime()
+        : Date.parse(String(task.createdAt)),
     getDate: task =>
       task.createdAt instanceof Date
         ? task.createdAt.getTime()
@@ -976,9 +989,7 @@ const updateSheet = (model: Model, h: HtmlBuilder<Message>): Html => {
 /* ---------- action bar ---------- */
 
 const tasksActionBar = (model: Model, h: HtmlBuilder<Message>): Html => {
-  const { rows } = pageRows(model.table, taskDataTableConfig, model.tasks)
-  const selected = new Set(model.table.selectedRowKeys)
-  const visible = rows.filter(row => selected.has(row.id))
+  const visible = visibleSelectedTasks(model)
   const open = visible.length > 0
   const menuItem = (label: string, onSelect: Message): Html =>
     h.button(
@@ -1135,7 +1146,7 @@ const tasksActionBar = (model: Model, h: HtmlBuilder<Message>): Html => {
                   variant: 'destructive',
                   onSelect: GotTableMessage({
                     message: TableMessages.OpenedDeleteDialog({
-                      ids: [...selected],
+                      ids: visible.map(row => row.id),
                     }),
                   }),
                   extraStyle: st.c62,

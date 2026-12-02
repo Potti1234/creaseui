@@ -102,8 +102,7 @@ export const Model = S.Struct({
   rowHeight: S.String,
   focusedCell: S.Struct({ row: S.Number, column: S.String }),
   inlineEdit: InlineEdit.Model,
-  selectionAnchor: S.Struct({ row: S.Number, column: S.String }),
-  selectionEnd: S.Struct({ row: S.Number, column: S.String }),
+  cellRange: CellSelection.Model,
   selectedRanges: S.Array(CellRange),
   selectedRowIndexes: S.Array(S.Number),
   lastSelectedRowIndex: S.Number,
@@ -125,22 +124,79 @@ export const Model = S.Struct({
 })
 export type Model = typeof Model.Type
 
-export const selection = (model: Model, columns: ReadonlyArray<string>) => {
-  const indices = new Map(columns.map((column, index) => [column, index]))
-  const cell = (position: typeof model.selectionAnchor) => ({
-    row: position.row,
-    column: indices.get(position.column) ?? -1,
+const gridCell = (
+  position: Readonly<{ row: number; column: string }>,
+  columns: ReadonlyArray<string>,
+): Option.Option<CellSelection.Cell> => {
+  const column = columns.indexOf(position.column)
+  return position.row >= 0 && column >= 0
+    ? Option.some({ row: position.row, column })
+    : Option.none()
+}
+
+const rangeBehavior = <Row>(model: Model, config: DataGridConfig<Row>) =>
+  CellSelection.createCellRange({
+    rows: () => displayedRows(model, config).length,
+    columns: () => visibleColumns(model).length,
   })
-  const range = CellSelection.bounds(
-    cell(model.selectionAnchor),
-    cell(model.selectionEnd),
+
+const updateRangeWithKey = <Row>(
+  model: Model,
+  key: string,
+  ctrl: boolean,
+  shift: boolean,
+  config: DataGridConfig<Row>,
+): Model => {
+  const columns = visibleColumns(model)
+  const active = gridCell(model.focusedCell, columns)
+  if (Option.isNone(active)) return model
+  const result = rangeBehavior(model, config).applyKey(model.cellRange, {
+    key,
+    ctrl,
+    meta: false,
+    shift,
+    direction: model.direction,
+    active: active.value,
+  })
+  return Option.match(result, {
+    onNone: () => model,
+    onSome: next => ({ ...model, cellRange: next.model }),
+  })
+}
+
+export const selection = (model: Model, columns: ReadonlyArray<string>) => {
+  const active = gridCell(model.focusedCell, columns)
+  const range = CellSelection.selectedBounds(model.cellRange, active)
+  const explicit = Option.flatMap(
+    model.cellRange.maybeRange,
+    CellSelection.boundsOf,
   )
+  const cell = (row: number, columnId: string) =>
+    gridCell({ row, column: columnId }, columns)
   return {
     contains: (row: number, column: string): boolean =>
-      CellSelection.contains(range, cell({ row, column })),
-    text: CellSelection.isMultiCell(range)
-      ? CellSelection.cellRangeMessage(range)
-      : '',
+      Option.exists(cell(row, column), address =>
+        CellSelection.contains(range, address),
+      ),
+    explicitContains: (row: number, column: string): boolean =>
+      Option.exists(cell(row, column), address =>
+        CellSelection.contains(explicit, address),
+      ),
+    edges: (
+      row: number,
+      column: string,
+    ): ReadonlyArray<CellSelection.RangeEdge> =>
+      Option.match(cell(row, column), {
+        onNone: () => [],
+        onSome: address => CellSelection.rangeEdges(explicit, address),
+      }),
+    text: Option.match(range, {
+      onNone: () => '',
+      onSome: bounds =>
+        CellSelection.isMultiCell(range)
+          ? CellSelection.cellRangeMessage(bounds)
+          : '',
+    }),
   }
 }
 
@@ -241,8 +297,7 @@ export const init = <Row>(
   rowHeight: 'short',
   focusedCell: { row: -1, column: '' },
   inlineEdit: InlineEdit.init(),
-  selectionAnchor: { row: -1, column: '' },
-  selectionEnd: { row: -1, column: '' },
+  cellRange: CellSelection.init(),
   selectedRanges: [],
   selectedRowIndexes: [],
   lastSelectedRowIndex: -1,
@@ -339,22 +394,21 @@ export const clipboardText = <Row>(
   rows = displayedRows(model, config),
 ): string => {
   const columns = visibleColumns(model)
-  const anchor =
-    model.selectionAnchor.row < 0 ? model.focusedCell : model.selectionAnchor
-  const end =
-    model.selectionEnd.row < 0 ? model.focusedCell : model.selectionEnd
-  const address = (cell: CellAddress) => ({
-    row: cell.row,
-    column: columns.indexOf(cell.column),
+  const active = gridCell(model.focusedCell, columns)
+  const range = CellSelection.selectedBounds(model.cellRange, active)
+  return Option.match(range, {
+    onNone: () => '',
+    onSome: bounds => {
+      const selectedColumns = columns.slice(bounds.left, bounds.right + 1)
+      return CellSelection.cellsToText(
+        rows
+          .slice(bounds.top, bounds.bottom + 1)
+          .map(row =>
+            selectedColumns.map(column => cellText(row, column, config)),
+          ),
+      )
+    },
   })
-  const range = CellSelection.bounds(address(anchor), address(end))
-  if (range === undefined) return ''
-  const selectedColumns = columns.slice(range.left, range.right + 1)
-  return CellSelection.cellsToText(
-    rows
-      .slice(range.top, range.bottom + 1)
-      .map(row => selectedColumns.map(column => cellText(row, column, config))),
-  )
 }
 
 export const gridClipboardAttributes = <Row>(
@@ -362,15 +416,23 @@ export const gridClipboardAttributes = <Row>(
   config: DataGridConfig<Row>,
   rows: ReadonlyArray<Row>,
   h: HtmlBuilder<Message>,
-) =>
-  model.focusedCell.row < 0 || editingCell(model).row >= 0
-    ? []
-    : [
-        h.OnCopyText(clipboardText(model, config, rows)),
-        h.OnPastePreventDefault(text =>
-          Option.some(Message.PastedCells({ text })),
-        ),
-      ]
+) => {
+  if (editingCell(model).row >= 0) return []
+  const hasFocus = model.focusedCell.row >= 0
+  const hasRange = Option.isSome(model.cellRange.maybeRange)
+  return [
+    ...(hasFocus || hasRange
+      ? [h.OnCopyText(clipboardText(model, config, rows))]
+      : []),
+    ...(hasFocus
+      ? [
+          h.OnPastePreventDefault(text =>
+            Option.some(Message.PastedCells({ text })),
+          ),
+        ]
+      : []),
+  ]
+}
 
 const pasteCells = <Row>(
   model: Model,
@@ -543,8 +605,21 @@ const reproject = <Row>(
   return {
     ...after,
     focusedCell: cell(after.focusedCell),
-    selectionAnchor: cell(after.selectionAnchor),
-    selectionEnd: cell(after.selectionEnd),
+    cellRange: {
+      maybeRange: Option.flatMap(after.cellRange.maybeRange, range => {
+        const moveRangeCell = (
+          current: CellSelection.Cell,
+        ): Option.Option<CellSelection.Cell> => {
+          const row = move(current.row)
+          return row === -1
+            ? Option.none()
+            : Option.some({ row, column: current.column })
+        }
+        return Option.flatMap(moveRangeCell(range.anchor), anchor =>
+          Option.map(moveRangeCell(range.end), end => ({ anchor, end })),
+        )
+      }),
+    },
     selectedRanges: [],
     inlineEdit:
       remappedEdit.row === -1
@@ -609,8 +684,7 @@ const applyMessage = <Row>(
       return {
         ...model,
         focusedCell: { row: message.row, column: message.column },
-        selectionAnchor: { row: message.row, column: message.column },
-        selectionEnd: { row: message.row, column: message.column },
+        cellRange: rangeBehavior(model, config).clear(model.cellRange),
       }
     case 'StartedEditing': {
       const rows = displayedRows(model, config)
@@ -833,24 +907,32 @@ const applyMessage = <Row>(
         ...model,
         selectedRanges: [],
         selectedRowIndexes: [],
-        selectionAnchor: emptyCell,
-        selectionEnd: emptyCell,
+        cellRange: rangeBehavior(model, config).clear(model.cellRange),
       }
     case 'SelectedCell':
       return {
         ...model,
         focusedCell: { row: message.row, column: message.column },
-        selectionAnchor: { row: message.row, column: message.column },
-        selectionEnd: { row: message.row, column: message.column },
+        cellRange: rangeBehavior(model, config).clear(model.cellRange),
       }
     case 'SelectedRange': {
-      const end = { row: message.row, column: message.column }
-      const anchor = message.extend ? model.selectionAnchor : end
+      const endAddress = { row: message.row, column: message.column }
+      const columns = visibleColumns(model)
+      const end = gridCell(endAddress, columns)
+      const active = gridCell(model.focusedCell, columns)
+      if (Option.isNone(end)) return model
+      const behavior = rangeBehavior(model, config)
+      const cellRange =
+        message.extend && Option.isSome(active)
+          ? behavior.extend(model.cellRange, active.value, end.value)
+          : behavior.select(
+              model.cellRange,
+              Option.some({ anchor: end.value, end: end.value }),
+            )
       return {
         ...model,
-        focusedCell: end,
-        selectionAnchor: anchor.row === -1 ? end : anchor,
-        selectionEnd: end,
+        focusedCell: endAddress,
+        cellRange,
       }
     }
     case 'SelectedRowIndex': {
@@ -906,6 +988,7 @@ const applyMessage = <Row>(
         hiddenColumnIds: model.hiddenColumnIds.includes(message.column)
           ? model.hiddenColumnIds
           : [...model.hiddenColumnIds, message.column],
+        cellRange: CellSelection.init(),
         openPanel: '',
       }
     case 'ToggledSort': {
@@ -938,6 +1021,7 @@ const applyMessage = <Row>(
         hiddenColumnIds: model.hiddenColumnIds.includes(message.column)
           ? model.hiddenColumnIds.filter(c => c !== message.column)
           : [...model.hiddenColumnIds, message.column],
+        cellRange: CellSelection.init(),
       }
     case 'SetRowHeight':
       return { ...model, rowHeight: message.height, openPanel: '' }
@@ -1069,12 +1153,37 @@ const navigateSelection = <Row>(
   const next = moveFocus(model, key, config, ctrl, direction)
   if (next === model) return model
 
-  const anchor =
-    model.selectionAnchor.row < 0 ? model.focusedCell : model.selectionAnchor
+  const columns = visibleColumns(model)
+  const active = gridCell(model.focusedCell, columns)
+  const end = gridCell(next.focusedCell, columns)
+  const behavior = rangeBehavior(model, config)
+  if (extend && Option.isSome(active)) {
+    const keyed = behavior.applyKey(model.cellRange, {
+      key,
+      ctrl,
+      meta: false,
+      shift: true,
+      direction,
+      active: active.value,
+    })
+    if (Option.isSome(keyed)) return { ...next, cellRange: keyed.value.model }
+  }
+  const extendedEnd = Option.match(model.cellRange.maybeRange, {
+    onNone: () => end,
+    onSome: range =>
+      Option.flatMap(end, nextEnd =>
+        Option.map(active, activeCell => ({
+          row: range.end.row + nextEnd.row - activeCell.row,
+          column: range.end.column + nextEnd.column - activeCell.column,
+        })),
+      ),
+  })
   return {
     ...next,
-    selectionAnchor: extend && anchor.row >= 0 ? anchor : next.focusedCell,
-    selectionEnd: next.focusedCell,
+    cellRange:
+      extend && Option.isSome(active) && Option.isSome(extendedEnd)
+        ? behavior.extend(model.cellRange, active.value, extendedEnd.value)
+        : behavior.clear(model.cellRange),
   }
 }
 
@@ -1103,12 +1212,20 @@ const onGridKey = <Row>(
         return applyMessage(model, Message.Redo({}), config)
       case 'a': {
         if (isEditing) return model
-        return applyMessage(
+        const selectedRows = applyMessage(
           model,
           Message.ToggledAllRows({ checked: true }),
           config,
         )
+        return {
+          ...selectedRows,
+          cellRange: rangeBehavior(model, config).selectAll(model.cellRange),
+        }
       }
+      case ' ':
+        return isEditing || shift
+          ? model
+          : updateRangeWithKey(model, key, true, false, config)
       default:
         return model
     }
@@ -1132,6 +1249,8 @@ const onGridKey = <Row>(
           : 'none'
     return applyMessage(model, Message.CommittedDraft({ move }), config)
   }
+  if (key === ' ' && shift)
+    return updateRangeWithKey(model, key, false, true, config)
   switch (key) {
     case 'Home':
     case 'End':
@@ -1262,6 +1381,11 @@ export const GridKeys = Mount.defineStream('TablecnGridKeys', {
                 (target.tagName === 'INPUT' ||
                   target.tagName === 'TEXTAREA' ||
                   target.isContentEditable)
+              if (
+                event.key === ' ' &&
+                target?.closest('button, select, a[href]')
+              )
+                return
               const printable = event.key.length === 1
               /* while an input/editor owns the event only Enter/Escape/Tab
                  belong to the grid — printable keys and ctrl/meta text
@@ -1291,9 +1415,12 @@ export const GridKeys = Mount.defineStream('TablecnGridKeys', {
               if (!handled) return
               if (
                 ['Home', 'End', 'PageUp', 'PageDown'].includes(event.key) ||
+                ((event.ctrlKey || event.metaKey) &&
+                  event.key.toLowerCase() === 'a') ||
                 (!event.ctrlKey &&
                   !event.metaKey &&
                   (event.key.startsWith('Arrow') ||
+                    event.key === ' ' ||
                     event.key === 'Tab' ||
                     event.key === 'Delete' ||
                     event.key === 'Backspace' ||

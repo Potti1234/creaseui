@@ -73,10 +73,49 @@ test('tablecn extends the selection by keyboard and Shift-click', async ({
     .first()
     .click({ modifiers: ['Shift'] })
   await expect(row(0).first()).toHaveAttribute('aria-selected', 'true')
+  await expect(row(0).first()).toHaveAttribute('data-selected', '')
+  await expect(row(0).first()).toHaveAttribute(
+    'data-range-edge',
+    'top right left',
+  )
   await expect(row(2).first()).toHaveAttribute('aria-selected', 'true')
+  await expect(row(2).first()).toHaveAttribute(
+    'data-range-edge',
+    'right bottom left',
+  )
   await page.keyboard.press('ArrowDown')
   await expect(row(0).first()).toHaveAttribute('aria-selected', 'false')
   await expect(row(3).first()).toHaveAttribute('aria-selected', 'true')
+})
+
+test('tablecn activates Add row with Space', async ({ page }, info) => {
+  await page.goto(`/blocks/preview/${info.project.name}--tablecn-grid`)
+  const grid = page.locator('[data-slot="grid"]').first()
+  const body = grid.locator('[data-slot="grid-body"]')
+  const height = async () =>
+    body.evaluate(element => parseFloat((element as HTMLElement).style.height))
+  const before = await height()
+  const addRow = grid.getByRole('button', { name: 'Add row' })
+  await addRow.focus()
+  await page.keyboard.press('Space')
+  await expect.poll(height).toBeGreaterThan(before)
+})
+
+test('tablecn copies every selected cell before a cell receives focus', async ({
+  page,
+}, info) => {
+  await page.goto(`/blocks/preview/${info.project.name}--tablecn-grid`)
+  const grid = page.locator('[data-slot="grid"]').first()
+  await grid.focus()
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.keyboard.press('Control+a')
+  await expect
+    .poll(async () => grid.locator('[data-selected]').count())
+    .toBeGreaterThan(0)
+  await page.keyboard.press('Control+c')
+  await expect
+    .poll(async () => page.evaluate(async () => navigator.clipboard.readText()))
+    .toContain('\n')
 })
 
 test('tablecn copies, pastes, and undoes a range', async ({ page }, info) => {
@@ -85,22 +124,15 @@ test('tablecn copies, pastes, and undoes a range', async ({ page }, info) => {
   const cell = (row: number) =>
     grid.locator(`[data-slot="grid-cell"][data-row-index="${row}"]`).first()
   await grid.focus()
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.keyboard.press('Control+Home')
   await page.keyboard.press('Shift+ArrowDown')
   await expect(cell(1)).toHaveAttribute('aria-selected', 'true')
   const original = [await cell(0).innerText(), await cell(1).innerText()]
-  const copied = await cell(1).evaluate(element => {
-    const clipboardData = new DataTransfer()
-    element.dispatchEvent(
-      new ClipboardEvent('copy', {
-        clipboardData,
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
-    return clipboardData.getData('text/plain')
-  })
-  expect(copied).toBe(original.join('\n'))
+  await page.keyboard.press('Control+c')
+  await expect
+    .poll(async () => page.evaluate(async () => navigator.clipboard.readText()))
+    .toBe(original.join('\n'))
   await page.keyboard.press('Control+Home')
   await expect(cell(0)).toHaveAttribute('data-focused', 'true')
   await cell(0).evaluate(element => {
