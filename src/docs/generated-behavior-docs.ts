@@ -162,7 +162,9 @@ export const behaviors: readonly BehaviorEntry[] = [
     "description": "Finds options by typed prefix and clears the search after a delay.",
     "source": "src/lib/behaviors/typeahead.ts",
     "docs": "/docs/behaviors/typeahead",
-    "guides": [],
+    "guides": [
+      "typeahead"
+    ],
     "exports": [
       "DEFAULT_TIMEOUT_MS",
       "Model",
