@@ -6,6 +6,7 @@ import {
   type DrawerParts,
   type DrawerSwipeDirection,
 } from '../behaviors/drawer'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof DrawerBehavior<Msg>>[1]
 export type DrawerSide = 'top' | 'right' | 'bottom' | 'left'
@@ -146,20 +147,20 @@ export const drawerLayout = <Msg, R>(
     drawer,
     header: (children, className) =>
       h.div
-        .class(styles.header, className)
+        .class(cn(styles.header, className))
         .attr('data-slot', `${slot}-header`)
         .children(children),
     title: (children, className) => {
       hasTitle = true
       const element = h.h2
-        .class(styles.title, className)
+        .class(cn(styles.title, className))
         .attr('data-slot', `${slot}-title`)
       return (labelled ? drawer.title(element) : element).children(children)
     },
     description: (children, className) => {
       hasDescription = true
       const element = h.p
-        .class(styles.description, className)
+        .class(cn(styles.description, className))
         .attr('data-slot', `${slot}-description`)
       return (labelled ? drawer.description(element) : element).children(
         children,
@@ -167,13 +168,13 @@ export const drawerLayout = <Msg, R>(
     },
     content: (children, className) => {
       const element = h.div
-        .class(styles.content, className)
+        .class(cn(styles.content, className))
         .attr('data-slot', `${slot}-body`)
       return (labelled ? drawer.content(element) : element).children(children)
     },
     footer: (children, className) =>
       h.div
-        .class(styles.footer, className)
+        .class(cn(styles.footer, className))
         .attr('data-slot', `${slot}-footer`)
         .children(children),
     close: (
@@ -181,7 +182,7 @@ export const drawerLayout = <Msg, R>(
       className,
     ) => {
       const element = h.button
-        .class(styles.close, className)
+        .class(cn(styles.close, className))
         .attr('data-slot', `${slot}-close`)
       return (
         labelled ? drawer.close(element) : element.attr('type', 'button')
@@ -294,7 +295,7 @@ export const drawerView = <Msg, R>(
             drawer
               .popup(
                 h.div
-                  .class(styles.popup, className)
+                  .class(cn(styles.popup, className))
                   .attrs({
                     'data-side': side,
                     'data-slot': `${slot}-content`,

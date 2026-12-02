@@ -7,6 +7,7 @@ import {
   transferListMovableRange,
   type TransferListOption,
 } from '../behaviors/transfer-list'
+import { cn } from '../lib/cn'
 export type { TransferListOption } from '../behaviors/transfer-list'
 
 type Options<Msg> = Parameters<typeof TransferListBehavior<Msg>>[1]
@@ -111,10 +112,12 @@ export const TransferList = <Msg, R = never>(
         }
         return h.section
           .class(
-            styles.panel,
-            selected
-              ? undefined
-              : 'border-t border-border @min-[40rem]/transfer:border-t-0 @min-[40rem]/transfer:border-l',
+            cn(
+              styles.panel,
+              selected
+                ? undefined
+                : 'border-t border-border @min-[40rem]/transfer:border-t-0 @min-[40rem]/transfer:border-l',
+            ),
           )
           .attrs({
             'data-slot': `transfer-list-${side}`,
@@ -267,7 +270,7 @@ export const TransferList = <Msg, R = never>(
       }
       return list
         .root(
-          h.div.class(styles.root, className).attrs({
+          h.div.class(cn(styles.root, className)).attrs({
             id,
             'data-slot': 'transfer-list',
             role: 'group',

@@ -1,6 +1,7 @@
-import { Html } from 'effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import { IconBehavior, type IconProps } from '../behaviors/icon'
+import { cn } from '../lib/cn'
 export {
   hasIcon,
   iconNames,
@@ -19,5 +20,5 @@ export const Icon = <Msg>(
 ) =>
   IconBehavior(h, {
     ...options,
-    className: Html.classNames(styles.root, className),
+    className: cn(styles.root, className),
   })

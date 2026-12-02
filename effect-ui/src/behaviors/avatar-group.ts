@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 export type AvatarGroupSize = 'sm' | 'md' | 'lg' | number
 export type AvatarShape = 'circle' | 'rounded' | 'square'
 export type AvatarStatusDotSize = 'xsm' | 'sm' | 'md' | 'lg' | 'xl' | number
@@ -45,7 +47,7 @@ export const AvatarGroupBehavior = <Msg, R = never>(
 ) => {
   const overlap = Math.round(resolveSize(options) * 0.25)
   return h.div
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       role: 'group',
       'aria-label': ariaLabel,
@@ -107,12 +109,12 @@ export const AvatarGroupOverflowBehavior = <Msg, R = never>(
   }
   return onPress === undefined
     ? h.span
-        .class(styles.overflow, className)
+        .class(cn(styles.overflow, className))
         .attrs({ ...attrs, role: label === undefined ? undefined : 'img' })
         .style(dimensions)
         .children(content)
     : h.button
-        .class(styles.overflow, className)
+        .class(cn(styles.overflow, className))
         .attrs({ ...attrs, type: 'button' })
         .style(dimensions)
         .on('click', onPress)
@@ -137,7 +139,7 @@ export const AvatarStatusDotBehavior = <Msg>(
   const border = size <= 36 ? 1 : size <= 72 ? 2 : 4
   const glyph = size <= 36 ? 0 : size <= 72 ? 12 : 18
   return h.span
-    .class(styles.status, className)
+    .class(cn(styles.status, className))
     .attrs({
       'data-slot': 'avatar-status-dot',
       'data-variant': variant,

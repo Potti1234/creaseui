@@ -7,6 +7,7 @@ import {
   type ErrorSummaryProps,
   type FormEvents,
 } from '../behaviors/form'
+import { cn } from '../lib/cn'
 
 export { formControlIds, type FormError } from '../behaviors/form'
 
@@ -47,7 +48,7 @@ export const Form = <Msg, R = never>(
   styles: typeof tailwind = tailwind,
 ) => {
   const root = element
-    .class(styles.root, className, element.elementAttrs.class)
+    .attr('class', cn(styles.root, className, element.elementAttrs.class))
     .attr('data-slot', 'form')
   return onSubmit === undefined
     ? root

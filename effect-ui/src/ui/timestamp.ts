@@ -9,6 +9,7 @@ import {
   type TimestampTooltipEntry,
 } from '../behaviors/timestamp'
 import { HoverCard } from './hover-card'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof TimestampBehavior<Msg>>[1]
 export type TimestampProps<Msg> = Omit<Options<Msg>, 'view' | 'fallback'> &
@@ -67,7 +68,9 @@ export const Timestamp = <Msg>(
       if (!tooltip)
         return timestamp
           .root(
-            h.div.class(styles.root, className).attr('data-slot', 'timestamp'),
+            h.div
+              .class(cn(styles.root, className))
+              .attr('data-slot', 'timestamp'),
           )
           .children(time)
       const entries = tooltipEntries?.length
@@ -76,7 +79,9 @@ export const Timestamp = <Msg>(
       const lines = formatTooltipLines(timestamp.date, entries)
       return timestamp
         .root(
-          h.div.class(styles.root, className).attr('data-slot', 'timestamp'),
+          h.div
+            .class(cn(styles.root, className))
+            .attr('data-slot', 'timestamp'),
         )
         .children(
           renderHoverCard(h, {

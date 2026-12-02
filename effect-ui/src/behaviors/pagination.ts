@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 export type PaginationItem = number | 'start-ellipsis' | 'end-ellipsis'
 
 export type PaginationRangeConfig = Readonly<{
@@ -138,7 +140,7 @@ export const PaginationBehavior = <Msg, R = never>(
       .children(children)
   }
   return h.nav
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       'data-slot': 'pagination',
       'aria-label': ariaLabel,

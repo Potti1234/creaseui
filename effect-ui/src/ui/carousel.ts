@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html'
 
 import { CarouselBehavior } from '../behaviors/carousel'
 import { IconBehavior } from '../behaviors/icon'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof CarouselBehavior<Msg>>[1]
 export type CarouselProps<Msg, R = never> = Omit<
@@ -62,7 +63,7 @@ export const Carousel = <Msg, R = never>(
     props: { ...props, count: items.length, orientation },
     view: carousel =>
       h.section
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({
           id,
           'data-slot': 'carousel',
@@ -114,10 +115,12 @@ export const Carousel = <Msg, R = never>(
             ),
           h.button
             .class(
-              styles.button,
-              orientation === 'vertical'
-                ? 'left-1/2 -top-12 -translate-x-1/2'
-                : 'top-1/2 -left-12 -translate-y-1/2',
+              cn(
+                styles.button,
+                orientation === 'vertical'
+                  ? 'left-1/2 -top-12 -translate-x-1/2'
+                  : 'top-1/2 -left-12 -translate-y-1/2',
+              ),
             )
             .attrs({
               'data-carousel-action': 'previous',
@@ -140,10 +143,12 @@ export const Carousel = <Msg, R = never>(
             ),
           h.button
             .class(
-              styles.button,
-              orientation === 'vertical'
-                ? 'left-1/2 -bottom-12 -translate-x-1/2'
-                : 'top-1/2 -right-12 -translate-y-1/2',
+              cn(
+                styles.button,
+                orientation === 'vertical'
+                  ? 'left-1/2 -bottom-12 -translate-x-1/2'
+                  : 'top-1/2 -right-12 -translate-y-1/2',
+              ),
             )
             .attrs({
               'data-carousel-action': 'next',

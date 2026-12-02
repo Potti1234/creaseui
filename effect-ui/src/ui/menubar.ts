@@ -13,6 +13,7 @@ import {
   type MenuAppearance,
   menuStyles,
 } from './dropdown-menu'
+import { cn } from '../lib/cn'
 
 export type MenubarProps<Msg, R = never> = {
   readonly props?: KitProps
@@ -64,7 +65,7 @@ export const Menubar = <Msg, R = never>(
     view: bar =>
       bar
         .root(
-          h.div.class(styles.root, className).attrs({
+          h.div.class(cn(styles.root, className)).attrs({
             'data-slot': 'menubar',
             'aria-label': label,
             dir: direction,
@@ -116,10 +117,12 @@ export const Menubar = <Msg, R = never>(
                         .trigger({
                           element: h.button
                             .class(
-                              styles.trigger,
-                              selected === true
-                                ? 'underline decoration-2 underline-offset-4'
-                                : undefined,
+                              cn(
+                                styles.trigger,
+                                selected === true
+                                  ? 'underline decoration-2 underline-offset-4'
+                                  : undefined,
+                              ),
                             )
                             .attrs({
                               'data-slot': 'menubar-trigger',

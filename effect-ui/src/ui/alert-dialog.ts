@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { AlertDialogBehavior } from '../behaviors/alert-dialog'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof AlertDialogBehavior<Msg>>[1]
 
@@ -74,7 +75,7 @@ export const AlertDialog = <Msg, R = never>(
           alert.viewport(h.div.class(styles.viewport)).children(
             alert
               .popup(
-                h.div.class(styles.popup, className).attrs({
+                h.div.class(cn(styles.popup, className)).attrs({
                   'data-slot': 'alert-dialog-content',
                   'data-size': size,
                   'aria-busy': pending ? 'true' : undefined,

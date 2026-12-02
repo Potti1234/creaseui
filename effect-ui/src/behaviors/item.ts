@@ -1,5 +1,7 @@
 import type { View } from 'effect/ui'
-import { Html } from 'effect/ui/html'
+import type { Html } from 'effect/ui/html'
+
+import { cn } from '../lib/cn'
 
 export type ItemSlot<Msg, R> = {
   readonly children?: View.Input<Msg, R>
@@ -46,7 +48,7 @@ const itemParts = <Msg>(h: Html.H<Msg>, styles: Classes) => {
       h
         .el(tag)
         .attrs({
-          class: Html.classNames(styles[part], className),
+          class: cn(styles[part], className),
           'data-slot': name,
         })
         .children(children)
@@ -59,7 +61,7 @@ const itemParts = <Msg>(h: Html.H<Msg>, styles: Classes) => {
       readonly variant?: 'default' | 'icon' | 'image'
     }) =>
       h.div
-        .class(styles.media, className)
+        .class(cn(styles.media, className))
         .attrs({ 'data-slot': 'item-media', 'data-variant': variant })
         .children(children),
     content: slot('content', 'item-content'),
@@ -89,7 +91,7 @@ export const ItemBehavior = <Msg, R = never>(
   const root = key === undefined ? builder : builder.key(key)
   return root
     .attrs({
-      class: Html.classNames(styles.root, className),
+      class: cn(styles.root, className),
       'data-slot': 'item',
       'data-variant': variant,
       'data-size': size,
@@ -130,7 +132,7 @@ export const ItemGroupBehavior = <Msg, R = never>(
   styles: Classes = {},
 ) =>
   h.div
-    .class(styles.group, className)
+    .class(cn(styles.group, className))
     .attrs({ 'data-slot': 'item-group', role: 'list', 'aria-label': label })
     .children(
       entries.flatMap(({ key, children, separatorBefore }, index) => [

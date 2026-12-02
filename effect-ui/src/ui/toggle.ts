@@ -1,6 +1,7 @@
 import type { Html } from 'effect/ui/html'
 
 import { ToggleBehavior } from '../behaviors/toggle'
+import { cn } from '../lib/cn'
 
 const tailwind = {
   control:
@@ -21,7 +22,7 @@ export const Toggle = <Msg, R = never>(
   },
   styles: typeof tailwind = tailwind,
 ) =>
-  ToggleBehavior(h, options).class(styles.control, className).attrs({
+  ToggleBehavior(h, options).class(cn(styles.control, className)).attrs({
     'data-slot': 'toggle',
     'data-variant': variant,
     'data-size': size,

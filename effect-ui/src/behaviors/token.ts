@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 export type TokenColor =
   | 'default'
   | 'gray'
@@ -105,7 +107,7 @@ export const TokenBehavior = <Msg, R = never>(
     'aria-description': description,
   }
   return h.span
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       'data-slot': 'token',
       'data-size': size,

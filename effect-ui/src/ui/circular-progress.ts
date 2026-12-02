@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { CircularProgressBehavior } from '../behaviors/circular-progress'
+import { cn } from '../lib/cn'
 
 const sizes = { sm: [32, 3], md: [48, 4], lg: [64, 5] } as const
 const colors = {
@@ -84,7 +85,7 @@ export const CircularProgress = <Msg, R = never>(
     view: progress =>
       progress
         .root(
-          h.div.class(styles.root, className).attrs({
+          h.div.class(cn(styles.root, className)).attrs({
             id,
             'data-slot': 'circular-progress',
             'aria-label': showLabel ? undefined : label,

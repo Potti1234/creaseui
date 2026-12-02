@@ -28,7 +28,8 @@
     "effect": "https://pkg.pr.new/Effect-TS/effect/effect@855acf5",
     "embla-carousel": "8.6.0",
     "embla-carousel-autoplay": "^8.6.0",
-    "maplibre-gl": "6.13.0"
+    "maplibre-gl": "6.13.0",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/effect/@effect/ui-devtools@855acf5",

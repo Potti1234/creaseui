@@ -171,28 +171,28 @@ system-ui, sans-serif` and imports the font so every renderer matches the
   Foldkit, StyleX and Pleat registries. A project that wants the system font
   can delete the `@import '@fontsource-variable/inter'` line and the package
   after installing; the font stack then falls back to `system-ui`.
-- **Conditional empty-object spread in Textarea (kept, deliberate).** A
-  strict lint reports `...(invalid === undefined ? {} : { 'aria-invalid': … })`.
-  The suggested `'aria-invalid': invalid === undefined ? undefined : …` is not
-  equivalent: `attrs` removes an attribute set to `undefined`, so it would
-  erase the `aria-invalid` that a Field `control` part already put on the
-  element. Reading the element's value back instead reintroduces the
-  `string` typing problem described for Input. The spread now carries a
-  comment; the other `? {} : {…}` spreads in the port exist for
-  `exactOptionalPropertyTypes` and stay as well.
+- **Conditional empty-object spreads for `aria-invalid` (fixed).** Textarea,
+  NativeSelect and DateInput set `'aria-invalid'` directly. When `invalid` is
+  unset they pass on the element's own value, narrowed to the allowed
+  `AriaBoolean | 'grammar' | 'spelling'` values by a small guard, so a Field
+  `control` part's `aria-invalid` survives and no cast is needed. Writing
+  `undefined` instead would have removed it, because `attrs` drops attributes
+  set to `undefined`.
 - **Unused `type Side` in Sidebar and the widened Toast icon map (fixed).**
   The unused alias is gone, and Toast maps its types to icons with an
   exhaustive `iconFor` switch, as the consumer did, instead of a
   `Partial<Record<string, IconName>>` lookup.
-- **`className` does not override conflicting built-in classes
-  (documented).** The Effect views join classes with `Html.classNames`, not
-  tailwind-merge, so a consumer `max-w-2xl` on a Dialog popup or `text-end` on
-  a table head can lose to `max-w-lg` or `text-start` depending on CSS order.
-  The Foldkit views use `cn` (clsx plus tailwind-merge), but adopting it here
-  touches every styled Effect view and would also run on the StyleX and Pleat
-  class names that share the `styles` argument. The README now documents the
-  convention: use Tailwind's important modifier (`max-w-2xl!`) or replace the
-  class through `styles`.
+- **`className` did not override conflicting built-in classes (fixed).** The
+  Effect views joined classes with `Html.classNames` and `.class(a, b)`, so a
+  consumer `max-w-2xl` on a Dialog popup or `text-end` on a table head could
+  lose to `max-w-lg` or `text-start`, depending on CSS order. A new
+  `effect-cn` registry item provides `cn()`, backed by tailwind-merge as in
+  shadcn/ui, and every styled view combines built-in classes, `className` and
+  the classes of a consumer-supplied `element` through it, so the override
+  wins. The StyleX and Pleat class names are not Tailwind utilities and pass
+  through unchanged. One existing class string changes under tailwind-merge:
+  Markdown's inline code lists both `text-[inherit]` and `text-foreground`,
+  and only the latter is kept when it is merged with an override.
 - **Popups inherit text styles from where they are drawn (fixed).** Dialog,
   Alert Dialog, Drawer (and Sheet, which uses it) and Popover render their
   portal in place, in the browser's top layer, so a dialog opened from a

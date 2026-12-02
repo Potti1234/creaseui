@@ -7,6 +7,7 @@ import {
   type CommandItem,
 } from '../behaviors/command'
 import { IconBehavior } from '../behaviors/icon'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof CommandBehavior<Msg>>[1]
 export type CommandProps<Msg, R = never> = Omit<
@@ -71,7 +72,7 @@ export const Command = <Msg, R = never>(
     ...options,
     view: ({ combobox, query, status, visible, total }) =>
       h.div
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({ 'data-slot': 'command', dir: options.props.dir })
         .children(
           combobox
@@ -113,7 +114,7 @@ export const Command = <Msg, R = never>(
                       .item({
                         element: h.div
                           .key(item.value)
-                          .class(styles.item, visual?.className)
+                          .class(cn(styles.item, visual?.className))
                           .attrs({
                             'data-slot': 'command-item',
                             'aria-keyshortcuts': visual?.keys,

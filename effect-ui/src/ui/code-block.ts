@@ -9,6 +9,7 @@ import {
   type SyntaxToken,
 } from '../behaviors/code-block'
 import { IconBehavior } from '../behaviors/icon'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof CodeBlockBehavior<Msg>>[1]
 export type CodeBlockProps<Msg> = Omit<Options<Msg>, 'view' | 'fallback'> & {
@@ -191,14 +192,18 @@ export const CodeBlock = <Msg>(
         .children(
           h.div
             .class(
-              'flex min-w-fit',
-              headerText !== undefined && !lineNumbers ? '-mt-2' : undefined,
+              cn(
+                'flex min-w-fit',
+                headerText !== undefined && !lineNumbers ? '-mt-2' : undefined,
+              ),
             )
             .children(
               h.code
                 .class(
-                  'm-0 block flex-1 px-4 py-3 font-mono whitespace-pre text-foreground [tab-size:2]',
-                  size === 'sm' ? 'text-xs' : 'text-sm',
+                  cn(
+                    'm-0 block flex-1 px-4 py-3 font-mono whitespace-pre text-foreground [tab-size:2]',
+                    size === 'sm' ? 'text-xs' : 'text-sm',
+                  ),
                 )
                 .attr('data-slot', 'code-block-code')
                 .children(
@@ -235,7 +240,7 @@ export const CodeBlock = <Msg>(
             ),
         )
       return h.div
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({
           'data-slot': 'code-block',
           'data-container': container,

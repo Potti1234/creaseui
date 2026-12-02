@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 type Orientation = 'horizontal' | 'vertical'
 type Classes = Partial<Record<'root' | 'separator' | 'text', string>>
 type Slot<Msg, R> = {
@@ -24,7 +26,7 @@ const parts = <Msg>(
     }),
   text: <R = never>({ children, className }: Slot<NoInfer<Msg>, R>) =>
     h.div
-      .class(styles.text, className)
+      .class(cn(styles.text, className))
       .attr('data-slot', 'button-group-text')
       .children(children),
 })
@@ -52,7 +54,7 @@ export const ButtonGroupBehavior = <Msg, R = never>(
   styles: Classes = {},
 ) =>
   h.div
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       'data-slot': 'button-group',
       'data-orientation': orientation,

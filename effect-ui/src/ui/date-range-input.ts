@@ -5,6 +5,7 @@ import type { CalendarRange } from '../behaviors/calendar'
 import { DateRangeInputBehavior } from '../behaviors/date-range-input'
 import { IconBehavior } from '../behaviors/icon'
 import { calendarClasses, calendarView } from './calendar'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof DateRangeInputBehavior<Msg>>[1]
 const tailwind = {
@@ -93,7 +94,7 @@ export const DateRangeInput = <Msg, R = never>(
     key: options.key ?? id,
     view: ({ popup, calendar, preset }) =>
       h.div
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({ 'data-slot': 'date-range-input', dir: direction })
         .children(
           h.label.class(styles.label).attr('for', id).children(label),

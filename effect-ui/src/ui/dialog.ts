@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html'
 
 import { DialogBehavior } from '../behaviors/dialog'
 import { IconBehavior } from '../behaviors/icon'
+import { cn } from '../lib/cn'
 
 type DialogOptions<Msg> = Parameters<typeof DialogBehavior<Msg>>[1]
 const tailwind = {
@@ -55,7 +56,7 @@ export const Dialog = <Msg, R = never>(
         dialog.portal(h.div.attr('data-slot', 'dialog'))?.children(
           dialog.backdrop(h.div.class(styles.backdrop)),
           dialog.viewport(h.div.class(styles.viewport)).children(
-            dialog.popup(h.div.class(styles.popup, className)).children(
+            dialog.popup(h.div.class(cn(styles.popup, className))).children(
               h.div
                 .class('flex flex-col gap-2 text-center sm:text-start')
                 .attr('data-slot', 'dialog-header')

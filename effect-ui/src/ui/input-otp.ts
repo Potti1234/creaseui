@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { InputOtpBehavior } from '../behaviors/input-otp'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof InputOtpBehavior<Msg>>[1]
 
@@ -47,21 +48,21 @@ export const InputOtp = <Msg, R = never>(
     view: otp => {
       const slots = otp
         .root(
-          h.div.class(styles.root, className).attrs({
+          h.div.class(cn(styles.root, className)).attrs({
             'data-slot': 'input-otp',
             role: 'group',
             'aria-label': ariaLabel,
           }),
         )
         .children(
-          h.div.class(styles.group, groupClassName).children(
+          h.div.class(cn(styles.group, groupClassName)).children(
             Array.from({ length: otp.length }, (_, index) => [
               index === 0 ? undefined : separator?.(index),
               otp.input({
                 index,
                 element: h.input
                   .key(String(index))
-                  .class(styles.slot, slotClassName)
+                  .class(cn(styles.slot, slotClassName))
                   .attrs({
                     'data-slot': 'input-otp-slot',
                     'aria-label': `${ariaLabel}, character ${index + 1} of ${otp.length}`,

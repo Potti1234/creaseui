@@ -7,6 +7,7 @@ import {
   stepProgress,
 } from '../behaviors/stepper'
 import { IconBehavior, type IconName } from '../behaviors/icon'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof StepperBehavior<Msg>>[1]
 export type StepperStep<Msg, R = never> = {
@@ -129,7 +130,7 @@ export const Stepper = <Msg, R = never>(
       }
       return stepper
         .root(
-          h.div.class(styles.root, className).attrs({
+          h.div.class(cn(styles.root, className)).attrs({
             id,
             'data-slot': 'stepper',
             'data-orientation': orientation,

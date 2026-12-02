@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { FieldsetBehavior } from '../behaviors/fieldset'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof FieldsetBehavior<Msg>>[1]
 
@@ -38,7 +39,7 @@ export const Fieldset = <Msg, R = never>(
     view: fieldset =>
       fieldset
         .root(
-          h.fieldset.class(styles.root, className).attrs({
+          h.fieldset.class(cn(styles.root, className)).attrs({
             id,
             'data-slot': 'field-set',
             'aria-describedby': descriptionId,

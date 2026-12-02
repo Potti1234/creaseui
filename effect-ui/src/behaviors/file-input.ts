@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 import type { FileDrop, FileDropRejectReason } from 'effect/ui/kit'
 import { FileInputFormBehavior, limitSelectedFiles } from './file-input-form'
+import { cn } from '../lib/cn'
 
 export { formatFileSize } from './file-input-form'
 
@@ -113,7 +114,7 @@ export const FileInputBehavior = <Msg, R = never>(
     },
     view: drop =>
       h.div
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({
           'data-slot': 'file-input',
           'data-mode': mode,

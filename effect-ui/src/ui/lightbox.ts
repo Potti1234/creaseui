@@ -2,6 +2,7 @@ import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from '../behaviors/icon'
 import { LightboxBehavior } from '../behaviors/lightbox'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof LightboxBehavior<Msg>>[1]
 
@@ -121,7 +122,7 @@ export const Lightbox = <Msg, R = never>(
               )
       const navigation = (offset: number, side: 'previous' | 'next') =>
         navigate(
-          h.button.class(styles.control, styles[side]).attrs({
+          h.button.class(cn(styles.control, styles[side])).attrs({
             'data-slot': `lightbox-${side}`,
             'aria-label': side === 'previous' ? 'Previous image' : 'Next image',
           }),
@@ -139,7 +140,7 @@ export const Lightbox = <Msg, R = never>(
           : dialog
               .portal(
                 h.div
-                  .class(styles.root, className)
+                  .class(cn(styles.root, className))
                   .attr('data-slot', 'lightbox'),
               )
               ?.children(
@@ -191,10 +192,12 @@ export const Lightbox = <Msg, R = never>(
                       items.length <= 1 ? undefined : navigation(1, 'next'),
                       dialog
                         .close(
-                          h.button.class(styles.control, styles.close).attrs({
-                            'data-slot': 'lightbox-close',
-                            'aria-label': closeLabel,
-                          }),
+                          h.button
+                            .class(cn(styles.control, styles.close))
+                            .attrs({
+                              'data-slot': 'lightbox-close',
+                              'aria-label': closeLabel,
+                            }),
                         )
                         .children(IconBehavior(h, { name: 'x', size: 'sm' })),
                     ),

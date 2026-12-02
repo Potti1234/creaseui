@@ -5,6 +5,21 @@ import {
   NativeSelectBehavior,
   type NativeSelectBehaviorProps,
 } from '../behaviors/native-select'
+import { cn } from '../lib/cn'
+
+/* `invalid` wins; unset, the element keeps an aria-invalid it already has,
+   such as the one a Field control part sets. */
+const ariaInvalid = (invalid: boolean | undefined, current?: string) =>
+  invalid === undefined
+    ? current === 'true' ||
+      current === 'false' ||
+      current === 'grammar' ||
+      current === 'spelling'
+      ? current
+      : undefined
+    : invalid
+      ? 'true'
+      : 'false'
 
 const tailwind = {
   field: 'grid gap-2',
@@ -49,14 +64,18 @@ export const NativeSelect = <Msg, R = never>(
       NativeSelectBehavior(h, {
         ...options,
         element: element
-          .class(styles.control, className, element.elementAttrs.class)
+          .attr(
+            'class',
+            cn(styles.control, className, element.elementAttrs.class),
+          )
           .attrs({
             id,
             'data-size': size,
             'aria-describedby': describedBy || undefined,
-            ...(invalid === undefined
-              ? {}
-              : { 'aria-invalid': invalid ? 'true' : 'false' }),
+            'aria-invalid': ariaInvalid(
+              invalid,
+              element.elementAttrs['aria-invalid'],
+            ),
           }),
       }),
       h.span

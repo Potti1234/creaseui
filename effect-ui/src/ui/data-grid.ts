@@ -15,6 +15,7 @@ import { PopoverBehavior } from '../behaviors/popover'
 import { calendarClasses, calendarView } from './calendar'
 import { Icon } from './icon'
 import { MenuPopup, menuStyles } from './dropdown-menu'
+import { cn } from '../lib/cn'
 export * from '../behaviors/data-grid'
 
 type Options<Msg> = Parameters<typeof DataGridBehavior<Msg>>[1]
@@ -299,10 +300,12 @@ export const DataGrid = <Row, Msg, R = never>(
       ) =>
         h.button
           .class(
-            styles.check,
-            rowNumber === undefined
-              ? undefined
-              : (styles.rowCheck ?? dataGridClasses.rowCheck),
+            cn(
+              styles.check,
+              rowNumber === undefined
+                ? undefined
+                : (styles.rowCheck ?? dataGridClasses.rowCheck),
+            ),
           )
           .attrs({
             role: 'checkbox',
@@ -657,13 +660,13 @@ export const DataGrid = <Row, Msg, R = never>(
           column.variant === 'long-text'
             ? parts.textarea(
                 h.textarea
-                  .class(styles.input, styles.editorText)
+                  .class(cn(styles.input, styles.editorText))
                   .attrs(attrs)
                   .value(value),
               )
             : file
               ? h.div.class(styles.toolbarGroup).children(
-                  h.input.class(styles.input, styles.editorInput).attrs({
+                  h.input.class(cn(styles.input, styles.editorInput)).attrs({
                     ...attrs,
                     type: 'file',
                     multiple: column.maxFiles === 1 ? undefined : '',
@@ -684,7 +687,7 @@ export const DataGrid = <Row, Msg, R = never>(
                 )
               : parts.input(
                   h.input
-                    .class(styles.input, styles.editorInput)
+                    .class(cn(styles.input, styles.editorInput))
                     .attrs({
                       ...attrs,
                       type:
@@ -772,7 +775,7 @@ export const DataGrid = <Row, Msg, R = never>(
               ? h.span.key(file.id).class(styles.tag).children(file.name)
               : h.a
                   .key(file.id)
-                  .class(styles.tag, styles.link)
+                  .class(cn(styles.tag, styles.link))
                   .attrs({ href, download: file.name, tabindex: '-1' })
                   .children(file.name)
           })
@@ -868,7 +871,7 @@ export const DataGrid = <Row, Msg, R = never>(
                 h.thead.class(styles.header).children(
                   h.tr.attrs({ 'aria-rowindex': '1' }).children(
                     h.th
-                      .class(styles.head, styles.selectHead)
+                      .class(cn(styles.head, styles.selectHead))
                       .attrs({ scope: 'col', 'aria-label': 'Row selection' })
                       .children(
                         centerSelection(
@@ -1052,7 +1055,7 @@ export const DataGrid = <Row, Msg, R = never>(
       )
       return parts
         .root(
-          h.div.class(styles.root, className).attrs({
+          h.div.class(cn(styles.root, className)).attrs({
             id,
             dir: effectiveDirection,
             'data-slot': 'data-grid',

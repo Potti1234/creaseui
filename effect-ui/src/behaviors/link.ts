@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from './icon'
 import { TextBehavior, type TextProps } from './text'
+import { cn } from '../lib/cn'
 
 export const linkTarget = (
   target: string | undefined,
@@ -95,7 +96,7 @@ export const LinkBehavior = <Msg, R = never>(
   ]
   if (href === undefined) {
     return h.button
-      .class(styles.root, className)
+      .class(cn(styles.root, className))
       .attrs({
         ...attributes,
         type: 'button',
@@ -105,7 +106,7 @@ export const LinkBehavior = <Msg, R = never>(
       .children(content)
   }
   return h.a
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       ...attributes,
       role: disabled ? 'link' : undefined,

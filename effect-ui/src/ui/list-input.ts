@@ -8,6 +8,7 @@ import {
   resolveColumnTrack,
   type ListInputColumnWidth,
 } from '../behaviors/list-input'
+import { cn } from '../lib/cn'
 
 export type ListInputStatus = {
   readonly type: 'error' | 'warning' | 'success'
@@ -172,7 +173,7 @@ export const ListInput = <T, Msg, R = never>(
     },
     view: list =>
       h.div
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({
           id,
           'data-slot': 'list-input',

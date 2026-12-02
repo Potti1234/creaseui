@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html'
 import type { ButtonElement } from 'effect/ui/kit'
 
 import { TooltipBehavior } from '../behaviors/tooltip'
+import { cn } from '../lib/cn'
 
 type TooltipOptions<Msg> = Parameters<typeof TooltipBehavior<Msg>>[1]
 type TooltipTrigger<Msg, R> =
@@ -54,7 +55,7 @@ export const Tooltip = <Msg, R = never>(
               tooltip
                 .popup(
                   h.div
-                    .class(styles.popup, className)
+                    .class(cn(styles.popup, className))
                     .attr('data-slot', 'tooltip-content'),
                 )
                 .children(

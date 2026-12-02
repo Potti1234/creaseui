@@ -9,6 +9,7 @@ import {
   parseColorString,
 } from '../behaviors/color-picker'
 import { IconBehavior } from '../behaviors/icon'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof ColorPickerBehavior<Msg>>[1]
 type Parts = Parameters<NonNullable<Options<never>['view']>>[0]
@@ -116,7 +117,7 @@ export const ColorPicker = <Msg>(
             ),
           )
       const panel = h.div
-        .class(styles.panel, inline ? className : undefined)
+        .class(cn(styles.panel, inline ? className : undefined))
         .attrs({
           'data-slot': 'color-picker-content',
           'data-inline': inline ? '' : undefined,
@@ -239,7 +240,7 @@ export const ColorPicker = <Msg>(
       return picker
         .root(
           h.div
-            .class(styles.root, inline ? undefined : className)
+            .class(cn(styles.root, inline ? undefined : className))
             .attrs({ id, 'data-slot': inline ? undefined : 'popover' }),
         )
         .children(

@@ -4,6 +4,7 @@ import type { Html } from 'effect/ui/html'
 import { logStreamColumns, type LogEntry } from '../behaviors/log-stream'
 import { CollapsibleBehavior } from '../behaviors/collapsible'
 import { MessageScroller, type MessageScrollerProps } from './message-scroller'
+import { cn } from '../lib/cn'
 
 export type LogStreamProps<Msg, R = never> = Omit<
   MessageScrollerProps<Msg, R>,
@@ -78,32 +79,36 @@ export const LogStream = <Msg, R = never>(
       .join(' ')
   const cells = (entry: LogEntry) => [
     timestamps
-      ? h.time.class(styles.timestamp, quietTone).children(entry.timestamp)
+      ? h.time.class(cn(styles.timestamp, quietTone)).children(entry.timestamp)
       : undefined,
     h.span
       .class(
-        'text-xs leading-5 font-semibold uppercase tracking-[0.08em]',
-        levelTones[variant][entry.level],
+        cn(
+          'text-xs leading-5 font-semibold uppercase tracking-[0.08em]',
+          levelTones[variant][entry.level],
+        ),
       )
       .attr('data-level', entry.level)
       .children(entry.level),
     hasSource
       ? h.span
-          .class(styles.source, quietTone)
+          .class(cn(styles.source, quietTone))
           .attr('title', entry.source)
           .children(entry.source)
       : undefined,
     h.span
       .class(
-        styles.message,
-        terminal && entry.level === 'error' ? 'text-[#ff6166]' : undefined,
-        terminal && entry.level === 'warn' ? 'text-[#f2c00b]' : undefined,
+        cn(
+          styles.message,
+          terminal && entry.level === 'error' ? 'text-[#ff6166]' : undefined,
+          terminal && entry.level === 'warn' ? 'text-[#f2c00b]' : undefined,
+        ),
       )
       .attr('data-slot', 'log-stream-entry-message')
       .children(entry.message),
   ]
   return h.div
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({ 'data-slot': 'log-stream', 'data-variant': variant })
     .children(
       renderScroller(h, {
@@ -146,7 +151,7 @@ export const LogStream = <Msg, R = never>(
                         disclosure
                           .trigger(
                             h.button
-                              .class(rowClass(entry, true), styles.expander)
+                              .class(cn(rowClass(entry, true), styles.expander))
                               .attr('data-variant', variant)
                               .attr('data-level', entry.level)
                               .style({ gridTemplateColumns: columns }),

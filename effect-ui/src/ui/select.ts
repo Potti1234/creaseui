@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html'
 import type { SelectItem } from 'effect/ui/kit'
 
 import { SelectBehavior } from '../behaviors/select'
+import { cn } from '../lib/cn'
 
 type SelectOptions<Msg> = Parameters<typeof SelectBehavior<Msg>>[1]
 
@@ -104,16 +105,14 @@ export const Select = <Msg, R = never>(
           : select.label(h.div.class(styles.label)).children(label),
         select
           .trigger(
-            h.button
-              .class([styles.trigger, className].filter(Boolean).join(' '))
-              .attrs({
-                'aria-label': ariaLabel,
-                'aria-describedby': ariaDescribedBy,
-                'aria-invalid': invalid ? 'true' : undefined,
-                'data-slot': 'select-trigger',
-                'data-size': size,
-                'data-variant': variant,
-              }),
+            h.button.class(cn(styles.trigger, className)).attrs({
+              'aria-label': ariaLabel,
+              'aria-describedby': ariaDescribedBy,
+              'aria-invalid': invalid ? 'true' : undefined,
+              'data-slot': 'select-trigger',
+              'data-size': size,
+              'data-variant': variant,
+            }),
           )
           .children(
             select.value(

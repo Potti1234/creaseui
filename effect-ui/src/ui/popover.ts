@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { PopoverBehavior } from '../behaviors/popover'
+import { cn } from '../lib/cn'
 
 type PopoverOptions<Msg> = Parameters<typeof PopoverBehavior<Msg>>[1]
 
@@ -59,30 +60,32 @@ export const Popover = <Msg, R = never>(
           }),
           ...triggerOptions,
         }),
-        popover.portal(h.div)?.children(
-          popover.backdrop(h.div),
-          popover.positioner(h.div).children(
+        popover
+          .portal(h.div)
+          ?.children(
+            popover.backdrop(h.div),
             popover
-              .popup(
-                h.div
-                  .attr('aria-label', ariaLabel)
-                  .class(
-                    className ? `${styles.popup} ${className}` : styles.popup,
-                  )
-                  .attr('data-slot', 'popover-content'),
-              )
+              .positioner(h.div)
               .children(
-                title === undefined
-                  ? undefined
-                  : popover.title(h.h2.class(styles.title)).children(title),
-                description === undefined
-                  ? undefined
-                  : popover
-                      .description(h.p.class(styles.description))
-                      .children(description),
-                content,
+                popover
+                  .popup(
+                    h.div
+                      .attr('aria-label', ariaLabel)
+                      .class(cn(styles.popup, className))
+                      .attr('data-slot', 'popover-content'),
+                  )
+                  .children(
+                    title === undefined
+                      ? undefined
+                      : popover.title(h.h2.class(styles.title)).children(title),
+                    description === undefined
+                      ? undefined
+                      : popover
+                          .description(h.p.class(styles.description))
+                          .children(description),
+                    content,
+                  ),
               ),
           ),
-        ),
       ),
   })

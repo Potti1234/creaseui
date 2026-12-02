@@ -1,6 +1,7 @@
 import type { Html } from 'effect/ui/html'
 
 import { KbdBehavior, type KbdProps } from '../behaviors/kbd'
+import { cn } from '../lib/cn'
 
 const tailwind = {
   root: 'pointer-events-none inline-flex h-5 min-w-5 items-center justify-center gap-1 rounded-sm bg-muted px-1 font-sans text-xs font-medium text-muted-foreground select-none',
@@ -16,7 +17,6 @@ export const Kbd = <Msg, R = never>(
   styles: typeof tailwind = tailwind,
 ) => {
   return KbdBehavior(h, options).class(
-    options.group ? styles.group : styles.root,
-    className,
+    cn(options.group ? styles.group : styles.root, className),
   )
 }

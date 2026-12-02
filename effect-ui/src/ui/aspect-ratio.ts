@@ -4,6 +4,7 @@ import {
   AspectRatioBehavior,
   type AspectRatioProps,
 } from '../behaviors/aspect-ratio'
+import { cn } from '../lib/cn'
 
 const tailwind = { root: 'relative w-full' }
 
@@ -15,5 +16,5 @@ export const AspectRatio = <Msg, R = never>(
   }: AspectRatioProps<NoInfer<Msg>, R> & { readonly className?: string },
   styles: typeof tailwind = tailwind,
 ) => {
-  return AspectRatioBehavior(h, options).class(styles.root, className)
+  return AspectRatioBehavior(h, options).class(cn(styles.root, className))
 }

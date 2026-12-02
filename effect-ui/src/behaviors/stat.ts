@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 export type StatDelta = {
   readonly direction: 'up' | 'down' | 'flat'
   readonly sentiment?: 'positive' | 'negative' | 'neutral'
@@ -43,7 +45,7 @@ export const StatBehavior = <Msg, R = never>(
   styles: Classes = {},
 ) =>
   h.div
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({ 'data-slot': 'stat', 'data-size': size })
     .children(
       h.span

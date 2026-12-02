@@ -5,6 +5,21 @@ import {
   TextareaBehavior,
   type TextareaBehaviorProps,
 } from '../behaviors/textarea'
+import { cn } from '../lib/cn'
+
+/* `invalid` wins; unset, the element keeps an aria-invalid it already has,
+   such as the one a Field control part sets. */
+const ariaInvalid = (invalid: boolean | undefined, current?: string) =>
+  invalid === undefined
+    ? current === 'true' ||
+      current === 'false' ||
+      current === 'grammar' ||
+      current === 'spelling'
+      ? current
+      : undefined
+    : invalid
+      ? 'true'
+      : 'false'
 
 const tailwind = {
   field: 'grid gap-2',
@@ -43,15 +58,14 @@ export const Textarea = <Msg, R = never>(
   const control = TextareaBehavior(h, {
     ...options,
     element: element
-      .class(styles.control, className, element.elementAttrs.class)
+      .attr('class', cn(styles.control, className, element.elementAttrs.class))
       .attrs({
         id,
         'aria-describedby': describedBy || undefined,
-        /* Leave out the key when `invalid` is unset: an `undefined` value would
-           remove the aria-invalid a Field control part already set. */
-        ...(invalid === undefined
-          ? {}
-          : { 'aria-invalid': invalid ? 'true' : 'false' }),
+        'aria-invalid': ariaInvalid(
+          invalid,
+          element.elementAttrs['aria-invalid'],
+        ),
         'data-resize': resize,
       })
       .style({ resize }),

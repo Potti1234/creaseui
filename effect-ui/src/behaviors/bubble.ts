@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 type Classes = Partial<
   Record<'root' | 'content' | 'group' | 'reactions', string>
 >
@@ -45,7 +47,7 @@ export const BubbleBehavior = <Msg, R = never>(
 ) => {
   const attrs = { 'data-slot': 'bubble-content', 'data-variant': variant }
   return h.div
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       'data-slot': 'bubble',
       'data-align': align,
@@ -80,6 +82,6 @@ export const BubbleGroupBehavior = <Msg, R = never>(
   styles: Classes = {},
 ) =>
   h.div
-    .class(styles.group, className)
+    .class(cn(styles.group, className))
     .attr('data-slot', 'bubble-group')
     .children(children)

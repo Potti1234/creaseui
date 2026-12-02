@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { SwitchBehavior, type SwitchProps } from '../behaviors/switch'
+import { cn } from '../lib/cn'
 
 const tailwind = {
   field: 'flex items-start gap-2',
@@ -59,19 +60,17 @@ export const Switch = <Msg, R = never>(
         .children(
           parts
             .root(
-              h.button
-                .class([styles.control, className].filter(Boolean).join(' '))
-                .attrs({
-                  id,
-                  'aria-label': ariaLabel,
-                  'aria-labelledby': labelledBy,
-                  'aria-describedby':
-                    [describedBy, descriptionId].filter(Boolean).join(' ') ||
-                    undefined,
-                  'aria-invalid': invalid ? 'true' : undefined,
-                  'data-slot': 'switch',
-                  'data-size': size,
-                }),
+              h.button.class(cn(styles.control, className)).attrs({
+                id,
+                'aria-label': ariaLabel,
+                'aria-labelledby': labelledBy,
+                'aria-describedby':
+                  [describedBy, descriptionId].filter(Boolean).join(' ') ||
+                  undefined,
+                'aria-invalid': invalid ? 'true' : undefined,
+                'data-slot': 'switch',
+                'data-size': size,
+              }),
             )
             .children(
               parts.thumb(

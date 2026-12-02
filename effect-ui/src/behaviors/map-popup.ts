@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { mapTranslations, type MapTranslations } from './map-localization'
+import { cn } from '../lib/cn'
 
 export type MapPopupProps<Msg, R = never> = {
   readonly longitude: number
@@ -30,7 +31,7 @@ export const MapPopupBehavior = <Msg, R = never>(
   }: MapPopupProps<NoInfer<Msg>, R>,
   styles: Classes = {},
 ) => {
-  const popup = h.div.class(styles.popup, className).attrs({
+  const popup = h.div.class(cn(styles.popup, className)).attrs({
     'data-slot': 'map-popup',
     role: 'dialog',
     'aria-label': ariaLabel,

@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from '../behaviors/icon'
 import { SidebarBehavior } from '../behaviors/sidebar'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof SidebarBehavior<Msg>>[1]
 type Slot<Msg, R> = {
@@ -64,7 +65,7 @@ const slots = <Msg>(h: Html.H<Msg>, styles: Classes, iconOnly: boolean) => {
     ) =>
     <R = never>({ className, children }: Slot<NoInfer<Msg>, R>) =>
       h.div
-        .class(styles[name], className)
+        .class(cn(styles[name], className))
         .attrs({ 'data-slot': `sidebar-${name}`, 'data-icon-only': marker })
         .children(children)
   return {
@@ -80,7 +81,7 @@ const slots = <Msg>(h: Html.H<Msg>, styles: Classes, iconOnly: boolean) => {
         .attrs({ 'data-slot': 'sidebar-separator', 'aria-hidden': 'true' }),
     menu: <R = never>({ children, className }: Slot<NoInfer<Msg>, R>) =>
       h.ul
-        .class(styles.menu, className)
+        .class(cn(styles.menu, className))
         .attrs({ 'data-slot': 'sidebar-menu', role: 'list' })
         .children(children),
     item: <R = never>({
@@ -89,12 +90,12 @@ const slots = <Msg>(h: Html.H<Msg>, styles: Classes, iconOnly: boolean) => {
       key,
     }: Slot<NoInfer<Msg>, R> & { readonly key?: string }) =>
       (key === undefined ? h.li : h.li.key(key))
-        .class(styles.menuItem, className)
+        .class(cn(styles.menuItem, className))
         .attr('data-slot', 'sidebar-menu-item')
         .children(children),
     subMenu: <R = never>({ children, className }: Slot<NoInfer<Msg>, R>) =>
       h.ul
-        .class(styles.menuSub, className)
+        .class(cn(styles.menuSub, className))
         .attrs({ 'data-slot': 'sidebar-menu-sub', 'data-icon-only': marker })
         .children(children),
     link: <R = never>({
@@ -159,7 +160,7 @@ const slots = <Msg>(h: Html.H<Msg>, styles: Classes, iconOnly: boolean) => {
       ]
       return href === undefined
         ? h.button
-            .class(styles.menuButton, className)
+            .class(cn(styles.menuButton, className))
             .attrs({
               ...attributes,
               type: 'button',
@@ -170,7 +171,7 @@ const slots = <Msg>(h: Html.H<Msg>, styles: Classes, iconOnly: boolean) => {
             .on('click', () => onSelect)
             .children(content)
         : h.a
-            .class(styles.menuButton, className)
+            .class(cn(styles.menuButton, className))
             .attrs({
               ...attributes,
               href: disabled ? undefined : href,
@@ -208,7 +209,7 @@ const slots = <Msg>(h: Html.H<Msg>, styles: Classes, iconOnly: boolean) => {
       >,
     ) =>
       element
-        .class(styles.input, element.elementAttrs.class)
+        .attr('class', cn(styles.input, element.elementAttrs.class))
         .attrs({ 'data-icon-only': marker, 'data-slot': 'sidebar-input' }),
     skeleton: (width = '68%') =>
       h.div.class(styles.skeleton).attr('aria-hidden', 'true').style({ width }),
@@ -285,7 +286,7 @@ export const Sidebar = <Msg, R = never>(
       return sidebar
         .root(
           h.div
-            .class(styles.root, className)
+            .class(cn(styles.root, className))
             .attrs({
               'data-slot': 'sidebar-wrapper',
               'data-side': side,

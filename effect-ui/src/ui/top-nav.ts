@@ -10,6 +10,7 @@ import {
 import { IconBehavior } from '../behaviors/icon'
 import { DropdownMenu, type MenuAppearance } from './dropdown-menu'
 import { Popover } from './popover'
+import { cn } from '../lib/cn'
 
 export type TopNavProps<Msg, R = never> = {
   readonly key?: string
@@ -280,7 +281,7 @@ export const TopNav = <Msg, R = never>(
               )
       return nav
         .root(
-          h.nav.class(styles.root, className).attrs({
+          h.nav.class(cn(styles.root, className)).attrs({
             'data-slot': 'top-nav',
             'aria-label': label,
             dir: direction,

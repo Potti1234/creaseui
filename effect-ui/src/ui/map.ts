@@ -2,6 +2,7 @@ import { Mount, type View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { MountMap, type MapConfig, type MapMessage } from '../behaviors/map'
+import { cn } from '../lib/cn'
 
 export { MapMessage, type MapConfig, type MapViewport } from '../behaviors/map'
 export { OPENFREEMAP_STYLES } from '../behaviors/map-styles'
@@ -50,7 +51,7 @@ export const Map = <Msg, R = never>(
   }: MapProps<NoInfer<Msg>, R>,
   styles: MapClasses = mapClasses,
 ) => {
-  const root = h.div.class(styles.root, className).attrs({
+  const root = h.div.class(cn(styles.root, className)).attrs({
     'data-slot': 'map',
     role: 'region',
     'aria-label': ariaLabel,

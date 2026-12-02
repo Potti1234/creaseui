@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 type Slot<Msg, R> = {
   readonly children?: View.Input<Msg, R>
   readonly className?: string
@@ -29,7 +31,7 @@ const parts = <Msg>(
     (name: Exclude<keyof Classes, 'root' | 'group'>) =>
     <R = never>({ children, className }: Slot<NoInfer<Msg>, R>) =>
       h.div
-        .class(styles[name], className)
+        .class(cn(styles[name], className))
         .attrs({ 'data-slot': `message-${name}`, 'data-align': align })
         .children(children)
   return {
@@ -67,7 +69,7 @@ export const MessageBehavior = <Msg, R = never>(
   styles: Classes = {},
 ) =>
   (key === undefined ? h.div : h.div.key(key))
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       'data-slot': 'message',
       'data-align': align,
@@ -94,7 +96,7 @@ export const MessageGroupBehavior = <Msg, R = never>(
   styles: Classes = {},
 ) =>
   h.div
-    .class(styles.group, className)
+    .class(cn(styles.group, className))
     .attrs({
       'data-slot': 'message-group',
       'aria-label': label,

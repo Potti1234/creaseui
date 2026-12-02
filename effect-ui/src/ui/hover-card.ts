@@ -5,6 +5,7 @@ import {
   HoverCardBehavior,
   HoverCardButtonBehavior,
 } from '../behaviors/hover-card'
+import { cn } from '../lib/cn'
 
 type AnchorOptions<Msg> = Parameters<typeof HoverCardBehavior<Msg>>[1]
 type ButtonOptions<Msg> = Parameters<typeof HoverCardButtonBehavior<Msg>>[1]
@@ -60,7 +61,7 @@ export const HoverCard = <Msg, R = never>(
   } = options
   const wrap = h.span.class(styles.root).attr('data-slot', 'hover-card')
   const panel = h.div
-    .class(styles.panel, className)
+    .class(cn(styles.panel, className))
     .attr('data-slot', 'hover-card-content')
   const triggerAttrs = {
     id:

@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from './icon'
 import { FocusPopoverBehavior } from './focus-popover'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof FocusPopoverBehavior<Msg>>[1]
 export type InfoTipProps<Msg, R = never> = Omit<
@@ -41,7 +42,7 @@ export const InfoTipBehavior = <Msg, R = never>(
         .children(
           tip.trigger({
             element: h.button
-              .class(styles.trigger, className)
+              .class(cn(styles.trigger, className))
               .attrs({
                 id: h.id('info-tip-trigger', options.key),
                 'data-slot': 'info-tip-trigger',

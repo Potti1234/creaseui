@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 export type BreadcrumbTrailItem =
   | { readonly kind: 'link'; readonly label: string; readonly href: string }
   | { readonly kind: 'page'; readonly label: string }
@@ -58,7 +60,7 @@ export const BreadcrumbBehavior = <Msg, R = never>(
 ) => {
   const trail = collapseBreadcrumbItems(items, maxItems)
   return h.nav
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       'aria-label': ariaLabel,
       dir: direction,

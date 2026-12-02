@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { ToggleGroupBehavior } from '../behaviors/toggle-group'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof ToggleGroupBehavior<Msg>>[1]
 
@@ -49,7 +50,7 @@ export const ToggleGroup = <Msg, R = never>(
     view: group =>
       group
         .root(
-          h.div.class(styles.root, className).attrs({
+          h.div.class(cn(styles.root, className)).attrs({
             'data-slot': 'toggle-group',
             'aria-label': ariaLabel,
             'data-arrangement': arrangement,
@@ -65,12 +66,14 @@ export const ToggleGroup = <Msg, R = never>(
                 element: h.button
                   .key(value)
                   .class(
-                    styles.item,
-                    variant === 'outline' && styles.outline,
-                    arrangement === 'wrapped'
-                      ? styles.separated
-                      : styles[group.orientation],
-                    item.className,
+                    cn(
+                      styles.item,
+                      variant === 'outline' && styles.outline,
+                      arrangement === 'wrapped'
+                        ? styles.separated
+                        : styles[group.orientation],
+                      item.className,
+                    ),
                   )
                   .attrs({
                     'data-slot': 'toggle-group-item',

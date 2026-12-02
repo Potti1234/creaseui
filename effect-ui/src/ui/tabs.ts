@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { TabsBehavior, type TabsProps, type TabsTab } from '../behaviors/tabs'
+import { cn } from '../lib/cn'
 
 type TabsOptions<Msg> = Parameters<typeof TabsBehavior<Msg>>[1]
 
@@ -56,7 +57,7 @@ export const Tabs = <Msg, R = never>(
       parts
         .root(
           h.div
-            .class(styles.root, className)
+            .class(cn(styles.root, className))
             .attrs({ 'data-slot': 'tabs', dir: direction }),
         )
         .children(

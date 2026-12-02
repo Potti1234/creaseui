@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 export type ListDensity = 'compact' | 'balanced' | 'spacious'
 export type ListMarkerStyle = 'none' | 'disc' | 'decimal' | 'circle'
 export type ListItem<Msg, R = never> = {
@@ -64,7 +66,7 @@ export const ListBehavior = <Msg, R = never>(
     listStyleType: listStyle,
     paddingInlineStart: listStyle === 'none' ? '0' : '1.5rem',
   }).elementAttrs.style
-  return h.div.class(styles.root, className).children(
+  return h.div.class(cn(styles.root, className)).children(
     header === undefined
       ? undefined
       : h.div.class(styles.header).attr('id', headerId).children(header),
@@ -156,7 +158,7 @@ export const ListBehavior = <Msg, R = never>(
                     .children(child)
             return h.li
               .key(key)
-              .class(styles.item, itemClass)
+              .class(cn(styles.item, itemClass))
               .attrs({
                 ...shared,
                 'data-slot': 'list-item',

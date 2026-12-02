@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 export type MarkerPurpose = 'annotation' | 'status' | 'decorative'
 type Classes = Partial<Record<'root' | 'icon' | 'content' | 'line', string>>
 export type MarkerProps<Msg, R = never> = {
@@ -57,7 +59,7 @@ export const MarkerBehavior = <Msg, R = never>(
             .children(contents)
   const line = h.span.class(styles.line).attr('aria-hidden', 'true')
   return h.div
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       'data-slot': 'marker',
       'data-variant': variant,

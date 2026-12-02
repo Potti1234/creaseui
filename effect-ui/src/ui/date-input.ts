@@ -14,6 +14,21 @@ import {
   type SharedDateFormat,
 } from '../behaviors/date-input'
 import { calendarClasses, calendarView } from './calendar'
+import { cn } from '../lib/cn'
+
+/* `invalid` wins; unset, the element keeps an aria-invalid it already has,
+   such as the one a Field control part sets. */
+const ariaInvalid = (invalid: boolean | undefined, current?: string) =>
+  invalid === undefined
+    ? current === 'true' ||
+      current === 'false' ||
+      current === 'grammar' ||
+      current === 'spelling'
+      ? current
+      : undefined
+    : invalid
+      ? 'true'
+      : 'false'
 
 export type { ParseDateText, SharedDateFormat } from '../behaviors/date-input'
 
@@ -143,14 +158,15 @@ export const DateInput = <Msg, R = never>(
       ? onCommit(date)
       : undefined
   const input = element
-    .class(styles.control, element.elementAttrs.class)
+    .attr('class', cn(styles.control, element.elementAttrs.class))
     .attrs({
       id,
       'data-size': size,
       'data-slot': 'date-input-control',
-      ...(invalid === undefined
-        ? {}
-        : { 'aria-invalid': invalid ? 'true' : 'false' }),
+      'aria-invalid': ariaInvalid(
+        invalid,
+        element.elementAttrs['aria-invalid'],
+      ),
       'aria-describedby': describedBy(),
     })
   const frame = (
@@ -159,7 +175,7 @@ export const DateInput = <Msg, R = never>(
     invalidDraft = false,
   ) =>
     h.div
-      .class(styles.root, className)
+      .class(cn(styles.root, className))
       .attrs({ 'data-slot': 'date-input', dir: direction })
       .children(
         h.label

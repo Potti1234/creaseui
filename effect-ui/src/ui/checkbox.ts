@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html'
 
 import { CheckboxBehavior } from '../behaviors/checkbox'
 import { IconBehavior } from '../behaviors/icon'
+import { cn } from '../lib/cn'
 
 type CheckboxOptions<Msg> = Parameters<typeof CheckboxBehavior<Msg>>[1]
 
@@ -46,11 +47,7 @@ export const Checkbox = <Msg, R = never>(
         .attr('data-slot', 'checkbox-field')
         .children(
           checkbox
-            .root(
-              h.button.class(
-                [styles.control, className].filter(Boolean).join(' '),
-              ),
-            )
+            .root(h.button.class(cn(styles.control, className)))
             .attrs({
               'aria-label': ariaLabel,
               'aria-describedby': descriptionId,

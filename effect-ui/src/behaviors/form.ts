@@ -2,6 +2,8 @@ import { Component, Mount, type View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 import { Effect } from 'effect'
 
+import { cn } from '../lib/cn'
+
 export { Form as FormBehavior } from 'effect/ui/kit'
 export type { FormEvents } from 'effect/ui/kit'
 
@@ -56,7 +58,7 @@ export const ErrorSummaryBehavior = <Msg, R = never>(
 ) => {
   if (errors.length === 0) return undefined
   const titleId = `${id}-title`
-  const summary = h.div.key(id).class(styles.root, className).attrs({
+  const summary = h.div.key(id).class(cn(styles.root, className)).attrs({
     id,
     role: 'alert',
     tabindex: '-1',

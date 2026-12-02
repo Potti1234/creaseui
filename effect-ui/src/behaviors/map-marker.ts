@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 export type MapMarkerProps<Msg, R = never> = {
   readonly id: string
   readonly longitude: number
@@ -31,7 +33,7 @@ export const MapMarkerBehavior = <Msg, R = never>(
 ) => {
   const control = h.button
     .key(id)
-    .class(styles.marker, className)
+    .class(cn(styles.marker, className))
     .attrs({
       type: 'button',
       'aria-label': ariaLabel,
@@ -64,7 +66,7 @@ export const MapMarkerPartBehavior = <Msg, R = never>(
   styles: Classes = {},
 ) =>
   h.span
-    .class(styles[part], className)
+    .class(cn(styles[part], className))
     .attrs({
       'data-slot':
         part === 'markerContent' ? 'map-marker-content' : `map-marker-${part}`,

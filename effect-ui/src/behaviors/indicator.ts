@@ -1,6 +1,7 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 import { IconBehavior } from './icon'
+import { cn } from '../lib/cn'
 
 export type IndicatorState = 'unchecked' | 'checked' | 'indeterminate'
 type Classes = Partial<Record<'root' | 'dot', string>>
@@ -43,7 +44,7 @@ export const IndicatorBehavior = <Msg, R = never>(
     })
   }
   return h.span
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       'aria-hidden': 'true',
       'data-slot': `${kind}-indicator`,

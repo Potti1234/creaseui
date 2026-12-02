@@ -5,6 +5,7 @@ import { IconBehavior } from '../behaviors/icon'
 import { linkTarget } from '../behaviors/link'
 import { NavigationMenuBehavior } from '../behaviors/navigation-menu'
 import { PopoverBehavior } from '../behaviors/popover'
+import { cn } from '../lib/cn'
 
 export type NavigationMenuLayout = 'inline' | 'scroll' | 'responsive'
 
@@ -171,7 +172,7 @@ export const NavigationMenu = <Msg, R = never>(
     view: menu =>
       menu
         .root(
-          h.nav.class(styles.root, className).attrs({
+          h.nav.class(cn(styles.root, className)).attrs({
             'data-slot': 'navigation-menu',
             'aria-label': label,
             dir: direction,

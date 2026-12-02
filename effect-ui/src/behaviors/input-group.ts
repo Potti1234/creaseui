@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 export type InputGroupAlignment =
   | 'inline-start'
   | 'inline-end'
@@ -35,13 +37,16 @@ type Button<Msg, R> = Html.Element<
 const parts = <Msg>(h: Html.H<Msg>, styles: Classes) => ({
   input: <R = never>(control: Input<NoInfer<Msg>, R>) =>
     control
-      .class(styles.control, control.elementAttrs.class)
+      .attr('class', cn(styles.control, control.elementAttrs.class))
       .attr('data-slot', 'input-group-control'),
   textarea: <R = never>(control: Textarea<NoInfer<Msg>, R>) =>
     control
-      .class(
-        `${(styles.control ?? '').replace('h-8', 'min-h-16').replace('px-2.5 py-1', 'px-3 py-2')} field-sizing-content resize-none`,
-        control.elementAttrs.class,
+      .attr(
+        'class',
+        cn(
+          `${(styles.control ?? '').replace('h-8', 'min-h-16').replace('px-2.5 py-1', 'px-3 py-2')} field-sizing-content resize-none`,
+          control.elementAttrs.class,
+        ),
       )
       .attr('data-slot', 'input-group-control'),
   button: <R = never>(
@@ -49,7 +54,7 @@ const parts = <Msg>(h: Html.H<Msg>, styles: Classes) => ({
     size: 'xs' | 'sm' | 'icon-xs' | 'icon-sm' = 'xs',
   ) =>
     control
-      .class(styles.button, control.elementAttrs.class)
+      .attr('class', cn(styles.button, control.elementAttrs.class))
       .attrs({ 'data-slot': 'input-group-button', 'data-size': size }),
   text: <R = never>(children: View.Input<NoInfer<Msg>, R>) =>
     h.span
@@ -98,14 +103,14 @@ export const InputGroupBehavior = <Msg, R = never>(
             ? 'order-first w-full justify-start px-3 pt-3 group-has-[>input]/input-group:pt-2.5 [.border-b]:pb-3'
             : 'order-last w-full justify-start px-3 pb-3 group-has-[>input]/input-group:pb-2.5 [.border-t]:pt-3'
     return focusControlId === undefined
-      ? h.div.class(styles.addon, alignment).attrs(attrs).children(children)
+      ? h.div.class(cn(styles.addon, alignment)).attrs(attrs).children(children)
       : h.label
-          .class(styles.addon, alignment)
+          .class(cn(styles.addon, alignment))
           .attrs({ ...attrs, for: focusControlId })
           .children(children)
   }
   return h.div
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       'data-slot': 'input-group',
       role: 'group',

@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 export type AttachmentState =
   | 'idle'
   | 'uploading'
@@ -45,14 +47,14 @@ const parts = <Msg>(
     (name: 'content' | 'actions') =>
     <R = never>({ className, children }: Slot<NoInfer<Msg>, R>) =>
       h.div
-        .class(styles[name], className)
+        .class(cn(styles[name], className))
         .attrs({ ...attrs, 'data-slot': `attachment-${name}` })
         .children(children)
   const text =
     (name: 'title' | 'description') =>
     <R = never>({ className, children }: Slot<NoInfer<Msg>, R>) =>
       h.span
-        .class(styles[name], className)
+        .class(cn(styles[name], className))
         .attrs({ ...attrs, 'data-slot': `attachment-${name}` })
         .children(children)
   const button =
@@ -67,7 +69,7 @@ const parts = <Msg>(
       readonly onClick: NoInfer<Msg>
     }) =>
       h.button
-        .class(styles[name], className)
+        .class(cn(styles[name], className))
         .attrs({
           ...attrs,
           'data-slot': `attachment-${name}`,
@@ -83,7 +85,7 @@ const parts = <Msg>(
       variant = 'icon',
     }: Slot<NoInfer<Msg>, R> & { readonly variant?: 'icon' | 'image' }) =>
       h.div
-        .class(styles.media, className)
+        .class(cn(styles.media, className))
         .attrs({
           ...attrs,
           'data-slot': 'attachment-media',
@@ -121,7 +123,7 @@ export const AttachmentBehavior = <Msg, R = never>(
   styles: Classes = {},
 ) =>
   (key === undefined ? h.div : h.div.key(key))
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       'data-slot': 'attachment',
       'data-state': state,
@@ -146,7 +148,7 @@ export const AttachmentGroupBehavior = <Msg, R = never>(
   styles: Classes = {},
 ) =>
   h.div
-    .class(styles.group, className)
+    .class(cn(styles.group, className))
     .attrs({
       'data-slot': 'attachment-group',
       role: label === undefined ? undefined : 'group',

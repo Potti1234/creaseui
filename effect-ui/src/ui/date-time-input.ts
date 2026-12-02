@@ -6,6 +6,7 @@ import {
 } from '../behaviors/date-time-input'
 import { DateInput, type DateInputProps } from './date-input'
 import { TimeInput, type TimeInputProps } from './time-input'
+import { cn } from '../lib/cn'
 
 const tailwind = {
   root: 'grid min-w-0 gap-2 text-sm',
@@ -62,7 +63,7 @@ export const DateTimeInput = <Msg, R = never>(
     name,
     form,
     disabled,
-    className: [styles.root, className].filter(Boolean).join(' '),
+    className: cn(styles.root, className),
     labelClass: styles.label,
     children: [
       h.div.class(styles.row).children(

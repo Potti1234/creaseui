@@ -4,6 +4,7 @@ import type { Html } from 'effect/ui/html'
 import { NumberInputBehavior } from '../behaviors/number-input'
 import type { FieldStatusProps } from '../behaviors/field-status'
 import { FieldStatus } from './field-status'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof NumberInputBehavior<Msg>>[1]
 
@@ -76,7 +77,7 @@ export const NumberInput = <Msg, R = never>(
         .root(
           field.observe(
             h.div
-              .class(styles.root, className)
+              .class(cn(styles.root, className))
               .attr('data-slot', 'number-input'),
           ),
         )

@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { ScrollAreaBehavior } from '../behaviors/scroll-area'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof ScrollAreaBehavior<Msg>>[1]
 type Axis = 'vertical' | 'horizontal' | 'both'
@@ -72,7 +73,7 @@ export const ScrollArea = <Msg, R = never>(
       )
       return scroll
         .root(
-          h.div.class(styles.root, className).attrs({
+          h.div.class(cn(styles.root, className)).attrs({
             'data-slot': 'scroll-area',
             'data-orientation': orientation,
             dir: direction,

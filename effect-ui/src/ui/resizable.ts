@@ -5,6 +5,7 @@ import {
   ResizableBehavior,
   type ResizeOrientation,
 } from '../behaviors/resizable'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof ResizableBehavior<Msg>>[1]
 type Pane<Msg, R> = {
@@ -61,7 +62,7 @@ export const ResizableGroup = <Msg, R = never>(
       return resizable
         .root(
           h.div
-            .class(styles.root, className)
+            .class(cn(styles.root, className))
             .attrs({
               id,
               role: 'group',

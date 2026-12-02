@@ -1,6 +1,7 @@
 import type { Html } from 'effect/ui/html'
 
 import { ProgressBehavior, type ProgressProps } from '../behaviors/progress'
+import { cn } from '../lib/cn'
 
 const tailwind = {
   root: 'grid gap-1.5',
@@ -40,7 +41,7 @@ export const Progress = <Msg>(
     view: progress =>
       progress
         .root(
-          h.div.class(styles.root, className).attrs({
+          h.div.class(cn(styles.root, className)).attrs({
             id,
             dir: direction,
             'aria-label': ariaLabel,

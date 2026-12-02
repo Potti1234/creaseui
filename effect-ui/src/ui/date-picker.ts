@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html'
 
 import { DatePickerBehavior } from '../behaviors/date-picker'
 import { calendarClasses, calendarView } from './calendar'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof DatePickerBehavior<Msg>>[1]
 const tailwind = {
@@ -74,7 +75,7 @@ export const DatePicker = <Msg, R = never>(
     ...options,
     view: ({ popup, calendar, clear }) =>
       h.div
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({ 'data-slot': 'date-picker', dir: direction })
         .children(
           popup.trigger({

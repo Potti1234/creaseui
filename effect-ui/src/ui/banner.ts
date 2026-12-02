@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html'
 
 import { BannerBehavior } from '../behaviors/banner'
 import { IconBehavior, type IconName } from '../behaviors/icon'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof BannerBehavior<Msg>>[1]
 type Status = 'info' | 'warning' | 'error' | 'success'
@@ -128,7 +129,7 @@ export const Banner = <Msg, R = never>(
         .class(styles.panel)
         .attr('data-slot', 'banner-content')
       return root(
-        h.section.class(styles.root, className).attrs({
+        h.section.class(cn(styles.root, className)).attrs({
           id,
           'aria-labelledby': `${id}-title`,
           'data-slot': 'banner',

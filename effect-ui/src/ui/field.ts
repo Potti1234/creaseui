@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { FieldBehavior, type FieldParts } from '../behaviors/field'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof FieldBehavior<Msg>>[1]
 
@@ -45,7 +46,7 @@ export const Field = <Msg, R = never>(
     },
     view: field => {
       const root = h.div
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({ 'data-slot': 'field', 'data-layout': layout })
       return field
         .root(group ? field.group(root) : root)

@@ -13,6 +13,7 @@ import { HeadingBehavior, type HeadingLevel } from '../behaviors/heading'
 import { IconBehavior } from '../behaviors/icon'
 import { linkTarget } from '../behaviors/link'
 import { CodeBlock } from './code-block'
+import { cn } from '../lib/cn'
 
 export type MarkdownProps = {
   readonly id: string
@@ -422,11 +423,11 @@ export const Markdown = <Msg>(
   }
   return display === 'inline'
     ? h.span
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs(attributes)
         .children(inline(parseMarkdownInline(source, knownSources)))
     : h.div
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs(attributes)
         .children(blocks(parseMarkdownBlocks(source, knownSources), 'root'))
 }

@@ -87,14 +87,13 @@ The ten map registry items use the existing MapLibre styles, localization, layer
 
 ## Overriding classes
 
-The Tailwind views join their own classes and your `className` without
-tailwind-merge. When `className` sets the same property as a built-in class,
-for example `max-w-2xl` on a Dialog popup (`max-w-lg`) or `text-end` on a
-table head (`text-start`), the winner depends on the order of the generated
-CSS, not on the order of the classes. Use Tailwind's important modifier for
-such overrides (`max-w-2xl!`, `text-end!`), or pass a replacement through the
-component's `styles` argument. Classes that add properties the component does
-not set, such as margins and grid placement, need no modifier.
+The Tailwind views combine their built-in classes with your `className`, and
+with classes already on an `element` you pass, through `cn()` from the
+`effect-cn` registry item. Like shadcn/ui's helper it uses tailwind-merge, so
+the later class wins a conflict: `className: 'max-w-2xl'` replaces a Dialog
+popup's `max-w-lg`, and `text-end` replaces a table head's `text-start`. The
+StyleX and Pleat class names pass through unchanged. To replace a part's
+styling entirely, pass a different `styles` argument.
 
 Dialog, Alert Dialog, Drawer and Popover popups are drawn where they are
 rendered in the DOM, so they reset text alignment, white space and font

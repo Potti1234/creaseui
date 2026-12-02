@@ -6,6 +6,7 @@ import {
   spacingToPx,
   type SpacingStep,
 } from '../behaviors/overflow-list'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof OverflowListBehavior<Msg>>[1]
 
@@ -63,7 +64,9 @@ export const OverflowList = <Msg, R = never>(
         overflowRenderer === undefined
           ? undefined
           : h.div
-              .class(styles.indicator, collapsed ? undefined : styles.hidden)
+              .class(
+                cn(styles.indicator, collapsed ? undefined : styles.hidden),
+              )
               .attrs({
                 'data-overflow-indicator': '',
                 'aria-hidden': collapsed ? undefined : 'true',
@@ -82,7 +85,7 @@ export const OverflowList = <Msg, R = never>(
       return list
         .root(
           h.div
-            .class(styles.root, className)
+            .class(cn(styles.root, className))
             .attrs({
               'data-slot': 'overflow-list',
               'data-rows': String(list.rows),
@@ -101,7 +104,7 @@ export const OverflowList = <Msg, R = never>(
             const hidden = hiddenIndices.has(index)
             return h.div
               .key(key)
-              .class(styles.item, hidden ? styles.hidden : undefined)
+              .class(cn(styles.item, hidden ? styles.hidden : undefined))
               .attrs({
                 'data-overflow-item': '',
                 'aria-hidden': hidden ? 'true' : undefined,

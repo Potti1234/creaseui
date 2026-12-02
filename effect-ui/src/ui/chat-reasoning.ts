@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html'
 
 import { ChatReasoningBehavior } from '../behaviors/chat-reasoning'
 import { IconBehavior } from '../behaviors/icon'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof ChatReasoningBehavior<Msg>>[1]
 export type ChatReasoningProps<Msg, R = never> = Omit<
@@ -76,7 +77,7 @@ export const ChatReasoning = <Msg, R = never>(
     view: disclosure =>
       disclosure
         .root(
-          h.div.class(styles.root, className).attrs({
+          h.div.class(cn(styles.root, className)).attrs({
             'data-slot': 'chat-reasoning',
             'data-streaming': streaming ? '' : undefined,
           }),

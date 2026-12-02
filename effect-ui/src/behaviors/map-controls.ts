@@ -1,6 +1,7 @@
 import type { Html } from 'effect/ui/html'
 
 import { mapTranslations, type MapTranslations } from './map-localization'
+import { cn } from '../lib/cn'
 
 export type MapControlsProps = {
   readonly position?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
@@ -44,7 +45,7 @@ export const MapControlsBehavior = <Msg>(
       })
       .children(h.span.attr('aria-hidden', 'true').children(symbol))
   return h.div
-    .class(styles.controlGroup, className)
+    .class(cn(styles.controlGroup, className))
     .attrs({
       role: 'group',
       'aria-label': text.controls,

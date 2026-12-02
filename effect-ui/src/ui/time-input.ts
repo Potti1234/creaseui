@@ -12,6 +12,7 @@ import {
   type TimePart,
 } from '../behaviors/time-input'
 import { Select } from './select'
+import { cn } from '../lib/cn'
 
 export const timeInputClasses = {
   root: 'grid min-w-0 gap-1.5 text-sm',
@@ -97,7 +98,7 @@ export const TimeInput = <Msg, R = never>(
         disabled: Option.isNone(resolveSuggestion(label)),
       }))
       return h.div
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({ 'data-slot': 'time-input', dir: direction })
         .children(
           h.label

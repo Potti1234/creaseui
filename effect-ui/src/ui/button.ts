@@ -6,6 +6,7 @@ import {
   type ButtonBehaviorProps,
   type ButtonElement,
 } from '../behaviors/button'
+import { cn } from '../lib/cn'
 
 const base =
   "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[background-color,color,border-color,box-shadow,translate] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px data-disabled:pointer-events-none data-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
@@ -76,8 +77,14 @@ export const Button = <Msg, R = never>(
     disabled: boolean,
   ) => string = buttonClasses,
 ) => {
-  const styled = (element ?? h.button).class(
-    `${classes({ variant, size }, isLoading || props.disabled === true)}${className === undefined ? '' : ` ${className}`}`,
+  const target = element ?? h.button
+  const styled = target.attr(
+    'class',
+    cn(
+      classes({ variant, size }, isLoading || props.disabled === true),
+      className,
+      target.elementAttrs.class,
+    ),
   )
   return ButtonBehavior(h, {
     element: children === undefined ? styled : styled.children(children),

@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { AvatarBehavior } from '../behaviors/avatar'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof AvatarBehavior<Msg>>[1]
 
@@ -39,7 +40,7 @@ export const Avatar = <Msg, R = never>(
     view: avatar =>
       avatar
         .root(
-          h.span.class(styles.root, className).attrs({
+          h.span.class(cn(styles.root, className)).attrs({
             'data-slot': 'avatar',
             'data-size': size,
           }),

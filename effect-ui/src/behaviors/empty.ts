@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 type Classes = Partial<
   Record<
     'root' | 'header' | 'media' | 'title' | 'description' | 'content',
@@ -32,7 +34,7 @@ export const EmptyBehavior = <Msg, R = never>(
   styles: Classes = {},
 ) =>
   h.div
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attr('data-slot', 'empty')
     .children(
       h.div

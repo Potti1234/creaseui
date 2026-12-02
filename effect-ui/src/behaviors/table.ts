@@ -1,5 +1,7 @@
 import type { View } from 'effect/ui'
-import { Html } from 'effect/ui/html'
+import type { Html } from 'effect/ui/html'
+
+import { cn } from '../lib/cn'
 
 type Slot<Msg, R> = {
   readonly className?: string
@@ -28,7 +30,7 @@ export const TableParts = <Msg>(h: Html.H<Msg>, styles: Classes = {}) => {
         .el(tag)
         .attrs({
           'data-slot': `table-${name}`,
-          class: Html.classNames(styles[name], className),
+          class: cn(styles[name], className),
         })
         .children(children)
 
@@ -43,7 +45,7 @@ export const TableParts = <Msg>(h: Html.H<Msg>, styles: Classes = {}) => {
       children,
     }: Slot<NoInfer<Msg>, R> & { readonly selected?: boolean }) =>
       h.tr
-        .class(styles.row, className)
+        .class(cn(styles.row, className))
         .attrs({
           'data-slot': 'table-row',
           'data-selected': selected ? '' : undefined,
@@ -55,7 +57,7 @@ export const TableParts = <Msg>(h: Html.H<Msg>, styles: Classes = {}) => {
       children,
     }: Slot<NoInfer<Msg>, R> & { readonly scope?: 'col' | 'row' }) =>
       h.th
-        .class(styles.head, className)
+        .class(cn(styles.head, className))
         .attrs({ 'data-slot': 'table-head', scope })
         .children(children),
     cell: <R = never>({
@@ -64,7 +66,7 @@ export const TableParts = <Msg>(h: Html.H<Msg>, styles: Classes = {}) => {
       children,
     }: Slot<NoInfer<Msg>, R> & { readonly colspan?: number }) =>
       h.td
-        .class(styles.cell, className)
+        .class(cn(styles.cell, className))
         .attrs({
           'data-slot': 'table-cell',
           colspan: colspan === undefined ? undefined : String(colspan),
@@ -91,7 +93,7 @@ export const TableBehavior = <Msg, R = never>(
     .attrs({ 'data-slot': 'table-container', tabindex: '0' })
     .children(
       h.table
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({ 'data-slot': 'table', 'aria-label': ariaLabel })
         .children(
           typeof children === 'function'

@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from '../behaviors/icon'
 import { TokenizerBehavior } from '../behaviors/tokenizer'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof TokenizerBehavior<Msg>>[1]
 export type TokenizerProps<Msg, R = never> = Omit<
@@ -101,7 +102,7 @@ export const Tokenizer = <Msg, R = never>(
     props: { ...options.props, id },
     view: ({ combobox, clear, openOnFocus, created, atMax }) =>
       h.div
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({ 'data-slot': 'tokenizer', dir })
         .style({
           width: typeof width === 'number' ? `${width}px` : width,

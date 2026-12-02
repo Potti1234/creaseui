@@ -1,9 +1,10 @@
-import { Html } from 'effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import {
   TypographyBehavior,
   type TypographyProps,
 } from '../behaviors/typography'
+import { cn } from '../lib/cn'
 
 const tailwind = {
   h1: 'scroll-m-20 text-center text-4xl font-extrabold tracking-tight text-balance',
@@ -28,5 +29,5 @@ export const Typography = <Msg, R = never>(
   TypographyBehavior(h, {
     variant,
     ...options,
-    className: Html.classNames(styles[variant], className),
+    className: cn(styles[variant], className),
   })

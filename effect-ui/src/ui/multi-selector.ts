@@ -2,6 +2,7 @@ import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from '../behaviors/icon'
 import { MultiSelectorBehavior } from '../behaviors/multi-selector'
+import { cn } from '../lib/cn'
 export {
   flattenMultiSelectorOptions,
   type MultiSelectorOption,
@@ -270,7 +271,7 @@ export const MultiSelector = <Msg>(
         renderList(),
       ] as const
       return h.div
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({ 'data-slot': 'multi-selector', dir })
         .style({
           width: typeof width === 'number' ? `${width}px` : width,

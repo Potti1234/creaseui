@@ -1,5 +1,7 @@
 import type { View } from 'effect/ui'
-import { Html } from 'effect/ui/html'
+import type { Html } from 'effect/ui/html'
+
+import { cn } from '../lib/cn'
 
 type Slot<Msg, R> = {
   readonly className?: string
@@ -17,14 +19,14 @@ type Part =
 type CardClasses = Partial<Record<Part, string>>
 
 const cardClass = (part: string | undefined, user: string | undefined) =>
-  Html.classNames(part, user)
+  cn(part, user)
 
 export const CardParts = <Msg>(h: Html.H<Msg>, styles: CardClasses = {}) => {
   const part =
     (name: Exclude<Part, 'root' | 'title'>) =>
     <R = never>({ id, className, children }: Slot<NoInfer<Msg>, R>) =>
       h.div
-        .class(styles[name], className)
+        .class(cn(styles[name], className))
         .attrs({ 'data-slot': `card-${name}`, id })
         .children(children)
 

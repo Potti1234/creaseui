@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { ToolbarBehavior, type ToolbarParts } from '../behaviors/toolbar'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof ToolbarBehavior<Msg>>[1]
 type SlotName = 'start' | 'center' | 'end'
@@ -58,7 +59,7 @@ export const Toolbar = <Msg, R = never>(
         render === undefined && centerContent === undefined
           ? undefined
           : h.div
-              .class(styles.slot, styles[name])
+              .class(cn(styles.slot, styles[name]))
               .attrs({
                 'data-slot': `toolbar-${name}`,
                 'data-orientation': toolbar.orientation,
@@ -67,7 +68,7 @@ export const Toolbar = <Msg, R = never>(
       return toolbar
         .root(
           h.div
-            .class(styles.root, className)
+            .class(cn(styles.root, className))
             .attrs({
               'data-slot': 'toolbar',
               'aria-label': label,

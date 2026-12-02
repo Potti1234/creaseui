@@ -2,6 +2,20 @@
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "items": [
     {
+      "name": "effect-cn",
+      "type": "registry:lib",
+      "title": "Class merging for Effect UI",
+      "description": "The cn() helper the Tailwind views use to let a className override win over built-in classes, backed by tailwind-merge.",
+      "dependencies": ["tailwind-merge@^3.3.1"],
+      "files": [
+        {
+          "path": "src/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@ui/effect/lib/cn.ts"
+        }
+      ]
+    },
+    {
       "name": "effect-connect",
       "type": "registry:lib",
       "dependencies": [
@@ -103,6 +117,7 @@
       "name": "effect-button",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-button-behavior"
       ],
@@ -118,6 +133,7 @@
       "name": "effect-dialog",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-dialog-behavior",
         "@crease-effect/effect-icon-behavior"
@@ -149,6 +165,7 @@
       "name": "effect-calendar",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-calendar-behavior"
       ],
@@ -164,6 +181,7 @@
       "name": "effect-select",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-select-behavior"
       ],
@@ -179,6 +197,7 @@
       "name": "effect-popover",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-popover-behavior"
       ],
@@ -208,6 +227,7 @@
       "name": "effect-checkbox",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-checkbox-behavior",
         "@crease-effect/effect-icon-behavior"
@@ -238,6 +258,7 @@
       "name": "effect-switch",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-switch-behavior"
       ],
@@ -267,6 +288,7 @@
       "name": "effect-tooltip",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-tooltip-behavior"
       ],
@@ -296,6 +318,7 @@
       "name": "effect-tabs",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-tabs-behavior"
       ],
@@ -383,6 +406,7 @@
       "name": "effect-progress",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-progress-behavior"
       ],
@@ -412,6 +436,7 @@
       "name": "effect-separator",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-separator-behavior"
       ],
@@ -441,6 +466,7 @@
       "name": "effect-toggle",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-toggle-behavior"
       ],
@@ -470,6 +496,7 @@
       "name": "effect-input",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-input-behavior"
       ],
@@ -499,6 +526,7 @@
       "name": "effect-radio-group",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-radio-group-behavior"
       ],
@@ -528,6 +556,7 @@
       "name": "effect-slider",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-slider-behavior"
       ],
@@ -557,6 +586,7 @@
       "name": "effect-field",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-field-behavior"
       ],
@@ -586,6 +616,7 @@
       "name": "effect-fieldset",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-fieldset-behavior"
       ],
@@ -615,6 +646,7 @@
       "name": "effect-aspect-ratio",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-aspect-ratio-behavior"
       ],
@@ -644,6 +676,7 @@
       "name": "effect-blockquote",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-blockquote-behavior"
       ],
@@ -673,6 +706,7 @@
       "name": "effect-badge",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-badge-behavior"
       ],
@@ -702,6 +736,7 @@
       "name": "effect-kbd",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-kbd-behavior"
       ],
@@ -731,6 +766,7 @@
       "name": "effect-label",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-label-behavior"
       ],
@@ -760,6 +796,7 @@
       "name": "effect-visually-hidden",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-visually-hidden-behavior"
       ],
@@ -789,6 +826,7 @@
       "name": "effect-status-dot",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-status-dot-behavior"
       ],
@@ -818,6 +856,7 @@
       "name": "effect-skeleton",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-skeleton-behavior"
       ],
@@ -847,6 +886,7 @@
       "name": "effect-spinner",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-spinner-behavior"
       ],
@@ -935,6 +975,7 @@
       "name": "effect-toggle-group",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-toggle-group-behavior"
       ],
@@ -964,6 +1005,7 @@
       "name": "effect-input-otp",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-input-otp-behavior"
       ],
@@ -993,6 +1035,7 @@
       "name": "effect-number-input",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-number-input-behavior",
         "@crease-effect/effect-field-status"
@@ -1023,6 +1066,7 @@
       "name": "effect-avatar",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-avatar-behavior"
       ],
@@ -1052,6 +1096,7 @@
       "name": "effect-alert-dialog",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-alert-dialog-behavior"
       ],
@@ -1176,6 +1221,7 @@
       "name": "effect-textarea",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-textarea-behavior"
       ],
@@ -1205,6 +1251,7 @@
       "name": "effect-native-select",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-native-select-behavior"
       ],
@@ -1219,6 +1266,7 @@
     {
       "name": "effect-form-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -1234,6 +1282,7 @@
       "name": "effect-form",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-form-behavior"
       ],
@@ -1248,6 +1297,7 @@
     {
       "name": "effect-card-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -1277,6 +1327,7 @@
     {
       "name": "effect-alert-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -1306,6 +1357,7 @@
     {
       "name": "effect-empty-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -1335,6 +1387,7 @@
     {
       "name": "effect-table-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -1379,6 +1432,7 @@
       "name": "effect-code",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-code-behavior"
       ],
@@ -1408,6 +1462,7 @@
       "name": "effect-typography",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-typography-behavior"
       ],
@@ -1496,6 +1551,7 @@
       "name": "effect-scroll-area",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-scroll-area-behavior"
       ],
@@ -1525,6 +1581,7 @@
       "name": "effect-toolbar",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-toolbar-behavior"
       ],
@@ -1539,6 +1596,7 @@
     {
       "name": "effect-breadcrumb-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -1568,6 +1626,7 @@
     {
       "name": "effect-avatar-group-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -1612,6 +1671,7 @@
       "name": "effect-dropdown-menu",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-icon",
         "@crease-effect/effect-dropdown-menu-behavior"
@@ -1672,6 +1732,7 @@
       "name": "effect-drawer",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-drawer-behavior"
       ],
@@ -1741,6 +1802,7 @@
       "name": "effect-circular-progress",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-circular-progress-behavior"
       ],
@@ -1755,6 +1817,7 @@
     {
       "name": "effect-stat-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -1784,6 +1847,7 @@
     {
       "name": "effect-bubble-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -1813,6 +1877,7 @@
     {
       "name": "effect-token-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -1888,6 +1953,7 @@
       "name": "effect-map",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-map-styles",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-map-behavior"
@@ -1903,7 +1969,7 @@
     {
       "name": "effect-map-controls-behavior",
       "type": "registry:lib",
-      "registryDependencies": ["@crease-effect/effect-map-localization-behavior"],
+      "registryDependencies": ["@crease-effect/effect-cn", "@crease-effect/effect-map-localization-behavior"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -1934,6 +2000,7 @@
     {
       "name": "effect-map-marker-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -1964,7 +2031,7 @@
     {
       "name": "effect-map-popup-behavior",
       "type": "registry:lib",
-      "registryDependencies": ["@crease-effect/effect-map-localization-behavior"],
+      "registryDependencies": ["@crease-effect/effect-cn", "@crease-effect/effect-map-localization-behavior"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -2193,6 +2260,7 @@
       "name": "effect-date-input",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-calendar",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-date-input-behavior"
@@ -2223,6 +2291,7 @@
       "name": "effect-time-input",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-time-input-behavior",
         "@crease-effect/effect-select"
@@ -2254,6 +2323,7 @@
       "name": "effect-date-time-input",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-date-input",
         "@crease-effect/effect-time-input",
         "@crease-effect/crease-theme",
@@ -2286,6 +2356,7 @@
       "name": "effect-date-picker",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-calendar",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-date-picker-behavior"
@@ -2317,6 +2388,7 @@
       "name": "effect-date-range-input",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-calendar",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-icon-behavior",
@@ -2353,6 +2425,7 @@
       "name": "effect-icon",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-icon-behavior"
       ],
@@ -2367,7 +2440,7 @@
     {
       "name": "effect-field-status-behavior",
       "type": "registry:lib",
-      "registryDependencies": ["@crease-effect/effect-icon-behavior"],
+      "registryDependencies": ["@crease-effect/effect-cn", "@crease-effect/effect-icon-behavior"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -2397,7 +2470,7 @@
     {
       "name": "effect-indicator-behavior",
       "type": "registry:lib",
-      "registryDependencies": ["@crease-effect/effect-icon-behavior"],
+      "registryDependencies": ["@crease-effect/effect-cn", "@crease-effect/effect-icon-behavior"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -2427,6 +2500,7 @@
     {
       "name": "effect-input-group-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -2456,6 +2530,7 @@
     {
       "name": "effect-button-group-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -2496,6 +2571,7 @@
       "name": "effect-link-behavior",
       "type": "registry:lib",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/effect-text-behavior"
       ],
@@ -2529,6 +2605,7 @@
     {
       "name": "effect-pagination-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -2559,6 +2636,7 @@
       "name": "effect-thumbnail-behavior",
       "type": "registry:lib",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior"
       ],
       "dependencies": [
@@ -2632,6 +2710,7 @@
       "name": "effect-hover-card",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-hover-card-behavior"
       ],
@@ -2647,6 +2726,7 @@
       "name": "effect-info-tip-behavior",
       "type": "registry:lib",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/effect-focus-popover-behavior"
       ],
@@ -2679,6 +2759,7 @@
     {
       "name": "effect-item-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -2708,6 +2789,7 @@
     {
       "name": "effect-list-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -2737,6 +2819,7 @@
     {
       "name": "effect-marker-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -2766,6 +2849,7 @@
     {
       "name": "effect-metadata-list-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -2795,6 +2879,7 @@
     {
       "name": "effect-file-input-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -2844,6 +2929,7 @@
       "name": "effect-toast",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-toast-behavior"
@@ -2887,6 +2973,7 @@
       "name": "effect-action-bar",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-action-bar-behavior"
@@ -2917,6 +3004,7 @@
       "name": "effect-menubar",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-dropdown-menu",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-menubar-behavior"
@@ -2947,6 +3035,7 @@
       "name": "effect-navigation-menu",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/effect-link-behavior",
         "@crease-effect/effect-popover-behavior",
@@ -3050,6 +3139,7 @@
       "name": "effect-top-nav",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-dropdown-menu",
         "@crease-effect/effect-popover",
         "@crease-effect/effect-icon-behavior",
@@ -3067,6 +3157,7 @@
     {
       "name": "effect-message-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -3114,6 +3205,7 @@
       "name": "effect-chat-reasoning",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-chat-reasoning-behavior"
@@ -3144,6 +3236,7 @@
       "name": "effect-message-scroller",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-scroll-area-behavior",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
@@ -3178,6 +3271,7 @@
       "name": "effect-log-stream",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-message-scroller",
         "@crease-effect/effect-collapsible-behavior",
         "@crease-effect/crease-theme",
@@ -3194,6 +3288,7 @@
     {
       "name": "effect-attachment-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-cn"],
       "dependencies": [
         "effect@https://pkg.pr.new/Effect-TS/effect/effect@855acf5"
       ],
@@ -3241,6 +3336,7 @@
       "name": "effect-selectable-card",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-selectable-card-behavior"
       ],
@@ -3315,6 +3411,7 @@
       "name": "effect-timestamp",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-text-behavior",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/effect-hover-card",
@@ -3350,6 +3447,7 @@
       "name": "effect-banner",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-banner-behavior"
@@ -3381,6 +3479,7 @@
       "name": "effect-carousel",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-carousel-behavior"
@@ -3411,6 +3510,7 @@
       "name": "effect-resizable",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-resizable-behavior"
       ],
@@ -3440,6 +3540,7 @@
       "name": "effect-stepper",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-stepper-behavior"
@@ -3475,6 +3576,7 @@
       "name": "effect-color-picker",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-color-picker-behavior"
@@ -3505,6 +3607,7 @@
       "name": "effect-sidebar",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-sidebar-behavior"
@@ -3540,6 +3643,7 @@
       "name": "effect-code-block",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-code-block-behavior"
@@ -3570,6 +3674,7 @@
       "name": "effect-markdown",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-code-block",
         "@crease-effect/effect-heading-behavior",
         "@crease-effect/effect-icon-behavior",
@@ -3603,6 +3708,7 @@
       "name": "effect-overflow-list",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-overflow-list-behavior"
       ],
@@ -3632,6 +3738,7 @@
       "name": "effect-lightbox",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-lightbox-behavior"
@@ -3667,6 +3774,7 @@
       "name": "effect-command",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-command-behavior"
@@ -3697,6 +3805,7 @@
       "name": "effect-multi-selector",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-multi-selector-behavior"
@@ -3727,6 +3836,7 @@
       "name": "effect-list-input",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-list-input-behavior"
@@ -3757,6 +3867,7 @@
       "name": "effect-tokenizer",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-tokenizer-behavior"
@@ -3787,6 +3898,7 @@
       "name": "effect-transfer-list",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-transfer-list-behavior"
@@ -3822,6 +3934,7 @@
       "name": "effect-tree-list",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-tree-list-behavior"
@@ -3853,6 +3966,7 @@
       "name": "effect-chart",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-chart-behavior"
       ],
@@ -3885,6 +3999,7 @@
       "name": "effect-data-table",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-calendar",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/effect-popover-behavior",
@@ -3921,6 +4036,7 @@
       "name": "effect-data-grid",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-cn",
         "@crease-effect/effect-calendar",
         "@crease-effect/effect-popover-behavior",
         "@crease-effect/effect-dropdown-menu",

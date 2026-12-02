@@ -4,6 +4,7 @@ import {
   BlockquoteBehavior,
   type BlockquoteProps,
 } from '../behaviors/blockquote'
+import { cn } from '../lib/cn'
 
 const tailwind = {
   root: 'm-0 border-s-2 border-border ps-4 break-words text-muted-foreground',
@@ -19,7 +20,6 @@ export const Blockquote = <Msg, R = never>(
   styles: typeof tailwind = tailwind,
 ) => {
   return BlockquoteBehavior(h, options, styles.cite).class(
-    styles.root,
-    className,
+    cn(styles.root, className),
   )
 }

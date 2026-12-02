@@ -1,6 +1,7 @@
 import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from './icon'
+import { cn } from '../lib/cn'
 
 export type ThumbnailProps<Msg> = {
   readonly src?: string
@@ -70,7 +71,7 @@ export const ThumbnailBehavior = <Msg>(
             .attr('data-slot', 'thumbnail-placeholder')
             .children(IconBehavior(h, { name: 'image', size: 'lg' }))
   return h.div
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       role: 'group',
       'aria-label': name,

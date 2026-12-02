@@ -6,6 +6,7 @@ import {
   ObserveActionBarEscape,
 } from '../behaviors/action-bar'
 import { IconBehavior } from '../behaviors/icon'
+import { cn } from '../lib/cn'
 
 export type ActionBarSide = 'top' | 'bottom'
 export type ActionBarAlign = 'start' | 'center' | 'end'
@@ -89,7 +90,7 @@ export const ActionBar = <Msg, R = never>(
         bar
           .root(
             h.div
-              .class(styles.root, className)
+              .class(cn(styles.root, className))
               .attrs({
                 'data-slot': 'action-bar',
                 'data-side': side,

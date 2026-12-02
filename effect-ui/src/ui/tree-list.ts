@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from '../behaviors/icon'
 import { TreeListBehavior, type TreeListNode } from '../behaviors/tree-list'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof TreeListBehavior<Msg>>[1]
 export type TreeListItem<Msg, R = never> = {
@@ -255,7 +256,7 @@ export const TreeList = <Msg, R = never>(
           )
       }
       return h.div
-        .class(styles.shell, className)
+        .class(cn(styles.shell, className))
         .attrs({ 'data-slot': 'tree-list', dir })
         .children(
           header === undefined

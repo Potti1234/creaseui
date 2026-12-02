@@ -7,6 +7,7 @@ import {
   type MenuItem,
   type MenuParts,
 } from '../behaviors/dropdown-menu'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof DropdownMenuBehavior<Msg>>[1]
 type Parts = Pick<
@@ -201,7 +202,7 @@ export const MenuPopup = <Msg, R = never>(
     parts.positioner(h.div.class(styles.positioner)).children(
       parts
         .popup(
-          h.div.class(styles.popup, className).attrs({
+          h.div.class(cn(styles.popup, className)).attrs({
             'aria-label': label,
             'data-slot': 'menu-content',
           }),
@@ -300,9 +301,9 @@ export const DropdownMenu = <Msg, R = never>(
             : options.parentMenu.item({
                 value: options.props.parentItem,
                 element: menu.submenuTrigger(
-                  options.submenuTrigger.class(
-                    styles.item,
-                    options.submenuTrigger.elementAttrs.class,
+                  options.submenuTrigger.attr(
+                    'class',
+                    cn(styles.item, options.submenuTrigger.elementAttrs.class),
                   ),
                 ),
               }),

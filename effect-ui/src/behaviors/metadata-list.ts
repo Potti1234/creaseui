@@ -2,6 +2,8 @@ import { UiSchema, type View } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
+import { cn } from '../lib/cn'
+
 const Disclosure = Html.component({
   name: 'CreaseMetadataList',
   props: Schema.Struct({
@@ -136,7 +138,7 @@ export const MetadataListBehavior = <Msg, R = never>(
     key: options.key ?? id,
     view: ({ expanded, toggle }) =>
       h.div
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({ id, 'data-slot': 'metadata-list' })
         .children(
           title === undefined

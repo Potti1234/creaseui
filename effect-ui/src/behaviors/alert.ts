@@ -1,6 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
+import { cn } from '../lib/cn'
+
 export type AlertSeverity = 'info' | 'success' | 'warning' | 'error'
 export type AlertAnnouncement = 'static' | 'status' | 'alert'
 type Classes = Partial<
@@ -33,7 +35,7 @@ export const AlertBehavior = <Msg, R = never>(
   styles: Classes = {},
 ) =>
   h.div
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       'data-slot': 'alert',
       'data-severity':

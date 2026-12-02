@@ -2,6 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { InputBehavior } from '../behaviors/input'
+import { cn } from '../lib/cn'
 
 const tailwind = {
   field: 'grid gap-2',
@@ -40,13 +41,15 @@ export const Input = <Msg, R = never>(
   const control = InputBehavior(h, {
     ...options,
     onUpdate: readOnly ? undefined : options.onUpdate,
-    element: element.class(styles.control, className).attrs({
-      id,
-      'data-slot': 'input',
-      'aria-describedby': describedBy || undefined,
-      ...(invalid ? { 'aria-invalid': 'true' } : {}),
-      readonly: readOnly ? '' : element.elementAttrs.readonly,
-    }),
+    element: element
+      .attr('class', cn(styles.control, className, element.elementAttrs.class))
+      .attrs({
+        id,
+        'data-slot': 'input',
+        'aria-describedby': describedBy || undefined,
+        ...(invalid ? { 'aria-invalid': 'true' } : {}),
+        readonly: readOnly ? '' : element.elementAttrs.readonly,
+      }),
   })
   return label === undefined && description === undefined
     ? control

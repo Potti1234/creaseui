@@ -18,6 +18,7 @@ import { PopoverBehavior } from '../behaviors/popover'
 import { IconBehavior } from '../behaviors/icon'
 import { TableBehavior } from '../behaviors/table'
 import { calendarClasses, calendarView } from './calendar'
+import { cn } from '../lib/cn'
 export * from '../behaviors/data-table'
 
 type Options<Msg> = Parameters<typeof DataTableBehavior<Msg>>[1]
@@ -238,8 +239,10 @@ export const DataTable = <Row, Msg, R = never>(
           parts.trigger({
             element: h.button
               .class(
-                styles.button,
-                triggerClass ?? (key === 'columns' ? 'ms-auto' : undefined),
+                cn(
+                  styles.button,
+                  triggerClass ?? (key === 'columns' ? 'ms-auto' : undefined),
+                ),
               )
               .attrs({
                 id: h.id('data-table-popover-trigger', `${id}-${key}`),
@@ -636,7 +639,7 @@ export const DataTable = <Row, Msg, R = never>(
                 displaySearch
                   ? parts.filter(
                       h.input
-                        .class(styles.input, styles.search)
+                        .class(cn(styles.input, styles.search))
                         .attrs({
                           type: 'search',
                           placeholder: searchPlaceholder,
@@ -895,7 +898,7 @@ export const DataTable = <Row, Msg, R = never>(
                 projection.rows.length === 0
                   ? h.tr.children(
                       h.td
-                        .class(styles.cell, styles.empty)
+                        .class(cn(styles.cell, styles.empty))
                         .attr('colspan', String(Math.max(1, shownCols)))
                         .children(emptyText),
                     )
@@ -935,13 +938,13 @@ export const DataTable = <Row, Msg, R = never>(
                           visible.map(column =>
                             h.td
                               .key(column.key)
-                              .class(styles.cell, column.className)
+                              .class(cn(styles.cell, column.className))
                               .style({ textAlign: column.align })
                               .children(column.cell(row)),
                           ),
                           rowMenu
                             ? h.td
-                                .class(styles.cell, styles.rowActions)
+                                .class(cn(styles.cell, styles.rowActions))
                                 .children(
                                   popover(
                                     `row-${key}`,
@@ -959,8 +962,7 @@ export const DataTable = <Row, Msg, R = never>(
                                       parts
                                         .requestDelete(
                                           h.button.class(
-                                            styles.option,
-                                            styles.danger,
+                                            cn(styles.option, styles.danger),
                                           ),
                                           [key],
                                         )
@@ -987,7 +989,7 @@ export const DataTable = <Row, Msg, R = never>(
           : `Delete ${deleteCount} selected rows?`
       const alert = parts.alert
       return h.div
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({ 'data-slot': 'data-table', dir: direction })
         .children(
           toolbar,
@@ -1012,7 +1014,7 @@ export const DataTable = <Row, Msg, R = never>(
                           .children('Export CSV'),
                         parts
                           .requestDelete(
-                            h.button.class(styles.button, styles.danger),
+                            h.button.class(cn(styles.button, styles.danger)),
                             state.selectedRowKeys,
                           )
                           .children('Delete'),
@@ -1080,8 +1082,10 @@ export const DataTable = <Row, Msg, R = never>(
                     .button(
                       h.button
                         .class(
-                          styles.button,
-                          index === projection.page ? 'bg-muted' : undefined,
+                          cn(
+                            styles.button,
+                            index === projection.page ? 'bg-muted' : undefined,
+                          ),
                         )
                         .style({
                           minHeight: '2rem',
@@ -1133,7 +1137,7 @@ export const DataTable = <Row, Msg, R = never>(
                         .children('Cancel'),
                       parts
                         .confirmDelete(
-                          h.button.class(styles.button, styles.danger),
+                          h.button.class(cn(styles.button, styles.danger)),
                         )
                         .children('Delete'),
                     ),

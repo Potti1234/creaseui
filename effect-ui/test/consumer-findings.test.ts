@@ -10,6 +10,8 @@ import { Button } from '../src/ui/button'
 import { Card } from '../src/ui/card'
 import { Dialog } from '../src/ui/dialog'
 import { Input } from '../src/ui/input'
+import { Table } from '../src/ui/table'
+import { Textarea } from '../src/ui/textarea'
 
 const render = (view: (h: Html.H<never>) => View.Content<never, never>) =>
   Effect.runPromise(
@@ -94,6 +96,82 @@ test('Dialog close button label is configurable and the popup resets inherited t
   assert.match(html, /data-slot="dialog-close"[^>]*aria-label="Schließen"/)
   // Drawn in place (e.g. in a table cell), the popup resets inherited text.
   assert.match(html, /class="[^"]*text-start font-normal whitespace-normal/)
+})
+
+const classOf = (html: string, marker: RegExp): readonly string[] => {
+  const tag = new RegExp(`<[^>]*${marker.source}[^>]*>`).exec(html)?.[0] ?? ''
+  return /class="([^"]*)"/.exec(tag)?.[1]?.split(' ') ?? []
+}
+
+test('className overrides beat conflicting built-in classes', async () => {
+  const html = await render(h =>
+    h.div(
+      Dialog(h, {
+        props: { defaultOpen: true },
+        title: 'Wide',
+        className: 'max-w-2xl',
+        trigger: h.button.children('Open'),
+      }),
+      Input(h, { id: 'auto', className: 'w-auto', props: { value: '' } }),
+      Input(h, {
+        id: 'fixed',
+        element: h.input.class('w-32'),
+        props: { value: '' },
+      }),
+      Table(h, {
+        children: parts => [
+          parts.header({
+            children: [
+              parts.row({
+                children: [
+                  parts.head({ className: 'text-end', children: 'Sum' }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ),
+  )
+  const popup = classOf(html, /role="dialog"/)
+  assert.ok(
+    popup.includes('max-w-2xl') && !popup.includes('max-w-lg'),
+    popup.join(' '),
+  )
+  const auto = classOf(html, /id="auto"/)
+  assert.ok(auto.includes('w-auto') && !auto.includes('w-full'), auto.join(' '))
+  const fixed = classOf(html, /id="fixed"/)
+  assert.ok(
+    fixed.includes('w-32') && !fixed.includes('w-full'),
+    fixed.join(' '),
+  )
+  const head = classOf(html, /data-slot="table-head"/)
+  assert.ok(
+    head.includes('text-end') && !head.includes('text-start'),
+    head.join(' '),
+  )
+})
+
+test('Textarea keeps a Field-provided aria-invalid unless invalid is set', async () => {
+  const html = await render(h =>
+    h.div(
+      Textarea(h, {
+        value: '',
+        id: 'kept',
+        element: h.textarea.attr('aria-invalid', 'true'),
+      }),
+      Textarea(h, {
+        value: '',
+        id: 'valid',
+        invalid: false,
+        element: h.textarea.attr('aria-invalid', 'true'),
+      }),
+      Textarea(h, { value: '', id: 'plain' }),
+    ),
+  )
+  assert.match(html, /<textarea(?=[^>]*id="kept")[^>]*aria-invalid="true"/)
+  assert.match(html, /<textarea(?=[^>]*id="valid")[^>]*aria-invalid="false"/)
+  assert.match(html, /<textarea(?=[^>]*id="plain")(?![^>]*aria-invalid=)[^>]*>/)
 })
 
 /* Type-level: children keep their requirements. A plain child adds none, a

@@ -1,6 +1,7 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 import { IconBehavior, type IconName } from './icon'
+import { cn } from '../lib/cn'
 
 export type FieldStatusType = 'warning' | 'error' | 'success'
 export type FieldStatusVariant = 'attached' | 'detached'
@@ -34,7 +35,7 @@ export const FieldStatusBehavior = <Msg, R = never>(
   styles: Classes = {},
 ) =>
   h.div
-    .class(styles.root, className)
+    .class(cn(styles.root, className))
     .attrs({
       id,
       'data-slot': 'field-status',

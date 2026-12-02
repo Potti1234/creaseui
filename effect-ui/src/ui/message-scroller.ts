@@ -4,6 +4,7 @@ import type { Html } from 'effect/ui/html'
 import { MessageScrollerBehavior } from '../behaviors/message-scroller'
 import { ScrollAreaBehavior } from '../behaviors/scroll-area'
 import { IconBehavior } from '../behaviors/icon'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof MessageScrollerBehavior<Msg>>[1]
 export type MessageScrollerProps<Msg, R = never> = Omit<
@@ -59,7 +60,7 @@ export const MessageScroller = <Msg, R = never>(
       state
         .root(
           h.div
-            .class(styles.root, className)
+            .class(cn(styles.root, className))
             .attrs({ 'data-slot': 'message-scroller', id })
             .style({ height, maxHeight }),
         )

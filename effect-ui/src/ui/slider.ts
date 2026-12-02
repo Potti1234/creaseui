@@ -1,6 +1,7 @@
 import type { Html } from 'effect/ui/html'
 
 import { SliderBehavior } from '../behaviors/slider'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof SliderBehavior<Msg>>[1]
 
@@ -56,7 +57,7 @@ export const Slider = <Msg>(
     view: slider =>
       slider
         .root(
-          h.div.class(styles.root, className).attrs({
+          h.div.class(cn(styles.root, className)).attrs({
             dir: direction,
             'data-slot': 'slider',
             'data-readonly': readOnly ? '' : undefined,

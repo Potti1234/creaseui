@@ -6,6 +6,7 @@ import {
   type RadioGroupItem,
   type RadioGroupProps,
 } from '../behaviors/radio-group'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof RadioGroupBehavior<Msg>>[1]
 
@@ -64,7 +65,7 @@ export const RadioGroup = <Msg, R = never>(
     view: group =>
       group
         .root(
-          h.div.class(styles.group, className).attrs({
+          h.div.class(cn(styles.group, className)).attrs({
             id,
             dir: direction,
             'aria-label': ariaLabel,

@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html'
 
 import { SelectableCardBehavior } from '../behaviors/selectable-card'
 import './selectable-card.css'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof SelectableCardBehavior<Msg>>[1]
 const colors = {
@@ -71,7 +72,7 @@ export const SelectableCard = <Msg, R = never>(
     ...options,
     view: checkbox =>
       h.div
-        .class(styles.root, className)
+        .class(cn(styles.root, className))
         .attrs({
           'data-slot': 'selectable-card',
           'data-selected': String(checkbox.checked),

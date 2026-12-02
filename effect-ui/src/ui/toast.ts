@@ -8,6 +8,7 @@ import {
 } from '../behaviors/toast'
 import { IconBehavior, type IconName } from '../behaviors/icon'
 import './toast.css'
+import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof ToastBehavior<Msg>>[1]
 export type ToastPosition =
@@ -107,7 +108,7 @@ export const Toast = <Msg, R = never>(
         children,
         stack
           .viewport(
-            h.div.class(styles.viewport, className).attrs({
+            h.div.class(cn(styles.viewport, className)).attrs({
               'data-slot': 'toast-viewport',
               'data-position': position,
               'data-stack-expanded': !stacked || expanded ? '' : undefined,

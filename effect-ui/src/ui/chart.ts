@@ -1,5 +1,5 @@
 import { Mount, type View } from 'effect/ui'
-import { Html } from 'effect/ui/html'
+import type { Html } from 'effect/ui/html'
 
 import {
   ChartIds,
@@ -9,6 +9,7 @@ import {
   smoothChartPath,
   type ChartMessage,
 } from '../behaviors/chart'
+import { cn } from '../lib/cn'
 
 export {
   areaGradient,
@@ -88,7 +89,7 @@ export const EChart = <Msg, R = never>(
   styles: ChartClasses = chartClasses,
 ) =>
   h.div
-    .class(styles.region, className)
+    .class(cn(styles.region, className))
     .attr('data-slot', 'echart-region')
     .children(
       state === 'ready'
@@ -152,7 +153,7 @@ export const ChartContainer = <Msg, R = never>(
   styles: ChartClasses = chartClasses,
 ) =>
   h.div
-    .class(styles.container, className)
+    .class(cn(styles.container, className))
     .attrs({
       'data-slot': 'chart',
       'data-chart-container': '',
@@ -175,7 +176,7 @@ export const ChartLegend = <Msg, R = never>(
   styles: ChartClasses = chartClasses,
 ) =>
   h.div
-    .class(styles.legend, className)
+    .class(cn(styles.legend, className))
     .attr('data-slot', 'chart-legend')
     .style(colorVariables(config))
     .children(
@@ -215,7 +216,7 @@ export const ChartTooltipContent = <Msg, R = never>(
   styles: ChartClasses = chartClasses,
 ) =>
   h.div
-    .class(styles.tooltip, className)
+    .class(cn(styles.tooltip, className))
     .attr('data-slot', 'chart-tooltip')
     .style(colorVariables(config))
     .children(
@@ -350,7 +351,7 @@ export const BarChart = <Msg>(
     h,
     `0 0 ${width} ${height}`,
     ariaLabel,
-    Html.classNames(styles.chart, className),
+    cn(styles.chart, className),
   ).children(
     data.map(({ value }, index) => {
       const bar =
@@ -413,12 +414,7 @@ export const AreaChart = <Msg>(
     key: id,
     view: ids => {
       const gradientId = ids.gradient('area')
-      return svg(
-        h,
-        '0 0 100 50',
-        ariaLabel,
-        Html.classNames(styles.chart, className),
-      )
+      return svg(h, '0 0 100 50', ariaLabel, cn(styles.chart, className))
         .attrs({
           ...(height === undefined ? {} : { style: `height:${height}` }),
           preserveAspectRatio: 'none',
@@ -484,7 +480,7 @@ export const InteractiveAreaChart = <Msg>(
         h,
         '0 0 720 260',
         ariaLabel,
-        Html.classNames(styles.interactiveArea, className),
+        cn(styles.interactiveArea, className),
         'interactive-area-chart',
       ).children(
         h
@@ -561,7 +557,7 @@ export const DonutChart = <Msg>(
     h,
     '0 0 120 120',
     label ?? `${Math.round(ratio * 100)}% of ${maximum}`,
-    Html.classNames(styles.donut, className),
+    cn(styles.donut, className),
   ).children(
     h.el('circle').attrs({ ...circle, stroke: 'var(--chart-1)' }),
     h.el('circle').attrs({

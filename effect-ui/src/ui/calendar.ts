@@ -2,6 +2,7 @@ import type { Html } from 'effect/ui/html'
 import { DateTime } from 'effect'
 
 import { CalendarBehavior, RangeCalendarBehavior } from '../behaviors/calendar'
+import { cn } from '../lib/cn'
 
 type CalendarOptions<Msg> = Parameters<typeof CalendarBehavior<Msg>>[1]
 type RangeOptions<Msg> = Parameters<typeof RangeCalendarBehavior<Msg>>[1]
@@ -112,7 +113,7 @@ export const calendarView = <Msg>(
     })
     .children(h.el('path').attr('d', 'm4 6 4 4 4-4'))
   const root = calendar.root(
-    h.div.class(styles.root, className).attrs({
+    h.div.class(cn(styles.root, className)).attrs({
       'data-slot': 'calendar',
       dir: direction,
       'data-calendar-mode': calendar.navigation.mode,
