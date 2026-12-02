@@ -24,6 +24,10 @@ export const controls = {
     cursor: 'default',
     pointerEvents: 'none',
   }),
+  focusableDisabled: Style.make({
+    cursor: 'not-allowed',
+    pointerEvents: 'auto',
+  }),
 }
 
 export const buttonVariants = {

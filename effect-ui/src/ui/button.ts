@@ -9,7 +9,7 @@ import {
 import { cn } from '../lib/cn'
 
 const base =
-  "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[background-color,color,border-color,box-shadow,translate] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px data-disabled:pointer-events-none data-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+  "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[background-color,color,border-color,box-shadow,translate] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px data-disabled:not-aria-disabled:pointer-events-none aria-disabled:cursor-not-allowed data-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
 
 const variants = {
   default: 'bg-primary text-primary-foreground hover:bg-primary/80',
@@ -75,13 +75,20 @@ export const Button = <Msg, R = never>(
   classes: (
     appearance: Required<Appearance>,
     disabled: boolean,
+    /** Disabled with `focusableWhenDisabled`: it keeps pointer events, so
+        a tooltip on it still opens on hover. */
+    focusable?: boolean,
   ) => string = buttonClasses,
 ) => {
   const target = element ?? h.button
   const styled = target.attr(
     'class',
     cn(
-      classes({ variant, size }, isLoading || props.disabled === true),
+      classes(
+        { variant, size },
+        isLoading || props.disabled === true,
+        props.focusableWhenDisabled === true,
+      ),
       className,
       target.elementAttrs.class,
     ),

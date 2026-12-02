@@ -259,6 +259,7 @@ import {
 const buttonClasses: NonNullable<Parameters<typeof RenderButton>[2]> = (
   { variant, size },
   disabled,
+  focusable,
 ) =>
   stylex.props(
     controls.box,
@@ -266,6 +267,7 @@ const buttonClasses: NonNullable<Parameters<typeof RenderButton>[2]> = (
     buttonVariants[variant],
     buttonSizes[size],
     disabled && controls.disabled,
+    disabled && focusable === true && controls.focusableDisabled,
   ).className ?? ''
 
 const partClasses = <Part extends string>(

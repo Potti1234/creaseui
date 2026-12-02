@@ -254,6 +254,7 @@ import {
 const buttonClasses: NonNullable<Parameters<typeof RenderButton>[2]> = (
   { variant, size },
   disabled,
+  focusable,
 ) =>
   Style.use(
     Style.mergeAll([
@@ -262,6 +263,7 @@ const buttonClasses: NonNullable<Parameters<typeof RenderButton>[2]> = (
       buttonVariants[variant],
       buttonSizes[size],
       ...(disabled ? [controls.disabled] : []),
+      ...(disabled && focusable === true ? [controls.focusableDisabled] : []),
     ]),
   )
 

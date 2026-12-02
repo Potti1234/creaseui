@@ -21,6 +21,7 @@ export const controls = stylex.create({
     outlineOffset: 2,
   },
   disabled: { opacity: 0.5, cursor: 'default', pointerEvents: 'none' },
+  focusableDisabled: { cursor: 'not-allowed', pointerEvents: 'auto' },
 })
 
 export const buttonVariants = stylex.create({

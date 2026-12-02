@@ -218,3 +218,16 @@ test('Combobox renders custom items, invalid state and InputGroup control', asyn
   assert.match(html, /data-slot="input-group-control"[^>]*data-invalid/)
   assert.match(html, /style="display:\s*contents/)
 })
+
+test('a focusable disabled Button keeps pointer events for tooltips', async () => {
+  const html = await render(h =>
+    Button(h, {
+      disabled: true,
+      focusableWhenDisabled: true,
+      children: 'Unavailable',
+    }),
+  )
+  assert.match(html, /<button[^>]*aria-disabled="true"/)
+  assert.match(html, /data-disabled:not-aria-disabled:pointer-events-none/)
+  assert.doesNotMatch(html, /\sdata-disabled:pointer-events-none/)
+})

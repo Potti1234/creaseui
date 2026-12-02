@@ -50,7 +50,6 @@ const tip = (
               ? {
                   disabled: true,
                   focusableWhenDisabled: true,
-                  className: 'pointer-events-auto! cursor-not-allowed!',
                 }
               : {}),
           }).children(spec.label),
