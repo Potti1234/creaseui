@@ -297,7 +297,7 @@ const spatial = (h: Html.H<any>) =>
       h.p
         .class('text-sm leading-6 text-muted-foreground')
         .children(
-          'Tab into the board. Arrows follow the layout; Home and End follow document order. Ctrl + arrows are left alone.',
+          'Static layout: the Effect UI port has no SpatialFocus behavior yet, so arrow keys use the browser default. In Foldkit, arrows follow the layout; Home and End follow document order.',
         ),
       h.div
         .style({ position: 'relative', height: '336px', width: '100%' })
@@ -346,7 +346,7 @@ const lasso = (h: Html.H<any>) =>
       h.p
         .style({ margin: '0.75rem 0' })
         .children(
-          'Drag from the space between tiles to select. Shift adds; Escape cancels.',
+          'Static layout: the Effect UI port has no Lasso behavior yet. In Foldkit, dragging from the space between tiles selects them; Shift adds and Escape cancels.',
         ),
       h.div
         .style({
