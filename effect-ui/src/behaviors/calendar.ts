@@ -146,16 +146,16 @@ const ManageCalendarPickerFocus = Mount.makeStream(
           const current = available.indexOf(event.target)
           if (current < 0) return
           const rtl = getComputedStyle(node).direction === 'rtl'
-          const slots: Readonly<Record<string, number>> = {
-            ArrowLeft: current + (rtl ? 1 : -1),
-            ArrowRight: current + (rtl ? -1 : 1),
-            ArrowUp: current - 3,
-            ArrowDown: current + 3,
-            Home: 0,
-            End: available.length - 1,
-          }
-          if (!Object.hasOwn(slots, event.key)) return
-          const requested = slots[event.key] ?? current
+          const slots = new Map([
+            ['ArrowLeft', current + (rtl ? 1 : -1)],
+            ['ArrowRight', current + (rtl ? -1 : 1)],
+            ['ArrowUp', current - 3],
+            ['ArrowDown', current + 3],
+            ['Home', 0],
+            ['End', available.length - 1],
+          ])
+          const requested = slots.get(event.key)
+          if (requested === undefined) return
           const next =
             available[Math.min(available.length - 1, Math.max(0, requested))]
           if (next === undefined) return

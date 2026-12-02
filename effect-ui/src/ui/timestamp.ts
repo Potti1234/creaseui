@@ -10,6 +10,7 @@ import {
 } from '../behaviors/timestamp'
 import { HoverCard } from './hover-card'
 import { cn } from '../lib/cn'
+import { definedProps } from '../lib/defined'
 
 type Options<Msg> = Parameters<typeof TimestampBehavior<Msg>>[1]
 export type TimestampProps<Msg> = Omit<Options<Msg>, 'view' | 'fallback'> &
@@ -61,8 +62,7 @@ export const Timestamp = <Msg>(
             color,
             children: [timestamp.text],
             hasTabularNumbers: true,
-            ...(size === undefined ? {} : { size }),
-            ...(weight === undefined ? {} : { weight }),
+            ...definedProps({ size, weight }),
           }),
         )
       if (!tooltip)

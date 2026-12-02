@@ -7,6 +7,7 @@ import {
 import { DateInput, type DateInputProps } from './date-input'
 import { TimeInput, type TimeInputProps } from './time-input'
 import { cn } from '../lib/cn'
+import { definedProps } from '../lib/defined'
 
 const tailwind = {
   root: 'grid min-w-0 gap-2 text-sm',
@@ -75,7 +76,7 @@ export const DateTimeInput = <Msg, R = never>(
         renderTime(h, {
           ...time,
           id: `${id}-time`,
-          ...(options === undefined ? {} : { options }),
+          ...definedProps({ options }),
           props: { ...time.props, disabled: disabled || time.props.disabled },
         }),
       ),

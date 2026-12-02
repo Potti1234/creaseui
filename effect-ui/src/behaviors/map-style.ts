@@ -1,4 +1,5 @@
 import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl'
+import { definedProps } from '../lib/defined'
 
 export const OPENFREEMAP_STYLES = {
   positron: 'https://tiles.openfreemap.org/styles/positron',
@@ -29,7 +30,7 @@ export type MapPalette = Readonly<{
   waterLabel: string
 }>
 
-export const MAP_PALETTES: Readonly<Record<'light' | 'dark', MapPalette>> = {
+export const MAP_PALETTES = {
   light: {
     bg: '#fafafa',
     park: '#e8eee8',
@@ -70,7 +71,7 @@ export const MAP_PALETTES: Readonly<Record<'light' | 'dark', MapPalette>> = {
     labelHalo: '#18191b',
     waterLabel: '#849aaa',
   },
-}
+} satisfies Readonly<Record<'light' | 'dark', MapPalette>>
 
 /** Resolve scoped CSS tokens, then apply explicit palette overrides. Use hex/rgb values. */
 export const readMapPalette = (
@@ -171,9 +172,11 @@ export const createMapStyle = (
         layer.paint = {
           ...layer.paint,
           'fill-color': color,
-          ...(id.includes('building')
-            ? { 'fill-outline-color': p.buildingOutline }
-            : {}),
+          ...definedProps({
+            'fill-outline-color': id.includes('building')
+              ? p.buildingOutline
+              : undefined,
+          }),
         }
       }
       if (layer.type === 'fill-extrusion')
@@ -256,9 +259,7 @@ export type MapTranslations = Readonly<{
   retry: string
 }>
 
-export const MAP_TRANSLATIONS: Readonly<
-  Record<'en' | 'de' | 'fr', MapTranslations>
-> = {
+export const MAP_TRANSLATIONS = {
   en: {
     controls: 'Map controls',
     attribution: 'Toggle attribution',
@@ -298,7 +299,7 @@ export const MAP_TRANSLATIONS: Readonly<
     error: 'Impossible de charger la carte.',
     retry: 'Réessayer',
   },
-}
+} satisfies Readonly<Record<'en' | 'de' | 'fr', MapTranslations>>
 
 export const mapTranslations = (
   language = 'en',

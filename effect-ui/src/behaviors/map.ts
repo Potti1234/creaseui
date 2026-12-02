@@ -17,6 +17,7 @@ import {
   readMapPalette,
 } from './map-style'
 import type { MapPalette, MapTranslations } from './map-style'
+import { definedProps } from '../lib/defined'
 
 export type MapViewport = Readonly<{
   center: readonly [number, number]
@@ -384,8 +385,10 @@ export const mountMap = (
       } else base = selected
       if (disposed || revision !== styleRevision) return
       const style = createMapStyle(base, {
-        ...(palette ? { palette } : {}),
-        ...(config.language ? { language: config.language } : {}),
+        ...definedProps({
+          palette: palette ? palette : undefined,
+          language: config.language ? config.language : undefined,
+        }),
       })
       layerKey = ''
       installedLayers = []
@@ -583,13 +586,13 @@ export const mountMap = (
       event.target.matches('[data-map-draggable="true"]')
         ? event.target
         : undefined
-    const deltas: Record<string, [number, number]> = {
-      ArrowLeft: [-5, 0],
-      ArrowRight: [5, 0],
-      ArrowUp: [0, -5],
-      ArrowDown: [0, 5],
-    }
-    const delta = deltas[event.key]
+    const deltas = new Map<string, readonly [number, number]>([
+      ['ArrowLeft', [-5, 0]],
+      ['ArrowRight', [5, 0]],
+      ['ArrowUp', [0, -5]],
+      ['ArrowDown', [0, 5]],
+    ])
+    const delta = deltas.get(event.key)
     if (!marker || !map || !delta) return
     event.preventDefault()
     const point = map.project(

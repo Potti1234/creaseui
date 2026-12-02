@@ -261,7 +261,12 @@ export const DateInput = <Msg, R = never>(
                     (textFormat === undefined || textFormat === 'system_date'
                       ? 'YYYY-MM-DD'
                       : undefined),
-                  ...(field.invalid ? { 'aria-invalid': 'true' } : {}),
+                  'aria-invalid': field.invalid
+                    ? 'true'
+                    : ariaInvalid(
+                        undefined,
+                        input.elementAttrs['aria-invalid'],
+                      ),
                   'aria-describedby': describedBy(field.invalid),
                 }),
                 formatted,

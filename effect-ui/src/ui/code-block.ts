@@ -33,21 +33,23 @@ export type CodeBlockProps<Msg> = Omit<Options<Msg>, 'view' | 'fallback'> & {
   ) => ReadonlyArray<SyntaxToken>
   readonly className?: string
 }
-const tokenColors: Readonly<Partial<Record<string, string>>> = {
-  keyword: 'var(--chart-3)',
-  string: 'var(--chart-2)',
-  comment: 'var(--muted-foreground)',
-  number: 'var(--chart-4)',
-  constant: 'var(--chart-4)',
-  function: 'var(--chart-3)',
-  type: 'var(--chart-5)',
-  variable: 'var(--foreground)',
-  operator: 'var(--chart-2)',
-  property: 'var(--chart-2)',
-  attribute: 'var(--chart-2)',
-  tag: 'var(--destructive)',
-  punctuation: 'var(--muted-foreground)',
-}
+const tokenColors = new Map<string, string>(
+  Object.entries({
+    keyword: 'var(--chart-3)',
+    string: 'var(--chart-2)',
+    comment: 'var(--muted-foreground)',
+    number: 'var(--chart-4)',
+    constant: 'var(--chart-4)',
+    function: 'var(--chart-3)',
+    type: 'var(--chart-5)',
+    variable: 'var(--foreground)',
+    operator: 'var(--chart-2)',
+    property: 'var(--chart-2)',
+    attribute: 'var(--chart-2)',
+    tag: 'var(--destructive)',
+    punctuation: 'var(--muted-foreground)',
+  }),
+)
 const tailwind = {
   root: 'relative isolate flex min-w-0 max-w-full flex-col overflow-hidden rounded-md border bg-muted text-foreground data-[container=section]:rounded-none data-[container=section]:border-0 data-[container=section]:bg-transparent',
   header:
@@ -123,9 +125,7 @@ export const CodeBlock = <Msg>(
         h.span
           .attrs({ 'data-slot': 'code-token', 'data-type': token.type })
           .style({
-            color: Object.hasOwn(tokenColors, token.type)
-              ? tokenColors[token.type]
-              : undefined,
+            color: tokenColors.get(token.type),
           })
           .children(line.slice(start, end)),
       )

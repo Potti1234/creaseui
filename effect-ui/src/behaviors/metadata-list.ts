@@ -3,6 +3,7 @@ import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { cn } from '../lib/cn'
+import { definedProps } from '../lib/defined'
 
 const Disclosure = Html.component({
   name: 'CreaseMetadataList',
@@ -121,9 +122,7 @@ export const MetadataListBehavior = <Msg, R = never>(
   styles: Classes = {},
 ) => {
   const layout = resolveMetadataLayout({
-    ...(columns === undefined ? {} : { columns }),
-    ...(orientation === undefined ? {} : { orientation }),
-    ...(label === undefined ? {} : { label }),
+    ...definedProps({ columns, orientation, label }),
   })
   const cap =
     layout.kind === 'horizontal' ||

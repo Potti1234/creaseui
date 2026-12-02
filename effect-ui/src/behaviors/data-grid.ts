@@ -4,6 +4,7 @@ import { Menu, VirtualList, VirtualListScrollTarget } from 'effect/ui/kit'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 import { CalendarBehavior, CalendarDate } from './calendar'
+import { definedProps } from '../lib/defined'
 
 export const CellVariant = Schema.Literals([
   'text',
@@ -58,12 +59,12 @@ type CellRange = typeof CellRange.Type
 const Sort = Schema.Struct({ id: Schema.String, desc: Schema.Boolean })
 const RowHeight = Schema.Literals(['short', 'medium', 'tall', 'extra-tall'])
 export type RowHeightId = typeof RowHeight.Type
-export const rowHeights: Readonly<Record<RowHeightId, number>> = {
+export const rowHeights = {
   short: 36,
   medium: 48,
   tall: 64,
   'extra-tall': 80,
-}
+} satisfies Readonly<Record<RowHeightId, number>>
 
 const Values = Schema.Struct({
   values: Schema.Record(Schema.String, TextValues),
@@ -396,18 +397,18 @@ const navigated = (
     Math.floor((props.height ?? 420) / rowHeights[state.rowHeight]) - 1,
   )
   const right = (state.directionOverride ?? props.direction) === 'rtl' ? -1 : 1
-  const byKey: Readonly<Record<string, readonly [number, number]>> = {
-    ArrowUp: [row - 1, col],
-    ArrowDown: [row + 1, col],
-    ArrowRight: [row, col + right],
-    ArrowLeft: [row, col - right],
-    Home: [mod ? 0 : row, 0],
-    End: [mod ? rows.length - 1 : row, columns.length - 1],
-    PageUp: [row - page, col],
-    PageDown: [row + page, col],
-    Tab: [row, col + (shift ? -1 : 1)],
-  }
-  const next = byKey[key]
+  const byKey = new Map<string, readonly [number, number]>([
+    ['ArrowUp', [row - 1, col]],
+    ['ArrowDown', [row + 1, col]],
+    ['ArrowRight', [row, col + right]],
+    ['ArrowLeft', [row, col - right]],
+    ['Home', [mod ? 0 : row, 0]],
+    ['End', [mod ? rows.length - 1 : row, columns.length - 1]],
+    ['PageUp', [row - page, col]],
+    ['PageDown', [row + page, col]],
+    ['Tab', [row, col + (shift ? -1 : 1)]],
+  ])
+  const next = byKey.get(key)
   if (next === undefined) return state
   const cell = cellAt(next[0], next[1], rows, columns)
   return cell === null ? state : focusCell(state, cell, shift && key !== 'Tab')
@@ -1790,7 +1791,7 @@ export const DataGridBehavior = Html.component({
         ),
         firstPosition: 2,
         setSize: rows.length + 1,
-        ...(scroll === undefined ? {} : { scrollTo: scroll }),
+        ...definedProps({ scrollTo: scroll }),
       },
       parts: virtual =>
         p.child(Menu, {

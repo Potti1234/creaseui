@@ -7,6 +7,7 @@ import {
   formatRelativeTime,
   type TimestampFormat,
 } from './timestamp-format'
+import { definedProps } from '../lib/defined'
 export * from './timestamp-format'
 
 const Format = Schema.Literals([
@@ -135,10 +136,7 @@ export const TimestampBehavior = Html.component({
             mode === 'relative' ? 'long' : 'narrow',
           )
         : formatInstant(date, mode, {
-            ...(timeZone === undefined ? {} : { timeZone }),
-            ...(showTimeZone === undefined
-              ? {}
-              : { isTimezoneShown: showTimeZone }),
+            ...definedProps({ timeZone, isTimezoneShown: showTimeZone }),
           })
     return {
       date,

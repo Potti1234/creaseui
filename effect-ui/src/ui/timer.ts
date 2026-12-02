@@ -2,6 +2,7 @@ import type { Html } from 'effect/ui/html'
 
 import { TimerBehavior } from '../behaviors/timer'
 import { TextBehavior, type TextProps } from '../behaviors/text'
+import { definedProps } from '../lib/defined'
 
 type Options<Msg> = Parameters<typeof TimerBehavior<Msg>>[1]
 export type TimerProps<Msg> = Omit<Options<Msg>, 'view' | 'fallback'> &
@@ -27,8 +28,7 @@ export const Timer = <Msg>(
           color,
           hasTabularNumbers: true,
           children: [timer.text],
-          ...(size === undefined ? {} : { size }),
-          ...(weight === undefined ? {} : { weight }),
+          ...definedProps({ size, weight }),
         }),
       ),
   })

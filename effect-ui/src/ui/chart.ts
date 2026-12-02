@@ -10,6 +10,7 @@ import {
   type ChartMessage,
 } from '../behaviors/chart'
 import { cn } from '../lib/cn'
+import { definedProps } from '../lib/defined'
 
 export {
   areaGradient,
@@ -416,7 +417,9 @@ export const AreaChart = <Msg>(
       const gradientId = ids.gradient('area')
       return svg(h, '0 0 100 50', ariaLabel, cn(styles.chart, className))
         .attrs({
-          ...(height === undefined ? {} : { style: `height:${height}` }),
+          ...definedProps({
+            style: height === undefined ? undefined : `height:${height}`,
+          }),
           preserveAspectRatio: 'none',
         })
         .children(

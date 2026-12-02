@@ -7,6 +7,7 @@ import {
   type DrawerSwipeDirection,
 } from '../behaviors/drawer'
 import { cn } from '../lib/cn'
+import { definedProps } from '../lib/defined'
 
 type Options<Msg> = Parameters<typeof DrawerBehavior<Msg>>[1]
 export type DrawerSide = 'top' | 'right' | 'bottom' | 'left'
@@ -126,6 +127,15 @@ const sideHandleStyle: Html.Style = {
   backgroundClip: 'content-box',
 }
 
+/* The handle of a side drawer sits on the edge facing the content. */
+const sideHandleOf = (side: string): Html.Style | undefined =>
+  side === 'left' || side === 'right'
+    ? {
+        ...sideHandleStyle,
+        [side === 'right' ? 'left' : 'right']: '0',
+      }
+    : undefined
+
 export const drawerLayout = <Msg, R>(
   h: Html.H<Msg>,
   drawer: DrawerParts,
@@ -237,9 +247,7 @@ export const Drawer = <Msg, R = never>(
   slot: 'drawer' | 'sheet' | 'mobile-nav' = 'drawer',
 ) =>
   DrawerBehavior(h, {
-    ...(onEmit === undefined ? {} : { onEmit }),
-    ...(onFailure === undefined ? {} : { onFailure }),
-    ...(key === undefined ? {} : { key }),
+    ...definedProps({ onEmit, onFailure, key }),
     props: {
       ...props,
       swipeDirection: props.swipeDirection ?? drawerSwipeDirections[side],
@@ -302,7 +310,9 @@ export const drawerView = <Msg, R>(
                   })
                   .style({
                     ...panelStyle,
-                    ...(nonModal ? { pointerEvents: 'auto' } : {}),
+                    ...definedProps({
+                      pointerEvents: nonModal ? 'auto' : undefined,
+                    }),
                     '--crease-drawer-translate': translated[side].open,
                     '--crease-drawer-exit': translated[side].exit,
                   }),
@@ -320,12 +330,7 @@ export const drawerView = <Msg, R>(
                         cursor: 'grab',
                         touchAction: 'none',
                         userSelect: 'none',
-                        ...(side === 'left' || side === 'right'
-                          ? {
-                              ...sideHandleStyle,
-                              [side === 'right' ? 'left' : 'right']: '0',
-                            }
-                          : {}),
+                        ...sideHandleOf(side),
                       })
                   : undefined,
                 body === undefined

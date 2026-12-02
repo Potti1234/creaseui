@@ -8,6 +8,7 @@ import {
   PopoverProps,
 } from 'effect/ui/kit'
 import { Effect, Queue, Schema, Stream } from 'effect'
+import { definedProps } from '../lib/defined'
 
 const FocusEvent = UiSchema.TaggedEnum({
   FocusEntered: { triggerId: Schema.String },
@@ -138,7 +139,10 @@ export const FocusPopoverBehavior = Html.component({
         ...options,
         open,
         triggerId,
-        ...(model.byFocus ? { initialFocus: false, finalFocus: false } : {}),
+        ...definedProps({
+          initialFocus: model.byFocus ? false : undefined,
+          finalFocus: model.byFocus ? false : undefined,
+        }),
       },
       onEmit: {
         RequestedOpen: event => event,

@@ -15,7 +15,7 @@ export type TokenColor =
   | 'blue'
   | 'purple'
   | 'pink'
-const colors: Record<TokenColor, readonly [string, string]> = {
+const colors = {
   default: ['var(--muted)', 'var(--foreground)'],
   gray: ['var(--muted)', 'var(--muted-foreground)'],
   red: [
@@ -54,7 +54,7 @@ const colors: Record<TokenColor, readonly [string, string]> = {
     'color-mix(in oklab, var(--destructive) 15%, transparent)',
     'var(--destructive)',
   ],
-}
+} satisfies Record<TokenColor, readonly [string, string]>
 const heights = { sm: '20px', md: '24px', lg: '28px' }
 type Classes = Partial<Record<'root' | 'action' | 'label' | 'remove', string>>
 

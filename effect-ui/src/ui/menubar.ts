@@ -14,6 +14,7 @@ import {
   menuStyles,
 } from './dropdown-menu'
 import { cn } from '../lib/cn'
+import { definedProps } from '../lib/defined'
 
 export type MenubarProps<Msg, R = never> = {
   readonly props?: KitProps
@@ -139,16 +140,12 @@ export const Menubar = <Msg, R = never>(
                         menu,
                         items,
                         {
-                          ...(accessibleLabel === undefined
-                            ? {}
-                            : { label: accessibleLabel }),
-                          ...(decorateItem === undefined
-                            ? {}
-                            : { decorateItem }),
-                          ...(groupLabel === undefined ? {} : { groupLabel }),
-                          ...(popupClassName === undefined
-                            ? {}
-                            : { className: popupClassName }),
+                          ...definedProps({
+                            label: accessibleLabel,
+                            decorateItem,
+                            groupLabel,
+                            className: popupClassName,
+                          }),
                         },
                         popupStyles,
                         // The kit's modal layer leaves the menubar clickable.

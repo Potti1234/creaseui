@@ -2,6 +2,19 @@
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "items": [
     {
+      "name": "effect-defined",
+      "type": "registry:lib",
+      "title": "Optional properties for Effect UI",
+      "description": "definedProps(), which leaves out options and attributes without a value instead of setting them to undefined.",
+      "files": [
+        {
+          "path": "src/lib/defined.ts",
+          "type": "registry:lib",
+          "target": "@ui/effect/lib/defined.ts"
+        }
+      ]
+    },
+    {
       "name": "effect-cn",
       "type": "registry:lib",
       "title": "Class merging for Effect UI",
@@ -1035,6 +1048,7 @@
       "name": "effect-number-input",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-number-input-behavior",
@@ -1477,6 +1491,7 @@
     {
       "name": "effect-text-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-defined"],
       "dependencies": [
         "effect@^4.2.0"
       ],
@@ -1732,6 +1747,7 @@
       "name": "effect-drawer",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-drawer-behavior"
@@ -1747,6 +1763,7 @@
     {
       "name": "effect-sheet-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-defined"],
       "dependencies": [
         "effect@^4.2.0"
       ],
@@ -1762,6 +1779,7 @@
       "name": "effect-sheet",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-drawer",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-sheet-behavior"
@@ -1907,6 +1925,7 @@
     {
       "name": "effect-map-style-utilities",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-defined"],
       "dependencies": [
         "maplibre-gl@6.13.0"
       ],
@@ -1921,6 +1940,7 @@
     {
       "name": "effect-map-layer-utilities",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-defined"],
       "dependencies": [
         "effect@^4.2.0",
         "maplibre-gl@6.13.0"
@@ -1936,7 +1956,7 @@
     {
       "name": "effect-map-behavior",
       "type": "registry:lib",
-      "registryDependencies": ["@crease-effect/effect-map-style-utilities", "@crease-effect/effect-map-layer-utilities"],
+      "registryDependencies": ["@crease-effect/effect-defined", "@crease-effect/effect-map-style-utilities", "@crease-effect/effect-map-layer-utilities"],
       "dependencies": [
         "effect@^4.2.0"
       ],
@@ -2323,6 +2343,7 @@
       "name": "effect-date-time-input",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-cn",
         "@crease-effect/effect-date-input",
         "@crease-effect/effect-time-input",
@@ -2678,6 +2699,7 @@
     {
       "name": "effect-focus-popover-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-defined"],
       "dependencies": [
         "effect@^4.2.0"
       ],
@@ -2849,7 +2871,7 @@
     {
       "name": "effect-metadata-list-behavior",
       "type": "registry:lib",
-      "registryDependencies": ["@crease-effect/effect-cn"],
+      "registryDependencies": ["@crease-effect/effect-defined", "@crease-effect/effect-cn"],
       "dependencies": [
         "effect@^4.2.0"
       ],
@@ -3004,6 +3026,7 @@
       "name": "effect-menubar",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-cn",
         "@crease-effect/effect-dropdown-menu",
         "@crease-effect/crease-theme",
@@ -3054,6 +3077,7 @@
       "name": "effect-more-menu-behavior",
       "type": "registry:lib",
       "registryDependencies": [
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-dropdown-menu-behavior"
       ],
       "dependencies": [
@@ -3106,6 +3130,7 @@
       "name": "effect-mobile-nav",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-drawer",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-mobile-nav-behavior"
@@ -3139,6 +3164,7 @@
       "name": "effect-top-nav",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-cn",
         "@crease-effect/effect-dropdown-menu",
         "@crease-effect/effect-popover",
@@ -3376,6 +3402,7 @@
       "name": "effect-timer",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-text-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-timer-behavior"
@@ -3391,6 +3418,7 @@
     {
       "name": "effect-timestamp-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-defined"],
       "dependencies": [
         "effect@^4.2.0"
       ],
@@ -3411,6 +3439,7 @@
       "name": "effect-timestamp",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-cn",
         "@crease-effect/effect-text-behavior",
         "@crease-effect/effect-icon-behavior",
@@ -3463,6 +3492,7 @@
     {
       "name": "effect-carousel-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-defined"],
       "dependencies": [
         "embla-carousel@8.6.0",
         "effect@^4.2.0"
@@ -3693,6 +3723,7 @@
     {
       "name": "effect-overflow-list-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-defined"],
       "dependencies": [
         "effect@^4.2.0"
       ],
@@ -3754,6 +3785,7 @@
     {
       "name": "effect-command-behavior",
       "type": "registry:lib",
+      "registryDependencies": ["@crease-effect/effect-defined"],
       "dependencies": [
         "effect@^4.2.0"
       ],
@@ -3966,6 +3998,7 @@
       "name": "effect-chart",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-chart-behavior"
@@ -3999,6 +4032,7 @@
       "name": "effect-data-table",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-cn",
         "@crease-effect/effect-calendar",
         "@crease-effect/effect-icon-behavior",
@@ -4019,6 +4053,7 @@
       "name": "effect-data-grid-behavior",
       "type": "registry:lib",
       "registryDependencies": [
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-calendar-behavior"
       ],
       "dependencies": [

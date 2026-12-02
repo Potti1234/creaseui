@@ -19,6 +19,7 @@ import { IconBehavior } from '../behaviors/icon'
 import { TableBehavior } from '../behaviors/table'
 import { calendarClasses, calendarView } from './calendar'
 import { cn } from '../lib/cn'
+import { definedProps } from '../lib/defined'
 export * from '../behaviors/data-table'
 
 type Options<Msg> = Parameters<typeof DataTableBehavior<Msg>>[1]
@@ -195,9 +196,7 @@ export const DataTable = <Row, Msg, R = never>(
   const config: DataTableConfig<Row> = {
     columns,
     rowKey,
-    ...(filterText === undefined ? {} : { filterText }),
-    ...(searchColumnKey === undefined ? {} : { searchColumnKey }),
-    ...(isRowSelectable === undefined ? {} : { isRowSelectable }),
+    ...definedProps({ filterText, searchColumnKey, isRowSelectable }),
   }
   const faceted = variant === 'faceted'
   const facetTrigger = (column: string) => `${id}-facet-${column}`
@@ -292,7 +291,7 @@ export const DataTable = <Row, Msg, R = never>(
         config,
         state,
         mode,
-        ...(rowCount === undefined ? {} : { rowCount }),
+        ...definedProps({ rowCount }),
       })
       const hidden = new Set(state.hiddenColumnKeys)
       const visible = columns.filter(

@@ -1,5 +1,6 @@
 import type { View } from 'effect/ui'
 import type { MenuItem } from 'effect/ui/kit'
+import { definedProps } from '../lib/defined'
 
 export { DropdownMenuBehavior as MoreMenuBehavior } from './dropdown-menu'
 
@@ -41,9 +42,7 @@ export const flattenMoreMenu = <Msg, R = never>(
         disabled: option.disabled === true,
       },
       config: {
-        ...(option.icon === undefined ? {} : { icon: option.icon }),
-        ...(option.variant === undefined ? {} : { tone: option.variant }),
-        ...(group === undefined ? {} : { group }),
+        ...definedProps({ icon: option.icon, tone: option.variant, group }),
         separatorBefore,
       },
     })

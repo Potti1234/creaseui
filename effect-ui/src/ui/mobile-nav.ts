@@ -2,6 +2,7 @@ import type { Html } from 'effect/ui/html'
 
 import { MobileNavPosition, type MobileNavSide } from '../behaviors/mobile-nav'
 import { Drawer, drawerClasses, type DrawerOptions } from './drawer'
+import { definedProps } from '../lib/defined'
 
 export type MobileNavProps<Msg, R = never> = Omit<
   DrawerOptions<Msg, R>,
@@ -41,9 +42,12 @@ export const MobileNav = <Msg, R = never>(
                 alignContent: 'start',
                 maxWidth: `min(100vw, ${Math.max(0, width)}px)`,
               },
-              ...(trigger === undefined
-                ? {}
-                : { trigger: trigger.attr('data-slot', 'mobile-nav-toggle') }),
+              ...definedProps({
+                trigger:
+                  trigger === undefined
+                    ? undefined
+                    : trigger.attr('data-slot', 'mobile-nav-toggle'),
+              }),
             },
             styles,
             'mobile-nav',

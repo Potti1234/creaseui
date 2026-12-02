@@ -1,5 +1,6 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
+import { definedProps } from '../lib/defined'
 
 export type TextType =
   | 'body'
@@ -32,7 +33,7 @@ export type TextColor =
   | 'inherit'
 export type TextWeight = 'normal' | 'medium' | 'semibold' | 'bold'
 
-const sizeValues: Record<TextSize, string> = {
+const sizeValues = {
   '4xs': '0.375rem',
   '3xs': '0.4375rem',
   '2xs': '0.5rem',
@@ -44,21 +45,21 @@ const sizeValues: Record<TextSize, string> = {
   '2xl': '1.5rem',
   '3xl': '1.8125rem',
   '4xl': '2.1875rem',
-}
-const colors: Record<TextColor, string> = {
+} satisfies Record<TextSize, string>
+const colors = {
   primary: 'var(--foreground)',
   secondary: 'var(--muted-foreground)',
   disabled: 'var(--muted-foreground)',
   placeholder: 'var(--muted-foreground)',
   accent: 'var(--primary)',
   inherit: 'inherit',
-}
-const weights: Record<TextWeight, string> = {
+} satisfies Record<TextColor, string>
+const weights = {
   normal: '400',
   medium: '500',
   semibold: '600',
   bold: '700',
-}
+} satisfies Record<TextWeight, string>
 
 export const textTypeStyles = {
   body: { fontSize: '0.875rem', lineHeight: '1.25rem' },
@@ -124,7 +125,9 @@ export const textFormatting = ({
 }: TextFormat): Html.Style => ({
   color: colors[color],
   opacity: color === 'disabled' ? '0.5' : undefined,
-  ...(weight === undefined ? {} : { fontWeight: weights[weight] }),
+  ...definedProps({
+    fontWeight: weight === undefined ? undefined : weights[weight],
+  }),
   display:
     maxLines > 1
       ? '-webkit-box'
@@ -171,7 +174,9 @@ export const TextBehavior = <Msg, R = never>(
         : 'primary')
   const style = h.span.style({
     ...textTypeStyles[type],
-    ...(size === undefined ? {} : { fontSize: sizeValues[size] }),
+    ...definedProps({
+      fontSize: size === undefined ? undefined : sizeValues[size],
+    }),
     ...textFormatting({ ...format, color }),
   }).elementAttrs.style
   return h

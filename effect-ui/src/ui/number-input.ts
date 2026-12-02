@@ -5,6 +5,7 @@ import { NumberInputBehavior } from '../behaviors/number-input'
 import type { FieldStatusProps } from '../behaviors/field-status'
 import { FieldStatus } from './field-status'
 import { cn } from '../lib/cn'
+import { definedProps } from '../lib/defined'
 
 type Options<Msg> = Parameters<typeof NumberInputBehavior<Msg>>[1]
 
@@ -120,15 +121,16 @@ export const NumberInput = <Msg, R = never>(
                   }),
                 )
                 .attrs({
-                  ...(integerOnly
-                    ? {
-                        'data-number-input-draft': field.inputValue,
-                        inputmode: 'numeric',
-                      }
-                    : {}),
-                  ...(formatValue === undefined || field.focused
-                    ? {}
-                    : { 'aria-valuetext': field.displayValue(formatValue) }),
+                  ...definedProps({
+                    'data-number-input-draft': integerOnly
+                      ? field.inputValue
+                      : undefined,
+                    inputmode: integerOnly ? 'numeric' : undefined,
+                    'aria-valuetext':
+                      formatValue === undefined || field.focused
+                        ? undefined
+                        : field.displayValue(formatValue),
+                  }),
                 })
                 .value(field.displayValue(formatValue)),
               units === undefined

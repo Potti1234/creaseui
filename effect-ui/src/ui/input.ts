@@ -15,6 +15,15 @@ const defined = (
     ),
   )
 
+/* An `aria-invalid` already on the element, such as a Field control's. */
+const keptAriaInvalid = (current: string | undefined) =>
+  current === 'true' ||
+  current === 'false' ||
+  current === 'grammar' ||
+  current === 'spelling'
+    ? current
+    : undefined
+
 const tailwind = {
   field: 'grid gap-2',
   label: 'text-sm leading-none font-medium',
@@ -105,7 +114,9 @@ export const Input = <Msg, R = never>(
         id,
         'data-slot': 'input',
         'aria-describedby': describedBy || undefined,
-        ...(invalid ? { 'aria-invalid': 'true' } : {}),
+        'aria-invalid': invalid
+          ? 'true'
+          : keptAriaInvalid(element.elementAttrs['aria-invalid']),
         readonly: readOnly ? '' : element.elementAttrs.readonly,
       }),
   })

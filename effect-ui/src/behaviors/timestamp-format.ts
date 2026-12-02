@@ -1,3 +1,5 @@
+import { definedProps } from '../lib/defined'
+
 /* Ported from Meta Astryx Timestamp formatter leaves (formatInstant.ts,
    formatRelativeTime.ts, tooltipEntries.ts) — pure date/instant formatting
    shared by the tailwind and stylex Timestamp ports. The astryx locale
@@ -338,10 +340,10 @@ export const formatTooltipLines = (
     const timeZone = resolved[index]
 
     return {
-      ...(entry.label === undefined ? {} : { label: entry.label }),
+      ...definedProps({ label: entry.label }),
       isCopyable: entry.isCopyable ?? false,
       value: formatInstant(date, format, {
-        ...(timeZone === undefined ? {} : { timeZone }),
+        ...definedProps({ timeZone }),
         isTimezoneShown: shouldShowZoneName(
           format,
           hasMultipleZones,

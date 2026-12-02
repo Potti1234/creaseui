@@ -10,6 +10,7 @@ import {
   matchRanges,
   matchSegments,
 } from './command-text-match'
+import { definedProps } from '../lib/defined'
 
 export const CommandItem = Schema.Struct({
   ...ComboboxItem.fields,
@@ -39,9 +40,7 @@ export const filterCommandItems = (
               fuzzyFilter(
                 {
                   label: item.searchText ?? item.label,
-                  ...(item.keywords === undefined
-                    ? {}
-                    : { keywords: item.keywords }),
+                  ...definedProps({ keywords: item.keywords }),
                 },
                 normalized,
               ),

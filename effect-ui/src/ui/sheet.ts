@@ -14,6 +14,7 @@ import {
   type DrawerLayoutParts,
   type DrawerViewOptions,
 } from './drawer'
+import { definedProps } from '../lib/defined'
 import './sheet.css'
 
 type SheetOptions<Msg> = Parameters<typeof SheetBehavior<Msg>>[1]
@@ -126,14 +127,14 @@ export const SheetSwitcher = <Msg, R = never>(
         retained: boolean,
       ) => {
         const { layout, ...paneOptions } = sheet
+        const paneLayout: Pick<DrawerViewOptions<Msg, R>, 'layout'> = layout ===
+        undefined
+          ? {}
+          : { layout: parts => layout({ ...parts, select: switcher.select }) }
         const layoutOptions: DrawerViewOptions<Msg, R> = {
           ...paneOptions,
           closeLabel: sheet.closeLabel ?? false,
-          ...(layout === undefined
-            ? {}
-            : {
-                layout: parts => layout({ ...parts, select: switcher.select }),
-              }),
+          ...paneLayout,
         }
         return switcher
           .pane(
@@ -163,10 +164,9 @@ export const SheetSwitcher = <Msg, R = never>(
               title: active?.title ?? '',
               side: 'bottom',
               nonModal: props?.modal === false,
-              ...(className === undefined ? {} : { className }),
-              ...(direction === undefined ? {} : { direction }),
+              ...definedProps({ className, direction }),
               panelStyle: { ...panelStyle, ...active?.panelStyle },
-              ...(showSwipeHandle === undefined ? {} : { showSwipeHandle }),
+              ...definedProps({ showSwipeHandle }),
             },
             styles,
             'sheet-switcher',

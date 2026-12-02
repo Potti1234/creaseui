@@ -8,6 +8,7 @@ import {
   DrawerSnapPoint,
 } from 'effect/ui/kit'
 import { Effect, Schema, Stream } from 'effect'
+import { definedProps } from '../lib/defined'
 
 export { DrawerEvents as SheetEvents }
 
@@ -201,7 +202,7 @@ export const SheetSwitcherBehavior = Html.component({
       return $.evolve({ localId: null }).emit(
         SheetSwitcherEvents.ActiveChanged({
           id: null,
-          ...(reason === undefined ? {} : { reason }),
+          ...definedProps({ reason }),
         }),
       )
     },

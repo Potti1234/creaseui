@@ -2,6 +2,7 @@ import { Mount, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import type { EmblaOptionsType, EmblaPluginType } from 'embla-carousel'
 import { Effect, Queue, Schema, Stream } from 'effect'
+import { definedProps } from '../lib/defined'
 
 const Orientation = Schema.Literals(['horizontal', 'vertical'])
 const Args = {
@@ -63,7 +64,7 @@ export const createCarouselBehavior = ({
             loop: args.loop,
             slidesToScroll: args.slidesToScroll,
             startIndex: args.index ?? args.startIndex,
-            ...(reducedMotion ? { duration: 0 } : {}),
+            ...definedProps({ duration: reducedMotion ? 0 : undefined }),
           })
           const carousel = yield* Effect.acquireRelease(
             Effect.sync(() =>

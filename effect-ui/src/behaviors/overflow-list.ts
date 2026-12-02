@@ -1,11 +1,12 @@
 import { Mount, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Effect, Queue, Schema, Stream } from 'effect'
+import { definedProps } from '../lib/defined'
 
 export const SPACING_STEPS = [0, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10] as const
 export type SpacingStep = (typeof SPACING_STEPS)[number]
 
-export const spacingToPx: Readonly<Record<SpacingStep, number>> = {
+export const spacingToPx = {
   0: 0,
   0.5: 2,
   1: 4,
@@ -17,7 +18,7 @@ export const spacingToPx: Readonly<Record<SpacingStep, number>> = {
   6: 24,
   8: 32,
   10: 40,
-}
+} satisfies Readonly<Record<SpacingStep, number>>
 
 export type CollapseFrom = 'start' | 'end'
 export type OverflowBehavior = 'observeSelf' | 'observeParent'
@@ -336,8 +337,7 @@ export const ObserveOverflow = Mount.makeStream(
               availableWidth,
               indicatorWidth,
               minVisibleItems: numberFrom('data-overflow-min') ?? 0,
-              ...(maxVisibleItems === undefined ? {} : { maxVisibleItems }),
-              ...(maxRows === undefined ? {} : { maxRows }),
+              ...definedProps({ maxVisibleItems, maxRows }),
               collapseFrom,
             }),
             itemCount: items.length,

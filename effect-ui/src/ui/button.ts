@@ -86,12 +86,13 @@ export const Button = <Msg, R = never>(
       target.elementAttrs.class,
     ),
   )
-  return ButtonBehavior(h, {
+  const button = ButtonBehavior(h, {
     element: children === undefined ? styled : styled.children(children),
     onPress,
     props: { ...props, disabled: isLoading || props.disabled === true },
-  }).attrs({
-    ...(ariaLabel === undefined ? {} : { 'aria-label': ariaLabel }),
+  })
+  return button.attrs({
+    'aria-label': ariaLabel ?? button.elementAttrs['aria-label'],
     'aria-busy': isLoading ? 'true' : undefined,
     'data-slot': 'button',
     'data-size': size,

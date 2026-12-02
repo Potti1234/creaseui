@@ -11,6 +11,7 @@ import { IconBehavior } from '../behaviors/icon'
 import { DropdownMenu, type MenuAppearance } from './dropdown-menu'
 import { Popover } from './popover'
 import { cn } from '../lib/cn'
+import { definedProps } from '../lib/defined'
 
 export type TopNavProps<Msg, R = never> = {
   readonly key?: string
@@ -221,7 +222,7 @@ export const TopNav = <Msg, R = never>(
                           .class(styles.subtitle)
                           .children(item.description),
                   ),
-                ...(item.icon === undefined ? {} : { icon: item.icon }),
+                ...definedProps({ icon: item.icon }),
               }
               return item.href === undefined
                 ? visual

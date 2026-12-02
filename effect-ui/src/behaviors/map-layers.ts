@@ -5,6 +5,7 @@ import type {
   LayerSpecification,
   LineLayerSpecification,
 } from 'maplibre-gl'
+import { definedProps } from '../lib/defined'
 
 export type MapLayerConfig = Readonly<{
   id: string
@@ -39,9 +40,11 @@ export const lineLayers = (
       'line-color': options.color ?? '#2563eb',
       'line-width': options.width ?? 4,
       'line-opacity': options.opacity ?? 0.85,
-      ...(options.dashArray
-        ? { 'line-dasharray': [...options.dashArray] }
-        : {}),
+      ...definedProps({
+        'line-dasharray': options.dashArray
+          ? [...options.dashArray]
+          : undefined,
+      }),
     },
   },
 ]
