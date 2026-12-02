@@ -2,6 +2,19 @@
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "items": [
     {
+      "name": "effect-jalali",
+      "type": "registry:lib",
+      "title": "Jalali calendar conversion",
+      "description": "Converts between Jalali (Persian) and Gregorian dates for a Persian month grid on top of the Effect Calendar.",
+      "files": [
+        {
+          "path": "src/behaviors/jalali.ts",
+          "type": "registry:lib",
+          "target": "@ui/effect/behaviors/jalali.ts"
+        }
+      ]
+    },
+    {
       "name": "effect-defined",
       "type": "registry:lib",
       "title": "Optional properties for Effect UI",

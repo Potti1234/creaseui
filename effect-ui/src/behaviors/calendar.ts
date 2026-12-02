@@ -56,6 +56,27 @@ const Message = UiSchema.TaggedEnum({
 const DayEvents = UiSchema.TaggedEnum({ Picked: PickedDay })
 const RangeEvents = UiSchema.TaggedEnum({ Picked: PickedRange })
 
+/**
+ * The grid is always Gregorian, so labels must be too. Locales whose default
+ * calendar differs (`fa-IR` defaults to Persian, `th-TH` to Buddhist) or that
+ * request one with `-u-ca-` get `-u-ca-gregory`; Gregorian locales pass
+ * through unchanged. Use the Jalali helpers in `./jalali` for a Persian grid.
+ */
+export const gregorianLocale = (
+  locale: string | undefined,
+): string | undefined => {
+  try {
+    const resolved = new Intl.DateTimeFormat(locale).resolvedOptions()
+    return resolved.calendar === 'gregory'
+      ? locale
+      : new Intl.Locale(locale ?? resolved.locale, {
+          calendar: 'gregory',
+        }).toString()
+  } catch {
+    return locale
+  }
+}
+
 const toDate = (date: string): DateTime.Utc =>
   DateTime.makeUnsafe(date + 'T00:00:00Z')
 const toIso = DateTime.formatIsoDateUtc
@@ -76,7 +97,7 @@ const kitProps = (
   min: toDate(min),
   max: toDate(max),
   firstDayOfWeek: weekStartsOn,
-  locale,
+  locale: gregorianLocale(locale),
   disabled,
   readOnly,
 })

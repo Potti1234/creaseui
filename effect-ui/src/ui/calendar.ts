@@ -1,7 +1,11 @@
 import type { Html } from 'effect/ui/html'
 import { DateTime } from 'effect'
 
-import { CalendarBehavior, RangeCalendarBehavior } from '../behaviors/calendar'
+import {
+  CalendarBehavior,
+  gregorianLocale,
+  RangeCalendarBehavior,
+} from '../behaviors/calendar'
 import { cn } from '../lib/cn'
 
 type CalendarOptions<Msg> = Parameters<typeof CalendarBehavior<Msg>>[1]
@@ -14,6 +18,12 @@ type VisualOptions = {
   readonly direction?: 'ltr' | 'rtl' | undefined
   readonly captionLayout?: 'label' | 'dropdown' | undefined
   readonly weekNumbers?: boolean
+  /**
+   * Edge length of the day, weekday and navigation cells as a CSS length such
+   * as `'2.5rem'`. Sets `--cell-size` on the root; when omitted the root class
+   * keeps the default `--spacing(8)` (2rem).
+   */
+  readonly cellSize?: string | undefined
   /** Accessible name of the week-number column. */
   readonly weekNumberLabel?: string
   readonly previousMonthLabel?: string
@@ -25,17 +35,18 @@ type VisualOptions = {
 }
 
 export const calendarClasses = {
-  root: 'w-fit rounded-lg border bg-background p-3 text-foreground',
+  root: 'w-fit rounded-lg border bg-background p-3 text-foreground [--cell-size:--spacing(8)]',
   header: 'mb-4 flex items-center justify-between gap-2',
   navigation:
-    'grid size-8 place-items-center rounded-md border-0 bg-transparent text-sm hover:bg-accent focus-visible:outline-2 disabled:opacity-50',
+    'grid size-(--cell-size) place-items-center rounded-md border-0 bg-transparent text-sm hover:bg-accent focus-visible:outline-2 disabled:opacity-50',
   month: 'text-sm font-medium',
   monthPicker:
     'mt-1 mb-2 rounded-md border border-input bg-background px-2 py-1 text-sm',
   table: 'border-collapse',
-  weekday: 'h-8 w-8 px-0 text-[0.8rem] font-normal text-muted-foreground',
+  weekday:
+    'h-(--cell-size) w-(--cell-size) px-0 text-[0.8rem] font-normal text-muted-foreground',
   cell: 'p-0 pb-2 text-center',
-  day: 'size-8 rounded-md data-today:bg-accent data-today:text-accent-foreground text-sm tabular-nums hover:bg-muted focus-visible:outline-2 data-outside-month:text-muted-foreground data-disabled:opacity-50 data-unavailable:opacity-50 data-selected:not-data-range-day:bg-primary data-selected:not-data-range-day:text-primary-foreground data-selected:not-data-range-day:hover:bg-primary/80 data-in-range:not-data-range-start:not-data-range-end:rounded-none data-in-range:not-data-range-start:not-data-range-end:bg-accent data-in-range:not-data-range-start:not-data-range-end:text-accent-foreground data-range-start:bg-primary data-range-start:text-primary-foreground data-range-end:bg-primary data-range-end:text-primary-foreground',
+  day: 'size-(--cell-size) rounded-md data-today:bg-accent data-today:text-accent-foreground text-sm tabular-nums hover:bg-muted focus-visible:outline-2 data-outside-month:text-muted-foreground data-disabled:opacity-50 data-unavailable:opacity-50 data-selected:not-data-range-day:bg-primary data-selected:not-data-range-day:text-primary-foreground data-selected:not-data-range-day:hover:bg-primary/80 data-in-range:not-data-range-start:not-data-range-end:rounded-none data-in-range:not-data-range-start:not-data-range-end:bg-accent data-in-range:not-data-range-start:not-data-range-end:text-accent-foreground data-range-start:bg-primary data-range-start:text-primary-foreground data-range-end:bg-primary data-range-end:text-primary-foreground',
 }
 
 const visualWeek = (dates: readonly DateTime.Utc[]) => {
@@ -79,6 +90,7 @@ export const calendarView = <Msg>(
     direction,
     captionLayout,
     weekNumbers,
+    cellSize,
     weekNumberLabel = 'Week number',
     previousMonthLabel,
     nextMonthLabel,
@@ -92,9 +104,10 @@ export const calendarView = <Msg>(
     min,
     max,
     disabled,
-    locale,
+    locale: requestedLocale,
   }: Pick<CalendarOptions<Msg>['props'], 'min' | 'max' | 'disabled' | 'locale'>,
 ) => {
+  const locale = gregorianLocale(requestedLocale)
   const rtl = direction === 'rtl'
   // The range markers describe what is shown. Selection stays committed until the second pick.
   const rangeDay = 'anchor' in calendar ? '' : undefined
@@ -112,12 +125,15 @@ export const calendarView = <Msg>(
       'aria-hidden': 'true',
     })
     .children(h.el('path').attr('d', 'm4 6 4 4 4-4'))
+  const rootElement = h.div.class(cn(styles.root, className)).attrs({
+    'data-slot': 'calendar',
+    dir: direction,
+    'data-calendar-mode': calendar.navigation.mode,
+  })
   const root = calendar.root(
-    h.div.class(cn(styles.root, className)).attrs({
-      'data-slot': 'calendar',
-      dir: direction,
-      'data-calendar-mode': calendar.navigation.mode,
-    }),
+    cellSize === undefined
+      ? rootElement
+      : rootElement.style({ '--cell-size': cellSize }),
   )
   const navigation = calendar.navigation
   const earlier = rtl ? '›' : '‹'
@@ -323,22 +339,20 @@ export const calendarView = <Msg>(
       ),
       h.tbody.children(
         (() => {
-          const weeks = locale?.startsWith('fa')
-            ? [...month.weeks]
-            : [...month.weeks]
-          if (!locale?.startsWith('fa'))
-            while (weeks.length < 6) {
-              const last = weeks.at(-1)?.at(-1)
-              if (last === undefined) break
-              const time = DateTime.toDateUtc(last).getTime()
-              weeks.push(
-                Array.from({ length: 7 }, (_, index) =>
-                  DateTime.makeUnsafe(
-                    new Date(time + (index + 1) * 86_400_000).toISOString(),
-                  ),
+          // Six rows keep the grid height stable while paging months.
+          const weeks = [...month.weeks]
+          while (weeks.length < 6) {
+            const last = weeks.at(-1)?.at(-1)
+            if (last === undefined) break
+            const time = DateTime.toDateUtc(last).getTime()
+            weeks.push(
+              Array.from({ length: 7 }, (_, index) =>
+                DateTime.makeUnsafe(
+                  new Date(time + (index + 1) * 86_400_000).toISOString(),
                 ),
-              )
-            }
+              ),
+            )
+          }
           return weeks
         })().map(week =>
           h.tr.key(String(week[0]?.epochMilliseconds)).children(
