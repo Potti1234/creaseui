@@ -40,6 +40,8 @@ export const Checkbox = <Msg, R = never>(
     description === undefined ? undefined : `${id}-description`
   return CheckboxBehavior(h, {
     ...options,
+    // Several checkboxes in one view need distinct keys; the id is one.
+    key: options.key ?? id,
     props: { uncheckedValue: '', ...options.props, id },
     view: checkbox =>
       h.div

@@ -31,6 +31,7 @@ export const Collapsible = <Msg, R = never>(
 ) =>
   CollapsibleBehavior(h, {
     ...options,
+    key: options.key ?? id,
     view: collapsible =>
       collapsible
         .root(h.div.class(className).attr('data-slot', 'collapsible'))

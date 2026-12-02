@@ -68,6 +68,7 @@ export const NumberInput = <Msg, R = never>(
   const integerOnly = isIntegerOnly ?? options.props.integerOnly
   return NumberInputBehavior(h, {
     ...options,
+    key: options.key ?? id,
     props: {
       ...options.props,
       integerOnly,

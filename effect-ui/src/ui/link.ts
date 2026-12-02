@@ -1,6 +1,7 @@
 import type { Html } from 'effect/ui/html'
 
 import { LinkBehavior, type LinkProps } from '../behaviors/link'
+import { definedProps } from '../lib/defined'
 import { Tooltip } from './tooltip'
 
 const tailwind = {
@@ -22,5 +23,11 @@ export const Link = <Msg, R = never>(
   const trigger = LinkBehavior(h, options, styles)
   return tooltip === undefined || options.disabled
     ? trigger
-    : renderTooltip(h, { ...tooltip, trigger })
+    : // Several tooltip links in one view need distinct keys; the target
+      // identifies each link unless the tooltip has its own key.
+      renderTooltip(h, {
+        ...tooltip,
+        ...definedProps({ key: tooltip.key ?? options.href }),
+        trigger,
+      })
 }
