@@ -69,6 +69,31 @@ const rawRuleSchema = [
   },
 ]
 
+/* The outermost expression of a builder chain such as
+   `h.input.attrs({...}).class('x')`, through TS wrappers. */
+const chainTop = node => {
+  let current = node
+  for (;;) {
+    const parent = current.parent
+    if (
+      (parent?.type === 'MemberExpression' && parent.object === current) ||
+      (parent?.type === 'CallExpression' && parent.callee === current) ||
+      (parent !== undefined &&
+        parent !== null &&
+        TS_EXPRESSION_WRAPPERS.has(parent.type) &&
+        parent.expression === current)
+    )
+      current = parent
+    else return current
+  }
+}
+const TS_EXPRESSION_WRAPPERS = new Set([
+  'TSAsExpression',
+  'TSSatisfiesExpression',
+  'TSNonNullExpression',
+  'ParenthesizedExpression',
+])
+
 const rawRule = (rule, category, description) => ({
   meta: { ...meta(rule, description), schema: rawRuleSchema },
   create(context) {
@@ -81,9 +106,35 @@ const rawRule = (rule, category, description) => ({
         ? new Set(context.options[0]?.allowElements ?? [])
         : granted
     const analysis = createFileAnalysis(context)
+    const index = createComponentIndex(context, strict, analysis)
+    /* `Input(h, { element: h.input.attrs({...}) })`: a native builder
+       handed to the registered component that renders that element is
+       composition, not raw rendering. */
+    const composedElement = (node, tag) => {
+      const value = chainTop(node)
+      const property = value.parent
+      if (
+        property?.type !== 'Property' ||
+        property.value !== value ||
+        property.computed ||
+        (property.key.name ?? property.key.value) !== 'element'
+      )
+        return false
+      const props = property.parent
+      const call = props?.parent
+      if (props?.type !== 'ObjectExpression' || call?.type !== 'CallExpression')
+        return false
+      const record = index.callRecord(call.callee)
+      return (
+        record !== undefined &&
+        record.contract === TAG_CONTRACTS.get(tag) &&
+        call.arguments[record.propsArgument ?? 0] === props
+      )
+    }
     const report = (node, tag) => {
       if (tagCategory(tag) !== category) return
       if (allowed.has(tag)) return
+      if (composedElement(node, tag)) return
       const contract = TAG_CONTRACTS.get(tag)
       context.report({
         message:
@@ -98,6 +149,9 @@ const rawRule = (rule, category, description) => ({
         report(member.node, member.name)
     }
     return {
+      Program(node) {
+        index.collect(node)
+      },
       CallExpression(node) {
         const member = analysis.calleeMember(node.callee)
         if (member?.name !== 'keyed' && member?.name !== 'el') return

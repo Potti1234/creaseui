@@ -134,6 +134,13 @@ aliases, destructuring and constant computed members. The diagnostic names the
 installed replacement (`Use button from './design/button'`) or the
 `npx shadcn@latest add Potti1234/creaseui/<item>` instruction.
 
+A native builder passed directly as the `element` of a registered component
+that renders the same element is composition, not raw rendering:
+`Input(h, { element: h.input.attrs({ type: 'email' }) })`,
+`NativeSelect(h, { element: h.select… })`, `Textarea(h, { element: h.textarea… })`
+and `Button(h, { element: h.button… })` pass. The same builder rendered on its
+own, or handed to a component with a different contract, is still reported.
+
 ## no-raw-composition
 
 Every other classified tag: layout, sections, headings, text, links, lists,
