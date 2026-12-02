@@ -732,6 +732,8 @@ const transferKeys = new Set([
   'End',
 ])
 
+const endingKeys = new Set([' ', 'Enter', 'Escape', 'Tab'])
+
 const owned = (surface: Element, element: Element): boolean =>
   element.closest(surfaceSelector) === surface
 
@@ -797,6 +799,8 @@ const bindInput = (surface: Element, send: (message: InputMessage) => void) => {
   const doc = surface.ownerDocument
   const root = new AbortController()
   let stopTracking: (() => void) | undefined
+  // A key can arrive before the pickup renders `data-transfer-active`.
+  let pickedUp: string | undefined
 
   const handleOf = (target: EventTarget | null): Element | undefined => {
     if (surface.hasAttribute('data-transfer-settling')) return undefined
@@ -815,7 +819,9 @@ const bindInput = (surface: Element, send: (message: InputMessage) => void) => {
     const key = handle?.getAttribute('data-transfer-key')
     if (handle === undefined || key == null) return
     const modified = event.altKey || event.ctrlKey || event.metaKey
-    const isMoving = handle.hasAttribute('data-transfer-active')
+    const isActive = handle.hasAttribute('data-transfer-active')
+    if (isActive) pickedUp = undefined
+    const isMoving = isActive || pickedUp === key
     if (handle.hasAttribute('data-transfer-dragging')) return
     if (
       isMoving
@@ -823,6 +829,11 @@ const bindInput = (surface: Element, send: (message: InputMessage) => void) => {
         : modified || (event.key !== ' ' && event.key !== 'Enter')
     )
       return
+    pickedUp = !isMoving
+      ? key
+      : endingKeys.has(event.key)
+        ? undefined
+        : pickedUp
     if (event.key !== 'Tab') event.preventDefault()
     if (event.key === 'Escape') event.stopPropagation()
     const direction = isRtl(handle) ? 'rtl' : 'ltr'
