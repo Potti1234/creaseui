@@ -25,8 +25,10 @@ for (const [renderer, checks] of Object.entries(rendererChecks)) {
     preview: { host: '127.0.0.1', port: 0 },
   })
   try {
-    const baseUrl = server.resolvedUrls?.local[0]
-    if (!baseUrl) throw new Error(`Could not start the ${renderer} preview`)
+    const previewUrl = server.resolvedUrls?.local[0]
+    if (!previewUrl) throw new Error(`Could not start the ${renderer} preview`)
+
+    const baseUrl = new URL(previewUrl).origin
 
     for (const [script, ...args] of checks) {
       console.log(`Checking ${renderer} with ${script}`)
