@@ -2,11 +2,18 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      upload-release-proof:
+        type: boolean
+        default: false
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: effect-ui-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -22,152 +29,47 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-      - name: Audit locked dependencies
-        run: npm run audit
+      - name: Audit the root lockfile
+        run: npm audit
+      - name: Audit the Effect UI lockfile
+        if: '!cancelled()'
+        run: npm --prefix effect-ui audit
 
-  quality:
+  effect-ui:
+    name: Effect UI build, registry and browser checks
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: effect-ui
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Effect UI dependencies for the lint tests
-        run: npm --prefix effect-ui ci
-
-      - name: Check generated artifacts, parity, source, types, tests, and build
-        run: npm run check
-
-      - name: Validate registry
-        run: npm run registry:build
-
-      - name: Verify packed @creaseui/lint in fresh consumers
-        run: npm run lint:consumers
-
-      - name: Lint, typecheck and build strict apps on real registry installs
-        run: npm run test:strict-consumers
-
-  browser:
-    runs-on: ubuntu-latest
-    # The three-renderer site suite takes 31–45 min on hosted runners.
-    timeout-minutes: 75
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Run rendered audit fixtures
-        run: npm run test:lint-audit
-
-      - name: Theme grammar browser oracle
-        run: node scripts/run-unit-tests.mjs test/theme-grammar-browser.test.ts
-
-      - name: Build site
-        run: npm run build
-
-      - name: Check all renderer sites, preset matrix and overlay contracts
-        run: npx playwright test --config playwright.sites.config.ts
-
-      - name: Upload renderer site report
-        if: ${{ !cancelled() }}
+          cache-dependency-path: |
+            package-lock.json
+            effect-ui/package-lock.json
+      # Effect UI imports shared source and workspace packages from the root.
+      - name: Install shared workspace dependencies
+        working-directory: .
+        run: npm ci --no-audit
+      - run: npm ci --no-audit
+      - run: npm test
+      - run: npm run build
+      - run: npm run registry:build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - name: Upload Effect UI release artifacts
+        if: inputs.upload-release-proof
         uses: actions/upload-artifact@v7
         with:
-          name: renderer-sites-report
+          name: creaseui-release-proof-${{ github.ref_name }}
           path: |
-            playwright-report/sites
-            test-results/sites
-          retention-days: 14
-
-  e2e:
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Build site
-        run: npm run build
-
-      - name: Run browser and accessibility tests
-        run: npm run test:e2e
-        env:
-          PLAYWRIGHT_WORKERS: 2
-
-      - name: Upload e2e failure artifacts
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-test-results
-          path: test-results/playwright
-          retention-days: 7
-
-  cross-browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Firefox and WebKit
-        run: npx playwright install --with-deps firefox webkit
-
-      - name: Build site
-        run: npm run build
-
-      - name: Run cross-browser critical interactions
-        run: npm run test:cross-browser
-
-      - name: Upload cross-browser report
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: cross-browser-report
-          path: |
-            playwright-report/cross-browser
-            test-results/cross-browser
-          retention-days: 14
+            effect-ui/dist/
+            effect-ui/.registry/
+            effect-ui/registry.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30

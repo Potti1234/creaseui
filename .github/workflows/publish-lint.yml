@@ -3,6 +3,9 @@ name: Publish lint package
 on:
   push:
     branches: [main]
+    paths:
+      - '.changeset/**'
+      - 'packages/lint/**'
   pull_request:
     paths:
       - '.github/workflows/publish-lint.yml'
@@ -15,6 +18,9 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.node-version'
+      - 'effect-ui/package.json'
+      - 'effect-ui/package-lock.json'
+      - 'effect-ui/patches/**'
   workflow_dispatch:
 
 concurrency:

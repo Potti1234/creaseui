@@ -1,8 +1,6 @@
-name: Shadcn upstream parity
+name: Legacy shadcn upstream parity
 
 on:
-  schedule:
-    - cron: '23 6 * * 1'
   workflow_dispatch:
 
 permissions:

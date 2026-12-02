@@ -74,42 +74,30 @@ site releases. Lint releases use their own workflow and package versions.
 
 ## Site and registry releases
 
-1. Synchronize upstream parity and review every reported drift:
+CI checks both npm lockfiles and runs the Effect UI tests, all three production
+builds, the registry build, and the Chromium checks. For the same checks from
+the repository root, use the Node version pinned in `.node-version` and run:
 
-   ```sh
-   npm run parity:upstream
-   npm run parity:check
-   ```
+```sh
+npm audit
+npm --prefix effect-ui audit
+npm ci
+cd effect-ui
+npm ci
+npm test
+npm run build
+npm run registry:build
+npx playwright install chromium
+npm run test:browser
+```
 
-2. Update `compatibility.json`, the root `CHANGELOG.md`, and the root package
-   version. Move the Unreleased entries into a dated version section.
-3. Regenerate owned artifacts and review the diff:
+Open the built docs in Tailwind, StyleX, and Pleat to review light and dark
+states and mobile layouts. Check that the release image serves the expected
+registry JSON and that a fresh consumer can install it.
 
-   ```sh
-   npm run docs:sources:generate
-   npm run docs:metadata:generate
-   npm run icons:adapters:generate
-   npm run parity:generate
-   npm run registry:generate
-   ```
+The **Release verification** workflow uses the same CI checks on `v*.*.*` tags
+and uploads the three sites and generated registry JSON. Tag the verified
+revision and use the root changelog for the release notes.
 
-4. Run the full release gate:
-
-   ```sh
-   npm ci
-   npm run check
-   npm run test:browser
-   npm run registry:build
-   npm run test:registry
-   ```
-
-5. Review Playwright screenshots in light/dark desktop and light mobile modes.
-   Confirm the clean consumer installed all components and every icon adapter.
-6. Commit the release changes, create an annotated `vX.Y.Z` tag, and push the
-   commit and tag. The release verification workflow repeats the deterministic
-   checks and uploads the built site, registry JSON, and browser report.
-7. Create GitHub release notes from the root changelog. Verify registry installs
-   against both the tag and its full commit SHA before announcing the release.
-
-Do not publish a release from a dirty tree or update generated artifacts without
-their source inputs and generator changes.
+Run **Legacy Foldkit CI** and **Legacy shadcn upstream parity** from Actions
+when preparing changes to the legacy site or registry.

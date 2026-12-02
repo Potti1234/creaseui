@@ -18,7 +18,8 @@
     "docs:validate:showcase": "tsx scripts/validate-landing-showcase.ts",
     "docs:validate:create": "tsx scripts/validate-create-board.ts",
     "docs:validate:blocks": "tsx scripts/validate-blocks.ts",
-    "registry:build": "npx --yes shadcn@4.23.1 build registry.json --cwd .. --output effect-ui/.registry"
+    "registry:build": "npx --yes shadcn@4.23.1 build registry.json --cwd .. --output effect-ui/.registry",
+    "test:browser": "tsx scripts/verify-browser.ts"
   },
   "dependencies": {
     "@pleat/core": "file:../packages/pleat-core",
@@ -38,6 +39,7 @@
     "@tailwindcss/vite": "^4.3.1",
     "@types/node": "^26.2.0",
     "patch-package": "8.0.1",
+    "playwright": "1.62.1",
     "tailwindcss": "^4.3.1",
     "tsx": "^4.23.1",
     "typescript": "7.0.2",
