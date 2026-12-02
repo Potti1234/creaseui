@@ -1613,6 +1613,7 @@
       "type": "registry:ui",
       "registryDependencies": [
         "@crease-effect/crease-theme",
+        "@crease-effect/effect-icon",
         "@crease-effect/effect-dropdown-menu-behavior"
       ],
       "files": [
@@ -2318,6 +2319,7 @@
       "registryDependencies": [
         "@crease-effect/effect-calendar",
         "@crease-effect/crease-theme",
+        "@crease-effect/effect-icon-behavior",
         "@crease-effect/effect-date-range-input-behavior"
       ],
       "files": [
@@ -3923,6 +3925,7 @@
         "@crease-effect/effect-popover-behavior",
         "@crease-effect/effect-dropdown-menu",
         "@crease-effect/crease-theme",
+        "@crease-effect/effect-icon",
         "@crease-effect/effect-data-grid-behavior"
       ],
       "files": [
