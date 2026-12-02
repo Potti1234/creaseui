@@ -2,6 +2,34 @@
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "items": [
     {
+      "name": "effect-pointer-kind-behavior",
+      "type": "registry:lib",
+      "dependencies": [
+        "effect@^4.2.0"
+      ],
+      "files": [
+        {
+          "path": "src/behaviors/pointer-kind.ts",
+          "type": "registry:lib",
+          "target": "@ui/effect/behaviors/pointer-kind.ts"
+        }
+      ]
+    },
+    {
+      "name": "effect-avoid-keyboard-behavior",
+      "type": "registry:lib",
+      "dependencies": [
+        "effect@^4.2.0"
+      ],
+      "files": [
+        {
+          "path": "src/behaviors/avoid-keyboard.ts",
+          "type": "registry:lib",
+          "target": "@ui/effect/behaviors/avoid-keyboard.ts"
+        }
+      ]
+    },
+    {
       "name": "effect-jalali",
       "type": "registry:lib",
       "title": "Jalali calendar conversion",
