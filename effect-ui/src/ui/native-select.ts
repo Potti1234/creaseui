@@ -21,6 +21,17 @@ const ariaInvalid = (invalid: boolean | undefined, current?: string) =>
       ? 'true'
       : 'false'
 
+/* Typed options only set the attributes they are given, so an attribute
+   already on `element` stays unless `attrs` overrides it. */
+const defined = (
+  entries: Readonly<Record<string, string | undefined>>,
+): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(entries).filter(
+      (entry): entry is [string, string] => entry[1] !== undefined,
+    ),
+  )
+
 const tailwind = {
   field: 'grid gap-2',
   label: 'text-sm font-medium',
@@ -40,7 +51,11 @@ export const NativeSelect = <Msg, R = never>(
     size = 'default',
     invalid,
     className,
-    element = h.select,
+    element: base = h.select,
+    name,
+    ariaLabel,
+    autoComplete,
+    attrs,
     ...options
   }: NativeSelectBehaviorProps<NoInfer<Msg>, R> & {
     readonly id: string
@@ -49,9 +64,19 @@ export const NativeSelect = <Msg, R = never>(
     readonly size?: 'sm' | 'default'
     readonly invalid?: boolean
     readonly className?: string
+    readonly name?: string
+    readonly ariaLabel?: string
+    /** The native `autocomplete` token. */
+    readonly autoComplete?: string
+    /** Further native attributes, applied after the typed options. */
+    readonly attrs?: Readonly<Record<string, string | undefined>>
   },
   styles: typeof tailwind = tailwind,
 ) => {
+  const element = base.attrs({
+    ...defined({ name, autocomplete: autoComplete, 'aria-label': ariaLabel }),
+    ...attrs,
+  })
   const descriptionId =
     description === undefined ? undefined : `${id}-description`
   const describedBy = [element.elementAttrs['aria-describedby'], descriptionId]

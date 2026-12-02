@@ -4,6 +4,17 @@ import type { Html } from 'effect/ui/html'
 import { InputBehavior } from '../behaviors/input'
 import { cn } from '../lib/cn'
 
+/* Typed options only set the attributes they are given, so an attribute
+   already on `element` stays unless `attrs` overrides it. */
+const defined = (
+  entries: Readonly<Record<string, string | undefined>>,
+): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(entries).filter(
+      (entry): entry is [string, string] => entry[1] !== undefined,
+    ),
+  )
+
 const tailwind = {
   field: 'grid gap-2',
   label: 'text-sm leading-none font-medium',
@@ -21,7 +32,16 @@ export const Input = <Msg, R = never>(
     readOnly = false,
     invalid,
     className,
-    element = h.input,
+    element: base = h.input,
+    type,
+    name,
+    placeholder,
+    autoComplete,
+    inputMode,
+    ariaLabel,
+    attrs,
+    onChange,
+    onBlur,
     ...options
   }: Parameters<typeof InputBehavior<Msg, R>>[1] & {
     readonly id: string
@@ -30,9 +50,47 @@ export const Input = <Msg, R = never>(
     readonly readOnly?: boolean
     readonly invalid?: boolean
     readonly className?: string
+    /** The native `type`, such as `email`, `tel` or `time`. */
+    readonly type?: string
+    readonly name?: string
+    readonly placeholder?: string
+    /** The native `autocomplete` token. */
+    readonly autoComplete?: string
+    /** The native `inputmode`. */
+    readonly inputMode?:
+      | 'none'
+      | 'text'
+      | 'decimal'
+      | 'numeric'
+      | 'tel'
+      | 'search'
+      | 'email'
+      | 'url'
+    readonly ariaLabel?: string
+    /** Further native attributes, applied after the typed options. */
+    readonly attrs?: Readonly<Record<string, string | undefined>>
+    /** The native `change` event, e.g. a committed `type="time"` value. */
+    readonly onChange?: (value: string) => NoInfer<Msg>
+    readonly onBlur?: NoInfer<Msg>
   },
   styles: typeof tailwind = tailwind,
 ) => {
+  const configured = base.attrs({
+    ...defined({
+      type,
+      name,
+      placeholder,
+      autocomplete: autoComplete,
+      inputmode: inputMode,
+      'aria-label': ariaLabel,
+    }),
+    ...attrs,
+  })
+  const changed =
+    onChange === undefined
+      ? configured
+      : configured.on('change', ({ value }) => onChange(value))
+  const element = onBlur === undefined ? changed : changed.on('blur', onBlur)
   const descriptionId =
     description === undefined ? undefined : `${id}-description`
   const describedBy = [element.elementAttrs['aria-describedby'], descriptionId]
