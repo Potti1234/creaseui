@@ -8,9 +8,20 @@ test('replacement guests keep unique reorder identities', async ({ page }) => {
   await preview
     .getByRole('button', { name: 'Remove guest 1', exact: true })
     .click()
+  await expect(preview.locator('input')).toHaveCount(4)
   await preview.getByRole('button', { name: 'Add guest', exact: true }).click()
+  await expect(preview.locator('input')).toHaveCount(6)
   const replacement = preview.locator('input').nth(4)
-  await replacement.fill('Replacement')
+  await replacement.click()
+  await replacement.pressSequentially('Replacement')
+  await page.keyboard.press('Tab')
+  await page.evaluate(async () => {
+    const nextFrame = () =>
+      new Promise<number>(resolve => requestAnimationFrame(resolve))
+    // Let Foldkit commit the blurred input's change before reordering rows.
+    await nextFrame()
+    await nextFrame()
+  })
   await preview
     .getByRole('button', { name: 'Reorder guest 3', exact: true })
     .press('ArrowUp')
