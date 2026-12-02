@@ -1,5 +1,11 @@
 # @creaseui/lint
 
+## 0.2.2
+
+### Patch Changes
+
+- [`7e4bc6d`](https://github.com/Potti1234/creaseui/commit/7e4bc6d58391bce5541ad93e162eb395ebadbcee) Thanks [@Potti1234](https://github.com/Potti1234)! - Stop reporting a native builder that is passed directly as the `element` of a registered component rendering the same element, such as `Input(h, { element: h.input.attrs({ type: 'email' }) })`. `no-raw-controls` and `no-raw-composition` still report the builder when it is rendered on its own or handed to a component with a different contract.
+
 ## 0.2.1
 
 ### Patch Changes
