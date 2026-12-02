@@ -14,7 +14,6 @@ export type Kit = Readonly<{
   treeListView: SubmodelView<
     TreeListBehavior.Model,
     TreeListBehavior.Message,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     any
   >
 }>
