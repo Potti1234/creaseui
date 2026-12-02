@@ -3,6 +3,7 @@ import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Button, Dialog, Field, Form, Input } from '#components'
+import type { DialogParts } from '../../ui/dialog'
 import {
   defineComponentDocs,
   type DocsExampleImplementation,
@@ -78,12 +79,19 @@ const DialogDemo = Html.component({
   view: (h, model) => {
     const kind = h.props.kind
     const rtl = kind === 'rtl'
-    const closeButton = (label: string, outline = true) =>
-      Button(h, {
-        variant: outline ? 'outline' : 'default',
-        size: 'lg',
-        onPress: Message.ClosedDialog(),
-      }).children(label)
+    type Parts = DialogParts<typeof Message.Type>
+    // The kit's close part closes the dialog and returns focus to the trigger.
+    const closeButton =
+      (label: string, outline = true) =>
+      (dialog: Parts) =>
+        dialog
+          .close(
+            Button(h, { variant: outline ? 'outline' : 'default', size: 'lg' }),
+          )
+          .children(label)
+    const footer =
+      (buttons: ReadonlyArray<(dialog: Parts) => unknown>) => (dialog: Parts) =>
+        buttons.map(button => button(dialog)) as never
     const field = (
       id: string,
       label: string,
@@ -133,11 +141,6 @@ const DialogDemo = Html.component({
             value => Message.ChangedUsername({ value }),
           ),
         ]
-    const footer = (children: unknown) =>
-      h.div
-        .class('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end')
-        .attr('data-slot', 'dialog-footer')
-        .children(children as never)
     const scrollable = () =>
       h.div
         .class('-mx-4 max-h-[50vh] overflow-y-auto px-4')
@@ -187,9 +190,12 @@ const DialogDemo = Html.component({
             content: [
               h.p
                 .class('text-sm')
-                .children('Dialog content remains ordinary Foldkit Html.'),
-              footer([closeButton('Back'), closeButton('Confirm', false)]),
+                .children('Dialog content remains ordinary Effect UI Html.'),
             ],
+            footer: footer([
+              closeButton('Back'),
+              closeButton('Confirm', false),
+            ]),
           }
         case 'share':
           return {
@@ -212,8 +218,8 @@ const DialogDemo = Html.component({
                   }),
                 ),
               ),
-              footer([closeButton('Close')]),
             ],
+            footer: footer([closeButton('Close')]),
           }
         case 'noClose':
           return {
@@ -230,7 +236,8 @@ const DialogDemo = Html.component({
             title: 'Sticky Footer',
             description:
               'This dialog has a sticky footer that stays visible while the content scrolls.',
-            content: [scrollable(), footer([closeButton('Close')])],
+            content: [scrollable()],
+            footer: footer([closeButton('Close')]),
           }
         case 'scroll':
           return {
@@ -255,12 +262,12 @@ const DialogDemo = Html.component({
                     .class('flex w-full flex-col gap-7')
                     .attr('data-slot', 'field-group')
                     .children(profileFields as never),
-                  footer([
-                    closeButton('إلغاء'),
-                    closeButton('حفظ التغييرات', false),
-                  ]),
                 ),
             ],
+            footer: footer([
+              closeButton('إلغاء'),
+              closeButton('حفظ التغييرات', false),
+            ]),
           }
         case 'invite':
           return {
@@ -269,16 +276,15 @@ const DialogDemo = Html.component({
             title: 'Invite a team member',
             description: 'They get an email with a link to join.',
             className: 'sm:max-w-md',
-            content: [
-              inviteForm(),
-              footer([
-                closeButton('Cancel'),
+            content: [inviteForm()],
+            footer: footer([
+              closeButton('Cancel'),
+              () =>
                 Button(h, {
                   type: 'submit',
                   element: h.button.attr('form', inviteFormId),
                 }).children('Send invite'),
-              ]),
-            ],
+            ]),
           }
         default:
           return {
@@ -292,11 +298,11 @@ const DialogDemo = Html.component({
                 .class('flex w-full flex-col gap-7')
                 .attr('data-slot', 'field-group')
                 .children(profileFields as never),
-              footer([
-                closeButton('Cancel'),
-                closeButton('Save changes', false),
-              ]),
             ],
+            footer: footer([
+              closeButton('Cancel'),
+              closeButton('Save changes', false),
+            ]),
           }
       }
     })()
@@ -309,6 +315,9 @@ const DialogDemo = Html.component({
           spec.trigger,
         ),
         content: spec.content,
+        ...('footer' in spec && spec.footer !== undefined
+          ? { footer: spec.footer }
+          : {}),
         ...(spec.className === undefined ? {} : { className: spec.className }),
         ...(spec.showCloseButton === undefined
           ? {}
@@ -348,6 +357,11 @@ const source = exampleApplicationSource({
   description: "Make changes to your profile here. Click save when you're done.",
   trigger: Button(h, { variant: 'outline' }).children('Open Dialog'),
   content: fields,
+  // The footer receives the dialog parts: close returns focus to the trigger.
+  footer: dialog => [
+    dialog.close(Button(h, { variant: 'outline' })).children('Cancel'),
+    Button(h, { onPress: SavedProfile() }).children('Save changes'),
+  ],
   props: { open },
   onEmit: { Opened: () => OpenedDialog(), Closed: () => ClosedDialog() },
 })`,

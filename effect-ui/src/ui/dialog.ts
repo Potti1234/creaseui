@@ -1,4 +1,4 @@
-import type { View } from 'effect/ui'
+import { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { DialogBehavior } from '../behaviors/dialog'
@@ -6,6 +6,30 @@ import { IconBehavior } from '../behaviors/icon'
 import { cn } from '../lib/cn'
 
 type DialogOptions<Msg> = Parameters<typeof DialogBehavior<Msg>>[1]
+/** The kit's dialog parts: `close`, `initialFocus`, `finalFocus`, … */
+export type DialogParts<Msg> = Parameters<
+  NonNullable<DialogOptions<Msg>['view']>
+>[0]
+type Section<Msg, R> =
+  | View.Input<Msg, R>
+  | ((dialog: DialogParts<Msg>) => View.Input<Msg, R>)
+
+/* An element builder root such as `h.hr` is callable too; only a plain
+   function receives the parts. */
+const usesParts = <Msg, R>(
+  section: Section<Msg, R>,
+): section is (dialog: DialogParts<Msg>) => View.Input<Msg, R> =>
+  typeof section === 'function' && !isBuilder(section)
+const isBuilder = (value: unknown): boolean => View.isElementBuilder(value)
+const render = <Msg, R>(
+  section: Section<Msg, R> | undefined,
+  dialog: DialogParts<Msg>,
+): View.Input<Msg, R> =>
+  section === undefined
+    ? undefined
+    : usesParts(section)
+      ? section(dialog)
+      : section
 const tailwind = {
   backdrop:
     'fixed inset-0 bg-black/50 transition-opacity duration-200 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none',
@@ -15,6 +39,7 @@ const tailwind = {
   title:
     'text-lg leading-none font-semibold data-has-close:px-6 sm:data-has-close:ps-0',
   description: 'text-sm text-muted-foreground',
+  footer: 'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
   close:
     'absolute top-4 end-4 cursor-pointer rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-2',
 }
@@ -26,6 +51,7 @@ export const Dialog = <Msg, R = never>(
     description,
     trigger,
     content,
+    footer,
     className,
     showCloseButton = true,
     closeLabel = 'Close',
@@ -40,7 +66,10 @@ export const Dialog = <Msg, R = never>(
       HTMLButtonElement,
       'button'
     >
-    readonly content?: View.Input<NoInfer<Msg>, R>
+    /** The body; a function receives the dialog parts, such as `close`. */
+    readonly content?: Section<NoInfer<Msg>, R>
+    /** Actions under the body; a function receives the dialog parts. */
+    readonly footer?: Section<NoInfer<Msg>, R>
     readonly className?: string
     readonly showCloseButton?: boolean
     /** Accessible name of the close button. */
@@ -75,7 +104,13 @@ export const Dialog = <Msg, R = never>(
                         .description(h.p.class(styles.description))
                         .children(description),
                 ),
-              content,
+              render(content, dialog),
+              footer === undefined
+                ? undefined
+                : h.div
+                    .class(styles.footer)
+                    .attr('data-slot', 'dialog-footer')
+                    .children(render(footer, dialog)),
               showCloseButton
                 ? dialog
                     .close(

@@ -126,6 +126,12 @@ export const dialog = {
     fontSize: '0.875rem',
     color: 'var(--muted-foreground)',
   }),
+  footer: Style.make({
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: 8,
+  }),
   close: Style.make({
     position: 'absolute',
     insetBlockStart: 16,

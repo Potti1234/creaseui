@@ -122,6 +122,12 @@ export const dialog = stylex.create({
     fontSize: '0.875rem',
     color: 'var(--muted-foreground)',
   },
+  footer: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: 8,
+  },
   close: {
     position: 'absolute',
     insetBlockStart: 16,
