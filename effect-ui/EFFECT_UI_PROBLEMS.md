@@ -141,26 +141,29 @@ whether it was fixed here and why.
   module './icon'”. `test/registry-dependencies.test.ts` now checks that every
   relative import of a registry file is shipped by the item or one of its
   transitive `registryDependencies`, and that each dependency exists.
-- **Dialogs inside a Sidebar inset are treated as nested (upstream, not
-  fixed).** `SidebarBehavior` composes the kit `Drawer` for its mobile panel
-  with `p.child(Drawer, …)`, and headless children wrap the owner's whole
-  view, so the inset and every page dialog render inside the drawer's
-  internal `Dialog`. The kit `Dialog` decides nesting with
-  `reads: { parent: { owner: 'self' } }`: any Dialog instance above it in the
-  component tree, open or closed, inside its popup or not. A page dialog
-  therefore gets `data-nested`, loses its backdrop (`bg-black/50`) and joins
-  the drawer's stack, although the Dialog documentation says only a dialog
-  “drawn inside another one's popup” is nested. A CreaseUI-only fix would
-  have to wrap the inset in the Drawer only on mobile, which changes the
-  component path of every page child at the breakpoint (and on first mount
-  on phones) and remounts the page. Until Effect UI limits nesting to the
-  parent's popup, or to an open parent, pass `props: { nested: false }` to
-  dialogs and alert dialogs rendered in the inset.
-  `node effect-ui/repros/dialog-inside-closed-drawer.mjs` reproduces it with
-  the kit alone: a closed `Drawer` whose view draws an open `Dialog` beside
-  the (undrawn) popup prints `data-nested=true, backdrop=false`; with
-  `--no-drawer` or `--not-nested` it prints `data-nested=false,
-backdrop=true`.
+- **Dialogs inside a Sidebar inset were treated as nested (fixed in
+  CreaseUI; the kit behavior is upstream).** `SidebarBehavior` composed the
+  kit `Drawer` for its mobile panel with `p.child(Drawer, …)`. A headless
+  child wraps the owner's whole view, so the inset and every page dialog
+  rendered inside the drawer's internal `Dialog`. The kit `Dialog` decides
+  nesting with `reads: { parent: { owner: 'self' } }`: any Dialog instance
+  above it in the component tree, open or closed, inside its popup or not. A
+  page dialog therefore got `data-nested`, lost its backdrop (`bg-black/50`)
+  and joined the drawer's stack, although the Dialog documentation says only
+  a dialog “drawn inside another one's popup” is nested. `SidebarBehavior` is
+  now a shared-state owner without a child, and a separate reader,
+  `SidebarDrawerBehavior`, wraps the kit `Drawer` and is drawn only where the
+  mobile panel goes. It opens and closes the drawer with `$.send` to the
+  sidebar. On mobile the inset header's toggle is the drawer's external
+  trigger (`DialogTrigger` with the drawer's `id` as `popupId`), so a press
+  on it is not an outside press and focus returns to it. The inset is never
+  inside a Dialog and does not remount at the breakpoint.
+  `test/sidebar.test.ts` checks that a dialog in the inset draws its backdrop
+  without `data-nested`. The kit behavior itself is still present in Effect
+  4.2.0: `node effect-ui/repros/dialog-inside-closed-drawer.mjs` draws an
+  open `Dialog` beside a closed `Drawer`'s (undrawn) popup and prints
+  `data-nested=true, backdrop=false`; with `--no-drawer` or `--not-nested` it
+  prints `data-nested=false, backdrop=true`.
 - **`crease-theme` installs `@fontsource-variable/inter` (kept, by design).**
   The theme sets `--font-sans` to
   `'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif` and imports the font so every renderer matches the

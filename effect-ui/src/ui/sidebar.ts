@@ -2,7 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { IconBehavior } from '../behaviors/icon'
-import { SidebarBehavior } from '../behaviors/sidebar'
+import { SidebarBehavior, SidebarDrawerBehavior } from '../behaviors/sidebar'
 import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof SidebarBehavior<Msg>>[1]
@@ -272,11 +272,9 @@ export const Sidebar = <Msg, R = never>(
         'data-slot': 'sidebar-trigger',
         'aria-label': triggerLabel,
       })
-      const toggle = (
-        sidebar.mobile
-          ? sidebar.drawer.trigger(toggleElement)
-          : sidebar.toggle(toggleElement)
-      ).children(IconBehavior(h, { name: 'panel-left', size: 'sm' }))
+      const toggle = sidebar
+        .toggle(toggleElement)
+        .children(IconBehavior(h, { name: 'panel-left', size: 'sm' }))
       const body = navigation(slots(h, styles, iconOnly))
       const variables = {
         '--sidebar-width': width,
@@ -337,48 +335,56 @@ export const Sidebar = <Msg, R = never>(
               h.div.class(styles.insetBody).children(children),
             ),
           sidebar.mobile
-            ? sidebar.drawer
-                .portal(h.div.attr('data-slot', 'sidebar-mobile'))
-                ?.children(
-                  sidebar.drawer.backdrop(h.div.class(styles.backdrop)),
-                  sidebar.drawer
-                    .viewport(
-                      h.div.class(styles.viewport).attr('data-side', side),
-                    )
-                    .children(
-                      sidebar.drawer
-                        .popup(
-                          h.div
-                            .class(styles.drawer)
-                            .attrs({
-                              id: `${id}-panel`,
-                              'data-slot': 'sidebar-mobile-panel',
-                            })
-                            .style(variables),
-                        )
-                        .children(
-                          h.div
-                            .class(styles.drawerHeader)
-                            .children(
-                              sidebar.drawer
-                                .title(h.h2.class(styles.drawerTitle))
-                                .children(label),
-                              sidebar.drawer
-                                .close(
-                                  h.button
-                                    .class(styles.toggle)
-                                    .attr('aria-label', closeLabel),
-                                )
-                                .children(
-                                  IconBehavior(h, { name: 'x', size: 'sm' }),
+            ? SidebarDrawerBehavior(h, {
+                key: `${id}-drawer`,
+                // The view must return an element, also while the portal is
+                // closed; `display: contents` keeps the wrapper out of layout.
+                view: drawer =>
+                  h.div.style({ display: 'contents' }).children(
+                    drawer
+                      .portal(h.div.attr('data-slot', 'sidebar-mobile'))
+                      ?.children(
+                        drawer.backdrop(h.div.class(styles.backdrop)),
+                        drawer
+                          .viewport(
+                            h.div
+                              .class(styles.viewport)
+                              .attr('data-side', side),
+                          )
+                          .children(
+                            drawer
+                              .popup(
+                                h.div
+                                  .class(styles.drawer)
+                                  .attr('data-slot', 'sidebar-mobile-panel')
+                                  .style(variables),
+                              )
+                              .children(
+                                h.div.class(styles.drawerHeader).children(
+                                  drawer
+                                    .title(h.h2.class(styles.drawerTitle))
+                                    .children(label),
+                                  drawer
+                                    .close(
+                                      h.button
+                                        .class(styles.toggle)
+                                        .attr('aria-label', closeLabel),
+                                    )
+                                    .children(
+                                      IconBehavior(h, {
+                                        name: 'x',
+                                        size: 'sm',
+                                      }),
+                                    ),
                                 ),
-                            ),
-                          sidebar.drawer
-                            .content(h.div.class(styles.content))
-                            .children(body),
-                        ),
-                    ),
-                )
+                                drawer
+                                  .content(h.div.class(styles.content))
+                                  .children(body),
+                              ),
+                          ),
+                      ),
+                  ),
+              })
             : undefined,
         )
     },

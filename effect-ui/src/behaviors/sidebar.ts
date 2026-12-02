@@ -1,6 +1,6 @@
 import { Command, Mount, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
-import { Drawer } from 'effect/ui/kit'
+import { DialogTrigger, Drawer } from 'effect/ui/kit'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
 const Side = Schema.Literals(['left', 'right'])
@@ -122,6 +122,18 @@ const Watch = Mount.makeStream(
     ),
 )
 
+const Shared = Schema.Struct({
+  id: Schema.String,
+  side: Side,
+  mobile: Schema.Boolean,
+  mobileOpen: Schema.Boolean,
+  triggerId: Schema.NullOr(Schema.String),
+})
+
+/* Owns the sidebar state. The mobile drawer is a separate reader below it
+   (`SidebarDrawerBehavior`), not a headless child: a child would wrap the
+   whole view, so every dialog in the inset would count as nested in the
+   drawer's dialog and lose its backdrop. */
 export const SidebarBehavior = Html.component({
   name: 'CreaseSidebar',
   props: Props,
@@ -133,6 +145,17 @@ export const SidebarBehavior = Html.component({
   }),
   message: Message,
   events: Events,
+  shares: {
+    value: ({ model, props }) => ({
+      id: props.id,
+      side: props.side ?? 'left',
+      mobile: model.mobile,
+      mobileOpen: props.mobileOpen ?? model.mobileOpen,
+      triggerId: model.triggerId,
+    }),
+    schema: Shared,
+    receives: ['OpenMobile'],
+  },
 }).make({
   init: ({ props }) => ({
     open: props.defaultOpen ?? true,
@@ -170,45 +193,82 @@ export const SidebarBehavior = Html.component({
   parts: (p, model) => {
     const open = p.props.open ?? model.open
     const mobileOpen = p.props.mobileOpen ?? model.mobileOpen
+    const panelId = `${p.props.id}-panel`
+    return {
+      open,
+      mobile: model.mobile,
+      mobileOpen,
+      root: p.part('div', element =>
+        element.onMount(
+          Watch({
+            key: p.props.storageKey ?? null,
+            responsive: p.props.responsive !== false,
+            shortcut: p.props.shortcut !== false,
+          }),
+        ),
+      ),
+      /* On mobile the toggle is the drawer's external trigger: the drawer
+         counts a press on it as its own and returns focus to it. */
+      toggle: p.part('button', element =>
+        model.mobile
+          ? DialogTrigger(
+              { button: element },
+              {
+                element: element.attr('type', 'button'),
+                props: { open: mobileOpen, popupId: panelId },
+                onPress: ({ triggerId }) =>
+                  Message.OpenMobile({ open: true, triggerId }),
+              },
+            )
+          : element
+              .attrs({
+                type: 'button',
+                'aria-controls': panelId,
+                'aria-expanded': open ? 'true' : 'false',
+              })
+              .on('click', Message.Toggled()),
+      ),
+    }
+  },
+})
+
+const DrawerMessage = UiSchema.TaggedEnum({
+  RequestedOpen: { triggerId: Schema.NullOr(Schema.String) },
+  RequestedClose: {},
+})
+
+/** The mobile drawer of the nearest `SidebarBehavior` above it. Render it
+    where the drawer belongs; the inset stays outside its dialog. */
+export const SidebarDrawerBehavior = Html.component({
+  name: 'CreaseSidebarDrawer',
+  model: Schema.Struct({}),
+  message: DrawerMessage,
+  reads: { sidebar: SidebarBehavior },
+}).make({
+  init: () => ({}),
+  update: {
+    RequestedOpen: ($, { triggerId }) =>
+      $.send(SidebarBehavior, Message.OpenMobile({ open: true, triggerId })),
+    RequestedClose: $ =>
+      $.send(SidebarBehavior, Message.OpenMobile({ open: false })),
+  },
+  parts: p => {
+    const sidebar = p.reads.sidebar
     return p.child(Drawer, {
       props: {
-        open: model.mobile && mobileOpen,
-        triggerId: model.triggerId,
-        swipeDirection: p.props.side ?? 'left',
+        id: `${sidebar.id}-panel`,
+        open: sidebar.mobile && sidebar.mobileOpen,
+        triggerId: sidebar.triggerId,
+        swipeDirection: sidebar.side,
       },
       onEmit: {
         RequestedOpen: ({ triggerId }) =>
-          Message.OpenMobile({ open: true, triggerId }),
-        RequestedClose: () => Message.OpenMobile({ open: false }),
+          DrawerMessage.RequestedOpen({ triggerId }),
+        RequestedClose: () => DrawerMessage.RequestedClose(),
         Settled: () => undefined,
         Snapped: () => undefined,
       },
-      parts: drawer => ({
-        drawer,
-        open,
-        mobile: model.mobile,
-        mobileOpen,
-        root: p.part('div', element =>
-          element.onMount(
-            Watch({
-              key: p.props.storageKey ?? null,
-              responsive: p.props.responsive !== false,
-              shortcut: p.props.shortcut !== false,
-            }),
-          ),
-        ),
-        toggle: p.part('button', element =>
-          element
-            .attrs({
-              type: 'button',
-              'aria-controls': `${p.props.id}-panel`,
-              'aria-expanded': (model.mobile ? mobileOpen : open)
-                ? 'true'
-                : 'false',
-            })
-            .on('click', Message.Toggled()),
-        ),
-      }),
+      parts: drawer => drawer,
     })
   },
 })
