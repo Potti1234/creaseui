@@ -2550,6 +2550,16 @@ export const avatarGroup = stylex.create({
 })
 
 export const menu = stylex.create({
+  subTrigger: {
+    backgroundColor: {
+      default: null,
+      ':is([data-popup-open])': 'var(--accent)',
+    },
+    color: {
+      default: null,
+      ':is([data-popup-open])': 'var(--accent-foreground)',
+    },
+  },
   contextTrigger: {
     position: 'relative',
     display: 'flex',

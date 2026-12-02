@@ -746,11 +746,6 @@ const DropdownDemo = Html.component({
                   ? undefined
                   : Icon(h, { name: spec.icon as never, size: 'sm' }),
                 spec.label,
-                Icon(h, {
-                  name: 'chevron-right',
-                  size: 'sm',
-                  className: 'ml-auto size-4',
-                }),
               ),
               parentMenu,
               props: {

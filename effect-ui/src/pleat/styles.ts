@@ -2445,6 +2445,12 @@ export const avatarGroup = {
 }
 
 export const menu = {
+  subTrigger: Style.make({}).pipe(
+    Style.when(When.data('popup-open'), {
+      backgroundColor: 'var(--accent)',
+      color: 'var(--accent-foreground)',
+    }),
+  ),
   contextTrigger: Style.make({
     position: 'relative',
     display: 'flex',

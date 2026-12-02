@@ -83,6 +83,8 @@ export const menuStyles = {
   popup:
     'max-h-(--available-height) min-w-32 overflow-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md outline-none',
   item: "relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:ps-8 data-[tone=destructive]:text-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  subTrigger:
+    'data-popup-open:bg-accent data-popup-open:text-accent-foreground',
   group: '',
   groupLabel: 'px-2 py-1.5 text-sm font-medium',
   separator: '-mx-1 my-1 h-px bg-border',
@@ -300,11 +302,26 @@ export const DropdownMenu = <Msg, R = never>(
               })
             : options.parentMenu.item({
                 value: options.props.parentItem,
+                // The trigger is a menu item of the parent: it gets the item
+                // surface and a trailing chevron that points inline-end.
                 element: menu.submenuTrigger(
-                  options.submenuTrigger.attr(
-                    'class',
-                    cn(styles.item, options.submenuTrigger.elementAttrs.class),
-                  ),
+                  options.submenuTrigger
+                    .attr(
+                      'class',
+                      cn(
+                        styles.item,
+                        styles.subTrigger,
+                        options.submenuTrigger.elementAttrs.class,
+                      ),
+                    )
+                    .attr('data-slot', 'menu-sub-trigger')
+                    .children(
+                      Icon(h, {
+                        name: 'chevron-right',
+                        size: 'sm',
+                        className: 'ms-auto size-4 rtl:rotate-180',
+                      }),
+                    ),
                 ),
               }),
           MenuPopup(
