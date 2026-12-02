@@ -64,14 +64,11 @@ import {
   blocksIndexPath,
   blocksStyleXTablePath,
   chartsPath,
-  componentDocsPath,
   behaviorDocsPath,
   behaviorsPath,
   gettingStartedPath,
   themingPath,
-  lintRulePath,
   lintRulesPath,
-  tutorialChapterPath,
   tutorialIndexPath,
   createPath,
   homePath,
@@ -458,15 +455,7 @@ export const update = (model: Model, message: Message): UpdateReturn =>
               ? [
                   NavigateInternal({
                     url: new URL(
-                      next.outMessage.slug === 'tutorial'
-                        ? tutorialIndexPath()
-                        : next.outMessage.slug.startsWith('tutorial:')
-                          ? tutorialChapterPath(next.outMessage.slug.slice(9))
-                          : next.outMessage.slug.startsWith('lint:')
-                            ? lintRulePath(next.outMessage.slug.slice(5))
-                            : next.outMessage.slug.startsWith('behavior:')
-                              ? behaviorDocsPath(next.outMessage.slug.slice(9))
-                              : componentDocsPath(next.outMessage.slug),
+                      DocsSearch.docPagePath(next.outMessage.slug),
                       model.currentUrl,
                     ).href,
                   }),
