@@ -326,8 +326,7 @@ export const DateInput = <Msg, R = never>(
     })
     .disabled(props.disabled === true || props.readOnly === true)
     .children(
-      h
-        .el('svg')
+      h.svg
         .attrs({
           viewBox: '0 0 24 24',
           width: '16',
@@ -340,7 +339,7 @@ export const DateInput = <Msg, R = never>(
           'aria-hidden': 'true',
         })
         .children(
-          h.el('path').attrs({
+          h.path.attrs({
             d: 'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z',
           }),
         ),

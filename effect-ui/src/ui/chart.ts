@@ -247,7 +247,7 @@ const svg = <Msg>(
   className: string,
   slot = 'chart',
 ) =>
-  h.el('svg').attrs({
+  h.svg.attrs({
     xmlns: 'http://www.w3.org/2000/svg',
     viewBox,
     role: 'img',
@@ -283,7 +283,7 @@ const baseline = <Msg>(
   size = '0.5',
   dash = '2 2',
 ) =>
-  h.el('line').attrs({
+  h.line.attrs({
     x1: String(x1),
     x2: String(x2),
     y1: String(y),
@@ -299,20 +299,21 @@ const gradient = <Msg>(
   color: string,
   opacity: string,
 ) =>
-  h
-    .el('linearGradient')
-    .attrs({ id, x1: '0', y1: '0', x2: '0', y2: '1' })
-    .children(
-      h
-        .el('stop')
-        .attrs({ offset: '0%', 'stop-color': color, 'stop-opacity': opacity }),
-      h
-        .el('stop')
-        .attrs({ offset: '100%', 'stop-color': color, 'stop-opacity': '0.02' }),
-    )
+  h.linearGradient.attrs({ id, x1: '0', y1: '0', x2: '0', y2: '1' }).children(
+    h.stop.attrs({
+      offset: '0%',
+      'stop-color': color,
+      'stop-opacity': opacity,
+    }),
+    h.stop.attrs({
+      offset: '100%',
+      'stop-color': color,
+      'stop-opacity': '0.02',
+    }),
+  )
 
 const curve = <Msg>(h: Html.H<Msg>, d: string, color: string, width: string) =>
-  h.el('path').attrs({
+  h.path.attrs({
     d,
     fill: 'none',
     stroke: color,
@@ -358,7 +359,7 @@ export const BarChart = <Msg>(
       const bar =
         max === 0 ? 0 : (Math.max(0, finite(value)) / max) * plotHeight
       const x = index * slot + (slot - barWidth) / 2
-      return h.el('rect').attrs({
+      return h.rect.attrs({
         x: String(x),
         y: String(bottom - bar),
         width: String(barWidth),
@@ -423,11 +424,11 @@ export const AreaChart = <Msg>(
           preserveAspectRatio: 'none',
         })
         .children(
-          h.el('defs').children(gradient(h, gradientId, color, '0.16')),
+          h.defs.children(gradient(h, gradientId, color, '0.16')),
           [14, 25, 36].map(y => baseline(h, 0, 100, y)),
           points.length === 0
             ? undefined
-            : h.el('path').attrs({
+            : h.path.attrs({
                 d: chartAreaPath(points, 50),
                 fill: `url(#${gradientId})`,
               }),
@@ -486,12 +487,10 @@ export const InteractiveAreaChart = <Msg>(
         cn(styles.interactiveArea, className),
         'interactive-area-chart',
       ).children(
-        h
-          .el('defs')
-          .children(
-            gradient(h, d, 'var(--chart-1)', '0.32'),
-            gradient(h, m, 'var(--chart-2)', '0.26'),
-          ),
+        h.defs.children(
+          gradient(h, d, 'var(--chart-1)', '0.32'),
+          gradient(h, m, 'var(--chart-2)', '0.26'),
+        ),
         [0, 0.25, 0.5, 0.75, 1].flatMap(ratio => {
           const y = 18 + ratio * 202
           return [
@@ -514,12 +513,14 @@ export const InteractiveAreaChart = <Msg>(
         data.length === 0
           ? undefined
           : [
-              h
-                .el('path')
-                .attrs({ d: chartAreaPath(desktop, 220), fill: `url(#${d})` }),
-              h
-                .el('path')
-                .attrs({ d: chartAreaPath(mobile, 220), fill: `url(#${m})` }),
+              h.path.attrs({
+                d: chartAreaPath(desktop, 220),
+                fill: `url(#${d})`,
+              }),
+              h.path.attrs({
+                d: chartAreaPath(mobile, 220),
+                fill: `url(#${m})`,
+              }),
               curve(h, smoothChartPath(desktop), 'var(--chart-1)', '2.5'),
               curve(h, smoothChartPath(mobile), 'var(--chart-2)', '2.5'),
             ],
@@ -562,8 +563,8 @@ export const DonutChart = <Msg>(
     label ?? `${Math.round(ratio * 100)}% of ${maximum}`,
     cn(styles.donut, className),
   ).children(
-    h.el('circle').attrs({ ...circle, stroke: 'var(--chart-1)' }),
-    h.el('circle').attrs({
+    h.circle.attrs({ ...circle, stroke: 'var(--chart-1)' }),
+    h.circle.attrs({
       ...circle,
       stroke: 'var(--chart-2)',
       'stroke-dasharray': `${dash} ${circumference - dash}`,

@@ -119,8 +119,7 @@ export const Select = <Msg, R = never>(
               h.span.class(styles.value).attr('data-slot', 'select-value'),
             ),
             select.icon(h.span.class(styles.icon)).children(
-              h
-                .el('svg')
+              h.svg
                 .attrs({
                   width: '16',
                   height: '16',
@@ -129,7 +128,7 @@ export const Select = <Msg, R = never>(
                   stroke: 'currentColor',
                   'stroke-width': '2',
                 })
-                .children(h.el('path').attr('d', 'm6 9 6 6 6-6')),
+                .children(h.path.attr('d', 'm6 9 6 6 6-6')),
             ),
           ),
         select.backdrop(h.div.class(styles.backdrop)),

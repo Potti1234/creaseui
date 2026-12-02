@@ -29,8 +29,7 @@ const tailwind = {
     'mt-1.5 border-s-2 border-border ps-3 text-sm text-muted-foreground hidden:hidden',
 }
 const thinkingIcon = <Msg>(h: Html.H<Msg>) =>
-  h
-    .el('svg')
+  h.svg
     .attrs({
       width: '14',
       height: '14',
@@ -39,7 +38,7 @@ const thinkingIcon = <Msg>(h: Html.H<Msg>) =>
       'aria-hidden': 'true',
     })
     .children(
-      h.el('circle').attrs({
+      h.circle.attrs({
         cx: '7',
         cy: '7',
         r: '5.5',
@@ -47,12 +46,8 @@ const thinkingIcon = <Msg>(h: Html.H<Msg>) =>
         'stroke-width': '1.5',
         'stroke-dasharray': '3 2',
       }),
-      h
-        .el('circle')
-        .attrs({ cx: '5.5', cy: '7', r: '0.75', fill: 'currentColor' }),
-      h
-        .el('circle')
-        .attrs({ cx: '8.5', cy: '7', r: '0.75', fill: 'currentColor' }),
+      h.circle.attrs({ cx: '5.5', cy: '7', r: '0.75', fill: 'currentColor' }),
+      h.circle.attrs({ cx: '8.5', cy: '7', r: '0.75', fill: 'currentColor' }),
     )
 export const ChatReasoning = <Msg, R = never>(
   h: Html.H<Msg>,

@@ -134,8 +134,7 @@ export const Combobox = <Msg, R = never>(
                       .attr('aria-label', triggerLabel),
                   )
                   .children(
-                    h
-                      .el('svg')
+                    h.svg
                       .attrs({
                         width: '16',
                         height: '16',
@@ -145,7 +144,7 @@ export const Combobox = <Msg, R = never>(
                         stroke: 'currentColor',
                         'stroke-width': '2',
                       })
-                      .children(h.el('path').attr('d', 'm6 9 6 6 6-6')),
+                      .children(h.path.attr('d', 'm6 9 6 6 6-6')),
                   )
               : undefined,
           ),

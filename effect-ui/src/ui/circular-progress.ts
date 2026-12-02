@@ -94,8 +94,7 @@ export const CircularProgress = <Msg, R = never>(
         )
         .children(
           h.div.class(styles.ring).children(
-            h
-              .el('svg')
+            h.svg
               .attrs({
                 class: styles.svg,
                 width: String(diameter),
@@ -105,13 +104,13 @@ export const CircularProgress = <Msg, R = never>(
                 'data-indeterminate': bounded === null ? '' : undefined,
               })
               .children(
-                h.el('circle').attrs({
+                h.circle.attrs({
                   ...circleAttrs,
                   'data-slot': 'circular-progress-track',
                   stroke: color,
                   opacity: '0.2',
                 }),
-                h.el('circle').attrs({
+                h.circle.attrs({
                   ...circleAttrs,
                   class: styles.fill,
                   'data-slot': 'circular-progress-fill',

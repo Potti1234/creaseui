@@ -107,8 +107,7 @@ export const NativeSelect = <Msg, R = never>(
         .class(styles.icon)
         .attrs({ 'data-slot': 'native-select-icon', 'aria-hidden': 'true' })
         .children(
-          h
-            .el('svg')
+          h.svg
             .attrs({
               width: '16',
               height: '16',
@@ -117,7 +116,7 @@ export const NativeSelect = <Msg, R = never>(
               stroke: 'currentColor',
               'stroke-width': '2',
             })
-            .children(h.el('path').attr('d', 'm6 9 6 6 6-6')),
+            .children(h.path.attr('d', 'm6 9 6 6 6-6')),
         ),
     )
   return label === undefined && description === undefined

@@ -111,8 +111,7 @@ export const calendarView = <Msg>(
   const rtl = direction === 'rtl'
   // The range markers describe what is shown. Selection stays committed until the second pick.
   const rangeDay = 'anchor' in calendar ? '' : undefined
-  const captionChevron = h
-    .el('svg')
+  const captionChevron = h.svg
     .attrs({
       viewBox: '0 0 16 16',
       width: '14',
@@ -124,7 +123,7 @@ export const calendarView = <Msg>(
       'stroke-linejoin': 'round',
       'aria-hidden': 'true',
     })
-    .children(h.el('path').attr('d', 'm4 6 4 4 4-4'))
+    .children(h.path.attr('d', 'm4 6 4 4 4-4'))
   const rootElement = h.div.class(cn(styles.root, className)).attrs({
     'data-slot': 'calendar',
     dir: direction,

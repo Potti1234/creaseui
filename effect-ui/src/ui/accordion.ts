@@ -64,8 +64,7 @@ export const Accordion = <Msg, R = never>(
                         )
                         .children(
                           trigger,
-                          h
-                            .el('svg')
+                          h.svg
                             .attrs({
                               class: styles.icon,
                               width: '16',
@@ -77,7 +76,7 @@ export const Accordion = <Msg, R = never>(
                               'aria-hidden': 'true',
                               'data-open': item.open ? '' : undefined,
                             })
-                            .children(h.el('path').attr('d', 'm6 9 6 6 6-6')),
+                            .children(h.path.attr('d', 'm6 9 6 6 6-6')),
                         ),
                     ),
                     item

@@ -53,8 +53,7 @@ export const IconBehavior = <Msg>(
           : undefined,
     transform: rotation === undefined ? undefined : `rotate(${rotation}deg)`,
   }).elementAttrs.style
-  return h
-    .el('svg')
+  return h.svg
     .attrs({
       class: className,
       style,
@@ -65,7 +64,6 @@ export const IconBehavior = <Msg>(
       role: ariaLabel === undefined ? undefined : 'img',
       'aria-label': ariaLabel,
       'data-icon-missing': missing ? name : undefined,
-      focusable: 'false',
       width: dimensions,
       height: dimensions,
       viewBox: '0 0 24 24',
