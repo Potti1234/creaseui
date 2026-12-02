@@ -37,10 +37,15 @@ export const DateRangeInputBehavior = Html.component({
 }).make({
   init: ({ props }) => ({ open: props.defaultOpen ?? false, triggerId: null }),
   update: {
+    /* The field draws two triggers, the calendar icon and the text button.
+       A press on the one the popover isn't open for asks it to open for
+       that one: the field toggles instead, so either button closes it. */
     Opened: ($, { triggerId }) =>
-      $.evolve({ open: true, triggerId }).emit(
-        Events.OpenChanged({ open: true }),
-      ),
+      ($.props.open ?? $.model.open)
+        ? $.evolve({ open: false }).emit(Events.OpenChanged({ open: false }))
+        : $.evolve({ open: true, triggerId }).emit(
+            Events.OpenChanged({ open: true }),
+          ),
     Closed: $ =>
       $.evolve({ open: false }).emit(Events.OpenChanged({ open: false })),
     Picked: ($, { value }) =>

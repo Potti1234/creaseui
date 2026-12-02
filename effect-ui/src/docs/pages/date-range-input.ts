@@ -83,25 +83,11 @@ const DateRangeDemo = Html.component({
         id: `${h.props.idPrefix}-${slot}`,
         label: options.label,
         clearable: true,
-        invalid: options.status?.type === 'error',
+        status: options.status,
         ...(options.description === undefined
           ? {}
           : { description: options.description }),
         ...(options.presets === undefined ? {} : { presets: options.presets }),
-        ...(options.status === undefined
-          ? {}
-          : {
-              status: h.div
-                .class(
-                  options.status.type === 'error'
-                    ? 'text-sm text-destructive'
-                    : options.status.type === 'warning'
-                      ? 'text-sm text-warning'
-                      : 'text-sm text-success',
-                )
-                .attr('role', 'status')
-                .children(options.status.message),
-            }),
         props: {
           calendar: { today, value: model.values[slot] ?? null },
         },
@@ -148,6 +134,22 @@ const view =
       props: { kind, idPrefix: `${context.idPrefix}-${kind}` },
     }) as never
 
+const validationSource = exampleApplicationSource({
+  imports: `import { DateRangeInput } from '@/ui/effect/ui'`,
+  body: `DateRangeInput(h, {
+  key: 'booking-period',
+  id: 'booking-period',
+  label: 'Booking period',
+  clearable: true,
+  status: {
+    type: 'error',
+    message: 'Selected dates are no longer available',
+  },
+  props: { calendar: { today, value: range } },
+  onEmit: { Picked: ({ value }) => PickedRange({ value }) },
+})`,
+})
+
 const source = exampleApplicationSource({
   imports: `import { DateRangeInput } from '@/ui/effect/ui'`,
   body: `DateRangeInput(h, {
@@ -166,6 +168,10 @@ export const componentDocs = defineComponentDocs({
   examples: [
     { title: 'Date Range Input', view: view('showcase'), source },
     { title: 'With Presets', view: view('presets'), source },
-    { title: 'Validation', view: view('validation'), source },
+    {
+      title: 'Validation',
+      view: view('validation'),
+      source: validationSource,
+    },
   ],
 })

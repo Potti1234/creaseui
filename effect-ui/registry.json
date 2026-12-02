@@ -2409,6 +2409,7 @@
       "name": "effect-date-range-input",
       "type": "registry:ui",
       "registryDependencies": [
+        "@crease-effect/effect-field-status",
         "@crease-effect/effect-cn",
         "@crease-effect/effect-calendar",
         "@crease-effect/crease-theme",
