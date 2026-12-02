@@ -1,6 +1,6 @@
-import { UiSchema } from 'effect/ui'
+import { Command, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
-import { Schema } from 'effect'
+import { Effect, Schema } from 'effect'
 
 import { Button, Toast } from '#components'
 import { ToastBehavior } from '../../behaviors/toast'
@@ -135,7 +135,18 @@ const examples: Record<
 const Message = UiSchema.TaggedEnum({
   ClickedToastButton: { index: Schema.Number },
   ClearedToasts: {},
+  SettledPromise: { id: Schema.String, succeeded: Schema.Boolean },
 })
+// Stands in for the work a promise toast waits for: every second run fails.
+const SettlePromise = Command.make(
+  'DocsSettleToastPromise',
+  { args: { id: Schema.String, succeeded: Schema.Boolean } },
+  ({ id, succeeded }) =>
+    Effect.as(
+      Effect.sleep('2 seconds'),
+      Message.SettledPromise({ id, succeeded }),
+    ),
+)
 const ToastDemo = Html.component({
   name: 'DocsToastControls',
   props: Schema.Struct({ kind: Schema.String }),
@@ -179,8 +190,25 @@ const ToastDemo = Html.component({
           },
         })
       }
-      return step
+      return spec.variant === 'promise'
+        ? step.run(
+            SettlePromise.make({
+              id: `${$.props.kind}-${$.model.counter + 1}`,
+              succeeded: $.model.counter % 2 === 0,
+            }),
+          )
+        : step
     },
+    SettledPromise: ($, { id, succeeded }) =>
+      $.send(ToastBehavior, {
+        _tag: 'RequestedUpdate',
+        id,
+        title: succeeded
+          ? 'Event has been created'
+          : 'Event has not been created',
+        type: succeeded ? 'success' : 'error',
+        timeout: 5000,
+      }),
     ClearedToasts: $ => {
       const { counter, lastCleared } = $.model
       let step: ReturnType<typeof $.send<typeof ToastBehavior>> = $.evolve({
@@ -219,6 +247,12 @@ const view = (kind: string) =>
       position: fixture.position ?? 'bottom-end',
       stacked: fixture.stacked !== false,
       expanded: fixture.stacked === false,
+      // Undo closes the toast; a real app would also send its own message.
+      action: toast =>
+        fixture.buttons.some(spec => spec.actionLabel !== undefined) &&
+        toast.type === undefined
+          ? { label: 'Undo', closes: true }
+          : undefined,
       children: [
         ToastDemo(h, {
           key: `${context.idPrefix}-${kind}`,
@@ -237,6 +271,8 @@ const source = exampleApplicationSource({
   body: `Toast(h, {
   props: { limit: 3 },
   position: 'bottom-end',
+  // An action button; \`closes\` also closes the toast.
+  action: toast => ({ label: 'Undo', onClick: Undid({ id: toast.id }), closes: true }),
   children,
 })
 
@@ -244,6 +280,15 @@ const source = exampleApplicationSource({
 $.send(ToastBehavior, {
   _tag: 'RequestedAdd',
   toast: { id, title: 'Event has been created' },
+})
+
+// A promise toast: add it with type 'loading' and timeout 0, then
+$.send(ToastBehavior, {
+  _tag: 'RequestedUpdate',
+  id,
+  title: 'Event has been created',
+  type: 'success',
+  timeout: 5000,
 })`,
 })
 const positionSource = exampleApplicationSource({

@@ -35,9 +35,17 @@ export type ToastProps<Msg, R = never> = Omit<
         readonly direction?: 'left' | 'right'
         readonly threshold?: number
       }
-  readonly action?: (
-    toast: ToastItem,
-  ) => { readonly label: string; readonly onClick: Msg } | undefined
+  /**
+   * A button on a toast. `onClick` is sent to the component that renders
+   * the Toast; with `closes`, the button also closes the toast, e.g. Undo.
+   */
+  readonly action?: (toast: ToastItem) =>
+    | {
+        readonly label: string
+        readonly onClick?: Msg
+        readonly closes?: boolean
+      }
+    | undefined
 }
 
 const iconFor = (type: string | undefined): IconName | undefined => {
@@ -119,6 +127,22 @@ export const Toast = <Msg, R = never>(
             stack.toasts.map(toast => {
               const glyph = iconFor(toast.type)
               const shortcut = action?.(toast)
+              // With `closes`, the action is drawn through the close part,
+              // which closes the toast; the consumer's handler runs after.
+              const actionButton = (spec: NonNullable<typeof shortcut>) => {
+                const button = h.button
+                  .class(styles.button)
+                  .attr('data-toast-action', '')
+                const element =
+                  spec.onClick === undefined
+                    ? button
+                    : button.on('click', spec.onClick)
+                return (
+                  spec.closes === true
+                    ? stack.close({ element, toast })
+                    : stack.action({ element, toast })
+                ).children(spec.label)
+              }
               return stack
                 .root({
                   element: h.div.class(styles.root).attr('data-slot', 'toast'),
@@ -165,14 +189,7 @@ export const Toast = <Msg, R = never>(
                       ),
                       shortcut === undefined
                         ? undefined
-                        : stack
-                            .action({
-                              element: h.button
-                                .class(styles.button)
-                                .on('click', shortcut.onClick),
-                              toast,
-                            })
-                            .children(shortcut.label),
+                        : actionButton(shortcut),
                       stack
                         .close({
                           element: h.button.class(styles.button).attrs({
