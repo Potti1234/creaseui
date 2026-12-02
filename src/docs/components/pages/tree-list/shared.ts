@@ -25,6 +25,7 @@ export type TreeListFixtureItem = Readonly<{
 export type TreeListFixtureTree = Readonly<{
   variant: TreeListVariant
   ariaLabel: string
+  reorderable?: boolean
   caption?: string
 }>
 
@@ -75,7 +76,9 @@ export const treeListFixtures: Readonly<
     title: 'Tree List',
     description:
       'Press Shift+Space on a file or folder to pick it up. Use the arrows to move or change its nesting, Enter to drop, or Escape to cancel.',
-    trees: [{ variant: 'lineGuides', ariaLabel: 'Project files' }],
+    trees: [
+      { variant: 'lineGuides', ariaLabel: 'Project files', reorderable: true },
+    ],
     items: showcaseItems,
   },
   {
@@ -288,7 +291,12 @@ const submodelSource = (
         viewInputs: {
           items: items(h),
           variant: '${tree.variant}',
-          ariaLabel: '${tree.ariaLabel}',
+          ariaLabel: '${tree.ariaLabel}',${
+            tree.reorderable === true
+              ? `
+          reorderable: true,`
+              : ''
+          }
         },
         toParentMessage: message => Message['${messageTag}']({ message }),
       })`

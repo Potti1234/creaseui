@@ -157,3 +157,68 @@ test('Tree List accepts a mouse drop into another branch', async ({ page }) => {
     tree.getByRole('treeitem', { name: 'App.ts', exact: true }),
   ).toHaveAttribute('aria-level', '3')
 })
+
+test('Tree List keeps a sibling drop ordered after further mouse movement', async ({
+  page,
+}) => {
+  await page.goto('/docs/components/tree-list')
+  const tree = page
+    .getByRole('tree', { name: 'Project files', exact: true })
+    .first()
+  const row = (name: string) =>
+    tree
+      .getByRole('treeitem', { name, exact: true })
+      .locator('[data-slot="tree-list-item"]')
+      .first()
+
+  const source = (await row('App.ts').boundingBox())!
+  const sibling = (await row('index.ts').boundingBox())!
+  const x = source.x + source.width / 2
+  await page.mouse.move(x, source.y + source.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(x, sibling.y + sibling.height + 4, { steps: 8 })
+  await page.mouse.move(x, sibling.y + sibling.height + 5, { steps: 2 })
+  await page.mouse.up()
+  const labels = await tree
+    .getByRole('treeitem')
+    .evaluateAll(rows =>
+      rows
+        .map(row => row.textContent?.trim())
+        .filter((label): label is string => label !== undefined),
+    )
+  expect(labels.indexOf('index.ts')).toBeLessThan(labels.indexOf('App.ts'))
+})
+
+test('Tree List keeps plain clicks targeted inside reorderable rows', async ({
+  page,
+}) => {
+  await page.goto('/docs/components/tree-list')
+  const tree = page
+    .getByRole('tree', { name: 'Project files', exact: true })
+    .first()
+  const row = tree
+    .getByRole('treeitem', { name: 'index.ts', exact: true })
+    .locator('[data-slot="tree-list-item"]')
+    .first()
+
+  await page.evaluate(() => {
+    ;(window as Window & { clickTargetTag?: string }).clickTargetTag = 'LI'
+    document.addEventListener(
+      'click',
+      event => {
+        ;(window as Window & { clickTargetTag?: string }).clickTargetTag =
+          event.target instanceof Element ? event.target.tagName : ''
+      },
+      { capture: true, once: true },
+    )
+  })
+  const box = (await row.boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as Window & { clickTargetTag?: string }).clickTargetTag,
+      ),
+    )
+    .not.toBe('LI')
+})

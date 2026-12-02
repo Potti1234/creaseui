@@ -82,7 +82,7 @@ export const treeListPleatPreview: ExamplePreviewProvider = <Msg>(
       viewInputs: {
         items: decorateItems(fixture.items, h),
         variant: tree.variant,
-        reorderable: tree.ariaLabel === 'Project files',
+        reorderable: tree.reorderable === true,
         ariaLabel: tree.ariaLabel,
       },
       toParentMessage: message =>
