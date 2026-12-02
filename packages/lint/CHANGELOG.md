@@ -4,7 +4,7 @@
 
 ### Patch Changes
 
-- [`c693ce2`](https://github.com/Potti1234/creaseui/commit/c693ce2afdecaf5372bb7042aa846d27576ea1c9) Thanks [@Potti1234](https://github.com/Potti1234)! - Fix an Oxlint crash on destructured parameters without a type annotation (Oxlint's AST uses `null` where ESLint omits the field). Add an `allowElements` option to `no-raw-composition` and `no-raw-controls` so projects can let application views render approved semantic elements such as `main`, `section`, `h1` or `p` directly.
+- [`f74ee20`](https://github.com/Potti1234/creaseui/commit/f74ee20d5540a4ee8173b4f74a343158bc7aa2ae) Thanks [@Potti1234](https://github.com/Potti1234)! - Fix an Oxlint crash on destructured parameters without a type annotation (Oxlint's AST uses `null` where ESLint omits the field). Add an `allowElements` option to `no-raw-composition` and `no-raw-controls` so projects can let application views render approved semantic elements such as `main`, `section`, `h1` or `p` directly.
 
 ## 0.2.0
 
