@@ -14,6 +14,29 @@ export const pageMetadata = {
         : example,
     ),
   },
+  icon: {
+    ...foldkitPages.icon,
+    description:
+      'Renders a Lucide icon for ordinary app UI: next to text, in cards, lists and headers. Built-in icons go by name; any other Lucide icon comes from the lucide package.',
+    architecture:
+      'Icon is a stateless render helper. The built-in set holds the Lucide icons that creaseui components and demos use, so no component needs an extra package. Every other Lucide icon is passed as icon from the lucide package, which exports each icon in the same node format and tree-shakes per icon, so an app ships only the icons it imports.',
+    examples: [
+      ...foldkitPages.icon.examples.map(example =>
+        example.title === 'Icon'
+          ? {
+              ...example,
+              description:
+                'Render a built-in icon by name. Without a label the icon is decorative and hidden from screen readers.',
+            }
+          : example,
+      ),
+      {
+        title: 'Any Lucide icon',
+        description:
+          'Icons outside the built-in set come from the lucide package: import the icon and pass it as icon. Size, tone, label and rotation work the same.',
+      },
+    ],
+  },
   fieldset: {
     slug: 'fieldset',
     title: 'Fieldset',

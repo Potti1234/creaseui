@@ -6,7 +6,9 @@ export {
   hasIcon,
   iconNames,
   type IconName,
+  type IconNode,
   type IconProps,
+  type IconSource,
   type IconSize,
 } from '../behaviors/icon'
 

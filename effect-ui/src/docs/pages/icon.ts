@@ -1,3 +1,5 @@
+import { MapPin, Scissors } from 'lucide'
+
 import { Icon } from '#components'
 import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
@@ -113,9 +115,30 @@ export const componentDocs = defineComponentDocs({
   usage: `import { Icon } from '@/ui/effect/ui'
 
 Icon(h, { name: 'search' })`,
-  examples: fixtures.map(([title, items, text]) => ({
-    title,
-    view: row(items, text),
-    source: sourceFor(items),
-  })),
+  examples: [
+    ...fixtures.map(([title, items, text]) => ({
+      title,
+      view: row(items, text),
+      source: sourceFor(items),
+    })),
+    {
+      title: 'Any Lucide icon',
+      view: h =>
+        h.div
+          .class('icon-docs-row')
+          .children(
+            Icon(h, { icon: MapPin }),
+            Icon(h, { icon: Scissors, size: 'md', tone: 'muted' }),
+          ),
+      source: exampleApplicationSource({
+        imports: `import { MapPin, Scissors } from 'lucide'
+import { Icon } from '@/ui/effect/ui'
+import './icon.css'`,
+        body: `h.div.class('icon-docs-row').children(
+  Icon(h, { icon: MapPin }),
+  Icon(h, { icon: Scissors, size: 'md', tone: 'muted' }),
+)`,
+      }),
+    },
+  ],
 })
