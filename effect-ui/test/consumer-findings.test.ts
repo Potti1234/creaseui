@@ -194,3 +194,27 @@ export const typeChecks = (h: Html.H<never>) => {
   const button: View.Input<never, never> = Button(h, { children: 'Save' })
   return [plain, erased, kept, button]
 }
+
+test('Combobox renders custom items, invalid state and InputGroup control', async () => {
+  const { Combobox } = await import('../src/ui/combobox')
+  const html = await render(h =>
+    h.div(
+      Combobox(h, {
+        key: 'countries',
+        label: 'Country',
+        invalid: true,
+        inInputGroup: true,
+        renderItem: item => h.strong.children(item.label.toUpperCase()),
+        props: {
+          items: [{ value: 'fr', label: 'France' }],
+          value: null,
+          autoHighlight: true,
+        },
+        onEmit: { Picked: () => undefined },
+      }),
+    ),
+  )
+  assert.match(html, /<input[^>]*aria-invalid="true"/)
+  assert.match(html, /data-slot="input-group-control"[^>]*data-invalid/)
+  assert.match(html, /style="display:\s*contents/)
+})

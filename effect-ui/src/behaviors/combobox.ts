@@ -13,6 +13,12 @@ const Props = Schema.Struct({
   readOnly: Schema.optional(Schema.Boolean),
   name: Schema.optional(Schema.String),
   required: Schema.optional(Schema.Boolean),
+  autoHighlight: Schema.optional(Schema.Boolean),
+  highlightItemOnHover: Schema.optional(Schema.Boolean),
+  loopFocus: Schema.optional(Schema.Boolean),
+  openOnInputClick: Schema.optional(Schema.Boolean),
+  limit: Schema.optional(Schema.Number),
+  locale: Schema.optional(Schema.String),
 })
 
 const Message = UiSchema.TaggedEnum({

@@ -1,11 +1,17 @@
+import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
+import type { ComboboxItem } from 'effect/ui/kit'
 
 import { ComboboxBehavior } from '../behaviors/combobox'
 
 type ComboboxOptions<Msg> = Parameters<typeof ComboboxBehavior<Msg>>[1]
 const tailwind = {
   group:
-    "relative flex h-9 w-full min-w-0 items-center gap-2 border-b px-3 before:shrink-0 before:text-sm before:text-muted-foreground before:content-['⌕'] data-disabled:opacity-50",
+    "relative flex h-9 w-full min-w-0 items-center gap-2 border-b px-3 before:shrink-0 before:text-sm before:text-muted-foreground before:content-['⌕'] data-disabled:opacity-50 data-invalid:border-destructive",
+  multipleGroup:
+    'flex w-full min-w-0 flex-wrap items-center gap-1 rounded-md border bg-transparent px-1.5 py-1 data-invalid:border-destructive',
+  inputGroupControl:
+    'flex h-full min-w-0 flex-1 flex-wrap items-center gap-1 px-2.5',
   input:
     'flex h-10 w-full min-w-0 flex-1 rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground data-disabled:cursor-not-allowed data-disabled:opacity-50',
   chips: 'flex min-w-0 flex-1 flex-wrap items-center gap-1',
@@ -23,7 +29,7 @@ const tailwind = {
   item: 'flex cursor-default items-center justify-between rounded-sm px-2 py-1.5 text-sm data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50',
 }
 
-export const Combobox = <Msg>(
+export const Combobox = <Msg, R = never>(
   h: Html.H<Msg>,
   {
     label,
@@ -31,6 +37,9 @@ export const Combobox = <Msg>(
     emptyText = 'No results found.',
     showTrigger = false,
     triggerLabel = 'Show options',
+    invalid = false,
+    inInputGroup = false,
+    renderItem,
     ...options
   }: Omit<ComboboxOptions<Msg>, 'view' | 'fallback'> & {
     readonly label: string
@@ -39,37 +48,52 @@ export const Combobox = <Msg>(
     readonly showTrigger?: boolean
     /** Accessible name of the trigger button. */
     readonly triggerLabel?: string
+    /** Marks the input `aria-invalid` and styles the field as an error. */
+    readonly invalid?: boolean
+    /** Draws the field as an InputGroup control, without its own border. */
+    readonly inInputGroup?: boolean
+    /** An item's content in the list; its label when left out. */
+    readonly renderItem?: (item: ComboboxItem) => View.Input<NoInfer<Msg>, R>
   },
   styles: typeof tailwind = tailwind,
 ) =>
   ComboboxBehavior(h, {
     ...options,
     view: combobox => {
-      const item = ({ value, label }: (typeof combobox.items)[number]) =>
+      const item = (entry: (typeof combobox.items)[number]) =>
         combobox
           .item({
-            element: h.div.key(`item:${value}`).class(styles.item),
-            value,
+            element: h.div.key(`item:${entry.value}`).class(styles.item),
+            value: entry.value,
           })
           .children(
-            label,
+            renderItem === undefined ? entry.label : renderItem(entry),
             combobox
               .itemIndicator({
                 element: h.span.attr('aria-hidden', 'true'),
-                value,
+                value: entry.value,
               })
               ?.children('✓'),
           )
-      return h.div(
+      // In an InputGroup the field is the group's control; the wrapper only
+      // holds it and the popup and stays out of the group's flex layout.
+      return (
+        inInputGroup ? h.div.style({ display: 'contents' }) : h.div
+      ).children(
         combobox
           .inputGroup(
             h.div
               .class(
-                options.props.multiple === true
-                  ? 'flex w-full min-w-0 flex-wrap items-center gap-1 rounded-md border bg-transparent px-1.5 py-1'
-                  : styles.group,
+                inInputGroup
+                  ? styles.inputGroupControl
+                  : options.props.multiple === true
+                    ? styles.multipleGroup
+                    : styles.group,
               )
-              .attr('data-slot', 'combobox'),
+              .attrs({
+                'data-slot': inInputGroup ? 'input-group-control' : 'combobox',
+                'data-invalid': invalid ? '' : undefined,
+              }),
           )
           .children(
             combobox.chips(h.div.class(styles.chips)).children(
@@ -95,9 +119,11 @@ export const Combobox = <Msg>(
                   )
                 : undefined,
               combobox.input(
-                h.input
-                  .class(styles.input)
-                  .attrs({ 'aria-label': label, placeholder }),
+                h.input.class(styles.input).attrs({
+                  'aria-label': label,
+                  placeholder,
+                  'aria-invalid': invalid ? 'true' : undefined,
+                }),
               ),
             ),
             showTrigger

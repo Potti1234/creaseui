@@ -66,6 +66,10 @@ const countries = [
   label: label!,
   continent,
 }))
+const flag = (code: string) =>
+  String.fromCodePoint(
+    ...[...code.toUpperCase()].map(letter => 0x1f1a5 + letter.charCodeAt(0)),
+  )
 const rtlCategories = [
   { value: 'technology', label: 'التكنولوجيا' },
   { value: 'design', label: 'التصميم' },
@@ -129,8 +133,33 @@ const ComboboxDemo = Html.component({
         multiple: kind === 'multiple',
         disabled: kind === 'disabled',
         dir: kind === 'rtl' ? 'rtl' : undefined,
+        autoHighlight: kind === 'autoHighlight',
       },
       showTrigger: kind === 'popup',
+      invalid: kind === 'invalid',
+      inInputGroup: kind === 'inputGroup',
+      ...(kind === 'custom'
+        ? {
+            renderItem: (item: { readonly value: string }) => {
+              const country = countries.find(
+                entry => entry.value === item.value,
+              )
+              return country === undefined
+                ? item.value
+                : h.span
+                    .class('flex min-w-0 flex-1 items-center gap-2')
+                    .children(
+                      h.span
+                        .attr('aria-hidden', 'true')
+                        .children(flag(country.code ?? '')),
+                      h.span.class('truncate').children(country.label),
+                      h.span
+                        .class('ms-auto text-xs text-muted-foreground')
+                        .children(country.continent ?? ''),
+                    )
+            },
+          }
+        : {}),
       onEmit: {
         Picked: ({ value }: any) => Message.PickedValue({ value }),
       },
@@ -138,13 +167,7 @@ const ComboboxDemo = Html.component({
     if (kind === 'inputGroup')
       return InputGroup(h, {
         className: 'max-w-sm',
-        control: group =>
-          h.div
-            .class(
-              'min-w-0 flex-1 [&_[data-slot=combobox]]:border-0 [&_[data-slot=combobox]]:shadow-none',
-            )
-            .attr('data-slot', 'input-group-control')
-            .children(combobox as never),
+        control: () => combobox as never,
       })
     const body = h.div
       .class(kind === 'multiple' ? 'w-full max-w-xs' : 'w-[250px]')
