@@ -1,8 +1,7 @@
-import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { DatePickerBehavior } from '../behaviors/date-picker'
-import { calendarClasses, calendarView } from './calendar'
+import { calendarClasses, calendarView, type CalendarLabels } from './calendar'
 import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof DatePickerBehavior<Msg>>[1]
@@ -29,6 +28,8 @@ export const DatePicker = <Msg, R = never>(
     className,
     direction,
     clearable,
+    clearLabel,
+    calendarLabels,
     trigger,
     captionLayout,
     query,
@@ -40,6 +41,10 @@ export const DatePicker = <Msg, R = never>(
     readonly className?: string
     readonly direction?: 'ltr' | 'rtl' | undefined
     readonly clearable?: boolean
+    /** Accessible name of the clear button; `Clear <label>` by default. */
+    readonly clearLabel?: string
+    /** Accessible names inside the calendar panel, e.g. for another language. */
+    readonly calendarLabels?: CalendarLabels
     readonly captionLayout?: 'label' | 'dropdown' | undefined
     readonly query?: {
       readonly value: string
@@ -92,7 +97,7 @@ export const DatePicker = <Msg, R = never>(
             ? clear(
                 h.button
                   .class(styles.clear)
-                  .attr('aria-label', `Clear ${label}`),
+                  .attr('aria-label', clearLabel ?? `Clear ${label}`),
               ).children('×')
             : undefined,
           popup.portal(h.div)?.children(
@@ -128,7 +133,7 @@ export const DatePicker = <Msg, R = never>(
                   calendarView(
                     h,
                     calendar,
-                    { direction, captionLayout },
+                    { ...calendarLabels, direction, captionLayout },
                     calendarStyles,
                     options.props.calendar,
                   ),

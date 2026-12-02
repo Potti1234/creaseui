@@ -4,7 +4,7 @@ import {
   Calendar as CalendarPrimitive,
   RangeCalendar as RangeCalendarPrimitive,
 } from 'effect/ui/kit'
-import { DateTime, Effect, Schema, Stream } from 'effect'
+import { DateTime, Effect, Option, Schema, Stream } from 'effect'
 
 /** Date-only ISO values keep the public state independent of the host time zone. */
 export const CalendarDate = Schema.String.check(
@@ -62,20 +62,21 @@ const RangeEvents = UiSchema.TaggedEnum({ Picked: PickedRange })
  * request one with `-u-ca-` get `-u-ca-gregory`; Gregorian locales pass
  * through unchanged. Use the Jalali helpers in `./jalali` for a Persian grid.
  */
+/* Intl throws a RangeError for a malformed locale tag; keep the tag as given
+   then, like the browser would fall back for an unknown one. */
+const resolveGregorian = (locale: string | undefined): string | undefined => {
+  const resolved = new Intl.DateTimeFormat(locale).resolvedOptions()
+  return resolved.calendar === 'gregory'
+    ? locale
+    : new Intl.Locale(locale ?? resolved.locale, {
+        calendar: 'gregory',
+      }).toString()
+}
+
 export const gregorianLocale = (
   locale: string | undefined,
-): string | undefined => {
-  try {
-    const resolved = new Intl.DateTimeFormat(locale).resolvedOptions()
-    return resolved.calendar === 'gregory'
-      ? locale
-      : new Intl.Locale(locale ?? resolved.locale, {
-          calendar: 'gregory',
-        }).toString()
-  } catch {
-    return locale
-  }
-}
+): string | undefined =>
+  Option.getOrElse(Option.liftThrowable(resolveGregorian)(locale), () => locale)
 
 const toDate = (date: string): DateTime.Utc =>
   DateTime.makeUnsafe(date + 'T00:00:00Z')

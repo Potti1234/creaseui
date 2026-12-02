@@ -13,6 +13,17 @@ type RangeOptions<Msg> = Parameters<typeof RangeCalendarBehavior<Msg>>[1]
 type CalendarParts = Parameters<CalendarOptions<never>['view']>[0]
 type RangeParts = Parameters<RangeOptions<never>['view']>[0]
 
+export type CalendarLabels = Pick<
+  VisualOptions,
+  | 'weekNumberLabel'
+  | 'previousMonthLabel'
+  | 'nextMonthLabel'
+  | 'previousYearsPageLabel'
+  | 'nextYearsPageLabel'
+  | 'daysHeadingButtonLabel'
+  | 'monthsHeadingButtonLabel'
+>
+
 type VisualOptions = {
   readonly className?: string
   readonly direction?: 'ltr' | 'rtl' | undefined
@@ -101,11 +112,9 @@ export const calendarView = <Msg>(
   }: VisualOptions,
   styles: typeof calendarClasses,
   {
-    min,
-    max,
     disabled,
     locale: requestedLocale,
-  }: Pick<CalendarOptions<Msg>['props'], 'min' | 'max' | 'disabled' | 'locale'>,
+  }: Pick<CalendarOptions<Msg>['props'], 'disabled' | 'locale'>,
 ) => {
   const locale = gregorianLocale(requestedLocale)
   const rtl = direction === 'rtl'
