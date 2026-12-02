@@ -783,16 +783,26 @@ export const behaviors: readonly BehaviorEntry[] = [
     "exports": [
       "Cell",
       "Range",
+      "Model",
+      "init",
       "start",
       "extend",
       "Bounds",
       "bounds",
+      "boundsOf",
       "contains",
       "byCellRange",
       "cellRangeMessage",
       "isMultiCell",
+      "RangeEdge",
+      "rangeEdges",
       "cellsToText",
-      "textToCells"
+      "textToCells",
+      "Options",
+      "KeyInput",
+      "KeyResult",
+      "createCellRange",
+      "selectedBounds"
     ]
   },
   {

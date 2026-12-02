@@ -2142,6 +2142,11 @@ export const dataGrid = <Row>(
                       DataGrid.editingCell(model).row === rowIndex &&
                       DataGrid.editingCell(model).column === column.id
                     const inSelection = selection.contains(rowIndex, column.id)
+                    const isRangeSelected = selection.explicitContains(
+                      rowIndex,
+                      column.id,
+                    )
+                    const rangeEdges = selection.edges(rowIndex, column.id)
                     return h.div(
                       [
                         h.Role('gridcell'),
@@ -2150,6 +2155,17 @@ export const dataGrid = <Row>(
                         h.DataAttribute('column-id', column.id),
                         h.AriaSelected(inSelection || isFocused),
                         h.DataAttribute('focused', String(isFocused)),
+                        ...(isRangeSelected
+                          ? [h.DataAttribute('selected', '')]
+                          : []),
+                        ...(rangeEdges.length > 0
+                          ? [
+                              h.DataAttribute(
+                                'range-edge',
+                                rangeEdges.join(' '),
+                              ),
+                            ]
+                          : []),
                         h.Class(
                           className(
                             st.c153,

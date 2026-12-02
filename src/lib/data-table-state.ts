@@ -4,11 +4,12 @@ import { foldText } from './behaviors/text-match'
    Single open-popover id replaces React's per-component useState. */
 
 import * as Listbox from '@/lib/behaviors/anchored-listbox'
-import { Effect, Option, Schema as S } from 'effect'
+import { Effect, Option, Queue, Schema as S, Stream } from 'effect'
 import type { Update } from 'foldkit'
 import { Command } from 'foldkit'
 import * as Calendar from 'foldkit/calendar'
 import { defineMessageUnion } from 'foldkit/message'
+import * as Mount from 'foldkit/mount'
 
 import { dateToISO } from '@/lib/date-parse'
 import * as DateRangeInput from '@/lib/date-range-input'
@@ -149,6 +150,56 @@ export const Message = defineMessageUnion({
   },
 })
 export type Message = typeof Message.Type
+
+export const RowRangeMountMessage = defineMessageUnion({
+  ShiftClickedRow: { id: S.String, keys: S.Array(S.String) },
+})
+export type RowRangeMountMessage = typeof RowRangeMountMessage.Type
+
+/* Shift state is not exposed by Foldkit's click attributes, so the row-range
+   interaction is a DOM Mount like the data-grid range drag. It only claims
+   Shift+clicks; ordinary clicks still reach the checkbox's own toggle. */
+export const ObserveRowRange = Mount.defineStream('DataTableRowRange', {
+  args: { anchorKey: S.String, visibleKeys: S.String },
+  messages: [RowRangeMountMessage.ShiftClickedRow],
+  execute: ({ element }) =>
+    Stream.callback<RowRangeMountMessage>(queue =>
+      Effect.gen(function* () {
+        yield* Effect.acquireRelease(
+          Effect.sync(() => {
+            if (!(element instanceof HTMLElement)) return undefined
+            const onClick = (event: MouseEvent): void => {
+              if (!event.shiftKey || event.button !== 0) return
+              const target = event.target
+              if (!(target instanceof Element)) return
+              const control = target.closest<HTMLElement>('[data-row-key]')
+              if (control === null || !element.contains(control)) return
+              const id = control.dataset['rowKey']
+              const keys = JSON.parse(control.dataset['rowRangeKeys'] ?? '[]')
+              if (id === undefined || !Array.isArray(keys)) return
+              event.preventDefault()
+              event.stopImmediatePropagation()
+              Queue.offerUnsafe(
+                queue,
+                RowRangeMountMessage.ShiftClickedRow({ id, keys }),
+              )
+            }
+            element.addEventListener('click', onClick, true)
+            return { onClick }
+          }),
+          resource =>
+            Effect.sync(() => {
+              if (resource !== undefined && element instanceof HTMLElement)
+                element.removeEventListener('click', resource.onClick, true)
+            }),
+        )
+        return yield* Effect.never
+      }),
+    ),
+})
+
+export const rowRangeMessage = (message: RowRangeMountMessage): Message =>
+  Message.ToggledRowSelected({ id: message.id, keys: message.keys })
 
 const today = (): Calendar.CalendarDate =>
   Calendar.fromDateInZone(new Date(), 'UTC')
@@ -617,8 +668,16 @@ const updateModel = (model: Model, message: Message): Model => {
       const isSelected = model.selectedRowKeys.includes(id)
       if (message.keys.length > 0) {
         const selected = new Set(model.selectedRowKeys)
-        for (const key of message.keys) selected.add(key)
-        return { ...model, selectedRowKeys: [...selected], anchorKey: id }
+        const isRangeSelected = message.keys.every(key => selected.has(key))
+        const nextSelected = new Set(selected)
+        for (const key of message.keys)
+          if (isRangeSelected) nextSelected.delete(key)
+          else nextSelected.add(key)
+        return {
+          ...model,
+          anchorKey: message.keys.length === 1 ? id : model.anchorKey,
+          selectedRowKeys: [...nextSelected],
+        }
       }
       return {
         ...model,

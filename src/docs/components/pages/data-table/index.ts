@@ -15,7 +15,7 @@ export const dataTablePage = authoredPage({
       'The application owns rows and typed column definitions. DataTable.Model stores interaction state—filter text, sort choice, page size, selected row keys, and hidden column keys—and its pure update is delegated by the parent.',
     apiHref: 'https://foldkit.dev/guide/state',
     composition:
-      'Parent Model\n├── domain rows\n└── DataTable interaction Model\n    ├── filter query\n    ├── sort key + direction\n    ├── page + page size\n    ├── selected row keys\n    └── hidden column keys\nView inputs\n└── typed columns, keys, formatting',
+      'Parent Model\n├── domain rows\n└── DataTable interaction Model\n    ├── filter query\n    ├── sort key + direction\n    ├── page + page size\n    ├── selected row keys + range anchor\n    └── hidden column keys\nView inputs\n└── typed columns, keys, formatting',
     styling:
       'Column definitions own alignment styles and cell formatting. The table keeps an overflow boundary; place it in a width-aware container on narrow screens.',
     accessibility:
@@ -26,6 +26,10 @@ export const dataTablePage = authoredPage({
         'Moves through the filter, sortable headers, and pagination controls.',
       ],
       ['Enter / Space', 'Changes sort direction or activates pagination.'],
+      [
+        'Shift + click',
+        'Selects or deselects the visible row range from the last clicked row.',
+      ],
     ],
     examples: dataTableExamples('tailwind'),
     stylexExamples: dataTableExamples('stylex'),

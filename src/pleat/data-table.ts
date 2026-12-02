@@ -2,6 +2,7 @@ import { Style, When } from '@pleat/core'
 import { reset } from '@/ui/pleat/reset'
 import { Option } from 'effect'
 import type { Html, HtmlBuilder } from 'foldkit/html'
+import * as Mount from 'foldkit/mount'
 import { checkboxControlAttributes } from '@/lib/checkbox'
 
 import {
@@ -9,6 +10,9 @@ import {
   type Message,
   type Model,
   Message as DataTableStateMessages,
+  ObserveRowRange,
+  rowRangeMessage,
+  rangeKeys,
   filterCount,
   pageRows,
   rangeBounds,
@@ -2992,6 +2996,15 @@ const facetedDataTable = <Row, Msg>(
   return h.div(
     [
       h.DataAttribute('slot', 'data-table'),
+      h.OnMount(
+        Mount.mapMessage(
+          ObserveRowRange({
+            anchorKey: model.anchorKey,
+            visibleKeys: JSON.stringify(rows.map(props.rowKey)),
+          }),
+          message => emit(rowRangeMessage(message)),
+        ),
+      ),
       h.Dir(model.direction),
       h.Class(className(fst.c92, props.layoutStyle)),
     ],
@@ -3118,7 +3131,16 @@ const facetedDataTable = <Row, Msg>(
                       ...(withSelection
                         ? [
                             h.td(
-                              [h.Class(className(fst.c104))],
+                              [
+                                h.Class(className(fst.c104)),
+                                h.DataAttribute('row-key', key),
+                                h.DataAttribute(
+                                  'row-range-keys',
+                                  JSON.stringify(
+                                    rangeKeys(model, config, props.rows, key),
+                                  ),
+                                ),
+                              ],
                               [
                                 h.span(
                                   [h.Class(className(fst.cbWrap8))],
