@@ -386,7 +386,8 @@ export const createFileAnalysis = context => {
       fromBuilder = owner.init !== null && isBuilderExpression(owner.init)
     else if (owner?.type === 'AssignmentPattern' && owner.left === pattern)
       fromBuilder = isBuilderExpression(owner.right)
-    else if (pattern.typeAnnotation !== undefined)
+    /* ESLint omits a missing annotation; Oxlint sets it to null. */
+    else if (pattern.typeAnnotation != null)
       fromBuilder = isBuilderTypeNode(pattern.typeAnnotation.typeAnnotation)
     else fromBuilder = typedAsBuilder(pattern)
     if (!fromBuilder) return null

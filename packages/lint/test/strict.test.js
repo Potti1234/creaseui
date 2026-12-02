@@ -137,6 +137,41 @@ test('registered implementation may render raw but stays contract checked; a nea
   assert.deepEqual(ids(wrapper), ['crease/no-raw-controls'])
 })
 
+test('allowElements lets application views compose approved raw elements', () => {
+  const lintWith = (code, options) =>
+    new Linter({ configType: 'flat' }).verify(
+      code,
+      [
+        {
+          files: ['**/*.ts'],
+          languageOptions: { parser: tseslint.parser, sourceType: 'module' },
+          plugins: { crease: plugin },
+          rules: {
+            'crease/no-raw-composition': ['error', options],
+            'crease/no-raw-controls': ['error', options],
+          },
+          settings: { creaseui: strict },
+        },
+      ],
+      { filename: path.join(root, 'src/feature.ts') },
+    )
+  const messages = lintWith(
+    `${HEADER}
+    export const view = <M>({ main, section, h1, p, a, input }: HtmlBuilder<M>): Html =>
+      main([], [section([], [h1([], ['Title']), p([], ['Body']), a([], ['x']), input([], [])])])`,
+    { allowElements: ['main', 'section', 'h1', 'p', 'input'] },
+  )
+  assert.deepEqual(
+    messages.map(message => /`(\w+)`/u.exec(message.message)?.[1]),
+    ['a'],
+  )
+  assert.equal(messages[0].ruleId, 'crease/no-raw-composition')
+  assert.throws(
+    () => lintWith(HEADER, { allowElements: 'div' }),
+    /should be array/u,
+  )
+})
+
 test('styling escapes fail', () => {
   const messages = lint(`${HEADER}
     import './page.css'

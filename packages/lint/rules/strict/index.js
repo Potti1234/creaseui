@@ -51,17 +51,39 @@ const valueSpecifiers = declaration =>
         specifier => specifier.importKind !== 'type',
       )
 
+/* Projects may let application views compose a few semantic elements (for
+   example `main`, `section`, `h1` or `p`) directly. The option only applies
+   where no crease.lock.json record grants raw rendering; a `rawElements`
+   grant stays the exact list for its implementation file. */
+const rawRuleSchema = [
+  {
+    type: 'object',
+    properties: {
+      allowElements: {
+        type: 'array',
+        items: { type: 'string', minLength: 1 },
+        uniqueItems: true,
+      },
+    },
+    additionalProperties: false,
+  },
+]
+
 const rawRule = (rule, category, description) => ({
-  meta: meta(rule, description),
+  meta: { ...meta(rule, description), schema: rawRuleSchema },
   create(context) {
     const strict = strictContextOf(context)
     const record = fileRecord(strict, context.filename)
     const granted = record?.rawRendering === true ? record.rawElements : null
     if (granted === undefined) return {}
+    const allowed =
+      granted === null
+        ? new Set(context.options[0]?.allowElements ?? [])
+        : granted
     const analysis = createFileAnalysis(context)
     const report = (node, tag) => {
       if (tagCategory(tag) !== category) return
-      if (granted?.has(tag)) return
+      if (allowed.has(tag)) return
       const contract = TAG_CONTRACTS.get(tag)
       context.report({
         message:

@@ -140,6 +140,22 @@ Every other classified tag: layout, sections, headings, text, links, lists,
 forms, tables, separators, media, SVG/MathML (adapter contracts) and
 `customElement` constructors.
 
+### `allowElements`
+
+Both raw-element rules accept `{ allowElements: string[] }`. Listed tags may be
+rendered directly in files that `crease.lock.json` does not grant raw
+rendering, for example semantic layout and text elements in application views:
+
+```js
+'crease/no-raw-composition': ['error', {
+  allowElements: ['main', 'section', 'div', 'h1', 'h2', 'p', 'ul', 'li', 'form'],
+}],
+```
+
+The option does not widen a receipt's `rawElements` grant, and custom element
+tags (`el('x-widget')`, `customElement`) stay reported. The option works with
+both the ESLint and the Oxlint preset.
+
 ## no-unapproved-renderer
 
 Headless `@foldkit/ui` views (`view` exports, `Dialog.view`), receipt exports
