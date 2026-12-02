@@ -2,7 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 export type BlockquoteProps<Msg, R = never> = {
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
   readonly cite?: string
 }
 

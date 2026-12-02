@@ -29,9 +29,7 @@ export const Tooltip = <Msg, R = never>(
     ...options
   }: Omit<TooltipOptions<Msg>, 'view' | 'fallback'> & {
     readonly trigger: TooltipTrigger<NoInfer<Msg>, R>
-    readonly content:
-      | View.Input<NoInfer<Msg>, R>
-      | View.Children<NoInfer<Msg>, R>
+    readonly content: View.Input<NoInfer<Msg>, R>
     readonly showArrow?: boolean
     readonly className?: string
   },

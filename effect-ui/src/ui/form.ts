@@ -31,7 +31,7 @@ export type FormProps<Msg, R = never> = {
     HTMLFormElement,
     'form'
   >
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
 
 export const Form = <Msg, R = never>(

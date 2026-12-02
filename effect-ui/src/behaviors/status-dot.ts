@@ -2,7 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 export type StatusDotProps<Msg, R = never> = {
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
   readonly variant: 'success' | 'warning' | 'error' | 'accent' | 'neutral'
   readonly label: string
   readonly pulsing?: boolean

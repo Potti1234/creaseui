@@ -4,7 +4,7 @@ import { Html } from 'effect/ui/html'
 type Slot<Msg, R> = {
   readonly className?: string
   readonly id?: string
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
 type Part =
   | 'root'
@@ -58,7 +58,8 @@ export type CardProps<Msg, R = never> = Omit<Slot<Msg, R>, 'children'> & {
   readonly spacing?: string
   readonly children?:
     | View.Children<Msg, R>
-    | ((parts: ReturnType<typeof CardParts<Msg>>) => View.Children<Msg, R>)
+    | string
+    | ((parts: ReturnType<typeof CardParts<Msg>>) => View.Input<Msg, R>)
 }
 
 export const CardBehavior = <Msg, R = never>(

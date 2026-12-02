@@ -9,7 +9,7 @@ export type AttachmentState =
   | 'done'
 type Slot<Msg, R> = {
   readonly className?: string
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
 type Classes = Partial<
   Record<
@@ -104,7 +104,8 @@ export type AttachmentProps<Msg, R = never> = Appearance &
     readonly key?: string
     readonly children:
       | View.Children<Msg, R>
-      | ((attachment: ReturnType<typeof parts<Msg>>) => View.Children<Msg, R>)
+      | string
+      | ((attachment: ReturnType<typeof parts<Msg>>) => View.Input<Msg, R>)
   }
 
 export const AttachmentBehavior = <Msg, R = never>(

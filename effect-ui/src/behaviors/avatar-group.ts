@@ -75,7 +75,7 @@ export type AvatarGroupOverflowProps<Msg, R = never> = {
   readonly shape?: AvatarShape
   readonly ariaLabel?: string
   readonly onPress?: Msg
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
   readonly className?: string
 }
 

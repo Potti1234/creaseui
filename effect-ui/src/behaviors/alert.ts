@@ -11,7 +11,7 @@ export type AlertProps<Msg, R = never> = {
   readonly title?: View.Input<Msg, R>
   readonly description?: View.Input<Msg, R>
   readonly icon?: View.Input<Msg, R>
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
   readonly variant?: 'default' | 'destructive'
   readonly severity?: AlertSeverity
   readonly announcement: AlertAnnouncement

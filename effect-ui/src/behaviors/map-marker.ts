@@ -9,7 +9,7 @@ export type MapMarkerProps<Msg, R = never> = {
   readonly draggable?: boolean
   readonly onPress?: Msg
   readonly className?: string
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
 type Classes = Partial<
   Record<'marker' | 'markerContent' | 'label' | 'tooltip', string>
@@ -53,7 +53,7 @@ export const MapMarkerBehavior = <Msg, R = never>(
 }
 
 export type MapMarkerPartProps<Msg, R = never> = {
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
   readonly className?: string
 }
 

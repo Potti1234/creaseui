@@ -5,7 +5,7 @@ export type CodeProps<Msg, R = never> = {
   readonly color?: 'primary' | 'secondary' | 'inherit'
   readonly size?: 'inherit'
   readonly className?: string
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
 
 export const CodeBehavior = <Msg, R = never>(

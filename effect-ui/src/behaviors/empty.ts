@@ -13,7 +13,7 @@ export type EmptyProps<Msg, R = never> = {
   readonly description?: View.Input<Msg, R>
   readonly media?: View.Input<Msg, R>
   readonly mediaVariant?: 'default' | 'icon'
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
   readonly footer?: View.Input<Msg, R>
   readonly className?: string
 }

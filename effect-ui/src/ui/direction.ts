@@ -13,7 +13,7 @@ export const Direction = <Msg, R = never>(
   }: {
     readonly direction: DirectionValue
     readonly key?: string
-    readonly children?: View.Children<NoInfer<Msg>, R>
+    readonly children?: View.Input<NoInfer<Msg>, R>
     readonly className?: string
   },
 ) =>

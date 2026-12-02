@@ -9,7 +9,7 @@ import {
 type AnchorOptions<Msg> = Parameters<typeof HoverCardBehavior<Msg>>[1]
 type ButtonOptions<Msg> = Parameters<typeof HoverCardButtonBehavior<Msg>>[1]
 type Shared<Msg, R> = {
-  readonly content: View.Input<Msg, R> | View.Children<Msg, R>
+  readonly content: View.Input<Msg, R>
   readonly delay?: number
   readonly closeDelay?: number
   readonly className?: string

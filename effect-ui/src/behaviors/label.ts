@@ -2,7 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 export type LabelProps<Msg, R = never> = {
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
   readonly for?: string
   readonly id?: string
   readonly required?: boolean

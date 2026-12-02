@@ -23,7 +23,7 @@ export type HeadingProps<Msg, R = never> = Omit<
   readonly type?: HeadingType
   readonly id?: string
   readonly className?: string
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
 
 export const HeadingBehavior = <Msg, R = never>(

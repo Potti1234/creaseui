@@ -25,8 +25,8 @@ export type BannerProps<Msg, R = never> = Omit<
   readonly dismissible?: boolean
   readonly dismissLabel?: string
   readonly collapsible?: boolean
-  readonly endContent?: View.Children<Msg, R>
-  readonly children?: View.Children<Msg, R>
+  readonly endContent?: View.Input<Msg, R>
+  readonly children?: View.Input<Msg, R>
   readonly container?: 'card' | 'section'
   readonly elevation?: 'none' | 'low' | 'med' | 'high'
   readonly className?: string

@@ -27,7 +27,7 @@ type StackElementProps<Msg, R> = {
   readonly as?: LayoutElement
   readonly isScrollable?: boolean
   readonly className?: string
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
 
 export type StackProps<Msg, R = never> = StackElementProps<Msg, R> &

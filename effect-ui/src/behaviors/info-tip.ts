@@ -9,7 +9,7 @@ export type InfoTipProps<Msg, R = never> = Omit<
   Options<Msg>,
   'view' | 'fallback'
 > & {
-  readonly content: View.Input<Msg, R> | View.Children<Msg, R>
+  readonly content: View.Input<Msg, R>
   readonly label?: string
   readonly size?: 'xsm' | 'sm' | 'md' | 'lg'
   readonly className?: string

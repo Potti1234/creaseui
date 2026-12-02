@@ -51,7 +51,7 @@ const parts = <Msg>(h: Html.H<Msg>, styles: Classes) => ({
     control
       .class(styles.button, control.elementAttrs.class)
       .attrs({ 'data-slot': 'input-group-button', 'data-size': size }),
-  text: <R = never>(children: View.Children<NoInfer<Msg>, R>) =>
+  text: <R = never>(children: View.Input<NoInfer<Msg>, R>) =>
     h.span
       .class(styles.text)
       .attr('data-slot', 'input-group-text')

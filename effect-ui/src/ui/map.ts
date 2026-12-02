@@ -34,7 +34,7 @@ export type MapProps<Msg, R = never> = MapConfig & {
   readonly key?: string
   readonly ariaLabel: string
   readonly toMessage: (message: MapMessage) => Msg
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
   readonly className?: string
 }
 

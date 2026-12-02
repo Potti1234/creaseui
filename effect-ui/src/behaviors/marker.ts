@@ -4,7 +4,7 @@ import type { Html } from 'effect/ui/html'
 export type MarkerPurpose = 'annotation' | 'status' | 'decorative'
 type Classes = Partial<Record<'root' | 'icon' | 'content' | 'line', string>>
 export type MarkerProps<Msg, R = never> = {
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
   readonly icon?: View.Input<Msg, R>
   readonly purpose?: MarkerPurpose
   readonly variant?: 'default' | 'separator' | 'border'

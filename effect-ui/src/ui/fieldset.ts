@@ -25,9 +25,7 @@ export const Fieldset = <Msg, R = never>(
     readonly id: string
     readonly legend: View.Input<NoInfer<Msg>, R>
     readonly description?: View.Input<NoInfer<Msg>, R>
-    readonly content:
-      | View.Input<NoInfer<Msg>, R>
-      | View.Children<NoInfer<Msg>, R>
+    readonly content: View.Input<NoInfer<Msg>, R>
     readonly className?: string
   },
   styles: typeof tailwind = tailwind,

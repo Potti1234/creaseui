@@ -75,7 +75,7 @@ export type PaginationRecipeProps<Msg> = PaginationRangeConfig &
 type Classes = Partial<Record<'root' | 'content' | 'link' | 'ellipsis', string>>
 
 type Slot<Msg, R> = {
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
   readonly className?: string
 }
 
@@ -107,7 +107,7 @@ export const PaginationBehavior = <Msg, R = never>(
   const link = (
     target: number,
     label: string,
-    children: View.Children<Msg, R>,
+    children: View.Input<Msg, R>,
     relation?: 'prev' | 'next',
   ) => {
     const disabled = target < 1 || target > totalPages

@@ -36,7 +36,7 @@ export const DateTimeInputBehavior = <Msg, R = never>(
     readonly disabled?: boolean | undefined
     readonly className?: string | undefined
     readonly labelClass?: string | undefined
-    readonly children: View.Children<NoInfer<Msg>, R>
+    readonly children: View.Input<NoInfer<Msg>, R>
   },
 ) =>
   h.div

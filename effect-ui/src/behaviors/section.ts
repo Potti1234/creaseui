@@ -23,7 +23,7 @@ export type SectionProps<Msg, R = never> = LayoutPadding &
     readonly variant?: SectionVariant
     readonly dividers?: readonly SectionDivider[]
     readonly className?: string
-    readonly children?: View.Children<Msg, R>
+    readonly children?: View.Input<Msg, R>
   }
 
 export const SectionBehavior = <Msg, R = never>(

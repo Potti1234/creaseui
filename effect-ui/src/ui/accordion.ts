@@ -22,7 +22,7 @@ const tailwind = {
 
 export type AccordionContent<Msg, R = never> = AccordionItemProps & {
   readonly trigger: View.Input<Msg, R>
-  readonly content: View.Input<Msg, R> | View.Children<Msg, R>
+  readonly content: View.Input<Msg, R>
 }
 
 export const Accordion = <Msg, R = never>(

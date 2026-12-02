@@ -5,7 +5,7 @@ type Orientation = 'horizontal' | 'vertical'
 type Classes = Partial<Record<'root' | 'separator' | 'text', string>>
 type Slot<Msg, R> = {
   readonly className?: string
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
 
 const parts = <Msg>(
@@ -37,7 +37,8 @@ export type ButtonGroupProps<Msg, R = never> = Omit<
   readonly ariaLabel?: string
   readonly children?:
     | View.Children<Msg, R>
-    | ((group: ReturnType<typeof parts<Msg>>) => View.Children<Msg, R>)
+    | string
+    | ((group: ReturnType<typeof parts<Msg>>) => View.Input<Msg, R>)
 }
 
 export const ButtonGroupBehavior = <Msg, R = never>(

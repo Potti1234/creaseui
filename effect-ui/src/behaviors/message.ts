@@ -2,7 +2,7 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 type Slot<Msg, R> = {
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
   readonly className?: string
 }
 type Classes = Partial<
@@ -50,7 +50,8 @@ export type MessageProps<Msg, R = never> = Omit<Slot<Msg, R>, 'children'> & {
   readonly announcement?: 'none' | 'status'
   readonly children?:
     | View.Children<Msg, R>
-    | ((message: ReturnType<typeof parts<Msg>>) => View.Children<Msg, R>)
+    | string
+    | ((message: ReturnType<typeof parts<Msg>>) => View.Input<Msg, R>)
 }
 
 export const MessageBehavior = <Msg, R = never>(

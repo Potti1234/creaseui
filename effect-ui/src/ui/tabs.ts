@@ -18,7 +18,7 @@ export type TabContent<Msg, R = never> = TabsTab & {
   readonly label: View.Input<Msg, R>
   readonly icon?: View.Input<Msg, R>
   readonly isLabelHidden?: boolean
-  readonly content: View.Input<Msg, R> | View.Children<Msg, R>
+  readonly content: View.Input<Msg, R>
 }
 
 export const Tabs = <Msg, R = never>(

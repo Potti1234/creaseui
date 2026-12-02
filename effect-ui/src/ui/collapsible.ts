@@ -22,9 +22,7 @@ export const Collapsible = <Msg, R = never>(
     ...options
   }: Omit<Options<Msg>, 'view' | 'fallback'> & {
     readonly trigger: ButtonElement<NoInfer<Msg>, R>
-    readonly content:
-      | View.Input<NoInfer<Msg>, R>
-      | View.Children<NoInfer<Msg>, R>
+    readonly content: View.Input<NoInfer<Msg>, R>
     readonly id?: string
     readonly className?: string
     readonly contentClass?: string

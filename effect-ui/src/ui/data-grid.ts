@@ -239,11 +239,7 @@ export const DataGrid = <Row, Msg, R = never>(
       .key(value)
       .attrs({ value, selected: selected ? '' : undefined })
       .children(label)
-  const popover = (
-    key: string,
-    label: string,
-    content: View.Children<Msg, R>,
-  ) =>
+  const popover = (key: string, label: string, content: View.Input<Msg, R>) =>
     PopoverBehavior(h, {
       key: `${id}-${key}`,
       props: { side: 'bottom', align: 'start', sideOffset: 4 },

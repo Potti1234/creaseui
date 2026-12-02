@@ -2,7 +2,7 @@ import type { View } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
 export type ItemSlot<Msg, R> = {
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
   readonly className?: string
 }
 
@@ -16,7 +16,8 @@ export type ItemProps<Msg, R = never> = Omit<ItemSlot<Msg, R>, 'children'> & {
   readonly rel?: string
   readonly children?:
     | View.Children<Msg, R>
-    | ((parts: ReturnType<typeof itemParts<Msg>>) => View.Children<Msg, R>)
+    | string
+    | ((parts: ReturnType<typeof itemParts<Msg>>) => View.Input<Msg, R>)
 }
 type Classes = Partial<
   Record<
@@ -118,7 +119,7 @@ export type ItemGroupProps<Msg, R = never> = {
   readonly label?: string
   readonly entries: readonly {
     readonly key: string
-    readonly children: View.Children<Msg, R>
+    readonly children: View.Input<Msg, R>
     readonly separatorBefore?: boolean
   }[]
 }

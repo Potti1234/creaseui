@@ -3,7 +3,7 @@ import type { Html } from 'effect/ui/html'
 
 export type AspectRatioProps<Msg, R = never> = {
   readonly ratio: number
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
 
 export const AspectRatioBehavior = <Msg, R = never>(

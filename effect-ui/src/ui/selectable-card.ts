@@ -32,7 +32,7 @@ export type SelectableCardProps<Msg, R = never> = Omit<
   'view' | 'fallback'
 > & {
   readonly label: string
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
   readonly padding?: number
   readonly variant?: keyof typeof colors
   readonly elevation?: keyof typeof shadows

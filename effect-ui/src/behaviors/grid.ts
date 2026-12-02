@@ -22,7 +22,7 @@ export type GridColumns =
 type GridElementProps<Msg, R> = {
   readonly as?: Exclude<LayoutElement, 'span'>
   readonly className?: string
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
 type GridAlignment = 'start' | 'center' | 'end' | 'stretch'
 

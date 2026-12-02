@@ -35,7 +35,7 @@ export const ScrollArea = <Msg, R = never>(
     readonly tabIndex?: number
     readonly keepScrollbarsMounted?: boolean
     readonly className?: string
-    readonly children?: View.Children<NoInfer<Msg>, R>
+    readonly children?: View.Input<NoInfer<Msg>, R>
   },
   styles: typeof tailwind = tailwind,
 ) =>

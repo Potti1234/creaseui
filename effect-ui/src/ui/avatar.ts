@@ -26,8 +26,8 @@ export const Avatar = <Msg, R = never>(
     ...options
   }: Omit<Options<Msg>, 'view' | 'fallback'> & {
     readonly alt: string
-    readonly fallbackContent: View.Children<NoInfer<Msg>, R>
-    readonly badge?: View.Children<NoInfer<Msg>, R>
+    readonly fallbackContent: View.Input<NoInfer<Msg>, R>
+    readonly badge?: View.Input<NoInfer<Msg>, R>
     readonly size?: 'default' | 'sm' | 'lg'
     readonly tone?: 'muted' | 'accent'
     readonly className?: string

@@ -107,7 +107,7 @@ export type TextProps<Msg, R = never> = TextFormat & {
   readonly size?: TextSize
   readonly htmlFor?: string
   readonly className?: string
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
 
 export const textFormatting = ({

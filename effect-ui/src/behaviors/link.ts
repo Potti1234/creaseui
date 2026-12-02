@@ -25,7 +25,7 @@ export type LinkProps<Msg, R = never> = Pick<
   TextProps<Msg, R>,
   'type' | 'size' | 'color' | 'weight' | 'display' | 'maxLines'
 > & {
-  readonly children: View.Children<Msg, R>
+  readonly children: View.Input<Msg, R>
   readonly href?: string
   readonly label?: string
   readonly variant?: 'default' | 'underlined'

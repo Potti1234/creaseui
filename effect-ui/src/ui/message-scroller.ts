@@ -17,7 +17,7 @@ export type MessageScrollerProps<Msg, R = never> = Omit<
   readonly endLabel?: string
   readonly newContentLabel?: string
   readonly live?: 'off' | 'polite'
-  readonly children: View.Children<Msg, R>
+  readonly children: View.Input<Msg, R>
   readonly height?: string
   readonly maxHeight?: string
   readonly dense?: boolean

@@ -25,7 +25,7 @@ export type StatProps<Msg, R = never> = {
   readonly delta?: StatDelta
   readonly size?: 'sm' | 'md' | 'lg'
   readonly description?: string
-  readonly media?: View.Children<Msg, R>
+  readonly media?: View.Input<Msg, R>
   readonly className?: string
 }
 

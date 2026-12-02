@@ -12,7 +12,7 @@ export type CenterProps<Msg, R = never> = LayoutPadding &
   LayoutSize & {
     readonly axis?: 'both' | 'horizontal' | 'vertical'
     readonly isInline?: boolean
-    readonly children?: View.Children<Msg, R>
+    readonly children?: View.Input<Msg, R>
   }
 
 export const CenterBehavior = <Msg, R = never>(

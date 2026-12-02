@@ -7,7 +7,7 @@ export type MapPopupProps<Msg, R = never> = {
   readonly longitude: number
   readonly latitude: number
   readonly ariaLabel: string
-  readonly children: View.Children<Msg, R>
+  readonly children: View.Input<Msg, R>
   readonly onClose?: Msg
   readonly language?: string
   readonly translations?: Partial<MapTranslations>

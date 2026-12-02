@@ -31,7 +31,7 @@ export const ToggleGroup = <Msg, R = never>(
   }: Omit<Options<Msg>, 'view' | 'fallback'> & {
     readonly ariaLabel: string
     readonly renderItem: (value: string) => {
-      readonly children: View.Children<NoInfer<Msg>, R>
+      readonly children: View.Input<NoInfer<Msg>, R>
       readonly ariaLabel?: string
       readonly className?: string
     }

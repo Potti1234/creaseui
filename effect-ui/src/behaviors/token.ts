@@ -59,7 +59,7 @@ type Classes = Partial<Record<'root' | 'action' | 'label' | 'remove', string>>
 export type TokenProps<Msg, R = never> = {
   readonly label: string
   readonly icon?: View.Input<Msg, R>
-  readonly endContent?: View.Children<Msg, R>
+  readonly endContent?: View.Input<Msg, R>
   readonly color?: TokenColor
   readonly size?: keyof typeof heights
   readonly hideLabel?: boolean

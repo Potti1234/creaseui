@@ -60,7 +60,7 @@ export type DataTableProps<Row, Msg, R = never> = Omit<
     readonly searchPlaceholder?: string
     readonly searchAriaLabel?: string
     readonly pageSizeOptions?: readonly number[]
-    readonly toolbarContent?: View.Children<Msg, R>
+    readonly toolbarContent?: View.Input<Msg, R>
     readonly actionBar?: (selection: readonly string[]) => View.Input<Msg, R>
     readonly rowMenu?: boolean
     readonly valueMenu?: Readonly<{
@@ -227,7 +227,7 @@ export const DataTable = <Row, Msg, R = never>(
     key: string,
     label: string,
     title: string,
-    content: View.Children<Msg, R>,
+    content: View.Input<Msg, R>,
     triggerClass?: string,
   ) =>
     PopoverBehavior(h, {

@@ -3,7 +3,7 @@ import { Html } from 'effect/ui/html'
 
 type Slot<Msg, R> = {
   readonly className?: string
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
 type Part =
   | 'container'
@@ -77,7 +77,8 @@ export type TableProps<Msg, R = never> = Omit<Slot<Msg, R>, 'children'> & {
   readonly ariaLabel?: string
   readonly children?:
     | View.Children<Msg, R>
-    | ((parts: ReturnType<typeof TableParts<Msg>>) => View.Children<Msg, R>)
+    | string
+    | ((parts: ReturnType<typeof TableParts<Msg>>) => View.Input<Msg, R>)
 }
 
 export const TableBehavior = <Msg, R = never>(

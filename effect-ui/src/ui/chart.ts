@@ -146,7 +146,7 @@ export const ChartContainer = <Msg, R = never>(
     ariaLabel = 'Chart',
   }: Styled & {
     readonly config: ChartConfig<NoInfer<Msg>, R>
-    readonly children: View.Children<NoInfer<Msg>, R>
+    readonly children: View.Input<NoInfer<Msg>, R>
     readonly ariaLabel?: string
   },
   styles: ChartClasses = chartClasses,

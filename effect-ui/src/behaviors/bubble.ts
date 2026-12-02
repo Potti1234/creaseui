@@ -7,7 +7,7 @@ type Classes = Partial<
 type Align = 'start' | 'end'
 type Slot<Msg, R> = {
   readonly className?: string
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
 
 export type BubbleVariant =
@@ -22,7 +22,7 @@ export type BubbleProps<Msg, R = never> = Slot<Msg, R> & {
   readonly align?: Align
   readonly variant?: BubbleVariant
   readonly onPress?: Msg
-  readonly reactions?: View.Children<Msg, R>
+  readonly reactions?: View.Input<Msg, R>
   readonly reactionLabel?: string
   readonly reactionSide?: 'top' | 'bottom'
   readonly reactionAlign?: Align

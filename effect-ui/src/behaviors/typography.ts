@@ -20,7 +20,7 @@ export type TypographyProps<Msg, R = never> = {
   readonly variant?: TypographyVariant
   readonly className?: string
   readonly id?: string
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
 
 export const TypographyBehavior = <Msg, R = never>(
