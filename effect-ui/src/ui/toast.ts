@@ -21,7 +21,7 @@ export type ToastProps<Msg, R = never> = Omit<
   Options<Msg>,
   'view' | 'fallback'
 > & {
-  readonly children: View.Children<Msg, R>
+  readonly children: View.Input<Msg, R>
   readonly position?: ToastPosition
   readonly regionLabel?: string
   readonly closeLabel?: string
@@ -39,12 +39,21 @@ export type ToastProps<Msg, R = never> = Omit<
   ) => { readonly label: string; readonly onClick: Msg } | undefined
 }
 
-const icons: Readonly<Partial<Record<string, IconName>>> = {
-  success: 'circle-check',
-  error: 'circle-alert',
-  warning: 'triangle-alert',
-  info: 'info',
-  loading: 'loader-circle',
+const iconFor = (type: string | undefined): IconName | undefined => {
+  switch (type) {
+    case 'success':
+      return 'circle-check'
+    case 'error':
+      return 'circle-alert'
+    case 'warning':
+      return 'triangle-alert'
+    case 'info':
+      return 'info'
+    case 'loading':
+      return 'loader-circle'
+    default:
+      return undefined
+  }
 }
 
 const tailwind = {
@@ -107,7 +116,7 @@ export const Toast = <Msg, R = never>(
           )
           .children(
             stack.toasts.map(toast => {
-              const glyph = icons[toast.type ?? '']
+              const glyph = iconFor(toast.type)
               const shortcut = action?.(toast)
               return stack
                 .root({

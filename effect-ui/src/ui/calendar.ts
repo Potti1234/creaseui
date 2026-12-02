@@ -13,6 +13,8 @@ type VisualOptions = {
   readonly direction?: 'ltr' | 'rtl' | undefined
   readonly captionLayout?: 'label' | 'dropdown' | undefined
   readonly weekNumbers?: boolean
+  /** Accessible name of the week-number column. */
+  readonly weekNumberLabel?: string
   readonly previousMonthLabel?: string
   readonly nextMonthLabel?: string
   readonly previousYearsPageLabel?: string
@@ -76,6 +78,7 @@ export const calendarView = <Msg>(
     direction,
     captionLayout,
     weekNumbers,
+    weekNumberLabel = 'Week number',
     previousMonthLabel,
     nextMonthLabel,
     previousYearsPageLabel,
@@ -304,7 +307,7 @@ export const calendarView = <Msg>(
           weekNumbers
             ? h.th
                 .class(styles.weekday)
-                .attrs({ scope: 'col', 'aria-label': 'Week number' })
+                .attrs({ scope: 'col', 'aria-label': weekNumberLabel })
                 .children('Wk')
             : undefined,
           calendar.weekdays.map(({ short }, index) =>

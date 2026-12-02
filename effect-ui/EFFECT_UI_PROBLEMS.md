@@ -87,3 +87,119 @@ Effect `Combobox` owns popup/draft state but exposes only plain item labels. It 
 - Blocks now reproduces the Foldkit catalog row shell, initial rendered content, exact scroll geometry, category filtering, block metadata, iframe dimensions, `/blocks/sidebar` and `/blocks-stylex` aliases, and full-screen preview routes closely. The StyleX table playground route now reproduces the original initial page geometry and generated StyleX stylesheet. These pages remain serialized migrations. Blocks Code/Preview toggles, source-file tabs, copy-to-clipboard actions, copied-state feedback, reset timing, and desktop sidebar collapse/reopen controls, mobile sidebar open/close dialogs, sidebar documentation-version menus, and sidebar collapsible section state, checkout delivery-method totals, dashboard table row selection, dashboard table pagination, inbox mail filtering, and inbox thread selection, and card-grid filtering/search, and kanban keyboard column reordering, and checkout field state, and tablecn/tablecn-grid RTL switching now reproduce the tested Foldkit behavior for the serialized Tailwind sources; deeper preview-application behavior and the table playground's editing/control behavior remain unported. The source panel displays the Foldkit block files with the Effect UI Code Block component. File selection and clipboard copy use the same source text.
 - Create now reproduces the Foldkit initial rendered content and exact desktop scroll geometry. Its Board/Blocks/Type/Palette canvas tabs, Auto/Light/Dark preview scheme, and Tokens/Themes/Color/Shape/Type/Motion panel tabs switch between exact serialized Foldkit states. Theme presets, style/icon-library selection, shape/hover/menu/easing options, picker popovers, shuffle, reset, registry JSON copying, preset-code/URL application, token scheme switching, token color overrides/reset, and color hex/canvas/hue editing now use the shared Foldkit preset encoding, color conversion, and CSS generation logic. Create preview inputs/selects/textareas, toggle groups, switches/checkboxes, FAQ tabs/accordion state, roller-shade presets, Kitchen scene lighting, receiving-method radios, slider keyboard/pointer controls, account/transaction menus, transfer/currency selects, color-format conversion/input parsing, payment-calendar selection/month navigation, and color-picker canvas/hue pointer dragging now reproduce the tested Foldkit interactions exactly or within one pixel. Color-picker thumb-position animation, remaining local popovers, and broader stateful canvas/content behavior remain unported. Static SVG snapshots can also freeze colors that were resolved at scrape time.
 - Getting Started, Theming, Lint, and the behavior documentation now closely reproduce the Foldkit initial rendered content and text. Their interactive live examples remain static snapshots; Agent and History behaviors are still not implemented in Effect UI.
+
+## Findings from the Buchungssystem consumer (December 2026)
+
+These came up while using the registry in an application. Each entry says
+whether it was fixed here and why.
+
+- **Card parts only accepted arrays (fixed).** `title`, `description`,
+  `header`, `action`, `content` and `footer` took `View.Children`, so
+  `title({ children: ['Text'] })` was required. Slot-like options across the
+  port (part `children`, `content`, `media`, `badge`, `endContent` and
+  similar) now take `View.Input`, which also accepts a single string, builder
+  or node. Arrays still work. Roots that also accept a parts function (Card,
+  Table, Item, Message, Attachment, ButtonGroup) take an array, a string or
+  the function: an element builder root such as `h.hr` is callable at
+  runtime, so a bare builder cannot be told apart from a parts function.
+  Components that inspect their children (AvatarGroup, Indicator,
+  CircularProgress, ChatReasoning) keep `View.Children`.
+- **`View.Children<Msg, R = any>` (no change needed in CreaseUI).** Every
+  CreaseUI signature already passes an explicit `R`, a type parameter that
+  defaults to `never`, so a plain child adds no requirement and a child that
+  needs a service still surfaces it. `test/consumer-findings.test.ts` pins
+  both. The `any` default itself is Effect UI's documented choice for
+  generic constraints; application helpers should write
+  `View.Children<Msg, never>` or use a generic `C extends View.Children<Msg>`.
+- **Input `aria-invalid` typing (already fixed).** The `@effect/ui` port
+  passed `element.elementAttrs['aria-invalid']` (a `string`) back into
+  `attrs`, which `effect/ui` types as `AriaBoolean | 'grammar' | 'spelling'`.
+  The monorepo migration replaced it with a conditional
+  `{ 'aria-invalid': 'true' }`, so the element's own value stays untouched
+  without a cast. A regression test covers invalid, preserved and absent
+  values. Applications that copied the old file can drop their cast.
+- **Button children and accessible name (added).** `Button` accepts
+  `children` and `ariaLabel`, as the consumer's copy did, so icon-only
+  buttons no longer need `element: h.button.attr('aria-label', …)`.
+  Chaining `.children()` on the result keeps working. The consumer's other
+  edits (a simplified Checkbox, Fieldset, Link with a `navigation` variant,
+  NativeSelect with an `options` list, Input `attrs`/`onBlur`/`onChange`)
+  are project-specific API reshapes and were not ported.
+- **Hard-coded English accessible names (partly fixed).** Dialog now takes
+  `closeLabel`, Lightbox `closeLabel`, NumberInput `clearLabel`, Combobox
+  `triggerLabel`, TransferList `clearSearchLabel` and Calendar
+  `weekNumberLabel`, all defaulting to the previous English text. Still
+  fixed in English: ColorPicker (`Saturation and brightness`,
+  `Pick color from screen`, `Color format`, `Color value`, `Color presets`),
+  DataGrid (`Toggle direction`, `Search grid`, `Row selection`) and
+  DataTable (`Add sort column`, `Select rows`, `Actions`, `Rows per page`).
+  Those need a `labels` option each.
+- **Missing registry dependencies (fixed).** `effect-dropdown-menu` and
+  `effect-data-grid` import `./icon` without depending on `effect-icon`, and
+  `effect-date-range-input` imports `../behaviors/icon` without
+  `effect-icon-behavior`. A fresh `shadcn add` failed with “Cannot find
+  module './icon'”. `test/registry-dependencies.test.ts` now checks that every
+  relative import of a registry file is shipped by the item or one of its
+  transitive `registryDependencies`, and that each dependency exists.
+- **Dialogs inside a Sidebar inset are treated as nested (upstream, not
+  fixed).** `SidebarBehavior` composes the kit `Drawer` for its mobile panel
+  with `p.child(Drawer, …)`, and headless children wrap the owner's whole
+  view, so the inset and every page dialog render inside the drawer's
+  internal `Dialog`. The kit `Dialog` decides nesting with
+  `reads: { parent: { owner: 'self' } }`: any Dialog instance above it in the
+  component tree, open or closed, inside its popup or not. A page dialog
+  therefore gets `data-nested`, loses its backdrop (`bg-black/50`) and joins
+  the drawer's stack, although the Dialog documentation says only a dialog
+  “drawn inside another one's popup” is nested. A CreaseUI-only fix would
+  have to wrap the inset in the Drawer only on mobile, which changes the
+  component path of every page child at the breakpoint (and on first mount
+  on phones) and remounts the page. Until Effect UI limits nesting to the
+  parent's popup, or to an open parent, pass `props: { nested: false }` to
+  dialogs and alert dialogs rendered in the inset.
+  `node effect-ui/repros/dialog-inside-closed-drawer.mjs` reproduces it with
+  the kit alone: a closed `Drawer` whose view draws an open `Dialog` beside
+  the (undrawn) popup prints `data-nested=true, backdrop=false`; with
+  `--no-drawer` or `--not-nested` it prints `data-nested=false,
+backdrop=true`.
+- **`crease-theme` installs `@fontsource-variable/inter` (kept, by design).**
+  The theme sets `--font-sans` to `'Inter Variable', 'Inter', ui-sans-serif,
+system-ui, sans-serif` and imports the font so every renderer matches the
+  reference design. Removing the import would silently change the typeface
+  for anyone who re-adds the theme. A separate font item would still be
+  pulled in through the theme's dependency, and an Inter-free copy of the
+  theme would duplicate every token. `crease-theme` is also shared with the
+  Foldkit, StyleX and Pleat registries. A project that wants the system font
+  can delete the `@import '@fontsource-variable/inter'` line and the package
+  after installing; the font stack then falls back to `system-ui`.
+- **Conditional empty-object spread in Textarea (kept, deliberate).** A
+  strict lint reports `...(invalid === undefined ? {} : { 'aria-invalid': … })`.
+  The suggested `'aria-invalid': invalid === undefined ? undefined : …` is not
+  equivalent: `attrs` removes an attribute set to `undefined`, so it would
+  erase the `aria-invalid` that a Field `control` part already put on the
+  element. Reading the element's value back instead reintroduces the
+  `string` typing problem described for Input. The spread now carries a
+  comment; the other `? {} : {…}` spreads in the port exist for
+  `exactOptionalPropertyTypes` and stay as well.
+- **Unused `type Side` in Sidebar and the widened Toast icon map (fixed).**
+  The unused alias is gone, and Toast maps its types to icons with an
+  exhaustive `iconFor` switch, as the consumer did, instead of a
+  `Partial<Record<string, IconName>>` lookup.
+- **`className` does not override conflicting built-in classes
+  (documented).** The Effect views join classes with `Html.classNames`, not
+  tailwind-merge, so a consumer `max-w-2xl` on a Dialog popup or `text-end` on
+  a table head can lose to `max-w-lg` or `text-start` depending on CSS order.
+  The Foldkit views use `cn` (clsx plus tailwind-merge), but adopting it here
+  touches every styled Effect view and would also run on the StyleX and Pleat
+  class names that share the `styles` argument. The README now documents the
+  convention: use Tailwind's important modifier (`max-w-2xl!`) or replace the
+  class through `styles`.
+- **Popups inherit text styles from where they are drawn (fixed).** Dialog,
+  Alert Dialog, Drawer (and Sheet, which uses it) and Popover render their
+  portal in place, in the browser's top layer, so a dialog opened from a
+  table cell inherited `text-align: end` and `white-space: nowrap`. Their
+  popups now set `text-start font-normal whitespace-normal`. The kit shows
+  the portal as a manual popover in the top layer by design and never moves
+  it in the DOM, so CSS inheritance from the drawing position remains.
+- **Out of scope here:** creaseui.com serving HTML for `/.registry/*.json`
+  (deployment) and the move to the Effect monorepo (done in the previous
+  commits).

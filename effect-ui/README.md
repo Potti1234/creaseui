@@ -85,6 +85,22 @@ Wrap notification senders in Toast and use `$.send(ToastBehavior, message)` from
 
 The ten map registry items use the existing MapLibre styles, localization, layers, and overlays. The map mounts its worker and stylesheet on demand. It emits viewport, feature, and marker events through `toMessage` and releases the MapLibre instance when removed. The worker URL import uses Vite's `?worker&url` convention.
 
+## Overriding classes
+
+The Tailwind views join their own classes and your `className` without
+tailwind-merge. When `className` sets the same property as a built-in class,
+for example `max-w-2xl` on a Dialog popup (`max-w-lg`) or `text-end` on a
+table head (`text-start`), the winner depends on the order of the generated
+CSS, not on the order of the classes. Use Tailwind's important modifier for
+such overrides (`max-w-2xl!`, `text-end!`), or pass a replacement through the
+component's `styles` argument. Classes that add properties the component does
+not set, such as margins and grid placement, need no modifier.
+
+Dialog, Alert Dialog, Drawer and Popover popups are drawn where they are
+rendered in the DOM, so they reset text alignment, white space and font
+weight that a table cell or heading would otherwise pass on. A popup that
+should inherit them can set them again through `className`.
+
 ## Upstream reproduction
 
 The [upstream findings](UPSTREAM.md) include the published issue, tested fix, snapshot SHAs, and standalone reproduction. The [contribution workflow](CONTRIBUTING.md) records how to report a finding and share the corresponding fix with Effect UI.

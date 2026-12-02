@@ -20,6 +20,7 @@ export type TransferListProps<Msg, R = never> = Omit<
   readonly selectedLabel?: string
   readonly availableLabel?: string
   readonly searchLabel?: string
+  readonly clearSearchLabel?: string
   readonly searchPlaceholder?: string
   readonly showSelectAll?: boolean
   readonly showClear?: boolean
@@ -69,6 +70,7 @@ export const TransferList = <Msg, R = never>(
     selectedLabel = 'Selected',
     availableLabel = 'Available',
     searchLabel = `Search ${label}`,
+    clearSearchLabel = 'Clear search',
     searchPlaceholder = 'Search…',
     showSelectAll,
     showClear,
@@ -308,7 +310,7 @@ export const TransferList = <Msg, R = never>(
                       .clearSearch(
                         h.button.class(styles.clearSearch).attrs({
                           type: 'button',
-                          'aria-label': 'Clear search',
+                          'aria-label': clearSearchLabel,
                           'data-slot': 'transfer-list-clear-search',
                         }),
                       )

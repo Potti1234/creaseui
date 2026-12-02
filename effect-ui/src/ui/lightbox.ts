@@ -28,6 +28,8 @@ export type LightboxProps<Msg, R = never> = Omit<
   readonly hasZoom?: boolean
   readonly hasAutoPlay?: boolean
   readonly className?: string
+  /** Accessible name of the close button. */
+  readonly closeLabel?: string
 }
 
 const tailwind = {
@@ -63,6 +65,7 @@ export const Lightbox = <Msg, R = never>(
     hasZoom = false,
     hasAutoPlay = false,
     className,
+    closeLabel = 'Close',
     ...options
   }: LightboxProps<NoInfer<Msg>, R>,
   styles: typeof tailwind = tailwind,
@@ -190,7 +193,7 @@ export const Lightbox = <Msg, R = never>(
                         .close(
                           h.button.class(styles.control, styles.close).attrs({
                             'data-slot': 'lightbox-close',
-                            'aria-label': 'Close',
+                            'aria-label': closeLabel,
                           }),
                         )
                         .children(IconBehavior(h, { name: 'x', size: 'sm' })),

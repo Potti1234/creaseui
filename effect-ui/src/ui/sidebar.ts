@@ -7,9 +7,8 @@ import { SidebarBehavior } from '../behaviors/sidebar'
 type Options<Msg> = Parameters<typeof SidebarBehavior<Msg>>[1]
 type Slot<Msg, R> = {
   readonly className?: string
-  readonly children?: View.Children<Msg, R>
+  readonly children?: View.Input<Msg, R>
 }
-type Side = 'left' | 'right'
 const tailwind = {
   root: 'flex h-full w-full min-w-0 items-stretch gap-2 data-[side=right]:flex-row-reverse data-[variant=inset]:bg-sidebar',
   panel:
@@ -235,7 +234,7 @@ export type SidebarProps<Msg, R = never> = Omit<
     sidebar: ReturnType<typeof slots<Msg>>,
   ) => View.Input<Msg, R>
   readonly insetHeader?: View.Input<Msg, R>
-  readonly children: View.Children<Msg, R>
+  readonly children: View.Input<Msg, R>
 }
 
 export const Sidebar = <Msg, R = never>(

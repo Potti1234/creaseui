@@ -10,7 +10,7 @@ const tailwind = {
     'fixed inset-0 bg-black/50 transition-opacity duration-200 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none',
   viewport: 'fixed inset-0 grid place-items-center overflow-y-auto p-4',
   popup:
-    'relative grid w-full max-w-lg gap-4 rounded-lg border bg-background p-6 text-foreground shadow-lg outline-none transition-[opacity,scale] duration-200 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none',
+    'relative grid w-full max-w-lg gap-4 rounded-lg border bg-background p-6 text-start font-normal whitespace-normal text-foreground shadow-lg outline-none transition-[opacity,scale] duration-200 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none',
   title:
     'text-lg leading-none font-semibold data-has-close:px-6 sm:data-has-close:ps-0',
   description: 'text-sm text-muted-foreground',
@@ -27,6 +27,7 @@ export const Dialog = <Msg, R = never>(
     content,
     className,
     showCloseButton = true,
+    closeLabel = 'Close',
     ...options
   }: Omit<DialogOptions<Msg>, 'view' | 'fallback'> & {
     readonly title: string
@@ -38,11 +39,11 @@ export const Dialog = <Msg, R = never>(
       HTMLButtonElement,
       'button'
     >
-    readonly content?:
-      | View.Input<NoInfer<Msg>, R>
-      | View.Children<NoInfer<Msg>, R>
+    readonly content?: View.Input<NoInfer<Msg>, R>
     readonly className?: string
     readonly showCloseButton?: boolean
+    /** Accessible name of the close button. */
+    readonly closeLabel?: string
   },
   styles: typeof tailwind = tailwind,
 ) =>
@@ -79,7 +80,7 @@ export const Dialog = <Msg, R = never>(
                     .close(
                       h.button.class(styles.close).attrs({
                         'data-slot': 'dialog-close',
-                        'aria-label': 'Close',
+                        'aria-label': closeLabel,
                       }),
                     )
                     .children(IconBehavior(h, { name: 'x', size: 'sm' }))

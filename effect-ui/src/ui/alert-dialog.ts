@@ -10,7 +10,7 @@ const tailwind = {
     'fixed inset-0 bg-black/50 transition-opacity duration-200 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none',
   viewport: 'fixed inset-0 grid place-items-center overflow-y-auto p-4',
   popup:
-    'relative grid w-full max-w-lg gap-4 rounded-lg border bg-background p-6 text-foreground shadow-lg outline-none transition-[opacity,scale] duration-200 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-[size=sm]:max-w-xs motion-reduce:transition-none',
+    'relative grid w-full max-w-lg gap-4 rounded-lg border bg-background p-6 text-start font-normal whitespace-normal text-foreground shadow-lg outline-none transition-[opacity,scale] duration-200 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-[size=sm]:max-w-xs motion-reduce:transition-none',
   header:
     'grid grid-cols-[minmax(0,1fr)] place-items-center gap-1.5 text-center sm:data-[size=default]:place-items-start sm:data-[size=default]:text-start sm:data-[size=default]:data-has-media:grid-cols-[auto_minmax(0,1fr)] sm:data-[size=default]:data-has-media:gap-x-6',
   title: 'text-lg font-semibold',
@@ -51,7 +51,7 @@ export const AlertDialog = <Msg, R = never>(
       HTMLButtonElement,
       'button'
     >
-    readonly media?: View.Children<NoInfer<Msg>, R>
+    readonly media?: View.Input<NoInfer<Msg>, R>
     readonly mediaVariant?: 'muted' | 'destructive'
     readonly actionLabel: string
     readonly actionVariant?: 'default' | 'destructive'

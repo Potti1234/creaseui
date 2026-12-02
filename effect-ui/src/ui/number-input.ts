@@ -34,15 +34,16 @@ export const NumberInput = <Msg, R = never>(
     invalid = status?.type === 'error',
     placeholder,
     onClear,
+    clearLabel = 'Clear value',
     isIntegerOnly,
     formatValue,
     className,
     ...options
   }: Omit<Options<Msg>, 'view' | 'fallback'> & {
     readonly id: string
-    readonly label: View.Children<NoInfer<Msg>, R>
+    readonly label: View.Input<NoInfer<Msg>, R>
     readonly hideLabel?: boolean
-    readonly description?: View.Children<NoInfer<Msg>, R>
+    readonly description?: View.Input<NoInfer<Msg>, R>
     readonly status?: Omit<FieldStatusProps<NoInfer<Msg>, R>, 'id'> | undefined
     readonly units?: string
     readonly size?: 'sm' | 'md' | 'lg'
@@ -50,6 +51,8 @@ export const NumberInput = <Msg, R = never>(
     readonly invalid?: boolean
     readonly placeholder?: string
     readonly onClear?: NoInfer<Msg>
+    /** Accessible name of the clear button. */
+    readonly clearLabel?: string
     readonly isIntegerOnly?: boolean
     readonly formatValue?: (value: number) => string
     readonly className?: string
@@ -137,7 +140,7 @@ export const NumberInput = <Msg, R = never>(
                 ? undefined
                 : h.button
                     .class(styles.stepper)
-                    .attrs({ type: 'button', 'aria-label': 'Clear value' })
+                    .attrs({ type: 'button', 'aria-label': clearLabel })
                     .on('click', onClear)
                     .children('×'),
               steppers

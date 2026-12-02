@@ -42,7 +42,7 @@ export const drawerClasses = {
   viewport:
     'fixed inset-0 flex pb-[var(--drawer-keyboard-inset,0px)] data-[side=top]:items-start data-[side=bottom]:items-end data-[side=left]:justify-start data-[side=right]:justify-end',
   popup:
-    'relative grid min-h-0 max-h-dvh w-full gap-4 overflow-hidden border bg-background p-5 text-foreground shadow-lg outline-none [translate:var(--crease-drawer-translate)] transition-[translate] duration-[calc(var(--drawer-swipe-strength,1)*320ms)] data-starting-style:[translate:var(--crease-drawer-exit)] data-ending-style:[translate:var(--crease-drawer-exit)] data-swiping:transition-none motion-reduce:transition-none data-[side=top]:rounded-b-xl data-[side=bottom]:rounded-t-xl data-[side=left]:h-full data-[side=left]:max-w-sm data-[side=right]:h-full data-[side=right]:max-w-sm',
+    'relative grid min-h-0 max-h-dvh w-full gap-4 overflow-hidden border bg-background p-5 text-start font-normal whitespace-normal text-foreground shadow-lg outline-none [translate:var(--crease-drawer-translate)] transition-[translate] duration-[calc(var(--drawer-swipe-strength,1)*320ms)] data-starting-style:[translate:var(--crease-drawer-exit)] data-ending-style:[translate:var(--crease-drawer-exit)] data-swiping:transition-none motion-reduce:transition-none data-[side=top]:rounded-b-xl data-[side=bottom]:rounded-t-xl data-[side=left]:h-full data-[side=left]:max-w-sm data-[side=right]:h-full data-[side=right]:max-w-sm',
   handle: 'mx-auto h-1.5 w-12 rounded-full bg-muted-foreground/45',
   header: 'grid gap-1.5',
   title: 'text-lg font-semibold',

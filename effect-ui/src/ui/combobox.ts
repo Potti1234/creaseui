@@ -30,12 +30,15 @@ export const Combobox = <Msg>(
     placeholder,
     emptyText = 'No results found.',
     showTrigger = false,
+    triggerLabel = 'Show options',
     ...options
   }: Omit<ComboboxOptions<Msg>, 'view' | 'fallback'> & {
     readonly label: string
     readonly placeholder?: string
     readonly emptyText?: string
     readonly showTrigger?: boolean
+    /** Accessible name of the trigger button. */
+    readonly triggerLabel?: string
   },
   styles: typeof tailwind = tailwind,
 ) =>
@@ -102,7 +105,7 @@ export const Combobox = <Msg>(
                   .trigger(
                     h.button
                       .class(styles.trigger)
-                      .attr('aria-label', 'Show options'),
+                      .attr('aria-label', triggerLabel),
                   )
                   .children(
                     h

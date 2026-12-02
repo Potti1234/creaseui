@@ -47,6 +47,8 @@ export const Textarea = <Msg, R = never>(
       .attrs({
         id,
         'aria-describedby': describedBy || undefined,
+        /* Leave out the key when `invalid` is unset: an `undefined` value would
+           remove the aria-invalid a Field control part already set. */
         ...(invalid === undefined
           ? {}
           : { 'aria-invalid': invalid ? 'true' : 'false' }),

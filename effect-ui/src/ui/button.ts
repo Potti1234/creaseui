@@ -1,3 +1,4 @@
+import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import {
@@ -56,6 +57,8 @@ export const Button = <Msg, R = never>(
     isLoading = false,
     className,
     onPress,
+    ariaLabel,
+    children,
     ...props
   }: Appearance &
     ButtonBehaviorProps & {
@@ -63,25 +66,32 @@ export const Button = <Msg, R = never>(
       readonly isLoading?: boolean
       readonly className?: string
       readonly onPress?: Msg
+      /** Accessible name, for example of an icon-only button. */
+      readonly ariaLabel?: string
+      /** Content appended to the element's own children. */
+      readonly children?: View.Input<NoInfer<Msg>, R>
     } = {},
   classes: (
     appearance: Required<Appearance>,
     disabled: boolean,
   ) => string = buttonClasses,
-) =>
-  ButtonBehavior(h, {
-    element: (element ?? h.button).class(
-      `${classes({ variant, size }, isLoading || props.disabled === true)}${className === undefined ? '' : ` ${className}`}`,
-    ),
+) => {
+  const styled = (element ?? h.button).class(
+    `${classes({ variant, size }, isLoading || props.disabled === true)}${className === undefined ? '' : ` ${className}`}`,
+  )
+  return ButtonBehavior(h, {
+    element: children === undefined ? styled : styled.children(children),
     onPress,
     props: { ...props, disabled: isLoading || props.disabled === true },
   }).attrs({
+    ...(ariaLabel === undefined ? {} : { 'aria-label': ariaLabel }),
     'aria-busy': isLoading ? 'true' : undefined,
     'data-slot': 'button',
     'data-size': size,
     'data-state': isLoading ? 'loading' : 'idle',
     'data-variant': variant,
   })
+}
 
 export const ButtonLink = <Msg>(
   h: Html.H<Msg>,

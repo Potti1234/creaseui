@@ -7,7 +7,7 @@ type PopoverOptions<Msg> = Parameters<typeof PopoverBehavior<Msg>>[1]
 
 const tailwind = {
   popup:
-    'z-50 w-max max-w-[calc(100vw-2rem)] origin-(--transform-origin) rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-none transition duration-200 ease-out data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none',
+    'z-50 w-max max-w-[calc(100vw-2rem)] origin-(--transform-origin) rounded-md border bg-popover p-4 text-start font-normal whitespace-normal text-popover-foreground shadow-md outline-none transition duration-200 ease-out data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none',
   title: 'm-0 text-sm leading-none font-semibold',
   description: 'm-0 text-sm text-muted-foreground',
 }
@@ -41,9 +41,7 @@ export const Popover = <Msg, R = never>(
       readonly closeDelay?: number
       readonly disabled?: boolean
     }
-    readonly content:
-      | View.Input<NoInfer<Msg>, R>
-      | View.Children<NoInfer<Msg>, R>
+    readonly content: View.Input<NoInfer<Msg>, R>
     readonly className?: string
     readonly direction?: 'ltr' | 'rtl'
   },
