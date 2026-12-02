@@ -1,6 +1,6 @@
 # @creaseui/lint
 
-ESLint rules for CreaseUI design systems using Tailwind, StyleX or Pleat.
+ESLint and Oxlint rules for CreaseUI design systems using Tailwind, StyleX or Pleat.
 
 ```sh
 npm install --save-dev @creaseui/lint eslint typescript
@@ -38,6 +38,38 @@ It provides three ESLint flat-config helpers:
 
 See the [design-system lint guide](https://github.com/Potti1234/creaseui/blob/main/docs/design-system-lint.md) for configuration, rule
 semantics, adoption, and exception policy.
+
+## Oxlint and tsgo
+
+Use the receipt created by `creaseui-lint init` with Oxlint.
+
+```sh
+npm install -D @creaseui/lint oxlint oxlint-tsgolint
+```
+
+```ts
+// oxlint.config.ts at the root of your application
+import { fileURLToPath } from 'node:url'
+import { creaseui } from '@creaseui/lint/oxlint'
+
+export default creaseui({
+  rootDir: fileURLToPath(new URL('.', import.meta.url)),
+})
+```
+
+```sh
+npx oxlint --type-aware
+```
+
+The CreaseUI rules use source syntax and the installed receipt. They resolve
+import aliases from the project’s `tsconfig.json` or the explicit `tsconfig`
+option. Oxlint uses tsgo for its built-in TypeScript rules. Use the existing ESLint `creaseui()`
+preset for checks that resolve inferred or computed types through the
+TypeScript checker, such as a builder returned by an application helper or
+component variants inferred from types without a receipt entry.
+The same Oxlint export provides `tailwind()`, `stylex()`, `pleat()`, and
+`constrainedStylex()` for projects using renderer-specific presets.
+[Oxlint JavaScript plugin support](https://oxc.rs/docs/guide/usage/linter/js-plugins)
 
 ## Optional rendered audit
 

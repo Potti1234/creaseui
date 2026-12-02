@@ -213,6 +213,42 @@ export const createFileAnalysis = context => {
   }
 
   const builderVariables = new Map()
+  const isEffectViewParameter = definition => {
+    const fn = definition.node
+    const view = fn.parent
+    if (
+      fn.params?.[0] !== definition.name ||
+      view?.type !== 'Property' ||
+      view.computed ||
+      !['view', 'parts'].includes(view.key.name ?? view.key.value)
+    )
+      return false
+    const make = view.parent?.parent
+    if (
+      make?.type !== 'CallExpression' ||
+      make.arguments[0] !== view.parent ||
+      make.callee.type !== 'MemberExpression' ||
+      make.callee.computed ||
+      make.callee.property.name !== 'make'
+    )
+      return false
+    const component = unwrap(make.callee.object)
+    if (component?.type !== 'CallExpression') return false
+    const factory = component.callee
+    if (
+      factory.type !== 'MemberExpression' ||
+      factory.computed ||
+      factory.property.name !== 'component'
+    )
+      return false
+    const binding = variableOf(factory.object)?.defs[0]
+    return (
+      binding?.type === 'ImportBinding' &&
+      EFFECT_HTML.test(importSource(binding)) &&
+      isHtmlNamespace(factory.object)
+    )
+  }
+
   const isBuilderVariable = variable => {
     if (variable === null) return false
     if (builderVariables.has(variable)) return builderVariables.get(variable)
@@ -231,7 +267,8 @@ export const createFileAnalysis = context => {
       result =
         annotation !== undefined
           ? isBuilderTypeNode(annotation)
-          : typedAsBuilder(definition.name)
+          : typedAsBuilder(definition.name) ||
+            (!hasTypes && isEffectViewParameter(definition))
     } else if (
       definition?.type === 'Variable' &&
       definition.node.id === definition.name

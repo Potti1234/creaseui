@@ -64,7 +64,24 @@ export const createStrictContext = (options = {}) => {
   })
 }
 
-export const strictContextOf = context => context.settings?.creaseui ?? null
+let oxlintContext
+
+export const strictContextOf = context => {
+  const settings = context.settings
+  if (settings?.creaseui !== undefined) return settings.creaseui
+  const options = settings?.creaseuiOxlint
+  if (options === undefined) return null
+
+  // Oxlint serializes plugin settings as JSON. Resolve the receipt in the
+  // plugin process and reuse it across rules and files using the same options.
+  const key = JSON.stringify(options)
+  if (key !== oxlintContext?.key)
+    oxlintContext = {
+      key,
+      strict: createStrictContext({ ...options, typeInformation: 'syntactic' }),
+    }
+  return oxlintContext.strict
+}
 
 export const fileRecord = (strict, filename) =>
   strict?.ownership.fileFor(filename)

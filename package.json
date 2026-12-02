@@ -144,6 +144,7 @@
     "lucide-static": "^0.577.0",
     "oxfmt": "0.71.0",
     "oxlint": "^1.80.0",
+    "oxlint-tsgolint": "7.0.2009",
     "tsx": "^4.23.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.66.0",
