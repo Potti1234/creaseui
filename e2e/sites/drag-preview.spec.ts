@@ -64,3 +64,21 @@ test('drag preview escapes the modal, stays out of hit testing, and cleans up', 
   await expect(preview).toHaveCount(0)
   await page.mouse.up()
 })
+
+test('the Drag guide links to Drag Preview docs with a live example', async ({
+  page,
+}) => {
+  await page.goto('/docs/behaviors/drag')
+  await page.getByRole('link', { name: 'bindDragPreview', exact: true }).click()
+  await expect(page).toHaveURL(/\/docs\/behaviors\/drag-preview$/u)
+  await expect(
+    page.getByRole('heading', { name: 'Drag Preview', exact: true }),
+  ).toBeVisible()
+  const example = page.frameLocator(
+    'iframe[title="Drag a card outside a clipped panel"]',
+  )
+  await example.getByRole('button', { name: 'Open demo' }).click()
+  await expect(
+    example.getByRole('dialog', { name: 'Drag outside the frame' }),
+  ).toBeVisible()
+})

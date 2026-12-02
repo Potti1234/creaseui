@@ -73,6 +73,12 @@ const demos: Readonly<Record<string, Example>> = {
   portal: popup,
   virtualizer,
   'swipe-actions': swipe,
+  'drag-preview': standalone(
+    'drag-preview',
+    'Drag a card outside a clipped panel',
+    'The drag binding owns pointer input. At the threshold it creates an inert preview, then moves and removes it without moving the original card.',
+    385,
+  ),
   move: standalone(
     'move',
     'Move a tile across a board',

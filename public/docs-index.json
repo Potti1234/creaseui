@@ -309,6 +309,15 @@
       "source": "src/lib/behaviors/drag.ts"
     },
     {
+      "slug": "drag-preview",
+      "title": "Drag Preview",
+      "group": "Direct manipulation",
+      "kind": "primitive",
+      "description": "Follows the pointer with an inert copy of the dragged element.",
+      "docs": "/docs/behaviors/drag-preview",
+      "source": "src/lib/behaviors/drag-preview.ts"
+    },
+    {
       "slug": "drag-and-drop",
       "title": "Drag And Drop",
       "group": "Direct manipulation",

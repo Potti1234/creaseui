@@ -1855,6 +1855,22 @@ export const behaviors: readonly BehaviorEntry[] = [
     ]
   },
   {
+    "slug": "drag-preview",
+    "group": "Direct manipulation",
+    "kind": "primitive",
+    "title": "Drag Preview",
+    "description": "Follows the pointer with an inert copy of the dragged element.",
+    "source": "src/lib/behaviors/drag-preview.ts",
+    "docs": "/docs/behaviors/drag-preview",
+    "guides": [
+      "drag-preview"
+    ],
+    "exports": [
+      "DragPreview",
+      "bindDragPreview"
+    ]
+  },
+  {
     "slug": "drag-and-drop",
     "group": "Direct manipulation",
     "kind": "primitive",

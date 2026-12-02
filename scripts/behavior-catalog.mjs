@@ -122,6 +122,8 @@ export const groups = {
     resizable:
       'Coordinates resize handles and preserves the space shared by adjacent panels.',
     drag: 'Tracks pointer capture, drag thresholds, movement samples, and cancellation.',
+    'drag-preview':
+      'Follows the pointer with an inert copy of the dragged element.',
     'drag-and-drop':
       'Tracks pointer or keyboard dragging and emits a drop or cancellation intent.',
     reorder:
