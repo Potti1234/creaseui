@@ -21,6 +21,5 @@ Existing Resizable, Drawer, Color Picker, Lightbox, and sorting gestures do
 not opt in. Transfer and TreeReorder can still render their own previews from
 their Models when they need custom content.
 
-Try the [standalone example](../../docs/examples/drag-preview/index.html) at
-`/src/docs/examples/drag-preview/` with `npm run dev`. The copy follows the
-card outside a clipped modal; release or press Escape to remove it.
+Try the [standalone example](/src/docs/examples/drag-preview/). The copy
+follows the card outside a clipped modal; release or press Escape to remove it.

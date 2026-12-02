@@ -81,4 +81,15 @@ test('the Drag guide links to Drag Preview docs with a live example', async ({
   await expect(
     example.getByRole('dialog', { name: 'Drag outside the frame' }),
   ).toBeVisible()
+
+  const standalone = page.getByRole('link', {
+    name: 'standalone example',
+    exact: true,
+  })
+  await expect(standalone).toHaveAttribute(
+    'href',
+    '/src/docs/examples/drag-preview/',
+  )
+  await standalone.click()
+  await expect(page.getByRole('button', { name: 'Open demo' })).toBeVisible()
 })
