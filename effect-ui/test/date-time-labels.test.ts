@@ -7,6 +7,7 @@ import { Effect, Schema } from 'effect'
 
 import { Calendar } from '../src/ui/calendar'
 import { DateInput } from '../src/ui/date-input'
+import { DatePicker } from '../src/ui/date-picker'
 import { Input } from '../src/ui/input'
 import { parseTimeInput } from '../src/behaviors/time-input'
 import { TimeInput } from '../src/ui/time-input'
@@ -128,6 +129,31 @@ test('parseTimeInput reads a dot like a colon, as in 14.30', () => {
   assert.equal(parseTimeInput('14.30.15', true), '14:30:15')
   assert.equal(parseTimeInput('14:30', false), '14:30')
   assert.equal(parseTimeInput('25.00', false), null)
+})
+
+test('DatePicker opens with focus on the selected day, or else on today', async () => {
+  const picker = (value: string | null) =>
+    render(h =>
+      DatePicker(h, {
+        key: `picker-${value ?? 'empty'}`,
+        label: 'Datum',
+        props: {
+          defaultOpen: true,
+          calendar: { today: '2026-12-03', value, locale: 'de-DE' },
+        },
+      }),
+    )
+  const autofocused = (html: string) =>
+    html.match(/<button[^>]*autofocus[^>]*>/g) ?? []
+
+  const selected = autofocused(await picker('2026-12-17'))
+  assert.equal(selected.length, 1)
+  assert.match(selected[0] ?? '', /data-selected/)
+  assert.match(selected[0] ?? '', /tabindex="0"/)
+
+  const today = autofocused(await picker(null))
+  assert.equal(today.length, 1)
+  assert.match(today[0] ?? '', /data-today/)
 })
 
 test('TimeInput and DateInput space their labels like Input, so rows line up', async () => {

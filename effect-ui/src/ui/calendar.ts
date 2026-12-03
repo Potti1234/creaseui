@@ -1,3 +1,4 @@
+import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 import { DateTime } from 'effect'
 
@@ -55,6 +56,15 @@ type VisualOptions = {
   readonly yearGridLabel?: string
   /** Text of the button that leaves the month or year grid; `Back to calendar` by default. */
   readonly backToDaysLabel?: string
+  /**
+   * Applied to the day in the Tab order: the selected day, else today, else
+   * the first day that can be picked. Pass a popup's `initialFocus` part so
+   * the calendar opens with focus on that day, as in the WAI-ARIA date
+   * picker dialog.
+   */
+  readonly tabStopDay?:
+    | (<B extends View.PartTarget<'button'>>(day: B) => ReturnType<B['attr']>)
+    | undefined
 }
 
 export const calendarClasses = {
@@ -125,6 +135,7 @@ export const calendarView = <Msg>(
     monthGridLabel = 'Choose a month',
     yearGridLabel = 'Choose a year',
     backToDaysLabel = 'Back to calendar',
+    tabStopDay,
   }: VisualOptions,
   styles: typeof calendarClasses,
   {
@@ -388,19 +399,21 @@ export const calendarView = <Msg>(
               : undefined,
             week.map(date => {
               const iso = DateTime.formatIsoDateUtc(date)
+              const day = month.day({
+                date,
+                unavailable: calendar.unavailable(date),
+                element: h.button
+                  .key(iso)
+                  .class(styles.day)
+                  .attr('data-range-day', rangeDay),
+              })
               return month
                 .cell({ date, element: h.td.key(iso).class(styles.cell) })
                 .children(
-                  month
-                    .day({
-                      date,
-                      unavailable: calendar.unavailable(date),
-                      element: h.button
-                        .key(iso)
-                        .class(styles.day)
-                        .attr('data-range-day', rangeDay),
-                    })
-                    .children(String(DateTime.toPartsUtc(date).day)),
+                  (tabStopDay !== undefined && day.elementAttrs.tabindex === '0'
+                    ? tabStopDay(day)
+                    : day
+                  ).children(String(DateTime.toPartsUtc(date).day)),
                 )
             }),
           ),

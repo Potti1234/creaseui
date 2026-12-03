@@ -133,7 +133,15 @@ export const DatePicker = <Msg, R = never>(
                   calendarView(
                     h,
                     calendar,
-                    { ...calendarLabels, direction, captionLayout },
+                    {
+                      ...calendarLabels,
+                      direction,
+                      captionLayout,
+                      // Open on the selected day, or today, not on the first
+                      // button; a query field keeps the first focus.
+                      tabStopDay:
+                        query === undefined ? popup.initialFocus : undefined,
+                    },
                     calendarStyles,
                     options.props.calendar,
                   ),
