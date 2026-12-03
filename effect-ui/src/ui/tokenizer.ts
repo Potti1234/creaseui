@@ -1,7 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
-import { IconBehavior } from '../behaviors/icon'
+import { Search, X } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { TokenizerBehavior } from '../behaviors/tokenizer'
 import { cn } from '../lib/cn'
 
@@ -132,8 +133,8 @@ export const Tokenizer = <Msg, R = never>(
             )
             .children(
               showSearchIcon
-                ? IconBehavior(h, {
-                    name: 'search',
+                ? IconSvgBehavior(h, {
+                    icon: Search,
                     size: 'sm',
                     className: styles.icon,
                   })
@@ -173,7 +174,7 @@ export const Tokenizer = <Msg, R = never>(
                                   }),
                               })
                               .children(
-                                IconBehavior(h, { name: 'x', size: '2xs' }),
+                                IconSvgBehavior(h, { icon: X, size: '2xs' }),
                               ),
                       ),
                   ),
@@ -204,7 +205,7 @@ export const Tokenizer = <Msg, R = never>(
                         'data-slot': 'tokenizer-clear',
                       })
                       .disabled(disabled === true || readOnly === true),
-                  ).children(IconBehavior(h, { name: 'x', size: 'sm' }))
+                  ).children(IconSvgBehavior(h, { icon: X, size: 'sm' }))
                 : undefined,
               resultCount === undefined
                 ? undefined

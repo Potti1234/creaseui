@@ -8,7 +8,8 @@ import {
   hsvToRgb,
   parseColorString,
 } from '../behaviors/color-picker'
-import { IconBehavior } from '../behaviors/icon'
+import { Pipette } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof ColorPickerBehavior<Msg>>[1]
@@ -157,7 +158,7 @@ export const ColorPicker = <Msg>(
                     'data-slot': 'color-picker-eye-dropper',
                   }),
                 )
-                .children(IconBehavior(h, { name: 'pipette', size: 'sm' })),
+                .children(IconSvgBehavior(h, { icon: Pipette, size: 'sm' })),
           h.div
             .class('flex min-w-0 flex-1 flex-col gap-2')
             .style({ paddingInline: '0.5rem' })

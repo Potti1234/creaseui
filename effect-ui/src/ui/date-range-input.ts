@@ -6,7 +6,13 @@ import type {
   FieldStatusProps,
   FieldStatusType,
 } from '../behaviors/field-status'
-import { IconBehavior, type IconName } from '../behaviors/icon'
+import {
+  Calendar,
+  CircleCheck,
+  OctagonX,
+  TriangleAlert,
+} from '../behaviors/icon-nodes'
+import { IconSvgBehavior, type IconNode } from '../behaviors/icon-svg'
 import { calendarClasses, calendarView } from './calendar'
 import { FieldStatus } from './field-status'
 import { cn } from '../lib/cn'
@@ -40,10 +46,10 @@ type Styles = Omit<typeof tailwind, AddedPart> &
   Partial<Pick<typeof tailwind, AddedPart>>
 
 const statusIcons = {
-  error: 'octagon-x',
-  warning: 'triangle-alert',
-  success: 'circle-check',
-} satisfies Record<FieldStatusType, IconName>
+  error: OctagonX,
+  warning: TriangleAlert,
+  success: CircleCheck,
+} satisfies Record<FieldStatusType, IconNode>
 
 /** A validation status: its type picks the wrapper border and the icon
  *  inside the wrapper; `message`, `variant`, `announcement` and `className`
@@ -161,7 +167,7 @@ export const DateRangeInput = <Msg, R = never>(
                     }),
                   disabled: disabled === true,
                 })
-                .children(IconBehavior(h, { name: 'calendar', size: 'sm' })),
+                .children(IconSvgBehavior(h, { icon: Calendar, size: 'sm' })),
               popup.trigger({
                 element: h.button
                   .class(styles.trigger)
@@ -195,8 +201,8 @@ export const DateRangeInput = <Msg, R = never>(
                       'data-type': status.type,
                     })
                     .children(
-                      IconBehavior(h, {
-                        name: statusIcons[status.type],
+                      IconSvgBehavior(h, {
+                        icon: statusIcons[status.type],
                         size: 'sm',
                       }),
                     ),

@@ -1,6 +1,7 @@
 import type { Html } from 'effect/ui/html'
 
-import { IconBehavior } from '../behaviors/icon'
+import { ChevronLeft, ChevronRight, X } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { LightboxBehavior } from '../behaviors/lightbox'
 import { cn } from '../lib/cn'
 
@@ -128,8 +129,8 @@ export const Lightbox = <Msg, R = never>(
           }),
           offset,
         ).children(
-          IconBehavior(h, {
-            name: side === 'previous' ? 'chevron-left' : 'chevron-right',
+          IconSvgBehavior(h, {
+            icon: side === 'previous' ? ChevronLeft : ChevronRight,
             size: 'sm',
           }),
         )
@@ -199,7 +200,7 @@ export const Lightbox = <Msg, R = never>(
                               'aria-label': closeLabel,
                             }),
                         )
-                        .children(IconBehavior(h, { name: 'x', size: 'sm' })),
+                        .children(IconSvgBehavior(h, { icon: X, size: 'sm' })),
                     ),
                 ),
               ),

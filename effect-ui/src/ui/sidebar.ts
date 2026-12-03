@@ -1,7 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
-import { IconBehavior } from '../behaviors/icon'
+import { PanelLeft, X } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { SidebarBehavior, SidebarDrawerBehavior } from '../behaviors/sidebar'
 import { cn } from '../lib/cn'
 
@@ -274,7 +275,7 @@ export const Sidebar = <Msg, R = never>(
       })
       const toggle = sidebar
         .toggle(toggleElement)
-        .children(IconBehavior(h, { name: 'panel-left', size: 'sm' }))
+        .children(IconSvgBehavior(h, { icon: PanelLeft, size: 'sm' }))
       const body = navigation(slots(h, styles, iconOnly))
       const variables = {
         '--sidebar-width': width,
@@ -371,8 +372,8 @@ export const Sidebar = <Msg, R = never>(
                                         .attr('aria-label', closeLabel),
                                     )
                                     .children(
-                                      IconBehavior(h, {
-                                        name: 'x',
+                                      IconSvgBehavior(h, {
+                                        icon: X,
                                         size: 'sm',
                                       }),
                                     ),

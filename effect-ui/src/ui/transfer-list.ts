@@ -1,7 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
-import { IconBehavior } from '../behaviors/icon'
+import { GripVertical, Plus, Search, X } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import {
   TransferListBehavior,
   transferListMovableRange,
@@ -229,8 +230,8 @@ export const TransferList = <Msg, R = never>(
                                   item.value,
                                 )
                                 .children(
-                                  IconBehavior(h, {
-                                    name: 'grip-vertical',
+                                  IconSvgBehavior(h, {
+                                    icon: GripVertical,
                                     size: 'sm',
                                   }),
                                 )
@@ -257,8 +258,8 @@ export const TransferList = <Msg, R = never>(
                               side,
                             )
                             .children(
-                              IconBehavior(h, {
-                                name: selected ? 'x' : 'plus',
+                              IconSvgBehavior(h, {
+                                icon: selected ? X : Plus,
                                 size: 'sm',
                               }),
                             ),
@@ -293,8 +294,8 @@ export const TransferList = <Msg, R = never>(
                 .children(description),
           hasSearch
             ? h.div.class(styles.searchWrap).children(
-                IconBehavior(h, {
-                  name: 'search',
+                IconSvgBehavior(h, {
+                  icon: Search,
                   size: 'sm',
                   className: styles.searchIcon,
                 }),
@@ -317,7 +318,7 @@ export const TransferList = <Msg, R = never>(
                           'data-slot': 'transfer-list-clear-search',
                         }),
                       )
-                      .children(IconBehavior(h, { name: 'x', size: 'xs' })),
+                      .children(IconSvgBehavior(h, { icon: X, size: 'xs' })),
               )
             : undefined,
           reorderable

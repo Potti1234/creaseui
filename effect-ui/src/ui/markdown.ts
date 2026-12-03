@@ -10,7 +10,8 @@ import {
   type MarkdownSource,
 } from '../behaviors/markdown'
 import { HeadingBehavior, type HeadingLevel } from '../behaviors/heading'
-import { IconBehavior } from '../behaviors/icon'
+import { Check } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { linkTarget } from '../behaviors/link'
 import { CodeBlock } from './code-block'
 import { cn } from '../lib/cn'
@@ -214,8 +215,8 @@ export const Markdown = <Msg>(
       .attr('aria-hidden', 'true')
       .children(
         checked
-          ? IconBehavior(h, {
-              name: 'check',
+          ? IconSvgBehavior(h, {
+              icon: Check,
               size: 'xs',
               className: 'size-3.5',
             })

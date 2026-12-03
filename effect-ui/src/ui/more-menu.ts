@@ -1,7 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
-import { IconBehavior } from '../behaviors/icon'
+import { Ellipsis } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { flattenMoreMenu, type MoreMenuOption } from '../behaviors/more-menu'
 import { Button, type ButtonVariant } from './button'
 import { DropdownMenu } from './dropdown-menu'
@@ -49,7 +50,7 @@ export const MoreMenu = <Msg, R = never>(
     variant,
     size: sizes[size],
     disabled: props.disabled === true,
-  }).children(icon ?? IconBehavior(h, { name: 'ellipsis', size: 'sm' }))
+  }).children(icon ?? IconSvgBehavior(h, { icon: Ellipsis, size: 'sm' }))
   return renderMenu(h, {
     ...options,
     trigger,

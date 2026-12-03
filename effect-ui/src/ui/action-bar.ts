@@ -5,7 +5,8 @@ import {
   ActionBarBehavior,
   ObserveActionBarEscape,
 } from '../behaviors/action-bar'
-import { IconBehavior } from '../behaviors/icon'
+import { X } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { cn } from '../lib/cn'
 
 export type ActionBarSide = 'top' | 'bottom'
@@ -171,7 +172,7 @@ export const ActionBar = <Msg, R = never>(
                           })
                           .on('click', onClose),
                       })
-                      .children(IconBehavior(h, { name: 'x', size: 'sm' })),
+                      .children(IconSvgBehavior(h, { icon: X, size: 'sm' })),
               ),
           ),
     }),

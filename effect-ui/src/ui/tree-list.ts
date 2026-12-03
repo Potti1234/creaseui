@@ -1,7 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
-import { IconBehavior } from '../behaviors/icon'
+import { ChevronRight, GripVertical } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { TreeListBehavior, type TreeListNode } from '../behaviors/tree-list'
 import { cn } from '../lib/cn'
 
@@ -217,8 +218,8 @@ export const TreeList = <Msg, R = never>(
                         node.id,
                       )
                       .children(
-                        IconBehavior(h, {
-                          name: 'chevron-right',
+                        IconSvgBehavior(h, {
+                          icon: ChevronRight,
                           size: 'sm',
                           rotation: row.expanded ? 90 : dir === 'rtl' ? 180 : 0,
                         }),
@@ -239,7 +240,7 @@ export const TreeList = <Msg, R = never>(
                         node.id,
                       )
                       .children(
-                        IconBehavior(h, { name: 'grip-vertical', size: 'xs' }),
+                        IconSvgBehavior(h, { icon: GripVertical, size: 'xs' }),
                       )
                   : undefined,
               ),

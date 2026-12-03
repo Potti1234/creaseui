@@ -1,7 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
-import { IconBehavior } from '../behaviors/icon'
+import { ChevronDown } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { linkTarget } from '../behaviors/link'
 import { NavigationMenuBehavior } from '../behaviors/navigation-menu'
 import { PopoverBehavior } from '../behaviors/popover'
@@ -122,8 +123,8 @@ const navigationDisclosure = <Msg, R>(
         })
         .children(
           item.label,
-          IconBehavior(h, {
-            name: 'chevron-down',
+          IconSvgBehavior(h, {
+            icon: ChevronDown,
             size: '2xs',
             rotation: popover.open ? 180 : 0,
           }),

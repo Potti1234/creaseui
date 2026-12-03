@@ -1,6 +1,7 @@
 import type { Html } from 'effect/ui/html'
 
-import { IconBehavior } from '../behaviors/icon'
+import { Check, ChevronDown, Search, X } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { MultiSelectorBehavior } from '../behaviors/multi-selector'
 import { cn } from '../lib/cn'
 export {
@@ -179,8 +180,8 @@ export const MultiSelector = <Msg>(
         .disabled(disabled === true)
       const contents = [
         showSearchIcon
-          ? IconBehavior(h, {
-              name: 'search',
+          ? IconSvgBehavior(h, {
+              icon: Search,
               size: 'sm',
               className: styles.icon,
             })
@@ -189,8 +190,8 @@ export const MultiSelector = <Msg>(
           .class(styles.triggerContent)
           .attr('id', `${id}-summary`)
           .children(content),
-        IconBehavior(h, {
-          name: 'chevron-down',
+        IconSvgBehavior(h, {
+          icon: ChevronDown,
           size: 'xs',
           className: styles.icon,
         }),
@@ -244,7 +245,7 @@ export const MultiSelector = <Msg>(
                       })
                       .children(
                         indicator?.children(
-                          IconBehavior(h, { name: 'check', size: 'xs' }),
+                          IconSvgBehavior(h, { icon: Check, size: 'xs' }),
                         ),
                       ),
                     h.span.class(styles.text).children(item.label),
@@ -305,7 +306,7 @@ export const MultiSelector = <Msg>(
                       'data-slot': 'multi-selector-clear',
                     })
                     .disabled(disabled === true || readOnly === true),
-                ).children(IconBehavior(h, { name: 'x', size: 'sm' }))
+                ).children(IconSvgBehavior(h, { icon: X, size: 'sm' }))
               : undefined,
           ),
           sheet

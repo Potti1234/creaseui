@@ -2,7 +2,8 @@ import { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { DialogBehavior } from '../behaviors/dialog'
-import { IconBehavior } from '../behaviors/icon'
+import { X } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { cn } from '../lib/cn'
 
 type DialogOptions<Msg> = Parameters<typeof DialogBehavior<Msg>>[1]
@@ -119,7 +120,7 @@ export const Dialog = <Msg, R = never>(
                         'aria-label': closeLabel,
                       }),
                     )
-                    .children(IconBehavior(h, { name: 'x', size: 'sm' }))
+                    .children(IconSvgBehavior(h, { icon: X, size: 'sm' }))
                 : undefined,
             ),
           ),

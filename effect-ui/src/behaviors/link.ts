@@ -1,7 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
-import { IconBehavior } from './icon'
+import { ExternalLink } from './icon-nodes'
+import { IconSvgBehavior } from './icon-svg'
 import { TextBehavior, type TextProps } from './text'
 import { cn } from '../lib/cn'
 
@@ -88,7 +89,7 @@ export const LinkBehavior = <Msg, R = never>(
       children,
     }),
     externalLink
-      ? IconBehavior(h, { name: 'external-link', size: '2xs' })
+      ? IconSvgBehavior(h, { icon: ExternalLink, size: '2xs' })
       : undefined,
     externalLink && label === undefined
       ? h.span.class(styles.newTabLabel).children(newTabLabel)

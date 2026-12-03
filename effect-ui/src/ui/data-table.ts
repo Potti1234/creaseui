@@ -15,7 +15,8 @@ import {
   type SortEntry,
 } from '../behaviors/data-table'
 import { PopoverBehavior } from '../behaviors/popover'
-import { IconBehavior } from '../behaviors/icon'
+import { ChevronDown, ChevronUp, ChevronsUpDown } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { TableBehavior } from '../behaviors/table'
 import { calendarClasses, calendarView } from './calendar'
 import { cn } from '../lib/cn'
@@ -873,13 +874,13 @@ export const DataTable = <Row, Msg, R = never>(
                               )
                               .children(
                                 column.header,
-                                IconBehavior(h, {
-                                  name:
+                                IconSvgBehavior(h, {
+                                  icon:
                                     sort === undefined
-                                      ? 'chevrons-up-down'
+                                      ? ChevronsUpDown
                                       : sort.desc
-                                        ? 'chevron-down'
-                                        : 'chevron-up',
+                                        ? ChevronDown
+                                        : ChevronUp,
                                   size: 'sm',
                                 }),
                               )

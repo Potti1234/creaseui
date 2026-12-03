@@ -2,7 +2,8 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { ChatReasoningBehavior } from '../behaviors/chat-reasoning'
-import { IconBehavior } from '../behaviors/icon'
+import { ChevronDown, ChevronUp } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof ChatReasoningBehavior<Msg>>[1]
@@ -96,8 +97,8 @@ export const ChatReasoning = <Msg, R = never>(
               disclosure.open || collapsed === undefined
                 ? undefined
                 : h.span.class(styles.preview).children(collapsed),
-              IconBehavior(h, {
-                name: disclosure.open ? 'chevron-up' : 'chevron-down',
+              IconSvgBehavior(h, {
+                icon: disclosure.open ? ChevronUp : ChevronDown,
                 size: '2xs',
               }),
             ),

@@ -2,7 +2,13 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { CarouselBehavior } from '../behaviors/carousel'
-import { IconBehavior } from '../behaviors/icon'
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+} from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof CarouselBehavior<Msg>>[1]
@@ -130,13 +136,13 @@ export const Carousel = <Msg, R = never>(
             })
             .disabled(!carousel.canScrollPrevious)
             .children(
-              IconBehavior(h, {
-                name:
+              IconSvgBehavior(h, {
+                icon:
                   orientation === 'vertical'
-                    ? 'arrow-up'
+                    ? ArrowUp
                     : direction === 'rtl'
-                      ? 'arrow-right'
-                      : 'arrow-left',
+                      ? ArrowRight
+                      : ArrowLeft,
                 size: 'sm',
               }),
               h.span.class('sr-only').children(previousLabel),
@@ -158,13 +164,13 @@ export const Carousel = <Msg, R = never>(
             })
             .disabled(!carousel.canScrollNext)
             .children(
-              IconBehavior(h, {
-                name:
+              IconSvgBehavior(h, {
+                icon:
                   orientation === 'vertical'
-                    ? 'arrow-down'
+                    ? ArrowDown
                     : direction === 'rtl'
-                      ? 'arrow-left'
-                      : 'arrow-right',
+                      ? ArrowLeft
+                      : ArrowRight,
                 size: 'sm',
               }),
               h.span.class('sr-only').children(nextLabel),

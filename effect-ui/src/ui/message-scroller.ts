@@ -3,7 +3,8 @@ import type { Html } from 'effect/ui/html'
 
 import { MessageScrollerBehavior } from '../behaviors/message-scroller'
 import { ScrollAreaBehavior } from '../behaviors/scroll-area'
-import { IconBehavior } from '../behaviors/icon'
+import { ArrowDown, ArrowUp } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof MessageScrollerBehavior<Msg>>[1]
@@ -114,7 +115,7 @@ export const MessageScroller = <Msg, R = never>(
                   'aria-label': startLabel,
                   type: 'button',
                 })
-                .children(IconBehavior(h, { name: 'arrow-up', size: 'xs' })),
+                .children(IconSvgBehavior(h, { icon: ArrowUp, size: 'xs' })),
           !state.ready || state.atEnd || edge === 'start'
             ? undefined
             : h.button
@@ -125,7 +126,7 @@ export const MessageScroller = <Msg, R = never>(
                   type: 'button',
                 })
                 .children(
-                  IconBehavior(h, { name: 'arrow-down', size: 'xs' }),
+                  IconSvgBehavior(h, { icon: ArrowDown, size: 'xs' }),
                   state.hasNew ? newContentLabel : undefined,
                 ),
         ),

@@ -1,6 +1,7 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
-import { IconBehavior } from './icon'
+import { Check, Minus } from './icon-nodes'
+import { IconSvgBehavior } from './icon-svg'
 import { cn } from '../lib/cn'
 
 export type IndicatorState = 'unchecked' | 'checked' | 'indeterminate'
@@ -38,8 +39,8 @@ export const IndicatorBehavior = <Msg, R = never>(
         'data-slot': 'radio-indicator-dot',
         'data-size': size,
       })
-    return IconBehavior(h, {
-      name: checked === 'indeterminate' ? 'minus' : 'check',
+    return IconSvgBehavior(h, {
+      icon: checked === 'indeterminate' ? Minus : Check,
       size: size === 'sm' ? '3xs' : '2xs',
     })
   }

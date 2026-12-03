@@ -8,7 +8,8 @@ import {
   tokenize,
   type SyntaxToken,
 } from '../behaviors/code-block'
-import { IconBehavior } from '../behaviors/icon'
+import { Check, ChevronDown, ChevronRight, Copy } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof CodeBlockBehavior<Msg>>[1]
@@ -148,8 +149,8 @@ export const CodeBlock = <Msg>(
               }),
             )
             .children(
-              IconBehavior(h, {
-                name: block.copied ? 'check' : 'copy',
+              IconSvgBehavior(h, {
+                icon: block.copied ? Check : Copy,
                 size: 'xs',
               }),
               h.span
@@ -262,10 +263,8 @@ export const CodeBlock = <Msg>(
                 .children(
                   mayCollapse
                     ? toggle(styles.disclosure).children(
-                        IconBehavior(h, {
-                          name: block.collapsed
-                            ? 'chevron-right'
-                            : 'chevron-down',
+                        IconSvgBehavior(h, {
+                          icon: block.collapsed ? ChevronRight : ChevronDown,
                           size: 'xs',
                         }),
                         h.span

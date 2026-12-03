@@ -2481,6 +2481,11 @@
           "path": "src/behaviors/icon-nodes.ts",
           "type": "registry:lib",
           "target": "@ui/effect/behaviors/icon-nodes.ts"
+        },
+        {
+          "path": "src/behaviors/icon-svg.ts",
+          "type": "registry:lib",
+          "target": "@ui/effect/behaviors/icon-svg.ts"
         }
       ]
     },

@@ -6,7 +6,15 @@ import {
   TrackToastSwipe,
   type ToastItem,
 } from '../behaviors/toast'
-import { IconBehavior, type IconName } from '../behaviors/icon'
+import {
+  CircleAlert,
+  CircleCheck,
+  Info,
+  LoaderCircle,
+  TriangleAlert,
+  X,
+} from '../behaviors/icon-nodes'
+import { IconSvgBehavior, type IconNode } from '../behaviors/icon-svg'
 import './toast.css'
 import { cn } from '../lib/cn'
 
@@ -48,18 +56,18 @@ export type ToastProps<Msg, R = never> = Omit<
     | undefined
 }
 
-const iconFor = (type: string | undefined): IconName | undefined => {
+const iconFor = (type: string | undefined): IconNode | undefined => {
   switch (type) {
     case 'success':
-      return 'circle-check'
+      return CircleCheck
     case 'error':
-      return 'circle-alert'
+      return CircleAlert
     case 'warning':
-      return 'triangle-alert'
+      return TriangleAlert
     case 'info':
-      return 'info'
+      return Info
     case 'loading':
-      return 'loader-circle'
+      return LoaderCircle
     default:
       return undefined
   }
@@ -167,7 +175,7 @@ export const Toast = <Msg, R = never>(
                               'aria-hidden': 'true',
                             })
                             .children(
-                              IconBehavior(h, { name: glyph, size: 'sm' }),
+                              IconSvgBehavior(h, { icon: glyph, size: 'sm' }),
                             ),
                       h.div.class(styles.text).children(
                         toast.title === undefined
@@ -198,7 +206,7 @@ export const Toast = <Msg, R = never>(
                           }),
                           toast,
                         })
-                        .children(IconBehavior(h, { name: 'x', size: 'sm' })),
+                        .children(IconSvgBehavior(h, { icon: X, size: 'sm' })),
                     ),
                 )
             }),

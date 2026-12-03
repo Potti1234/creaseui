@@ -13,7 +13,16 @@ import {
 } from '../behaviors/data-grid'
 import { PopoverBehavior } from '../behaviors/popover'
 import { calendarClasses, calendarView } from './calendar'
-import { Icon } from './icon'
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronUp,
+  EyeOff,
+  Plus,
+  X,
+} from '../behaviors/icon-nodes'
+import { IconSvg } from './icon'
 import { MenuPopup, menuStyles } from './dropdown-menu'
 import { cn } from '../lib/cn'
 export * from '../behaviors/data-grid'
@@ -358,15 +367,15 @@ export const DataGrid = <Row, Msg, R = never>(
               : `${parts.currentColumn.header} column menu`,
           className: styles.columnMenu,
           decorateItem: ({ value }) => {
-            const icon = Icon(h, {
-              name:
+            const icon = IconSvg(h, {
+              icon:
                 value === 'asc'
-                  ? 'chevron-up'
+                  ? ChevronUp
                   : value === 'desc'
-                    ? 'chevron-down'
+                    ? ChevronDown
                     : value === 'reset'
-                      ? 'x'
-                      : 'eye-off',
+                      ? X
+                      : EyeOff,
               size: 'sm',
             })
             return value === 'asc' || value === 'desc'
@@ -824,8 +833,8 @@ export const DataGrid = <Row, Msg, R = never>(
               add,
             )
             .children(
-              Icon(h, {
-                name: 'plus',
+              IconSvg(h, {
+                icon: Plus,
                 size: 'sm',
                 className: 'me-2 size-3.5',
               }),
@@ -930,13 +939,13 @@ export const DataGrid = <Row, Msg, R = never>(
                               h.span
                                 .class('min-w-0 flex-1 truncate')
                                 .children(column.header),
-                              Icon(h, {
-                                name:
+                              IconSvg(h, {
+                                icon:
                                   sort === undefined
-                                    ? 'chevron-down'
+                                    ? ChevronDown
                                     : sort.desc
-                                      ? 'arrow-down'
-                                      : 'arrow-up',
+                                      ? ArrowDown
+                                      : ArrowUp,
                                 size: '2xs',
                                 className: 'shrink-0 text-muted-foreground',
                               }),

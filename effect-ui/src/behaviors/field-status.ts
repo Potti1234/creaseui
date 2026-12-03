@@ -1,6 +1,7 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
-import { IconBehavior, type IconName } from './icon'
+import { CircleAlert, CircleCheck, TriangleAlert } from './icon-nodes'
+import { IconSvgBehavior, type IconNode } from './icon-svg'
 import { cn } from '../lib/cn'
 
 export type FieldStatusType = 'warning' | 'error' | 'success'
@@ -17,10 +18,10 @@ export type FieldStatusProps<Msg, R = never> = {
 }
 
 const icons = {
-  warning: 'triangle-alert',
-  error: 'circle-alert',
-  success: 'circle-check',
-} satisfies Record<FieldStatusType, IconName>
+  warning: TriangleAlert,
+  error: CircleAlert,
+  success: CircleCheck,
+} satisfies Record<FieldStatusType, IconNode>
 
 export const FieldStatusBehavior = <Msg, R = never>(
   h: Html.H<Msg>,
@@ -48,7 +49,7 @@ export const FieldStatusBehavior = <Msg, R = never>(
         ? h.span
             .class(styles.icon)
             .attr('data-slot', 'field-status-icon')
-            .children(IconBehavior(h, { name: icons[type], size: 'sm' }))
+            .children(IconSvgBehavior(h, { icon: icons[type], size: 'sm' }))
         : undefined,
       h.span.children(message),
     )

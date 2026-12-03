@@ -6,7 +6,14 @@ import {
   stepConnectorTimings,
   stepProgress,
 } from '../behaviors/stepper'
-import { IconBehavior, type IconName } from '../behaviors/icon'
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  TriangleAlert,
+} from '../behaviors/icon-nodes'
+import { IconSvgBehavior, type IconNode } from '../behaviors/icon-svg'
 import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof StepperBehavior<Msg>>[1]
@@ -43,12 +50,12 @@ export type StepperProps<Msg, R = never> = Omit<
 
 const glyphs = {
   accent: undefined,
-  success: 'check',
-  warning: 'triangle-alert',
-  error: 'circle-alert',
+  success: Check,
+  warning: TriangleAlert,
+  error: CircleAlert,
 } satisfies Record<
   NonNullable<StepperStep<never>['status']>,
-  IconName | undefined
+  IconNode | undefined
 >
 const tailwind = {
   root: 'grid min-w-0 gap-2',
@@ -122,8 +129,8 @@ export const Stepper = <Msg, R = never>(
             target,
           )
           .children(
-            IconBehavior(h, {
-              name: delta < 0 ? 'chevron-left' : 'chevron-right',
+            IconSvgBehavior(h, {
+              icon: delta < 0 ? ChevronLeft : ChevronRight,
               size: 'xs',
             }),
           )
@@ -169,10 +176,10 @@ export const Stepper = <Msg, R = never>(
                             indicator === 'number'
                               ? String(index + 1)
                               : icon !== undefined
-                                ? IconBehavior(h, { name: icon, size: '3xs' })
+                                ? IconSvgBehavior(h, { icon, size: '3xs' })
                                 : progress === 'completed'
-                                  ? IconBehavior(h, {
-                                      name: 'check',
+                                  ? IconSvgBehavior(h, {
+                                      icon: Check,
                                       size: '3xs',
                                     })
                                   : String(index + 1),

@@ -1,7 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
-import { Icon } from './icon'
+import { Check, ChevronRight } from '../behaviors/icon-nodes'
+import { IconSvg } from './icon'
 import {
   DropdownMenuBehavior,
   type MenuItem,
@@ -152,7 +153,7 @@ export const MenuPopup = <Msg, R = never>(
           })
           ?.children(
             visual.checked
-              ? Icon(h, { name: 'check', size: 'sm', className: 'size-4' })
+              ? IconSvg(h, { icon: Check, size: 'sm', className: 'size-4' })
               : '',
           ),
         ...content,
@@ -166,7 +167,7 @@ export const MenuPopup = <Msg, R = never>(
             .radioItemIndicator({ element: marker, value, keepMounted: true })
             ?.children(
               visual.selectedValue === value
-                ? Icon(h, { name: 'check', size: 'sm', className: 'size-4' })
+                ? IconSvg(h, { icon: Check, size: 'sm', className: 'size-4' })
                 : '',
             ),
           ...content,
@@ -316,8 +317,8 @@ export const DropdownMenu = <Msg, R = never>(
                     )
                     .attr('data-slot', 'menu-sub-trigger')
                     .children(
-                      Icon(h, {
-                        name: 'chevron-right',
+                      IconSvg(h, {
+                        icon: ChevronRight,
                         size: 'sm',
                         className: 'ms-auto size-4 rtl:rotate-180',
                       }),

@@ -1,7 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
-import { IconBehavior } from '../behaviors/icon'
+import { GripVertical, Plus, X } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import {
   ListInputBehavior,
   moveListInputItem,
@@ -289,8 +290,8 @@ export const ListInput = <T, Msg, R = never>(
                               key,
                             )
                             .children(
-                              IconBehavior(h, {
-                                name: 'grip-vertical',
+                              IconSvgBehavior(h, {
+                                icon: GripVertical,
                                 size: 'sm',
                               }),
                             )
@@ -308,7 +309,7 @@ export const ListInput = <T, Msg, R = never>(
                           key,
                           () => beforeRemove?.(item, index) !== false,
                         )
-                        .children(IconBehavior(h, { name: 'x', size: 'sm' })),
+                        .children(IconSvgBehavior(h, { icon: X, size: 'sm' })),
                     ),
                     renderStatus(status, `${id}-row-${position}-status`),
                   )
@@ -323,7 +324,7 @@ export const ListInput = <T, Msg, R = never>(
                 .disabled(!canAdd),
             )
             .children(
-              IconBehavior(h, { name: 'plus', size: 'sm' }),
+              IconSvgBehavior(h, { icon: Plus, size: 'sm' }),
               `Add ${itemName}`,
             ),
           renderStatus(status, `${id}-status`),

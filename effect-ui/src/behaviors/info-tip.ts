@@ -1,7 +1,8 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
-import { IconBehavior } from './icon'
+import { Info } from './icon-nodes'
+import { IconSvgBehavior } from './icon-svg'
 import { FocusPopoverBehavior } from './focus-popover'
 import { cn } from '../lib/cn'
 
@@ -50,7 +51,7 @@ export const InfoTipBehavior = <Msg, R = never>(
                 'aria-label': label,
                 'data-size': size,
               })
-              .children(IconBehavior(h, { name: 'info' })),
+              .children(IconSvgBehavior(h, { icon: Info })),
             openOnHover: true,
             delay: 180,
             closeDelay: 100,

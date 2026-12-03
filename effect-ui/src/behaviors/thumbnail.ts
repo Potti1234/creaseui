@@ -1,6 +1,7 @@
 import type { Html } from 'effect/ui/html'
 
-import { IconBehavior } from './icon'
+import { Image, LoaderCircle, X } from './icon-nodes'
+import { IconSvgBehavior } from './icon-svg'
 import { cn } from '../lib/cn'
 
 export type ThumbnailProps<Msg> = {
@@ -69,7 +70,7 @@ export const ThumbnailBehavior = <Msg>(
         : h.span
             .class(styles.placeholder)
             .attr('data-slot', 'thumbnail-placeholder')
-            .children(IconBehavior(h, { name: 'image', size: 'lg' }))
+            .children(IconSvgBehavior(h, { icon: Image, size: 'lg' }))
   return h.div
     .class(cn(styles.root, className))
     .attrs({
@@ -106,7 +107,7 @@ export const ThumbnailBehavior = <Msg>(
                   h.span
                     .class(styles.spinner)
                     .children(
-                      IconBehavior(h, { name: 'loader-circle', size: 'sm' }),
+                      IconSvgBehavior(h, { icon: LoaderCircle, size: 'sm' }),
                     ),
                 )
             : undefined,
@@ -121,6 +122,6 @@ export const ThumbnailBehavior = <Msg>(
               'data-slot': 'thumbnail-remove',
             })
             .on('click', onRemove)
-            .children(IconBehavior(h, { name: 'x', size: '2xs' })),
+            .children(IconSvgBehavior(h, { icon: X, size: '2xs' })),
     )
 }

@@ -6,7 +6,8 @@ import {
   commandLabelSegments,
   type CommandItem,
 } from '../behaviors/command'
-import { IconBehavior } from '../behaviors/icon'
+import { Search } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof CommandBehavior<Msg>>[1]
@@ -82,8 +83,8 @@ export const Command = <Msg, R = never>(
                 .attr('data-slot', 'command-input-wrapper'),
             )
             .children(
-              IconBehavior(h, {
-                name: 'search',
+              IconSvgBehavior(h, {
+                icon: Search,
                 size: 'sm',
                 className: styles.searchIcon,
               }),

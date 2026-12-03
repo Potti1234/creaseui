@@ -2,17 +2,26 @@ import { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { BannerBehavior } from '../behaviors/banner'
-import { IconBehavior, type IconName } from '../behaviors/icon'
+import {
+  ChevronDown,
+  ChevronUp,
+  CircleAlert,
+  CircleCheck,
+  Info,
+  TriangleAlert,
+  X,
+} from '../behaviors/icon-nodes'
+import { IconSvgBehavior, type IconNode } from '../behaviors/icon-svg'
 import { cn } from '../lib/cn'
 
 type Options<Msg> = Parameters<typeof BannerBehavior<Msg>>[1]
 type Status = 'info' | 'warning' | 'error' | 'success'
-const iconName = {
-  info: 'info',
-  warning: 'triangle-alert',
-  error: 'circle-alert',
-  success: 'circle-check',
-} satisfies Record<Status, IconName>
+const statusIcons = {
+  info: Info,
+  warning: TriangleAlert,
+  error: CircleAlert,
+  success: CircleCheck,
+} satisfies Record<Status, IconNode>
 
 export type BannerProps<Msg, R = never> = Omit<
   Options<Msg>,
@@ -84,7 +93,8 @@ export const Banner = <Msg, R = never>(
             .class(styles.icon)
             .attrs({ 'aria-hidden': 'true', 'data-status': status })
             .children(
-              icon ?? IconBehavior(h, { name: iconName[status], size: 'md' }),
+              icon ??
+                IconSvgBehavior(h, { icon: statusIcons[status], size: 'md' }),
             ),
           h.div.class(styles.body).children(
             h.div
@@ -109,8 +119,8 @@ export const Banner = <Msg, R = never>(
                     }),
                   )
                   .children(
-                    IconBehavior(h, {
-                      name: disclosure.open ? 'chevron-up' : 'chevron-down',
+                    IconSvgBehavior(h, {
+                      icon: disclosure.open ? ChevronUp : ChevronDown,
                       size: 'sm',
                     }),
                   )
@@ -121,7 +131,7 @@ export const Banner = <Msg, R = never>(
                     'data-slot': 'banner-dismiss',
                     'aria-label': dismissLabel,
                   }),
-                ).children(IconBehavior(h, { name: 'x', size: 'sm' }))
+                ).children(IconSvgBehavior(h, { icon: X, size: 'sm' }))
               : undefined,
           ),
         )

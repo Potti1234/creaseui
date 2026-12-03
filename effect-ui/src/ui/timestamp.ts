@@ -1,7 +1,8 @@
 import type { Html } from 'effect/ui/html'
 import { View } from 'effect/ui'
 
-import { IconBehavior } from '../behaviors/icon'
+import { Check, Copy } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { TextBehavior, type TextProps } from '../behaviors/text'
 import {
   TimestampBehavior,
@@ -117,12 +118,12 @@ export const Timestamp = <Msg>(
                             line.value,
                           )
                           .children(
-                            IconBehavior(h, {
-                              name:
+                            IconSvgBehavior(h, {
+                              icon:
                                 timestamp.copyState?.index === index &&
                                 timestamp.copyState.copied
-                                  ? 'check'
-                                  : 'copy',
+                                  ? Check
+                                  : Copy,
                               size: 'xs',
                             }),
                           )

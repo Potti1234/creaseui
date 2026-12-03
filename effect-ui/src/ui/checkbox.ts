@@ -2,7 +2,8 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 
 import { CheckboxBehavior } from '../behaviors/checkbox'
-import { IconBehavior } from '../behaviors/icon'
+import { Check, Minus } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { cn } from '../lib/cn'
 
 type CheckboxOptions<Msg> = Parameters<typeof CheckboxBehavior<Msg>>[1]
@@ -63,8 +64,8 @@ export const Checkbox = <Msg, R = never>(
                       h.span.style({ display: 'grid', placeContent: 'center' }),
                     )
                     .children(
-                      IconBehavior(h, {
-                        name: checkbox.indeterminate ? 'minus' : 'check',
+                      IconSvgBehavior(h, {
+                        icon: checkbox.indeterminate ? Minus : Check,
                         size: 'xs',
                       }),
                     )

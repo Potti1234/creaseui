@@ -7,7 +7,8 @@ import {
   type TopNavEntry,
   type TopNavAction,
 } from '../behaviors/top-nav'
-import { IconBehavior } from '../behaviors/icon'
+import { ChevronDown } from '../behaviors/icon-nodes'
+import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { DropdownMenu, type MenuAppearance } from './dropdown-menu'
 import { Popover } from './popover'
 import { cn } from '../lib/cn'
@@ -107,7 +108,7 @@ export const TopNav = <Msg, R = never>(
           .disabled(entry.disabled === true)
           .children(
             entry.label,
-            IconBehavior(h, { name: 'chevron-down', size: '2xs' }),
+            IconSvgBehavior(h, { icon: ChevronDown, size: '2xs' }),
           )
       const open = (entry: string) =>
         onOpenChange(nextTopNavMenu(openMenu, entry, true))
