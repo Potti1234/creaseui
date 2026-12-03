@@ -10,8 +10,8 @@ import { definedProps } from '../lib/defined'
 type Options<Msg> = Parameters<typeof NumberInputBehavior<Msg>>[1]
 
 const tailwind = {
-  root: 'grid min-w-0 gap-1.5 text-sm data-disabled:opacity-50',
-  label: 'font-medium',
+  root: 'grid min-w-0 gap-2 text-sm data-disabled:opacity-50',
+  label: 'leading-none font-medium',
   hiddenLabel: 'sr-only',
   group:
     'flex min-w-0 items-center rounded-md border border-input bg-background shadow-xs focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 has-aria-invalid:border-destructive data-[size=sm]:h-7 data-[size=md]:h-8 data-[size=lg]:h-9',

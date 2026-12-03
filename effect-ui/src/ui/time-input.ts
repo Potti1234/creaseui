@@ -15,8 +15,8 @@ import { Select } from './select'
 import { cn } from '../lib/cn'
 
 export const timeInputClasses = {
-  root: 'grid min-w-0 gap-1.5 text-sm',
-  label: 'font-medium',
+  root: 'grid min-w-0 gap-2 text-sm',
+  label: 'leading-none font-medium',
   hiddenLabel: 'sr-only',
   row: 'flex min-w-0 flex-wrap items-center gap-1',
   control:

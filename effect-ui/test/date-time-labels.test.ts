@@ -7,6 +7,7 @@ import { Effect, Schema } from 'effect'
 
 import { Calendar } from '../src/ui/calendar'
 import { DateInput } from '../src/ui/date-input'
+import { Input } from '../src/ui/input'
 import { parseTimeInput } from '../src/behaviors/time-input'
 import { TimeInput } from '../src/ui/time-input'
 
@@ -127,4 +128,42 @@ test('parseTimeInput reads a dot like a colon, as in 14.30', () => {
   assert.equal(parseTimeInput('14.30.15', true), '14:30:15')
   assert.equal(parseTimeInput('14:30', false), '14:30')
   assert.equal(parseTimeInput('25.00', false), null)
+})
+
+test('TimeInput and DateInput space their labels like Input, so rows line up', async () => {
+  const html = await render(h =>
+    h.div(
+      Input(h, { id: 'name', label: 'Name', props: { value: '' } }),
+      TimeInput(h, {
+        id: 'time',
+        label: 'Uhrzeit',
+        props: { value: null, hourFormat: '24h' },
+        onCommit: never,
+      }),
+      DateInput(h, {
+        id: 'date',
+        label: 'Datum',
+        props: { value: null, locale: 'de-DE' },
+        onCommit: never,
+      }),
+    ),
+  )
+  const classOf = (tag: string | undefined) =>
+    (tag?.match(/class="([^"]*)"/)?.[1] ?? '').split(' ')
+  for (const id of ['name', 'time', 'date']) {
+    const label = classOf(
+      html.match(new RegExp(`<label[^>]*for="${id}"[^>]*>`))?.[0],
+    )
+    assert.ok(
+      label.includes('leading-none'),
+      `label of ${id}: ${label.join(' ')}`,
+    )
+    const wrapper = classOf(
+      html.match(new RegExp(`<div[^>]*>(?=<label[^>]*for="${id}")`))?.[0],
+    )
+    assert.ok(
+      wrapper.includes('gap-2'),
+      `wrapper of ${id}: ${wrapper.join(' ')}`,
+    )
+  }
 })

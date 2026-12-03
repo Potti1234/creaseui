@@ -11,7 +11,7 @@ import { definedProps } from '../lib/defined'
 
 const tailwind = {
   root: 'grid min-w-0 gap-2 text-sm',
-  label: 'font-medium',
+  label: 'leading-none font-medium',
   row: 'grid min-w-0 gap-2',
   description: 'm-0 text-sm text-muted-foreground',
 }

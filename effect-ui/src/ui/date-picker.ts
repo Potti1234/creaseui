@@ -8,7 +8,7 @@ type Options<Msg> = Parameters<typeof DatePickerBehavior<Msg>>[1]
 const tailwind = {
   root: 'flex w-fit max-w-full items-center gap-1',
   trigger:
-    'flex min-h-9 min-w-32 items-center justify-start rounded-md border border-input bg-background px-3 text-start text-sm shadow-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50',
+    'flex min-h-8 min-w-32 items-center justify-start rounded-md border border-input bg-background px-3 text-start text-sm shadow-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50',
   panel:
     'grid max-h-(--available-height) max-w-(--available-width) justify-items-start overflow-auto rounded-lg bg-popover text-popover-foreground shadow-md outline-none data-ending-style:invisible',
   clear:

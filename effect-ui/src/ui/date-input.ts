@@ -34,8 +34,8 @@ export type { ParseDateText, SharedDateFormat } from '../behaviors/date-input'
 
 const isDate = Schema.is(CalendarDate)
 export const dateInputClasses = {
-  root: 'grid min-w-0 gap-1.5 text-sm',
-  label: 'font-medium',
+  root: 'grid min-w-0 gap-2 text-sm',
+  label: 'leading-none font-medium',
   hiddenLabel: 'sr-only',
   row: 'flex min-w-0 items-center gap-1',
   control:
