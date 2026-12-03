@@ -30,7 +30,11 @@ export type LinkProps<Msg, R = never> = Pick<
   readonly children: View.Input<Msg, R>
   readonly href?: string
   readonly label?: string
-  readonly variant?: 'default' | 'underlined'
+  /** `plain` puts the children straight into the `<a>` (no text span, no
+   *  accent color, no hover underline) and renders it as a block: for a card,
+   *  row or tile that is a link as a whole. The text options (`type`, `size`,
+   *  `color`, `weight`, `display`, `maxLines`) then do not apply. */
+  readonly variant?: 'default' | 'underlined' | 'plain'
   readonly hasUnderline?: boolean
   readonly disabled?: boolean
   readonly external?: boolean
@@ -43,7 +47,16 @@ export type LinkProps<Msg, R = never> = Pick<
   readonly className?: string
 }
 
-type Classes = Partial<Record<'root' | 'newTabLabel', string>>
+type Classes = Partial<Record<'root' | 'plain' | 'newTabLabel', string>>
+
+const isChildList = <Msg, R>(
+  children: View.Input<Msg, R>,
+): children is View.Children<Msg, R> => Array.isArray(children)
+/* A plain link holds its children itself; an element's child list does not
+   take a nested list, so a list of children is spread into it. */
+const childList = <Msg, R>(
+  children: View.Input<Msg, R>,
+): View.Children<Msg, R> => (isChildList(children) ? children : [children])
 
 export const LinkBehavior = <Msg, R = never>(
   h: Html.H<Msg>,
@@ -81,13 +94,22 @@ export const LinkBehavior = <Msg, R = never>(
           : label,
     'aria-disabled': disabled ? 'true' : undefined,
   } as const
+  const plain = variant === 'plain'
+  const rootClass = cn(
+    plain ? (styles.plain ?? styles.root) : styles.root,
+    className,
+  )
   const content = [
-    TextBehavior(h, {
-      ...format,
-      type: type ?? (standalone === true ? 'body' : 'inherit'),
-      color,
-      children,
-    }),
+    ...(plain
+      ? childList(children)
+      : [
+          TextBehavior(h, {
+            ...format,
+            type: type ?? (standalone === true ? 'body' : 'inherit'),
+            color,
+            children,
+          }),
+        ]),
     externalLink
       ? IconSvgBehavior(h, { icon: ExternalLink, size: '2xs' })
       : undefined,
@@ -97,7 +119,7 @@ export const LinkBehavior = <Msg, R = never>(
   ]
   if (href === undefined) {
     return h.button
-      .class(cn(styles.root, className))
+      .class(rootClass)
       .attrs({
         ...attributes,
         type: 'button',
@@ -107,7 +129,7 @@ export const LinkBehavior = <Msg, R = never>(
       .children(content)
   }
   return h.a
-    .class(cn(styles.root, className))
+    .class(rootClass)
     .attrs({
       ...attributes,
       role: disabled ? 'link' : undefined,
