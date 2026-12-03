@@ -37,3 +37,41 @@ test('an initially open Select renders selected and disabled options in labelled
   assert.match(html, /aria-selected="true"[^>]*><div[^>]*>Light<\/div>/)
   assert.match(html, /aria-disabled="true"[^>]*><div[^>]*>Dim<\/div>/)
 })
+
+const renderSelect = (value: string | null) =>
+  Effect.runPromise(
+    HtmlServer.renderToHtml(
+      Html.component({
+        name: 'EmptyValueSelectFixture',
+        model: Schema.Null,
+        message: Schema.Never,
+      }).make({
+        init: () => null,
+        update: $ => $.model,
+        view: h =>
+          Select(h, {
+            ariaLabel: 'Staff',
+            props: {
+              items: [
+                { value: '', label: 'Anyone' },
+                { value: 'ana', label: 'Ana' },
+              ],
+              value,
+              placeholder: 'Choose staff',
+            },
+          }),
+      }),
+      {},
+    ),
+  ).then(({ html }) => html)
+
+test('a Select shows an item with the value "" as picked, not as its placeholder', async () => {
+  const picked = await renderSelect('')
+  assert.match(picked, /data-slot="select-value"[^>]*>Anyone</)
+  assert.doesNotMatch(picked, / data-placeholder[ >]/)
+  assert.doesNotMatch(picked, /Choose staff/)
+
+  const empty = await renderSelect(null)
+  assert.match(empty, /data-slot="select-value"[^>]*>Choose staff</)
+  assert.match(empty, /role="combobox"[^>]* data-placeholder[ >]/)
+})

@@ -52,9 +52,27 @@ export const Select = <Msg, R = never>(
     readonly renderItem?: (item: SelectItem) => View.Input<NoInfer<Msg>, R>
   },
   styles: typeof tailwind = tailwind,
-) =>
-  SelectBehavior(h, {
+) => {
+  const { props } = options
+  // The kit treats a selected `''` like a native select's empty option, as
+  // nothing picked. An item with the value `''`, such as "Anyone", is a real
+  // choice: it shows its label in the normal text color. Only no value shows
+  // the placeholder.
+  const pickedEmptyItem =
+    props.multiple !== true &&
+    props.value === '' &&
+    props.items.some(item => item.value === '')
+  const { placeholder: _placeholder, ...withoutPlaceholder } = props
+  const filled = <
+    B extends {
+      readonly attr: (name: 'data-placeholder', value: undefined) => B
+    },
+  >(
+    element: B,
+  ) => (pickedEmptyItem ? element.attr('data-placeholder', undefined) : element)
+  return SelectBehavior(h, {
     ...options,
+    props: pickedEmptyItem ? withoutPlaceholder : props,
     view: select => {
       const itemView = (item: SelectItem) =>
         select
@@ -103,8 +121,8 @@ export const Select = <Msg, R = never>(
         label === undefined
           ? undefined
           : select.label(h.div.class(styles.label)).children(label),
-        select
-          .trigger(
+        filled(
+          select.trigger(
             h.button.class(cn(styles.trigger, className)).attrs({
               'aria-label': ariaLabel,
               'aria-describedby': ariaDescribedBy,
@@ -113,24 +131,26 @@ export const Select = <Msg, R = never>(
               'data-size': size,
               'data-variant': variant,
             }),
-          )
-          .children(
+          ),
+        ).children(
+          filled(
             select.value(
               h.span.class(styles.value).attr('data-slot', 'select-value'),
             ),
-            select.icon(h.span.class(styles.icon)).children(
-              h.svg
-                .attrs({
-                  width: '16',
-                  height: '16',
-                  viewBox: '0 0 24 24',
-                  fill: 'none',
-                  stroke: 'currentColor',
-                  'stroke-width': '2',
-                })
-                .children(h.path.attr('d', 'm6 9 6 6 6-6')),
-            ),
           ),
+          select.icon(h.span.class(styles.icon)).children(
+            h.svg
+              .attrs({
+                width: '16',
+                height: '16',
+                viewBox: '0 0 24 24',
+                fill: 'none',
+                stroke: 'currentColor',
+                'stroke-width': '2',
+              })
+              .children(h.path.attr('d', 'm6 9 6 6 6-6')),
+          ),
+        ),
         select.backdrop(h.div.class(styles.backdrop)),
         select.positioner(h.div.class(styles.positioner)).children(
           select
@@ -145,3 +165,4 @@ export const Select = <Msg, R = never>(
       )
     },
   })
+}
