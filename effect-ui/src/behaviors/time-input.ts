@@ -64,11 +64,12 @@ export const parseTimeInput = (
   let minutes = 0
   let seconds = 0
 
-  const colonMatch = /^(\d{1,2})(?::(\d{1,2}))?(?::(\d{1,2}))?$/u.exec(core)
+  // "." separates like ":" ("14.30"), as written in German and other locales.
+  const colonMatch = /^(\d{1,2})(?:[:.](\d{1,2}))?(?:[:.](\d{1,2}))?$/u.exec(core)
   const digitsMatch = /^(\d{3,6})$/u.exec(core)
   const singleMatch = /^(\d{1,2})$/u.exec(core)
 
-  if (colonMatch !== null && core.includes(':')) {
+  if (colonMatch !== null && /[:.]/u.test(core)) {
     hours = Number(colonMatch[1])
     minutes = colonMatch[2] === undefined ? 0 : Number(colonMatch[2])
     seconds = colonMatch[3] === undefined ? 0 : Number(colonMatch[3])

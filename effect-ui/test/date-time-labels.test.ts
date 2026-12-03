@@ -7,6 +7,7 @@ import { Effect, Schema } from 'effect'
 
 import { Calendar } from '../src/ui/calendar'
 import { DateInput } from '../src/ui/date-input'
+import { parseTimeInput } from '../src/behaviors/time-input'
 import { TimeInput } from '../src/ui/time-input'
 
 const render = (view: (h: Html.H<never>) => View.Content<never, never>) =>
@@ -118,4 +119,12 @@ test('Calendar takes a translated week-number heading', async () => {
   assert.match(html, /aria-label="Nächster Monat"/)
   assert.match(html, />Dezember 2026</)
   assert.doesNotMatch(html, />Wk</)
+})
+
+test('parseTimeInput reads a dot like a colon, as in 14.30', () => {
+  assert.equal(parseTimeInput('14.30', false), '14:30')
+  assert.equal(parseTimeInput('9.05', false), '09:05')
+  assert.equal(parseTimeInput('14.30.15', true), '14:30:15')
+  assert.equal(parseTimeInput('14:30', false), '14:30')
+  assert.equal(parseTimeInput('25.00', false), null)
 })

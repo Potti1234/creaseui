@@ -17,8 +17,8 @@ const tailwind = {
   positioner:
     'm-0 w-max min-w-(--anchor-width) max-w-[min(var(--available-width),calc(100vw-1rem))] overflow-visible border-0 bg-transparent p-0',
   popup:
-    'max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md outline-none transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none',
-  item: 'group relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50',
+    'max-h-(--available-height) w-max min-w-[max(8rem,var(--anchor-width))] max-w-(--available-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md outline-none transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none',
+  item: 'group relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm whitespace-nowrap outline-none select-none [&>span[aria-hidden=true]]:absolute [&>span[aria-hidden=true]]:end-2 data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50',
   groupLabel: 'px-2 py-1.5 text-xs text-muted-foreground',
   separator: 'my-1 h-px bg-border',
 }
