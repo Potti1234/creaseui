@@ -7,7 +7,7 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
 } from '@tanstack/table-core'
-import { Option, Stream } from 'effect'
+import { Option, Schema, Stream } from 'effect'
 import type { Html, HtmlBuilder } from 'foldkit/html'
 import * as Subscription from 'foldkit/subscription'
 
@@ -16,6 +16,8 @@ import * as Icon from '@/lib/icon'
 import { button } from '../button'
 import { className } from '../style'
 import { styles } from './data-table.pleat'
+
+const isColumnFilter = Schema.is(State.ColumnFilter)
 
 export * from '@/lib/tanstack-table-state'
 
@@ -168,10 +170,13 @@ export const createTanStackTable = <Data, Message>(
         ? {}
         : {
             filterFn: (row, _columnId, value) =>
+              // Filter values come from the ColumnFilter state; anything else
+              // keeps the row.
+              !isColumnFilter(value) ||
               matchesColumnFilter(
                 column.filterValue?.(row.original) ??
                   column.value(row.original),
-                value as State.ColumnFilter,
+                value,
               ),
           }),
     }),

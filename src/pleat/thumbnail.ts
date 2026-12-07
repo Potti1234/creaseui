@@ -223,8 +223,8 @@ export const thumbnail = <Msg>(
   const showImage = hasSrc && !showSkeleton && !hasError
   const showUploadOverlay = isLoading && hasSrc
   const showPlaceholder = (!isLoading && !hasSrc) || hasError
-  const isInteractive = props.onClick !== undefined && !isDisabled && !isLoading
-  const hasRemove = props.onRemove !== undefined && !isDisabled
+  const onClick = isDisabled || isLoading ? undefined : props.onClick
+  const onRemove = isDisabled ? undefined : props.onRemove
   const showRemoveOnHover = (props.showRemoveOn ?? 'hover') === 'hover'
 
   const imageNode = showImage
@@ -241,17 +241,18 @@ export const thumbnail = <Msg>(
       ])
     : h.empty
 
-  const imageContent = isInteractive
-    ? h.button(
-        [
-          h.Type('button'),
-          h.AriaLabel(`Open ${accessibleName}`),
-          h.Class(className(reset.button, styles.interactiveButton)),
-          h.OnClick(props.onClick as Msg),
-        ],
-        [imageNode],
-      )
-    : imageNode
+  const imageContent =
+    onClick !== undefined
+      ? h.button(
+          [
+            h.Type('button'),
+            h.AriaLabel(`Open ${accessibleName}`),
+            h.Class(className(reset.button, styles.interactiveButton)),
+            h.OnClick(onClick),
+          ],
+          [imageNode],
+        )
+      : imageNode
 
   return h.div(
     [
@@ -292,7 +293,7 @@ export const thumbnail = <Msg>(
             : h.empty,
         ],
       ),
-      hasRemove
+      onRemove !== undefined
         ? h.div(
             [
               h.Class(
@@ -312,7 +313,7 @@ export const thumbnail = <Msg>(
                     '--thumbnail-overlay': 'oklab(0 0 0 / 0.4)',
                     '--thumbnail-overlay-hover': 'oklab(0 0 0 / 0.5)',
                   }),
-                  h.OnClick(props.onRemove as Msg, { propagation: 'Stop' }),
+                  h.OnClick(onRemove, { propagation: 'Stop' }),
                 ],
                 [Icon.x({ class: className(styles.iconXsm) }, h)],
               ),

@@ -732,7 +732,7 @@ const toolbarButtonPanel = (
     ),
     DataGrid.Message.SetPanel({ panel: '' }),
     panel,
-    h as HtmlBuilder<DataGrid.Message>,
+    h,
     align,
   )
 }
@@ -751,7 +751,7 @@ const gridToolbar = <Row>(
         DataGrid.Message.SetDirection({
           direction: model.direction === 'ltr' ? 'rtl' : 'ltr',
         }),
-        h as HtmlBuilder<DataGrid.Message>,
+        h,
       ),
       toolbarButtonPanel(
         model,
@@ -938,7 +938,7 @@ const visibleCols = <Row>(
 ): Array<DataGridColumn<Row>> => DataGrid.visibleColumnDefs(model, config)
 
 const capitalize = (value: string): string =>
-  value === '' ? value : value[0]!.toUpperCase() + value.slice(1)
+  value.charAt(0).toUpperCase() + value.slice(1)
 
 /* ---------- search overlay ---------- */
 
@@ -1266,10 +1266,11 @@ export const dataGrid = <Row>(
               people.length,
               startIndex,
               endIndex,
-            ).map(rowIndex => {
-              const person = people[rowIndex]!
+            ).flatMap(rowIndex => {
+              const person = people[rowIndex]
+              if (person === undefined) return []
               const isRowSelected = model.selectedRowIndexes.includes(rowIndex)
-              return h.div(
+              const row = h.div(
                 [
                   h.Role('row'),
                   h.AriaRowindex(rowIndex + 1),
@@ -1408,6 +1409,7 @@ export const dataGrid = <Row>(
                   }),
                 ],
               )
+              return [row]
             }),
           ),
           /* footer — add row */

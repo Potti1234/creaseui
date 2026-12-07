@@ -354,7 +354,7 @@ const orientationMarker = (
 export const fieldVariants = (o: FieldVariants = {}): string =>
   className(
     styles.field,
-    styles[o.orientation ?? 'vertical'] as Style.Style,
+    styles[o.orientation ?? 'vertical'],
     orientationMarker(o.orientation ?? 'vertical'),
   )
 export type ControlFieldProps<Msg> = SharedControlFieldProps<Msg> &
@@ -371,7 +371,7 @@ export const controlField = <Msg>(
         h.Class(
           className(
             styles.field,
-            styles[orientation] as Style.Style,
+            styles[orientation],
             (p.isInvalid === true ||
               p.error !== undefined ||
               fieldErrorMessages(p.errors).length > 0) &&
@@ -414,7 +414,7 @@ export const field = <Msg>(p: FieldProps, h: HtmlBuilder<Msg>): Html => {
       h.Class(
         className(
           styles.field,
-          styles[orientation] as Style.Style,
+          styles[orientation],
           p.isInvalid && styles.invalid,
           p.isDisabled && fieldDisabledScope,
           orientationMarker(orientation),

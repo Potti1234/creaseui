@@ -32,7 +32,10 @@ describe('StyleX component authoring contract', () => {
     assert.match(adapter, /ReadonlyArray<StaticStyles \| Marker>/u)
     assert.doesNotMatch(adapter, /StyleXStyles/u)
     assert.match(contract, /ComponentLayoutStyle = StaticStyles/u)
-    assert.match(contract, /_InlineLayoutStyleIsRejected/u)
+    assert.match(
+      contract,
+      /expectTrue<\s*_RejectedInlineLayoutStyle extends ComponentLayoutStyle \? false : true\s*>\(\)/u,
+    )
   })
 
   it('centralizes component color, border-color, and shadow values in tokens', () => {

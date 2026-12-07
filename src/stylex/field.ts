@@ -332,10 +332,15 @@ const orientationMarker = (
     : orientation === 'responsive'
       ? fieldResponsiveScope
       : fieldVerticalScope
+const orientationStyle = (
+  orientation: NonNullable<FieldVariants['orientation']>,
+): StaticStyles =>
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: the responsive style is statically extracted, but StyleX's StaticStyles type does not model `@container` conditions.
+  styles[orientation] as StaticStyles
 export const fieldVariants = (o: FieldVariants = {}): string =>
   className(
     styles.field,
-    styles[o.orientation ?? 'vertical'] as StaticStyles,
+    orientationStyle(o.orientation ?? 'vertical'),
     orientationMarker(o.orientation ?? 'vertical'),
   )
 export type ControlFieldProps<Msg> = SharedControlFieldProps<Msg> &
@@ -352,7 +357,7 @@ export const controlField = <Msg>(
         h.Class(
           className(
             styles.field,
-            styles[orientation] as StaticStyles,
+            orientationStyle(orientation),
             (p.isInvalid === true ||
               p.error !== undefined ||
               fieldErrorMessages(p.errors).length > 0) &&
@@ -395,7 +400,7 @@ export const field = <Msg>(p: FieldProps, h: HtmlBuilder<Msg>): Html => {
       h.Class(
         className(
           styles.field,
-          styles[orientation] as StaticStyles,
+          orientationStyle(orientation),
           p.isInvalid && styles.invalid,
           p.isDisabled && fieldDisabledScope,
           orientationMarker(orientation),

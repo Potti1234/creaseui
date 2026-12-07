@@ -288,6 +288,12 @@ const spacing = stylex.create({
   },
 })
 
+const HEADING_LEVELS = [1, 2, 3, 4, 5, 6] as const
+
+/** Clamps a computed heading depth into the h1–h6 range. */
+const toHeadingLevel = (depth: number): HeadingLevel =>
+  HEADING_LEVELS.find(level => level === depth) ?? (depth < 1 ? 1 : 6)
+
 type SpacingKind =
   | 'headingMajor'
   | 'headingMinor'
@@ -577,10 +583,7 @@ const renderBlock = <Msg>(
 
   switch (node.type) {
     case 'heading': {
-      const level = Math.min(
-        node.depth + ctx.headingLevelStart - 1,
-        6,
-      ) as HeadingLevel
+      const level = toHeadingLevel(node.depth + ctx.headingLevelStart - 1)
       const headingEl = heading(
         {
           level,
@@ -733,16 +736,19 @@ const renderBlock = <Msg>(
               children: [
                 tableHeader(
                   {
+                    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: registry-internal visual override of a composed component; needs a named variant on the target component (API change).
                     layoutStyle: styles.theadBorderless as ComponentLayoutStyle,
                     children: [
                       tableRow(
                         {
                           layoutStyle:
+                            // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: registry-internal visual override of a composed component; needs a named variant on the target component (API change).
                             styles.rowBorderBottom as ComponentLayoutStyle,
                           children: (headerRow?.children ?? []).map(
                             (cell, columnIndex) =>
                               tableHead(
                                 {
+                                  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: registry-internal visual override of a composed component; needs a named variant on the target component (API change).
                                   layoutStyle: alignStyle(
                                     columnIndex,
                                   ) as ComponentLayoutStyle,
@@ -768,6 +774,7 @@ const renderBlock = <Msg>(
                           children: row.children.map((cell, columnIndex) =>
                             tableCell(
                               {
+                                // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: registry-internal visual override of a composed component; needs a named variant on the target component (API change).
                                 layoutStyle: alignStyle(
                                   columnIndex,
                                 ) as ComponentLayoutStyle,

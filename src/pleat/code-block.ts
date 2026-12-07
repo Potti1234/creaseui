@@ -60,10 +60,13 @@ const tokenColorStyles = {
   punctuation: Style.make({ color: tokens.mutedForeground }),
 }
 
+const isTokenColorType = (
+  type: string,
+): type is keyof typeof tokenColorStyles =>
+  Object.hasOwn(tokenColorStyles, type)
+
 const tokenStyleFor = (type: string): Style.Style =>
-  type in tokenColorStyles
-    ? tokenColorStyles[type as keyof typeof tokenColorStyles]
-    : tokenColorStyles.variable
+  isTokenColorType(type) ? tokenColorStyles[type] : tokenColorStyles.variable
 
 const styles = {
   root: Style.make({
@@ -339,6 +342,7 @@ export const codeBlock = <Msg>(
           onClick: props.toParentMessage(
             Message.ClickedCopyCode({ code: props.code }),
           ),
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: registry-internal visual override of a composed component; needs a named variant on the target component (API change).
           layoutStyle: styles.copyButtonInk as ComponentLayoutStyle,
           children: [
             isCopied

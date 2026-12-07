@@ -768,6 +768,7 @@ export const multiSelector = <Msg>(
       empty: [h.Class(className(styles.empty))],
     },
   }
+  const htmlName = props.htmlName
   const drawerView = (): Html =>
     h.div(
       [
@@ -779,14 +780,10 @@ export const multiSelector = <Msg>(
           { ...contentProps, labelId, isDisabled: props.isDisabled ?? false },
           h,
         ),
-        ...(props.htmlName === undefined
+        ...(htmlName === undefined
           ? []
           : (model.values.length === 0 ? [''] : model.values).map(value =>
-              h.input([
-                h.Type('hidden'),
-                h.Name(props.htmlName!),
-                h.Value(value),
-              ]),
+              h.input([h.Type('hidden'), h.Name(htmlName), h.Value(value)]),
             )),
         Drawer.drawer(
           {

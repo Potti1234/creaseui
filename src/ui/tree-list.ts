@@ -187,7 +187,7 @@ const renderItem = <Msg>(
     : null
 
   const labelAndDescription: Array<Html> = [
-    h.span([h.Id(labelId), h.Class('text-foreground')], [item.label as Html]),
+    h.span([h.Id(labelId), h.Class('text-foreground')], [item.label]),
     ...(item.description === undefined
       ? []
       : [
@@ -348,7 +348,7 @@ const renderItem = <Msg>(
                 : [
                     h.span(
                       [h.Class('flex shrink-0 items-center')],
-                      [item.startContent as Html],
+                      [item.startContent],
                     ),
                   ]),
               content,
@@ -357,7 +357,7 @@ const renderItem = <Msg>(
                 : [
                     h.span(
                       [h.Class('ms-auto flex shrink-0 items-center')],
-                      [item.endContent as Html],
+                      [item.endContent],
                     ),
                   ]),
             ],

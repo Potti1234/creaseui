@@ -340,10 +340,7 @@ const renderItem = <Msg>(
     : null
 
   const labelAndDescription: Array<Html> = [
-    h.span(
-      [h.Id(labelId), h.Class(className(styles.label))],
-      [item.label as Html],
-    ),
+    h.span([h.Id(labelId), h.Class(className(styles.label))], [item.label]),
     ...(item.description === undefined
       ? []
       : [
@@ -491,7 +488,7 @@ const renderItem = <Msg>(
                 : [
                     h.span(
                       [h.Class(className(styles.startContent))],
-                      [item.startContent as Html],
+                      [item.startContent],
                     ),
                   ]),
               content,
@@ -500,7 +497,7 @@ const renderItem = <Msg>(
                 : [
                     h.span(
                       [h.Class(className(styles.endContent))],
-                      [item.endContent as Html],
+                      [item.endContent],
                     ),
                   ]),
             ],

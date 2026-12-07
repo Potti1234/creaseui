@@ -246,6 +246,7 @@ export const paginationPrevious = <Msg>(
           href: props.href,
           ariaLabel: 'Go to previous page',
           size: 'default',
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: registry-internal visual override of a composed component; needs a named variant on the target component (API change).
           layoutStyle: (props.layoutStyle === undefined
             ? styles.directionLink
             : {
@@ -294,6 +295,7 @@ export const paginationNext = <Msg>(
           href: props.href,
           ariaLabel: 'Go to next page',
           size: 'default',
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: registry-internal visual override of a composed component; needs a named variant on the target component (API change).
           layoutStyle: (props.layoutStyle === undefined
             ? styles.directionLink
             : {

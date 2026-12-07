@@ -229,6 +229,7 @@ export const navigationMenuDisclosure = <Msg>(
           ),
         ],
       ),
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: registry-internal visual override of a composed component; needs a named variant on the target component (API change).
       triggerLayoutStyle: styles.link as ComponentLayoutStyle,
       content: props.content,
       layoutStyle: styles.content,

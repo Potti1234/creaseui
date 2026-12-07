@@ -540,8 +540,10 @@ export const timestamp = <Msg>(
           Message.GotTimestampHoverCardMessage({ message }),
         ),
       trigger: timeElement,
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: registry-internal visual override of a composed component; needs a named variant on the target component (API change).
       triggerLayoutStyle: styles.triggerUnderline as ComponentLayoutStyle,
       content: cardContent,
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: registry-internal visual override of a composed component; needs a named variant on the target component (API change).
       layoutStyle: styles.tooltipContent as ComponentLayoutStyle,
       side: 'top',
       align: 'center',

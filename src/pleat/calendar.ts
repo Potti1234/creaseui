@@ -451,8 +451,8 @@ const daysView = <Msg>(
                   position === 'middle' && styles.dayRangeMiddle,
                   position === 'start' && styles.dayRangeStart,
                   position === 'end' && styles.dayRangeEnd,
-                  position === 'single' && styles.dayRangeSingle, // eslint-disable-next-line no-restricted-syntax -- reason: defineMarker scopes are stylex.props-compatible but absent from the narrow Style.Style surface.
-                  dayScope as unknown as Style.Style,
+                  position === 'single' && styles.dayRangeSingle,
+                  dayScope,
                 ),
               ),
             ],
@@ -588,12 +588,7 @@ const pickerView = <Msg>(
               h.div(
                 [
                   ...cell.cellAttributes,
-                  h.Class(
-                    className(
-                      styles.pickerCell, // eslint-disable-next-line no-restricted-syntax -- reason: defineMarker scopes are stylex.props-compatible but absent from the narrow Style.Style surface.
-                      cellScope as unknown as Style.Style,
-                    ),
-                  ),
+                  h.Class(className(styles.pickerCell, cellScope)),
                 ],
                 [
                   h.button(
@@ -668,12 +663,7 @@ const yearsView = <Msg>(
               h.div(
                 [
                   ...cell.cellAttributes,
-                  h.Class(
-                    className(
-                      styles.pickerCell, // eslint-disable-next-line no-restricted-syntax -- reason: defineMarker scopes are stylex.props-compatible but absent from the narrow Style.Style surface.
-                      cellScope as unknown as Style.Style,
-                    ),
-                  ),
+                  h.Class(className(styles.pickerCell, cellScope)),
                 ],
                 [
                   h.button(

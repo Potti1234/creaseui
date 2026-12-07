@@ -241,18 +241,18 @@ export const inputGroup = <Msg>(p: SlotProps, h: HtmlBuilder<Msg>): Html =>
     ],
     [...p.children],
   )
+const ADDON_ALIGN_STYLE = {
+  'inline-start': styles.inlineStart,
+  'inline-end': styles.inlineEnd,
+  'block-start': styles.blockStart,
+  'block-end': styles.blockEnd,
+} satisfies Record<Align, unknown>
+
 export type InputGroupAddonVariants = Readonly<{ align?: Align | null }>
 export const inputGroupAddonVariants = (
   o: InputGroupAddonVariants = {},
 ): string =>
-  className(
-    styles.addon,
-    styles[
-      (o.align ?? 'inline-start').replace(/-([a-z])/g, (_, c: string) =>
-        c.toUpperCase(),
-      ) as 'inlineStart'
-    ],
-  )
+  className(styles.addon, ADDON_ALIGN_STYLE[o.align ?? 'inline-start'])
 export type InputGroupAddonProps<Msg = never> = SlotProps &
   Readonly<{ align?: Align; focusControlId?: string; onFocus?: Msg }>
 export const inputGroupAddon = <Msg>(
@@ -365,9 +365,7 @@ export const inputGroupInput = <Msg>(
     h.Id(p.id),
     h.Value(p.value),
     h.OnInput(p.onInput),
-    ...(p.onKeyDown === undefined
-      ? []
-      : [h.OnKeyDown(key => p.onKeyDown!(key))]),
+    ...(p.onKeyDown === undefined ? [] : [h.OnKeyDown(p.onKeyDown)]),
     h.Type(p.type ?? 'text'),
     ...(p.step === undefined ? [] : [h.Step(p.step)]),
     ...(p.name === undefined ? [] : [h.Name(p.name)]),

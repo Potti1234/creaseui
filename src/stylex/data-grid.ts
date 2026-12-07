@@ -1530,7 +1530,7 @@ const toolbarButtonPanel = (
     ),
     DataGrid.Message.SetPanel({ panel: '' }),
     panel,
-    h as HtmlBuilder<DataGrid.Message>,
+    h,
     align,
   )
 }
@@ -1549,7 +1549,7 @@ const gridToolbar = <Row>(
         DataGrid.Message.SetDirection({
           direction: model.direction === 'ltr' ? 'rtl' : 'ltr',
         }),
-        h as HtmlBuilder<DataGrid.Message>,
+        h,
       ),
       toolbarButtonPanel(
         model,
@@ -1742,7 +1742,7 @@ const visibleCols = <Row>(
 ): Array<DataGridColumn<Row>> => DataGrid.visibleColumnDefs(model, config)
 
 const capitalize = (value: string): string =>
-  value === '' ? value : value[0]!.toUpperCase() + value.slice(1)
+  value.charAt(0).toUpperCase() + value.slice(1)
 
 /* ---------- search overlay ---------- */
 
@@ -2082,145 +2082,153 @@ export const dataGrid = <Row>(
               people.length,
               startIndex,
               endIndex,
-            ).map(rowIndex => {
-              const person = people[rowIndex]!
-              const isRowSelected = model.selectedRowIndexes.includes(rowIndex)
-              return h.div(
-                [
-                  h.Role('row'),
-                  h.AriaRowindex(rowIndex + 1),
-                  h.AriaSelected(isRowSelected),
-                  h.DataAttribute('slot', 'grid-row'),
-                  h.DataAttribute(
-                    'state',
-                    isRowSelected ? 'selected' : 'unselected',
-                  ),
-                  h.Class(className(st.c144)),
-                  h.Style({
-                    top: `${String(rowIndex * rowH)}px`,
-                    height: `${String(rowH)}px`,
-                  }),
-                ],
-                [
-                  /* row marker / select cell */
-                  h.div(
-                    [
-                      h.Role('gridcell'),
-                      h.DataAttribute('slot', 'grid-cell'),
-                      h.Class(className(st.c145, isRowSelected && st.c146)),
-                      h.Style({ width: `${String(SELECT_COL_WIDTH)}px` }),
-                      h.OnClick(
-                        DataGrid.Message.SelectedRowIndex({
-                          index: rowIndex,
-                          shiftKey: false,
-                          additive: false,
-                        }),
-                      ),
-                    ],
-                    [
-                      h.span(
-                        [
-                          h.Class(
-                            className(
-                              st.c147,
-                              st.c148,
-                              isRowSelected && st.c149,
-                            ),
-                          ),
-                        ],
-                        [String(rowIndex + 1)],
-                      ),
-                      h.input([
-                        h.Type('checkbox'),
-                        h.AriaLabel(`Select row ${String(rowIndex + 1)}`),
-                        h.Tabindex(-1),
-                        ...(isRowSelected
-                          ? [h.Attribute('checked', 'true')]
-                          : []),
-                        h.Class(
-                          className(
-                            reset.input,
-                            st.c150,
-                            st.c151,
-                            isRowSelected && st.c152,
-                          ),
-                        ),
+            )
+              .flatMap(rowIndex => {
+                const person = people[rowIndex]
+                return person === undefined ? [] : [{ rowIndex, person }]
+              })
+              .map(({ rowIndex, person }) => {
+                const isRowSelected =
+                  model.selectedRowIndexes.includes(rowIndex)
+                return h.div(
+                  [
+                    h.Role('row'),
+                    h.AriaRowindex(rowIndex + 1),
+                    h.AriaSelected(isRowSelected),
+                    h.DataAttribute('slot', 'grid-row'),
+                    h.DataAttribute(
+                      'state',
+                      isRowSelected ? 'selected' : 'unselected',
+                    ),
+                    h.Class(className(st.c144)),
+                    h.Style({
+                      top: `${String(rowIndex * rowH)}px`,
+                      height: `${String(rowH)}px`,
+                    }),
+                  ],
+                  [
+                    /* row marker / select cell */
+                    h.div(
+                      [
+                        h.Role('gridcell'),
+                        h.DataAttribute('slot', 'grid-cell'),
+                        h.Class(className(st.c145, isRowSelected && st.c146)),
+                        h.Style({ width: `${String(SELECT_COL_WIDTH)}px` }),
                         h.OnClick(
                           DataGrid.Message.SelectedRowIndex({
                             index: rowIndex,
                             shiftKey: false,
-                            additive: true,
+                            additive: false,
                           }),
                         ),
-                      ]),
-                    ],
-                  ),
-                  /* data cells */
-                  ...columns.map(column => {
-                    const isFocused =
-                      model.focusedCell.row === rowIndex &&
-                      model.focusedCell.column === column.id
-                    const isEditing =
-                      DataGrid.editingCell(model).row === rowIndex &&
-                      DataGrid.editingCell(model).column === column.id
-                    const inSelection = selection.contains(rowIndex, column.id)
-                    const isRangeSelected = selection.explicitContains(
-                      rowIndex,
-                      column.id,
-                    )
-                    const rangeEdges = selection.edges(rowIndex, column.id)
-                    return h.div(
+                      ],
                       [
-                        h.Role('gridcell'),
-                        h.DataAttribute('slot', 'grid-cell'),
-                        h.DataAttribute('row-index', String(rowIndex)),
-                        h.DataAttribute('column-id', column.id),
-                        h.AriaSelected(inSelection || isFocused),
-                        h.DataAttribute('focused', String(isFocused)),
-                        ...(isRangeSelected
-                          ? [h.DataAttribute('selected', '')]
-                          : []),
-                        ...(rangeEdges.length > 0
-                          ? [
-                              h.DataAttribute(
-                                'range-edge',
-                                rangeEdges.join(' '),
+                        h.span(
+                          [
+                            h.Class(
+                              className(
+                                st.c147,
+                                st.c148,
+                                isRowSelected && st.c149,
                               ),
-                            ]
-                          : []),
-                        h.Class(
-                          className(
-                            st.c153,
-                            inSelection && st.c154,
-                            isFocused && st.c155,
-                            isRowSelected && st.c156,
+                            ),
+                          ],
+                          [String(rowIndex + 1)],
+                        ),
+                        h.input([
+                          h.Type('checkbox'),
+                          h.AriaLabel(`Select row ${String(rowIndex + 1)}`),
+                          h.Tabindex(-1),
+                          ...(isRowSelected
+                            ? [h.Attribute('checked', 'true')]
+                            : []),
+                          h.Class(
+                            className(
+                              reset.input,
+                              st.c150,
+                              st.c151,
+                              isRowSelected && st.c152,
+                            ),
                           ),
-                        ),
-                        h.Style({ width: `${String(column.width)}px` }),
-                        h.OnMouseDown(
-                          DataGrid.Message.FocusedCell({
-                            row: rowIndex,
-                            column: column.id,
-                          }),
-                        ),
-                        h.OnDoubleClick(
-                          DataGrid.Message.StartedEditing({
-                            row: rowIndex,
-                            column: column.id,
-                            seed: '',
-                          }),
-                        ),
+                          h.OnClick(
+                            DataGrid.Message.SelectedRowIndex({
+                              index: rowIndex,
+                              shiftKey: false,
+                              additive: true,
+                            }),
+                          ),
+                        ]),
                       ],
-                      [
-                        isEditing
-                          ? cellEditor(model, person, column, rowIndex, h)
-                          : cellContent(person, column, rowIndex, h),
-                      ],
-                    )
-                  }),
-                ],
-              )
-            }),
+                    ),
+                    /* data cells */
+                    ...columns.map(column => {
+                      const isFocused =
+                        model.focusedCell.row === rowIndex &&
+                        model.focusedCell.column === column.id
+                      const isEditing =
+                        DataGrid.editingCell(model).row === rowIndex &&
+                        DataGrid.editingCell(model).column === column.id
+                      const inSelection = selection.contains(
+                        rowIndex,
+                        column.id,
+                      )
+                      const isRangeSelected = selection.explicitContains(
+                        rowIndex,
+                        column.id,
+                      )
+                      const rangeEdges = selection.edges(rowIndex, column.id)
+                      return h.div(
+                        [
+                          h.Role('gridcell'),
+                          h.DataAttribute('slot', 'grid-cell'),
+                          h.DataAttribute('row-index', String(rowIndex)),
+                          h.DataAttribute('column-id', column.id),
+                          h.AriaSelected(inSelection || isFocused),
+                          h.DataAttribute('focused', String(isFocused)),
+                          ...(isRangeSelected
+                            ? [h.DataAttribute('selected', '')]
+                            : []),
+                          ...(rangeEdges.length > 0
+                            ? [
+                                h.DataAttribute(
+                                  'range-edge',
+                                  rangeEdges.join(' '),
+                                ),
+                              ]
+                            : []),
+                          h.Class(
+                            className(
+                              st.c153,
+                              inSelection && st.c154,
+                              isFocused && st.c155,
+                              isRowSelected && st.c156,
+                            ),
+                          ),
+                          h.Style({ width: `${String(column.width)}px` }),
+                          h.OnMouseDown(
+                            DataGrid.Message.FocusedCell({
+                              row: rowIndex,
+                              column: column.id,
+                            }),
+                          ),
+                          h.OnDoubleClick(
+                            DataGrid.Message.StartedEditing({
+                              row: rowIndex,
+                              column: column.id,
+                              seed: '',
+                            }),
+                          ),
+                        ],
+                        [
+                          isEditing
+                            ? cellEditor(model, person, column, rowIndex, h)
+                            : cellContent(person, column, rowIndex, h),
+                        ],
+                      )
+                    }),
+                  ],
+                )
+              }),
           ),
           /* footer — add row */
           h.div(

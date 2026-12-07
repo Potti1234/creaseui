@@ -297,8 +297,6 @@ const styles = stylex.create({
   },
 })
 
-const isStaticStyle = (value: unknown): value is StaticStyles =>
-  typeof value === 'object' && value !== null
 import { Option } from 'effect'
 import type { Attribute, ChildAttribute, Html, HtmlBuilder } from 'foldkit/html'
 import * as Mount from 'foldkit/mount'
@@ -307,7 +305,6 @@ import * as DialogPrimitive from '@/lib/behaviors/dialog'
 
 import * as DrawerBehavior from '@/lib/drawer'
 import * as stylex from '@stylexjs/stylex'
-import type { StaticStyles } from '@stylexjs/stylex'
 import { foundationTokens } from './foundations-tokens.stylex'
 import { overlayStyles } from './overlay-tokens.stylex'
 import type { ComponentLayoutStyle } from './contracts'

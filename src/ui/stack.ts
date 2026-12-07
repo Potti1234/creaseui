@@ -58,6 +58,13 @@ const crossAlignClasses: Record<StackCrossAlignment, string> = {
   stretch: 'items-stretch',
 }
 
+/* hAlign and vAlign accept either kind of alignment; a value that does not
+   apply to the axis (e.g. 'stretch' on the main axis) adds no class. */
+const mainAlignClassFor: Readonly<Partial<Record<StackAlignment, string>>> =
+  mainAlignClasses
+const crossAlignClassFor: Readonly<Partial<Record<StackAlignment, string>>> =
+  crossAlignClasses
+
 const crossAlignSelfClasses: Record<StackItemCrossAlignSelf, string> = {
   start: 'self-start',
   center: 'self-center',
@@ -232,12 +239,9 @@ export const stack = <Msg>(props: StackProps, h: HtmlBuilder<Msg>): Html => {
     props.hAlign ?? (direction === 'horizontal' ? props.justify : props.align)
   const resolvedVAlign =
     props.vAlign ?? (direction === 'horizontal' ? props.align : props.justify)
-  const mainAlign = (
-    direction === 'horizontal' ? resolvedHAlign : resolvedVAlign
-  ) as StackMainAlignment | undefined
-  const crossAlign = (
+  const mainAlign = direction === 'horizontal' ? resolvedHAlign : resolvedVAlign
+  const crossAlign =
     direction === 'horizontal' ? resolvedVAlign : resolvedHAlign
-  ) as StackCrossAlignment | undefined
 
   const paddingInlineStart =
     props.paddingInlineStart ?? props.paddingInline ?? props.padding
@@ -260,8 +264,8 @@ export const stack = <Msg>(props: StackProps, h: HtmlBuilder<Msg>): Html => {
           'flex',
           directionClasses[direction],
           props.gap === undefined ? undefined : gapClasses[props.gap],
-          mainAlign === undefined ? undefined : mainAlignClasses[mainAlign],
-          crossAlign === undefined ? undefined : crossAlignClasses[crossAlign],
+          mainAlign === undefined ? undefined : mainAlignClassFor[mainAlign],
+          crossAlign === undefined ? undefined : crossAlignClassFor[crossAlign],
           props.wrap === undefined ? undefined : wrapClasses[props.wrap],
           paddingInlineStart === undefined
             ? undefined

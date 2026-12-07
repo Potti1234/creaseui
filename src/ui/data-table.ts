@@ -1141,7 +1141,7 @@ const facetedOptionFilter = <Row, Msg>(
                         ),
                       ],
                       [option?.label ?? value],
-                    ) as Html
+                    )
                   }),
                 ]
               : selected.map(value => {
@@ -1153,7 +1153,7 @@ const facetedOptionFilter = <Row, Msg>(
                       ),
                     ],
                     [option?.label ?? value],
-                  ) as Html
+                  )
                 })),
           ]
         : []),
@@ -1250,10 +1250,12 @@ const facetedRangeFilter = <Row, Msg>(
   const isOpen = model.openPanel === panelId
   const range = model.rangeFilters[column.key]
   const active = range?.active === true
+  const rangeMin = range?.min ?? 0
+  const rangeMax = range?.max ?? 0
   const bounds = rangeBounds(config, props.rows, column.key)
   const sliderValues: readonly [number, number] = [
-    active && (range?.min ?? 0) > 0 ? range!.min : bounds.min,
-    active && (range?.max ?? 0) > 0 ? range!.max : bounds.max,
+    active && rangeMin > 0 ? rangeMin : bounds.min,
+    active && rangeMax > 0 ? rangeMax : bounds.max,
   ]
   const sliderModel = model.sliders[column.key]
   const trigger = h.button(
@@ -1353,8 +1355,7 @@ const facetedRangeFilter = <Row, Msg>(
               : [
                   Slider.rangeSlider(
                     {
-                      model: sliderModel as (typeof model.sliders)[string] &
-                        Parameters<typeof Slider.rangeSlider>[0]['model'],
+                      model: sliderModel,
                       values: sliderValues,
                       toParentMessage: message =>
                         emit(
@@ -1424,9 +1425,7 @@ const facetedDateFilter = <Row, Msg>(
         : range.to !== ''
           ? `Before ${range.to.slice(5)}`
           : ''
-  const rangeModel = model.dateRanges[column.key] as
-    | DateRangeInput.Model
-    | undefined
+  const rangeModel = model.dateRanges[column.key]
   const displayRange = Option.match(rangeModel?.pendingStart ?? Option.none(), {
     onNone: () => rangeModel?.value ?? Option.none(),
     onSome: start => Option.some({ start, end: start }),
@@ -1618,7 +1617,7 @@ const facetedSortMenu = <Row, Msg>(
                 ),
               ],
               [String(model.sorting.length)],
-            ) as Html,
+            ),
           ]
         : []),
     ],
@@ -1626,6 +1625,7 @@ const facetedSortMenu = <Row, Msg>(
   const unused = sortable.filter(
     column => !model.sorting.some(entry => entry.id === column.key),
   )
+  const firstUnused = unused[0]
   return TRIGGER_PANEL(
     isOpen,
     trigger,
@@ -1759,12 +1759,12 @@ const facetedSortMenu = <Row, Msg>(
                     class: 'gap-1.5',
                     children: ['Add sort'],
                     isDisabled: unused.length === 0,
-                    ...(unused.length === 0
+                    ...(firstUnused === undefined
                       ? {}
                       : {
                           onClick: emit(
                             DataTableStateMessages.AddedSort({
-                              columnId: unused[0]!.key,
+                              columnId: firstUnused.key,
                             }),
                           ),
                         }),
@@ -1784,7 +1784,7 @@ const facetedSortMenu = <Row, Msg>(
                       onClick: emit(DataTableStateMessages.ResetSorting({})),
                     },
                     h,
-                  ) as Html,
+                  ),
                 ]
               : []),
           ],
@@ -2068,7 +2068,7 @@ const facetedDataTable = <Row, Msg>(
                         ),
                       },
                       h,
-                    ) as Html,
+                    ),
                   ]
                 : []),
             ],

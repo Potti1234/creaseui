@@ -192,6 +192,7 @@ const updateTyped = <Item extends string>(
     ...(Option.isNone(result.selection)
       ? {}
       : {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: the menu behavior stores plain strings; create<Item>() has no guard to prove they are Item (needs an isItem parameter, API change).
           outMessage: OutMessage.Selected({
             value: result.selection.value.item,
             index: result.selection.value.index,

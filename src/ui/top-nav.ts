@@ -248,7 +248,7 @@ const triggerAttrs = <Msg>(
     h.Id(NavMenu.triggerDomId(domBase)),
     h.Style({
       'anchor-name': `--${domBase}-anchor`,
-    } as Record<string, string>),
+    }),
     h.AriaHasPopup('menu'),
     h.AriaExpanded(NavMenu.isOpen(menu)),
     h.AriaControls(NavMenu.panelDomId(domBase)),
@@ -829,16 +829,17 @@ const renderHeading = <Msg>(
   }
 
   // 2. Whole heading is a link (headingHref, no menu, no other hrefs)
-  const isWholeHeadingLink =
-    heading.headingHref !== undefined &&
+  const headingHref = heading.headingHref
+  if (
+    headingHref !== undefined &&
     !hasMenu &&
     heading.superheadingHref === undefined &&
     heading.subheadingHref === undefined
-  if (isWholeHeadingLink) {
+  ) {
     return h.a(
       [
         h.Class(cn(HEADING_ROOT_CLASS, HEADING_INTERACTIVE_CLASS)),
-        h.Href(heading.headingHref as string),
+        h.Href(headingHref),
       ],
       [
         ...(logoSpan === undefined ? [] : [logoSpan]),
@@ -863,7 +864,7 @@ const renderHeading = <Msg>(
             h.Id(NavMenu.triggerDomId(domBase)),
             h.Style({
               'anchor-name': anchorId,
-            } as Record<string, string>),
+            }),
             h.AriaHasPopup('menu'),
             h.AriaExpanded(open),
             h.AriaControls(NavMenu.panelDomId(domBase)),
@@ -911,7 +912,7 @@ const renderHeading = <Msg>(
             h.Class(HEADING_ROOT_CLASS),
             h.Style({
               'anchor-name': anchorId,
-            } as Record<string, string>),
+            }),
             h.OnMouseEnter(emitMenu(NavMenu.Message.EnteredNavMenuTrigger())),
             h.OnMouseLeave(emitMenu(NavMenu.Message.LeftNavMenuTrigger())),
           ],
@@ -953,27 +954,26 @@ const renderEntry = <Msg>(
   emit: (message: TopNavLib.Message) => Msg,
   h: HtmlBuilder<Msg>,
 ): Html => {
-  const kind = entry.kind ?? 'item'
-  if (kind === 'menu') {
+  if (entry.kind === 'menu') {
     return renderDropdown(
       model,
       TopNavLib.dropdownMenuKey(index),
-      entry as TopNavMenuData,
+      entry,
       emit,
       h,
     )
   }
-  if (kind === 'megaMenu') {
+  if (entry.kind === 'megaMenu') {
     return renderMegaMenu(
       model,
       TopNavLib.dropdownMenuKey(index),
-      entry as TopNavMegaMenuData,
+      entry,
       navAnchorId,
       emit,
       h,
     )
   }
-  return topNavItem(entry as TopNavItemData, emit, h)
+  return topNavItem(entry, emit, h)
 }
 
 const render = <Msg>(
@@ -1005,7 +1005,7 @@ const render = <Msg>(
     [
       h.Class(cn(hasCenter ? NAV_GRID_CLASS : NAV_CLASS, viewInputs.class)),
       h.AriaLabel(viewInputs.label ?? 'Top navigation'),
-      h.Style({ 'anchor-name': navAnchorId } as Record<string, string>),
+      h.Style({ 'anchor-name': navAnchorId }),
     ],
     [
       h.div(

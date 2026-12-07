@@ -578,13 +578,13 @@ const view = defineView<Model, Message, NumberInputViewInputs>(
                 delta: 1 as const,
                 label: `Increment ${typeof props.label === 'string' ? props.label : 'value'}`,
                 icon: 'chevron-up',
-                extra: undefined as Style.Style | undefined,
+                extra: undefined,
               },
               {
                 delta: -1 as const,
                 label: `Decrement ${typeof props.label === 'string' ? props.label : 'value'}`,
                 icon: 'chevron-down',
-                extra: styles.stepperDecrement as Style.Style | undefined,
+                extra: styles.stepperDecrement,
               },
             ].map(({ delta, label, icon, extra }) =>
               h.submodel({

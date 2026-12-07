@@ -204,13 +204,12 @@ export const inputGroupInput = <Msg>(
   // PORT NOTE: src/ui/input.ts cannot accept the data-slot attribute required
   // by InputGroup's focus/error selectors, so this renders the same styled
   // native input directly.
+  const onKeyDown = props.onKeyDown
   return h.input([
     h.Id(props.id),
     h.Value(props.value),
     h.OnInput(props.onInput),
-    ...(props.onKeyDown === undefined
-      ? []
-      : [h.OnKeyDown(key => props.onKeyDown!(key))]),
+    ...(onKeyDown === undefined ? [] : [h.OnKeyDown(onKeyDown)]),
     h.Type(props.type ?? 'text'),
     ...(props.step === undefined ? [] : [h.Step(props.step)]),
     ...(props.name === undefined ? [] : [h.Name(props.name)]),

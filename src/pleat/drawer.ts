@@ -293,8 +293,6 @@ const styles = {
   }),
 }
 
-const isStaticStyle = (value: unknown): value is Style.Style =>
-  typeof value === 'object' && value !== null
 import { Option } from 'effect'
 import type { Attribute, ChildAttribute, Html, HtmlBuilder } from 'foldkit/html'
 import * as Mount from 'foldkit/mount'

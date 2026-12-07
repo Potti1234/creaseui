@@ -285,9 +285,9 @@ const entryView = <Msg>(
           ),
         ],
         [
-          ...(variantIcon(entry.payload.variant, h) === undefined
-            ? []
-            : [variantIcon(entry.payload.variant, h)!]),
+          ...[variantIcon(entry.payload.variant, h)].filter(
+            node => node !== undefined,
+          ),
           h.div(
             [h.Class(className(styles.body))],
             [

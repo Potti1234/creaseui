@@ -820,7 +820,7 @@ export const sidebar = <Msg>(
                           h.OnClick(props.onMobileDismiss),
                           h.OnKeyDownPreventDefault(key =>
                             key === 'Escape'
-                              ? Option.some(props.onMobileDismiss!)
+                              ? Option.fromNullishOr(props.onMobileDismiss)
                               : Option.none(),
                           ),
                         ]),

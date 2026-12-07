@@ -48,6 +48,8 @@ export type {
   MarkdownTableRow,
 } from '@/lib/markdown'
 
+const HEADING_LEVELS: ReadonlyArray<HeadingLevel> = [1, 2, 3, 4, 5, 6]
+
 /* Ported from Meta Astryx Markdown (packages/core/src/Markdown/Markdown.tsx) —
    examples and visual spec adapted to Crease UI tokens. Supported subset:
    headings, paragraphs, fenced code (CodeBlock), blockquotes,
@@ -384,10 +386,10 @@ const renderBlock = <Msg>(
 
   switch (node.type) {
     case 'heading': {
-      const level = Math.min(
-        node.depth + ctx.headingLevelStart - 1,
-        6,
-      ) as HeadingLevel
+      const level =
+        HEADING_LEVELS[
+          Math.min(node.depth + ctx.headingLevelStart - 1, 6) - 1
+        ] ?? 6
       return heading(
         {
           level,

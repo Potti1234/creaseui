@@ -744,8 +744,7 @@ export const stepper = <Msg>(
     ...(isActive ? [h.AriaCurrent('step')] : []),
   ]
 
-  const li = (index: number): Html => {
-    const step = steps[index]!
+  const li = (step: StepperStep, index: number): Html => {
     const progress = progressFor(index, activeStep)
     const isActive = progress === 'in-progress'
     const statusText = stepStatusText(step.status, progress)
@@ -1204,7 +1203,7 @@ export const stepper = <Msg>(
     )
   }
 
-  const olChildren = steps.map((_, index) => li(index))
+  const olChildren = steps.map((step, index) => li(step, index))
 
   const olAttrs = [
     h.DataAttribute('slot', 'stepper'),

@@ -2159,7 +2159,7 @@ const facetedOptionFilter = <Row, Msg>(
                   return h.span(
                     [h.Class(className(fst.badge4))],
                     [option?.label ?? value],
-                  ) as Html
+                  )
                 })),
           ]
         : []),
@@ -2262,8 +2262,8 @@ const facetedRangeFilter = <Row, Msg>(
   const active = range?.active === true
   const bounds = rangeBounds(config, props.rows, column.key)
   const sliderValues: readonly [number, number] = [
-    active && (range?.min ?? 0) > 0 ? range!.min : bounds.min,
-    active && (range?.max ?? 0) > 0 ? range!.max : bounds.max,
+    range !== undefined && active && range.min > 0 ? range.min : bounds.min,
+    range !== undefined && active && range.max > 0 ? range.max : bounds.max,
   ]
   const sliderModel = model.sliders[column.key]
   const trigger = h.button(
@@ -2353,9 +2353,7 @@ const facetedRangeFilter = <Row, Msg>(
               : [
                   Slider.rangeSlider(
                     {
-                      model: sliderModel as Parameters<
-                        typeof Slider.rangeSlider
-                      >[0]['model'],
+                      model: sliderModel,
                       values: sliderValues,
                       toParentMessage: message =>
                         emit(
@@ -2423,9 +2421,7 @@ const facetedDateFilter = <Row, Msg>(
         : range.to !== ''
           ? `Before ${range.to.slice(5)}`
           : ''
-  const rangeModel = model.dateRanges[column.key] as
-    | DateRangeInput.Model
-    | undefined
+  const rangeModel = model.dateRanges[column.key]
   const displayRange = Option.match(rangeModel?.pendingStart ?? Option.none(), {
     onNone: () => rangeModel?.value ?? Option.none(),
     onSome: start => Option.some({ start, end: start }),
@@ -2614,7 +2610,7 @@ const facetedSortMenu = <Row, Msg>(
             h.span(
               [h.Class(className(fst.badge7))],
               [String(model.sorting.length)],
-            ) as Html,
+            ),
           ]
         : []),
     ],
@@ -2622,6 +2618,7 @@ const facetedSortMenu = <Row, Msg>(
   const unused = sortable.filter(
     column => !model.sorting.some(entry => entry.id === column.key),
   )
+  const firstUnused = unused[0]
   return facetedTriggerPanel(
     isOpen,
     trigger,
@@ -2752,12 +2749,12 @@ const facetedSortMenu = <Row, Msg>(
                     buttonAttributes: [h.Class(className(fst.c62))],
                     children: ['Add sort'],
                     isDisabled: unused.length === 0,
-                    ...(unused.length === 0
+                    ...(firstUnused === undefined
                       ? {}
                       : {
                           onClick: emit(
                             DataTableStateMessages.AddedSort({
-                              columnId: unused[0]!.key,
+                              columnId: firstUnused.key,
                             }),
                           ),
                         }),
@@ -2777,7 +2774,7 @@ const facetedSortMenu = <Row, Msg>(
                       onClick: emit(DataTableStateMessages.ResetSorting({})),
                     },
                     h,
-                  ) as Html,
+                  ),
                 ]
               : []),
           ],
@@ -3043,7 +3040,7 @@ const facetedDataTable = <Row, Msg>(
                         ),
                       },
                       h,
-                    ) as Html,
+                    ),
                   ]
                 : []),
             ],

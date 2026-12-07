@@ -1,5 +1,5 @@
 import { Style } from '@pleat/core'
-import type { Declarations, Properties, When } from '@pleat/core'
+import type { Properties, When } from '@pleat/core'
 
 import { COMPONENT_LAYOUT_PROPERTY_NAMES } from '@/lib/layout-properties'
 
@@ -59,6 +59,20 @@ export type ComponentLayoutStyle = Style.Style & {
 
 const LAYOUT_PROPERTY_NAMES = COMPONENT_LAYOUT_PROPERTY_NAMES
 
+/* Styles built by layoutStyle and layoutWhen after their declarations passed
+   the allowlist. Membership is the runtime proof behind the brand. */
+const layoutStyles = new WeakSet<Style.Style>()
+
+const isComponentLayoutStyle = (
+  style: Style.Style,
+): style is ComponentLayoutStyle => layoutStyles.has(style)
+
+const brandLayoutStyle = (style: Style.Style): ComponentLayoutStyle => {
+  layoutStyles.add(style)
+  if (isComponentLayoutStyle(style)) return style
+  throw new Error('A registered layout style must be a ComponentLayoutStyle')
+}
+
 /**
  * The only way to construct a {@link ComponentLayoutStyle}: the property
  * allowlist is enforced at the type level by {@link ComponentLayoutProperties}
@@ -79,7 +93,7 @@ export const layoutStyle = (
       `layoutStyle only accepts display: 'none', got ${JSON.stringify(declarations.display)}`,
     )
   }
-  return Style.make(declarations as Declarations) as ComponentLayoutStyle
+  return brandLayoutStyle(Style.make(declarations))
 }
 
 /**
@@ -90,11 +104,7 @@ export const layoutStyle = (
 export const layoutWhen =
   (condition: When.Condition, declarations: ComponentLayoutProperties) =>
   (self: ComponentLayoutStyle): ComponentLayoutStyle =>
-    Style.when(
-      self,
-      condition,
-      layoutStyle(declarations),
-    ) as ComponentLayoutStyle
+    brandLayoutStyle(Style.when(self, condition, layoutStyle(declarations)))
 
 /**
  * Compile-time contract check: `expectTrue<Check>()` type-checks only when

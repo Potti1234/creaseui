@@ -450,12 +450,13 @@ export const dateTimeInput = <Msg>(
   const resolvedTimePlaceholder =
     props.timePlaceholder ?? (model.hourFormat === '12h' ? 'h:mm AM' : 'HH:mm')
 
+  const timeOptionInterval = props.timeOptionInterval
   const timeOptions: ReadonlyArray<{ iso: string; label: string }> =
-    props.timeOptionInterval === undefined || !model.hasTimeOptions
+    timeOptionInterval === undefined || !model.hasTimeOptions
       ? []
       : Array.from(
-          { length: Math.floor((24 * 60) / props.timeOptionInterval) },
-          (_, i) => i * props.timeOptionInterval!,
+          { length: Math.floor((24 * 60) / timeOptionInterval) },
+          (_, i) => i * timeOptionInterval,
         ).map(minutes => {
           const time = {
             hour: Math.floor(minutes / 60),

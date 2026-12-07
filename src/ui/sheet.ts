@@ -197,17 +197,18 @@ const panelStyle = (
   height: SheetHeight,
   isLeaving: boolean,
   isExiting: boolean,
-): Record<string, string> => ({
-  ...sheetHeightStyle(g, height),
-  '--sheet-layout-offset': String(gestureLayoutOffset(g)),
-  '--sheet-expanded-height': String(g.sheetHeight),
-  paddingBlockEnd: `calc(env(safe-area-inset-bottom, 0px) + ${String(OVERSCROLL_PADDING)}px)`,
-  marginBlockEnd: `${String(-OVERSCROLL_PADDING)}px`,
-  ...(sheetTransform(g, isLeaving, isExiting) === undefined
-    ? {}
-    : { transform: sheetTransform(g, isLeaving, isExiting) as string }),
-  ...(g.dragPhase === 'Dragging' ? { transitionProperty: 'none' } : {}),
-})
+): Record<string, string> => {
+  const transform = sheetTransform(g, isLeaving, isExiting)
+  return {
+    ...sheetHeightStyle(g, height),
+    '--sheet-layout-offset': String(gestureLayoutOffset(g)),
+    '--sheet-expanded-height': String(g.sheetHeight),
+    paddingBlockEnd: `calc(env(safe-area-inset-bottom, 0px) + ${String(OVERSCROLL_PADDING)}px)`,
+    marginBlockEnd: `${String(-OVERSCROLL_PADDING)}px`,
+    ...(transform === undefined ? {} : { transform }),
+    ...(g.dragPhase === 'Dragging' ? { transitionProperty: 'none' } : {}),
+  }
+}
 
 /** The tap-to-drag promotion guard: a pointerdown on the handle drags
     immediately; one on the body arms a drag only when the body is scrolled to

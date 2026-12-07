@@ -1396,27 +1396,26 @@ const renderEntry = <Msg>(
   emit: (message: TopNavLib.Message) => Msg,
   h: HtmlBuilder<Msg>,
 ): Html => {
-  const kind = entry.kind ?? 'item'
-  if (kind === 'menu') {
+  if (entry.kind === 'menu') {
     return renderDropdown(
       model,
       TopNavLib.dropdownMenuKey(index),
-      entry as TopNavMenuData,
+      entry,
       emit,
       h,
     )
   }
-  if (kind === 'megaMenu') {
+  if (entry.kind === 'megaMenu') {
     return renderMegaMenu(
       model,
       TopNavLib.dropdownMenuKey(index),
-      entry as TopNavMegaMenuData,
+      entry,
       navAnchorId,
       emit,
       h,
     )
   }
-  return topNavItem(entry as TopNavItemData, emit, h)
+  return topNavItem(entry, emit, h)
 }
 
 export type ViewInputs = Readonly<{

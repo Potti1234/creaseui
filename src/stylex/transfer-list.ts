@@ -823,12 +823,9 @@ export const transferList = <Msg>(
     if (markerValue === undefined) {
       return null
     }
-    return {
-      value: markerValue,
-      position: (target < sourceIndex ? 'before' : 'after') as
-        | 'before'
-        | 'after',
-    }
+    const position: 'before' | 'after' =
+      target < sourceIndex ? 'before' : 'after'
+    return { value: markerValue, position }
   })()
 
   const selectedLabel = props.selectedLabel ?? 'Selected'

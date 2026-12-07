@@ -8,7 +8,7 @@ import { Option } from 'effect'
 import type { Html, HtmlBuilder, KeyboardModifiers } from 'foldkit/html'
 
 import * as Picker from '@/lib/color-picker'
-import type { ColorFormat, DragChannel } from '@/lib/color-picker'
+import type { DragChannel } from '@/lib/color-picker'
 import { icon } from '@/lib/icon'
 import type {
   ButtonSize,
@@ -445,7 +445,11 @@ export const colorPickerFormatSelect = <Msg>(
       h.Disabled(props.model.disabled),
       h.OnChange(value =>
         props.toParentMessage(
-          Message.ChangedFormat({ format: value as ColorFormat }),
+          Message.ChangedFormat({
+            format:
+              Picker.colorFormats.find(format => format === value) ??
+              props.model.format,
+          }),
         ),
       ),
     ],

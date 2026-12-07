@@ -333,7 +333,6 @@ export type ListInputProps<T, Msg> = Readonly<{
    boundary auto-wraps it into the parent frame. Column renderInput fields
    (nested) are lifted into a single top-level renderInput by the wrapper. */
 type CellContext = Readonly<{
-  item: unknown
   index: number
   columnKey: string
   label: string
@@ -342,7 +341,6 @@ type CellContext = Readonly<{
   statusVariant: 'tooltip'
   isDisabled: boolean
   isLoading: boolean
-  updateItem: (nextItem: unknown, columnKey?: string) => never
 }>
 
 type ViewInputs = Readonly<{
@@ -358,17 +356,13 @@ type ViewInputs = Readonly<{
   }>
   renderInput: (context: CellContext) => Html
   toParentMessage: (message: Message) => unknown
-  getItemKey: (item: unknown) => string | number
+  /* Item callbacks take the row index; the wrapper resolves the typed
+     item, so the item type never has to be erased. */
+  getItemKey: (index: number) => string | number
   createItem: () => unknown
-  getItemStatus?:
-    | ((item: unknown, index: number) => InputStatus | undefined)
-    | undefined
+  getItemStatus?: ((index: number) => InputStatus | undefined) | undefined
   getFieldStatus?:
-    | ((
-        item: unknown,
-        columnKey: string,
-        index: number,
-      ) => InputStatus | undefined)
+    | ((index: number, columnKey: string) => InputStatus | undefined)
     | undefined
   itemName?: string | undefined
   description?: Html | string | undefined
@@ -448,7 +442,9 @@ const view = defineView<Model, Message, ViewInputs>((model, props, h) => {
     ],
   )
 
-  const keys = props.value.map(item => String(props.getItemKey(item)))
+  const keys = props.value.map((_item, index) =>
+    String(props.getItemKey(index)),
+  )
   const requestReorder = (message: Reorder.Message) =>
     Message.ReorderRequested({ message, keys, itemName })
   const handleKeyDown = (itemKey: string, index: number) =>
@@ -480,23 +476,22 @@ const view = defineView<Model, Message, ViewInputs>((model, props, h) => {
       )
     })
 
-  const rows = props.value.map((item, index) => {
-    const itemKey = String(props.getItemKey(item))
+  const rows = props.value.map((_item, index) => {
+    const itemKey = String(props.getItemKey(index))
     const isActiveReorder = reorder !== undefined && reorder.key === itemKey
-    const itemStatus = props.getItemStatus?.(item, index)
+    const itemStatus = props.getItemStatus?.(index)
     const itemStatusId =
       itemStatus?.message !== undefined
         ? `${props.id}-item-${index}-status`
         : undefined
 
     const cells = props.columns.map((column, columnIndex) => {
-      const fieldStatus = props.getFieldStatus?.(item, column.key, index)
+      const fieldStatus = props.getFieldStatus?.(index, column.key)
       const isRepeatedLabel = index !== 0
       const cellLabel = isRepeatedLabel
         ? `${column.header}, ${itemName} ${index + 1} of ${total}`
         : column.header
       const ctx: CellContext = {
-        item,
         index,
         columnKey: column.key,
         label: cellLabel,
@@ -505,14 +500,6 @@ const view = defineView<Model, Message, ViewInputs>((model, props, h) => {
         statusVariant: 'tooltip',
         isDisabled: mutationsDisabled,
         isLoading: props.isLoading === true,
-        updateItem: (nextItem, columnKey) =>
-          props.toParentMessage(
-            Message.FieldEdited({
-              index,
-              nextItem,
-              columnKey: columnKey ?? column.key,
-            }),
-          ) as never,
       }
       return h.div(
         [
@@ -860,29 +847,53 @@ export const listInput = <T, Msg>(
         header: column.header,
         width: column.width,
       })),
-      renderInput: context =>
-        props.columns
-          .find(column => column.key === context.columnKey)
-          ?.renderInput(context as ListInputRenderContext<T, Msg>) ?? h.empty,
+      renderInput: context => {
+        const item = props.value[context.index]
+        const column = props.columns.find(
+          candidate => candidate.key === context.columnKey,
+        )
+        if (item === undefined || column === undefined) return h.empty
+        const { status, ...rest } = context
+        const renderContext: ListInputRenderContext<T, Msg> = {
+          ...rest,
+          ...(status === undefined ? {} : { status }),
+          item,
+          updateItem: (nextItem, columnKey) =>
+            props.toParentMessage(
+              Message.FieldEdited({
+                index: context.index,
+                nextItem,
+                columnKey: columnKey ?? context.columnKey,
+              }),
+            ),
+        }
+        return column.renderInput(renderContext)
+      },
       toParentMessage: props.toParentMessage,
-      getItemKey: props.getItemKey as (item: unknown) => string | number,
-      createItem: props.createItem as () => unknown,
+      getItemKey: index => {
+        const item = props.value[index]
+        return item === undefined ? index : props.getItemKey(item)
+      },
+      createItem: props.createItem,
       ...(props.getItemStatus === undefined
         ? {}
         : {
-            getItemStatus: props.getItemStatus as (
-              item: unknown,
-              index: number,
-            ) => InputStatus | undefined,
+            getItemStatus: (index: number) => {
+              const item = props.value[index]
+              return item === undefined
+                ? undefined
+                : props.getItemStatus?.(item, index)
+            },
           }),
       ...(props.getFieldStatus === undefined
         ? {}
         : {
-            getFieldStatus: props.getFieldStatus as (
-              item: unknown,
-              columnKey: string,
-              index: number,
-            ) => InputStatus | undefined,
+            getFieldStatus: (index: number, columnKey: string) => {
+              const item = props.value[index]
+              return item === undefined
+                ? undefined
+                : props.getFieldStatus?.(item, columnKey, index)
+            },
           }),
       itemName: props.itemName,
       description: props.description,

@@ -244,10 +244,10 @@ export const token = <Msg>(
   const size = props.size ?? 'md'
   const color = props.color ?? 'default'
   const isDisabled = props.isDisabled === true
-  const isLink = props.href !== undefined && !isDisabled
-  const isClickable = props.onClick !== undefined && !isDisabled && !isLink
-  const hasRemove = props.onRemove !== undefined && !isDisabled
-  const isInteractive = isLink || isClickable
+  const href = isDisabled ? undefined : props.href
+  const onClick = isDisabled || href !== undefined ? undefined : props.onClick
+  const onRemove = isDisabled ? undefined : props.onRemove
+  const isInteractive = href !== undefined || onClick !== undefined
 
   const baseStyles = [
     styles.base,
@@ -276,17 +276,18 @@ export const token = <Msg>(
     ...(props.endContent === undefined ? [] : [...props.endContent]),
   ]
 
-  const removeButton = hasRemove
-    ? h.button(
-        [
-          h.Type('button'),
-          h.AriaLabel(`Remove ${props.label}`),
-          h.Class(className(reset.button, styles.removeButton)),
-          h.OnClick(props.onRemove as Msg, { propagation: 'Stop' }),
-        ],
-        [Icon.x({ class: className(styles.iconXsm) }, h)],
-      )
-    : h.empty
+  const removeButton =
+    onRemove !== undefined
+      ? h.button(
+          [
+            h.Type('button'),
+            h.AriaLabel(`Remove ${props.label}`),
+            h.Class(className(reset.button, styles.removeButton)),
+            h.OnClick(onRemove, { propagation: 'Stop' }),
+          ],
+          [Icon.x({ class: className(styles.iconXsm) }, h)],
+        )
+      : h.empty
 
   const sharedAttrs = [
     h.DataAttribute('slot', 'token'),
@@ -299,17 +300,14 @@ export const token = <Msg>(
       : [h.AriaDescription(props.description)]),
   ]
 
-  if (isLink && hasRemove) {
+  if (href !== undefined && onRemove !== undefined) {
     /* astryx TokenLink: the anchor and remove button are siblings so the
        remove button is not nested inside the link. */
     return h.span(
       [...sharedAttrs, h.Class(className(...baseStyles, props.layoutStyle))],
       [
         h.a(
-          [
-            h.Href(props.href as string),
-            h.Class(className(reset.link, styles.link)),
-          ],
+          [h.Href(href), h.Class(className(reset.link, styles.link))],
           contentChildren,
         ),
         removeButton,
@@ -317,32 +315,32 @@ export const token = <Msg>(
     )
   }
 
-  if (isLink) {
+  if (href !== undefined) {
     return h.a(
       [
         ...sharedAttrs,
-        h.Href(props.href as string),
+        h.Href(href),
         h.Class(className(reset.link, ...baseStyles, props.layoutStyle)),
       ],
       [...contentChildren],
     )
   }
 
-  if (isClickable) {
+  if (onClick !== undefined) {
     /* astryx TokenClickable: a span shell whose click region is a reset
        inline button around the content, so a token stays valid in text. */
     return h.span(
       [
         ...sharedAttrs,
         h.Class(className(...baseStyles, props.layoutStyle)),
-        h.OnClick(props.onClick as Msg),
+        h.OnClick(onClick),
       ],
       [
         h.button(
           [
             h.Type('button'),
             h.Class(className(reset.button, styles.clickableButton)),
-            h.OnClick(props.onClick as Msg, { propagation: 'Stop' }),
+            h.OnClick(onClick, { propagation: 'Stop' }),
           ],
           contentChildren,
         ),
