@@ -9,6 +9,12 @@ import {
 } from '../src/lib/map-style.ts'
 import { arcCoordinates } from '../src/lib/map-layers.ts'
 import {
+  decodeMapConfig,
+  decodeMapCoordinate,
+  decodeMapLayer,
+  decodeMapLocalization,
+} from '../src/lib/map-runtime.ts'
+import {
   COMPONENTS,
   COMPONENT_GROUPS,
   MAP_COMPONENTS,
@@ -185,5 +191,86 @@ describe('map composition', () => {
     assert.deepEqual(points.at(-1), [181, 12])
     assert.equal(points.length, 9)
     assert.deepEqual(points[4], [180, 11])
+  })
+})
+
+describe('map data attribute decoding', () => {
+  it('decodes the map config and keeps English as the default language', () => {
+    assert.deepEqual(
+      decodeMapConfig(
+        JSON.stringify({
+          center: [11.5, 48.1],
+          zoom: 9,
+          theme: 'dark',
+          styles: { light: 'https://example.test/style.json', dark: base },
+          palette: { water: '#0000ff' },
+          translations: { retry: 'Nochmal' },
+        }),
+      ),
+      {
+        language: 'en',
+        center: [11.5, 48.1],
+        zoom: 9,
+        theme: 'dark',
+        styles: { light: 'https://example.test/style.json', dark: base },
+        palette: { water: '#0000ff' },
+        translations: { retry: 'Nochmal' },
+      },
+    )
+    assert.equal(
+      decodeMapConfig(JSON.stringify({ language: 'de' })).language,
+      'de',
+    )
+  })
+  it('falls back to defaults for missing, malformed or mistyped configs', () => {
+    for (const text of [
+      null,
+      undefined,
+      '{',
+      '[]',
+      JSON.stringify({ center: ['11.5', 48.1] }),
+      JSON.stringify({ theme: 'sepia' }),
+      JSON.stringify({ palette: { unknownKey: '#fff' } }),
+      JSON.stringify({ styles: { dark: { version: 7 } } }),
+    ])
+      assert.deepEqual(decodeMapConfig(text), { language: 'en' })
+  })
+  it('decodes coordinates only as two numbers', () => {
+    assert.deepEqual(decodeMapCoordinate('[13.4,52.5]'), [13.4, 52.5])
+    for (const text of [undefined, 'oops', '[13.4]', '["13.4",52.5]', '{}'])
+      assert.equal(decodeMapCoordinate(text), undefined)
+  })
+  it('decodes control and popup localization and ignores other props', () => {
+    assert.deepEqual(
+      decodeMapLocalization(
+        JSON.stringify({
+          position: 'top-left',
+          showZoom: true,
+          language: 'fr',
+          translations: { close: 'Fermer' },
+        }),
+      ),
+      { language: 'fr', translations: { close: 'Fermer' } },
+    )
+    assert.deepEqual(
+      decodeMapLocalization(JSON.stringify({ translations: { close: 1 } })),
+      {},
+    )
+  })
+  it('accepts GeoJSON layer descriptors and rejects malformed ones', () => {
+    const layer = {
+      id: 'routes',
+      source: { type: 'geojson', data: { type: 'FeatureCollection' } },
+      layers: [{ id: 'routes-line', type: 'line', source: 'routes' }],
+      interactive: true,
+    }
+    assert.deepEqual(decodeMapLayer(JSON.stringify(layer)), layer)
+    for (const broken of [
+      { ...layer, id: 3 },
+      { ...layer, source: { type: 'vector', url: 'x' } },
+      { ...layer, layers: [{ id: 'routes-line' }] },
+    ])
+      assert.equal(decodeMapLayer(JSON.stringify(broken)), undefined)
+    assert.equal(decodeMapLayer('not json'), undefined)
   })
 })
