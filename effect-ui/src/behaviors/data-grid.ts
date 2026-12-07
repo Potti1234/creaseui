@@ -3,7 +3,7 @@ import { Html } from 'effect/ui/html'
 import { Menu, VirtualList, VirtualListScrollTarget } from 'effect/ui/kit'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
-import { CalendarBehavior, CalendarDate } from './calendar'
+import { CalendarBehavior, CalendarDate, localToday } from './calendar'
 import { definedProps } from '../lib/defined'
 
 export const CellVariant = Schema.Literals([
@@ -1812,7 +1812,7 @@ export const DataGridBehavior = Html.component({
                   : JSON.stringify(editingDate.cell),
               props: {
                 value: dateValue,
-                today: p.props.today ?? new Date().toISOString().slice(0, 10),
+                today: p.props.today ?? localToday(),
                 locale: p.props.locale,
               },
               onEmit: {

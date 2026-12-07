@@ -3,6 +3,7 @@ import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { DateInput } from '#components'
+import { CalendarDate, localToday } from '../../behaviors/calendar'
 import type { DocsExampleImplementation } from '../types'
 import { defineComponentDocs, type DocsMessage } from '../types'
 import { exampleApplicationSource } from './source'
@@ -49,10 +50,16 @@ const Message = UiSchema.TaggedEnum({
 const DateInputDemo = Html.component({
   name: 'DocsDateInputDemo',
   props: Schema.Struct({ kind: Schema.String, idPrefix: Schema.String }),
-  model: Schema.Struct({ values: Schema.Array(Schema.NullOr(Schema.String)) }),
+  model: Schema.Struct({
+    today: CalendarDate,
+    values: Schema.Array(Schema.NullOr(Schema.String)),
+  }),
   message: Message,
 }).make({
-  init: ({ props }) => ({ values: [...initialValues[props.kind]!] }),
+  init: ({ props }) => ({
+    today: localToday(),
+    values: [...initialValues[props.kind]!],
+  }),
   update: {
     CommittedDate: ($, { slot, value }) =>
       $.evolve({
@@ -63,7 +70,7 @@ const DateInputDemo = Html.component({
   },
   view: (h, model) => {
     const kind = h.props.kind
-    const today = new Date().toISOString().slice(0, 10)
+    const today = model.today
     const min = `${today.slice(0, 8)}08`
     const max = `${today.slice(0, 8)}21`
     const inputAt = (
@@ -140,7 +147,7 @@ const DateInputDemo = Html.component({
               ),
               inputAt(0, {
                 label: 'Booking date',
-                description: `Available dates: ${new Intl.DateTimeFormat('en-US', { month: 'short' }).format(new Date(`${today}T00:00:00Z`))} 8 – 21, ${today.slice(0, 4)}`,
+                description: `Available dates: ${new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(new Date(`${today}T00:00:00Z`))} 8 – 21, ${today.slice(0, 4)}`,
                 placeholder: 'Select a booking date',
                 presentation: 'adaptive-bottom-sheet',
               }),
@@ -188,14 +195,27 @@ const view =
     }) as never
 
 const source = exampleApplicationSource({
-  imports: `import { DateInput } from '@/ui/effect/ui'`,
+  imports: `import { UiSchema } from 'effect/ui'
+import { localToday } from '@/ui/effect/behaviors/calendar'
+import { DateInput } from '@/ui/effect/ui'`,
+  state: {
+    declarations: `const Message = UiSchema.TaggedEnum({
+  CommittedDate: { value: Schema.NullOr(Schema.String) },
+})`,
+    model:
+      'Schema.Struct({ today: Schema.String, date: Schema.NullOr(Schema.String) })',
+    message: 'Message',
+    init: '() => ({ today: localToday(), date: null })',
+    update: '{ CommittedDate: ($, { value }) => $.evolve({ date: value }) }',
+  },
   body: `DateInput(h, {
   id: 'start-date',
   label: 'Start date',
   placeholder: 'Select a date',
   clearable: true,
-  props: { calendar: { today, value } },
-  onCommit: value => CommittedDate({ value }),
+  today: model.today,
+  props: { value: model.date },
+  onCommit: value => Message.CommittedDate({ value }),
 })`,
 })
 

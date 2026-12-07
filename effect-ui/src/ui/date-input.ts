@@ -62,6 +62,12 @@ export type DateInputProps<Msg, R = never> = {
     | 'adaptive-bottom-sheet'
   readonly format?: SharedDateFormat | ((iso: string) => string)
   readonly parse?: ParseDateText
+  /**
+   * Today as `YYYY-MM-DD`: the calendar marks it and opens on its month when
+   * there is no value, and a typed date without a year takes its year. Pass
+   * it from the app's model so the view stays pure and the day follows the
+   * app's time zone. Without it, the picker uses the browser's local date.
+   */
   readonly today?: string
   readonly min?: string
   readonly max?: string
@@ -154,6 +160,7 @@ export const DateInput = <Msg, R = never>(
   const iso = props.value !== null && isDate(props.value) ? props.value : null
   const min = isDate(minValue) ? minValue : undefined
   const max = isDate(maxValue) ? maxValue : undefined
+  const todayIso = isDate(today) ? today : undefined
   const descId = description === undefined ? undefined : `${id}-description`
   const statusId = status === undefined ? undefined : `${id}-status`
   const errorId = `${id}-invalid`
@@ -256,7 +263,10 @@ export const DateInput = <Msg, R = never>(
   const renderField = (trigger?: View.Input<NoInfer<Msg>, R>) => {
     if (textFormat !== undefined || parse !== undefined) {
       const { disabled, form, locale, name, readOnly, required } = props
-      const parser = parse ?? ((text: string) => parseDateText(text, locale))
+      const year =
+        todayIso === undefined ? undefined : Number(todayIso.slice(0, 4))
+      const parser =
+        parse ?? ((text: string) => parseDateText(text, locale, year))
       const formatted =
         iso === null
           ? ''
@@ -366,7 +376,7 @@ export const DateInput = <Msg, R = never>(
     props: {
       ...calendarProps,
       value: iso,
-      today: isDate(today) ? today : new Date().toISOString().slice(0, 10),
+      today: todayIso,
       adaptive: presentation === 'adaptive-bottom-sheet',
     },
     onEmit: { Committed: ({ value }) => commit(value) },

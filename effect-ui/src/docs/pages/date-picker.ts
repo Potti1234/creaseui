@@ -12,7 +12,12 @@ import {
   RangeCalendar,
   TimeInput,
 } from '#components'
-import { CalendarDate, CalendarRange } from '../../behaviors/calendar'
+import {
+  CalendarDate,
+  CalendarRange,
+  localCalendarDate,
+  localToday,
+} from '../../behaviors/calendar'
 import { formatDateText, parseDateText } from '../../behaviors/date-input'
 import {
   defineComponentDocs,
@@ -28,11 +33,9 @@ const Message = UiSchema.TaggedEnum({
   ChangedOpen: { open: Schema.Boolean },
   CommittedTime: { value: Schema.NullOr(Schema.String) },
 })
-const localDate = (value: Date) =>
-  `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
 const parseNaturalDate = (value: string) => {
   const parsed = parseDate(value)
-  return parsed === null ? undefined : localDate(parsed)
+  return parsed === null ? undefined : localCalendarDate(parsed)
 }
 const formatLong = (value: string) =>
   formatDateText(value, 'date_long', 'en-US')
@@ -58,7 +61,7 @@ const DatePickerDemo = Html.component({
           ? 'June 01, 2025'
           : ''
     return {
-      today: localDate(new Date()),
+      today: localToday(),
       date:
         props.kind === 'natural'
           ? (parseNaturalDate(query) ?? null)
@@ -254,9 +257,10 @@ const datePickerSource = `DatePicker(h, {
 })`
 const source = exampleApplicationSource({
   imports: `import { UiSchema } from 'effect/ui'
+import { localToday } from '@/ui/effect/behaviors/calendar'
 import { DatePicker } from '@/ui/effect/ui'`,
   state: {
-    declarations: `const today = new Date().toISOString().slice(0, 10)
+    declarations: `const today = localToday()
 const Message = UiSchema.TaggedEnum({ Picked: { value: Schema.NullOr(Schema.String) } })`,
     model: 'Schema.Struct({ date: Schema.NullOr(Schema.String) })',
     message: 'Message',
@@ -267,9 +271,10 @@ const Message = UiSchema.TaggedEnum({ Picked: { value: Schema.NullOr(Schema.Stri
 })
 const timeSource = exampleApplicationSource({
   imports: `import { UiSchema } from 'effect/ui'
+import { localToday } from '@/ui/effect/behaviors/calendar'
 import { DatePicker, TimeInput } from '@/ui/effect/ui'`,
   state: {
-    declarations: `const today = new Date().toISOString().slice(0, 10)
+    declarations: `const today = localToday()
 const Value = Schema.NullOr(Schema.String)
 const Message = UiSchema.TaggedEnum({
   Picked: { value: Value },

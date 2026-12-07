@@ -3,7 +3,7 @@ import { Html } from 'effect/ui/html'
 import { Dialog, Popover, Slider } from 'effect/ui/kit'
 import { Effect, Schema } from 'effect'
 
-import { CalendarDate, RangeCalendarBehavior } from './calendar'
+import { CalendarDate, RangeCalendarBehavior, localToday } from './calendar'
 
 export const SortEntry = Schema.Struct({
   id: Schema.String,
@@ -709,8 +709,7 @@ export const DataTableBehavior = Html.component({
                   key: facet?._tag === 'Date' ? facet.column : undefined,
                   props: {
                     value: dateValue,
-                    today:
-                      p.props.today ?? new Date().toISOString().slice(0, 10),
+                    today: p.props.today ?? localToday(),
                     locale: p.props.locale,
                     initialMonth:
                       facet?._tag === 'Date' ? facet.initialMonth : undefined,

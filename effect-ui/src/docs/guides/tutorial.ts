@@ -17,6 +17,7 @@ import {
   MapRoute,
 } from '#components'
 import { TUTORIAL_CHAPTERS } from '../../../../src/docs/tutorial/chapter-meta'
+import { localToday } from '../../behaviors/calendar'
 import { hasIcon } from '../../behaviors/icon'
 import { DocsMessage, type DocsGuide } from '../types'
 import { LANDING_HERO_CHART_ID } from './landing-chart'
@@ -364,7 +365,7 @@ export const renderSerialized = (
       placeholder: 'Pick your dates',
       props: {
         calendar: {
-          today: new Date().toISOString().slice(0, 10),
+          today: localToday(),
           value:
             node.attrs['data-landing-date-range'] === ''
               ? null

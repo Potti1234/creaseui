@@ -17,6 +17,22 @@ export const CalendarDate = Schema.String.check(
   }),
 )
 
+/**
+ * The calendar day of `date` in the host's local time zone, as `YYYY-MM-DD`.
+ * Unlike `date.toISOString().slice(0, 10)`, which gives the UTC day, this is
+ * the day a user sees on their clock: at 00:30 in Berlin it is already the
+ * new day, while UTC still has the previous one.
+ */
+export const localCalendarDate = (date: Date): string =>
+  `${String(date.getFullYear()).padStart(4, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
+/**
+ * Today in the host's local time zone. Only a fallback for browser-side
+ * behaviors: views should take `today` from the app, so they stay pure and
+ * can follow another zone, such as the one of a shop's location.
+ */
+export const localToday = (): string => localCalendarDate(new Date())
+
 export const CalendarRange = Schema.Struct({
   start: CalendarDate,
   end: CalendarDate,

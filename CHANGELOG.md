@@ -42,5 +42,9 @@ All notable changes to Crease UI are recorded here. The project follows
 - Horizontally scrollable documentation code blocks are keyboard focusable.
 - Accessible file-input naming, disabled Select options, initial overlay focus,
   keyboard-readable code blocks, and documentation Sheet focus targets.
+- Effect UI: `DateInput`, Data Grid and Data Table no longer mark the previous
+  day as today east of UTC shortly after midnight (they took the UTC date).
+  Without a `today` prop they use the browser's local date from the new
+  `localToday` helper, and the `DateInput` view no longer reads the clock.
 
 [Unreleased]: https://github.com/Potti1234/creaseui/compare/main...HEAD

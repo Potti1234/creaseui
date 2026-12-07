@@ -130,7 +130,7 @@ import {
   Toggle,
   Tooltip,
 } from '#components'
-import { CalendarDate, CalendarRange } from './behaviors/calendar'
+import { CalendarDate, CalendarRange, localToday } from './behaviors/calendar'
 import { ToastBehavior } from './behaviors/toast'
 import { ContentExamples } from './preview-content'
 import { DataExamples } from './preview-data'
@@ -208,7 +208,7 @@ const themes = [
   { value: 'dark', label: 'Dark' },
   { value: 'system', label: 'System' },
 ]
-const today = new Date().toISOString().slice(0, 10)
+const today = localToday()
 
 const ToastMessage = UiSchema.TaggedEnum({ Posted: {} })
 const PostNotification = Html.component({

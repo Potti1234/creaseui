@@ -4,7 +4,7 @@ import { DateField, Drawer, Popover } from 'effect/ui/kit'
 import type { DateFieldProps } from 'effect/ui/kit'
 import { Effect, Queue, Schema, Stream } from 'effect'
 
-import { CalendarBehavior, CalendarDate } from './calendar'
+import { CalendarBehavior, CalendarDate, localToday } from './calendar'
 
 export { DateField as DateInputBehavior }
 export type { DateFieldEvents, DateFieldProps } from 'effect/ui/kit'
@@ -290,7 +290,8 @@ const ResponsiveDatePicker = Mount.makeStream(
 
 const PickerProps = Schema.Struct({
   value: DateValue,
-  today: CalendarDate,
+  /** Without it, the calendar marks today in the browser's time zone. */
+  today: Schema.optional(CalendarDate),
   min: Schema.optional(CalendarDate),
   max: Schema.optional(CalendarDate),
   locale: Schema.optional(Schema.String),
@@ -362,7 +363,7 @@ export const DateInputPickerBehavior = Html.component({
           parts: drawer =>
             p.child(CalendarBehavior, {
               key: String(model.opened),
-              props: p.props,
+              props: { ...p.props, today: p.props.today ?? localToday() },
               onEmit: {
                 Picked: ({ date }) => PickerMessage.Picked({ value: date }),
               },

@@ -3,6 +3,7 @@ import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { DateRangeInput } from '#components'
+import { localCalendarDate, localToday } from '../../behaviors/calendar'
 import type { DateRangePreset } from '../../ui/date-range-input'
 import {
   defineComponentDocs,
@@ -15,10 +16,10 @@ const Range = Schema.Struct({ start: Schema.String, end: Schema.String })
 type RangeValue = typeof Range.Type
 const isoDaysAgo = (days: number) => {
   const date = new Date()
-  date.setUTCDate(date.getUTCDate() - days)
-  return date.toISOString().slice(0, 10)
+  date.setDate(date.getDate() - days)
+  return localCalendarDate(date)
 }
-const today = new Date().toISOString().slice(0, 10)
+const today = localToday()
 const makePresets = (days: readonly number[]): readonly DateRangePreset[] =>
   days.map(count => ({
     label: `Last ${count} days`,

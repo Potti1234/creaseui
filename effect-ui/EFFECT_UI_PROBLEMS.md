@@ -38,6 +38,12 @@ history is in the commits. Docs migration status lives in
 - **Avoid Keyboard on iOS.** The port relies on the kit's VirtualKeyboard
   coordinates instead of Foldkit's hidden fixed-position probe for iOS
   offsets. It is tested against kit outputs but not yet on a device.
+- **Data Table date filters use the UTC day of a timestamp.** `getDate`
+  returns milliseconds; the facet's bounds (`dateBounds` in
+  `behaviors/data-table.ts`) and its first month (`initialDateMonth` in
+  `ui/data-table.ts`) take `toISOString().slice(0, 10)`, so a row at 00:30
+  in Berlin counts for the day before. Choosing the zone needs an API
+  decision (local, a `timeZone` prop, or date-only values).
 
 ## Upstream Effect UI issues
 
