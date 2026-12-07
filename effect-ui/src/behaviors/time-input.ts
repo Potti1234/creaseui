@@ -65,7 +65,9 @@ export const parseTimeInput = (
   let seconds = 0
 
   // "." separates like ":" ("14.30"), as written in German and other locales.
-  const colonMatch = /^(\d{1,2})(?:[:.](\d{1,2}))?(?:[:.](\d{1,2}))?$/u.exec(core)
+  const colonMatch = /^(\d{1,2})(?:[:.](\d{1,2}))?(?:[:.](\d{1,2}))?$/u.exec(
+    core,
+  )
   const digitsMatch = /^(\d{3,6})$/u.exec(core)
   const singleMatch = /^(\d{1,2})$/u.exec(core)
 
