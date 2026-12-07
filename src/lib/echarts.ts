@@ -1,5 +1,6 @@
 import type * as echarts from 'echarts/core'
 import type {
+  CallbackDataParams,
   EChartsOption,
   GridOption,
   XAXisOption,
@@ -206,6 +207,32 @@ type TooltipRow = Readonly<{
   color?: string
 }>
 
+/* ECharts hands over loosely typed data params; values that are neither
+   numbers nor strings print as they did when interpolated directly. */
+const tooltipCell = (value: unknown): number | string =>
+  typeof value === 'number' || typeof value === 'string'
+    ? value
+    : value === null || value === undefined
+      ? ''
+      : String(value)
+
+const toTooltipRow = (param: CallbackDataParams): TooltipRow => {
+  const { value } = param
+  return {
+    marker: typeof param.marker === 'string' ? param.marker : '',
+    name: param.name,
+    ...(param.seriesName === undefined ? {} : { seriesName: param.seriesName }),
+    ...(typeof param.color === 'string' ? { color: param.color } : {}),
+    ...(value === null || value === undefined
+      ? {}
+      : {
+          value: Array.isArray(value)
+            ? value.map(tooltipCell)
+            : tooltipCell(value),
+        }),
+  }
+}
+
 const tooltipRowHtml = (
   row: TooltipRow,
   preferName: boolean,
@@ -256,12 +283,10 @@ export const shadcnTooltip = (
   },
   axisPointer: { type: 'none' },
   formatter: params => {
-    const rows: ReadonlyArray<TooltipRow> = Array.isArray(params)
-      ? (params as ReadonlyArray<TooltipRow>)
-      : [params as TooltipRow]
-    const first = Array.isArray(params)
-      ? (params[0] as { name?: string; dataIndex?: number })
-      : undefined
+    const rows: ReadonlyArray<TooltipRow> = (
+      Array.isArray(params) ? params : [params]
+    ).map(toTooltipRow)
+    const first = Array.isArray(params) ? params[0] : undefined
     const rawHeading = first?.name ?? ''
     const heading =
       config.formatHeading && first

@@ -789,9 +789,10 @@ const slotAt = (
       )
   return {
     maybeSlot: Option.some({ list: name, index }),
-    precedingKeys: items
-      .slice(0, index)
-      .map(item => item.getAttribute('data-transfer-key')!),
+    precedingKeys: items.slice(0, index).flatMap(item => {
+      const itemKey = item.getAttribute('data-transfer-key')
+      return itemKey === null ? [] : [itemKey]
+    }),
   }
 }
 
@@ -1080,6 +1081,7 @@ export const create = <
           ]),
           items: (shown[list] ?? []).map((rawKey, index) => {
             // Keys come from the caller's typed lists.
+            // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: the type parameter exists only at the type level; the model and messages store plain strings, so nothing at runtime can prove the narrower type (needs a guard or value list on create, API change).
             const key = rawKey as Key
             const isDisabled = inputs.disabled?.(key) === true
             const isMoving = moving(model, key)
@@ -1110,7 +1112,8 @@ export const create = <
         // Preview keys come from the same typed lists.
         inputs.preview === false
           ? Option.none()
-          : (preview(model) as Option.Option<Preview<Key>>),
+          : // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: the type parameter exists only at the type level; the model and messages store plain strings, so nothing at runtime can prove the narrower type (needs a guard or value list on create, API change).
+            (preview(model) as Option.Option<Preview<Key>>),
       )
     },
   ),

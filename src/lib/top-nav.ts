@@ -15,6 +15,15 @@ import * as NavMenu from './nav-menu'
     mega menus hide after 250ms; heading menus respond instantly. */
 export type TopNavMenuKind = 'dropdown' | 'mega' | 'heading'
 
+const isTopNavMenuKind = (value: string | undefined): value is TopNavMenuKind =>
+  value === 'dropdown' || value === 'mega' || value === 'heading'
+
+/* The remembered kind of a menu; unknown or missing kinds fall back to dropdown. */
+const storedKind = (model: Model, key: string): TopNavMenuKind => {
+  const kind = model.menuKinds[key]
+  return isTopNavMenuKind(kind) ? kind : 'dropdown'
+}
+
 export const dropdownMenuKey = (index: number): string => `menu-${index}`
 
 export const HEADING_MENU_KEY = 'heading-menu'
@@ -96,8 +105,7 @@ export const isMenuOpen = (model: Model, key: string): boolean =>
 export const update = (model: Model, message: Message): UpdateReturn => {
   switch (message._tag) {
     case 'GotTopNavMenuMessage': {
-      const kind = (model.menuKinds[message.key] ??
-        'dropdown') as TopNavMenuKind
+      const kind = storedKind(model, message.key)
       const menu = menuFor(model, message.key, kind)
       const wasOpen = NavMenu.isOpen(menu)
       const result = NavMenu.update(menu, message.message)
@@ -129,8 +137,7 @@ export const update = (model: Model, message: Message): UpdateReturn => {
       }
     case 'PressedTopNavMenuItem': {
       // Item activation both dismisses the menu and reports the selection.
-      const kind = (model.menuKinds[message.menuKey] ??
-        'dropdown') as TopNavMenuKind
+      const kind = storedKind(model, message.menuKey)
       const menu = menuFor(model, message.menuKey, kind)
       const result = NavMenu.update(menu, NavMenu.Message.SelectedNavMenuItem())
       const menus = { ...model.menus, [message.menuKey]: result.model }

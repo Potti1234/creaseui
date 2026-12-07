@@ -2,7 +2,14 @@ import { Effect, Schema as S } from 'effect'
 import type { HtmlBuilder } from 'foldkit/html'
 import * as Mount from 'foldkit/mount'
 
-import { Message, position, type Align, type Side } from './position-native'
+import {
+  Align as AlignSchema,
+  Message,
+  position,
+  Side as SideSchema,
+  type Align,
+  type Side,
+} from './position-native'
 import { portalToContainingRoot } from './portal'
 
 export * from './position-native'
@@ -79,9 +86,11 @@ export const bindAnchor = (
   const portal = anchor.portal ?? true
   const releasePortal = portal ? portalToContainingRoot(panel) : undefined
   const fixed = inShadow || (portal && insideFixedContainer(trigger, realm))
-  const [side, align = 'center'] = (anchor.placement ?? 'bottom-start').split(
-    '-',
-  ) as [Side, Align?]
+  const [rawSide, rawAlign = 'center'] = (
+    anchor.placement ?? 'bottom-start'
+  ).split('-')
+  const side: Side = S.is(SideSchema)(rawSide) ? rawSide : 'bottom'
+  const align: Align = S.is(AlignSchema)(rawAlign) ? rawAlign : 'center'
   const candidate =
     config.arrowId === undefined ? null : owner.getElementById(config.arrowId)
   const arrow =

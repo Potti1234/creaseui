@@ -450,6 +450,7 @@ export const createCommandState = <Item extends string>() => {
           model: resetInteraction(model),
           commands: [Combobox.FocusInput({ id: model.id })],
           // The renderer supplies a value from the consumer's Item union.
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: the type parameter exists only at the type level; the model and messages store plain strings, so nothing at runtime can prove the narrower type (needs a guard or value list on create, API change).
           outMessage: Combobox.OutMessage.Selected({
             value: message.item,
           }) as Combobox.Selected<Item>,

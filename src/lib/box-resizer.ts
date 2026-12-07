@@ -63,6 +63,9 @@ const axes = {
   ArrowRight: [1, 0],
 } as const
 
+const isAxisKey = (key: string): key is keyof typeof axes =>
+  Object.hasOwn(axes, key)
+
 const cursors: Record<Handle, string> = {
   n: 'ns-resize',
   s: 'ns-resize',
@@ -152,7 +155,7 @@ export const resizableBox = <Msg>(
               background: 'var(--background)',
             }),
             h.OnKeyDownPreventDefault((key, modifiers) => {
-              const delta = axes[key as keyof typeof axes]
+              const delta = isAxisKey(key) ? axes[key] : undefined
               if (
                 !delta ||
                 modifiers.altKey ||

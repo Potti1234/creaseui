@@ -376,7 +376,11 @@ const calculate = (
     availableWidth = container.offsetWidth
   }
 
-  const allChildren = Array.from(measure.children) as Array<HTMLElement>
+  const view = measure.ownerDocument.defaultView
+  const allChildren = Array.from(measure.children).filter(
+    (child): child is HTMLElement =>
+      view !== null && child instanceof view.HTMLElement,
+  )
   const hasIndicator = allChildren.length > config.itemCount
   const children = hasIndicator
     ? allChildren.slice(0, config.itemCount)

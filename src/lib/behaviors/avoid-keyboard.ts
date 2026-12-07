@@ -73,17 +73,27 @@ const keyboardless = new Set([
   'submit',
 ])
 
-const isField = (target: EventTarget | null): boolean => {
-  let element = target as HTMLElement | null
+/* Duck-typed rather than instanceof: the focused element may come from
+   another realm (an iframe document). */
+const isElement = (value: unknown): value is Element =>
+  typeof value === 'object' &&
+  value !== null &&
+  'tagName' in value &&
+  typeof value.tagName === 'string'
+
+const isField = (target: unknown): boolean => {
+  let element = isElement(target) ? target : null
   while (element?.shadowRoot?.activeElement)
-    element = element.shadowRoot.activeElement as HTMLElement
+    element = element.shadowRoot.activeElement
   if (!element?.tagName) return false
   return (
-    element.isContentEditable ||
+    ('isContentEditable' in element && element.isContentEditable === true) ||
     element.tagName === 'TEXTAREA' ||
     element.tagName === 'IFRAME' ||
     (element.tagName === 'INPUT' &&
-      !keyboardless.has((element as HTMLInputElement).type))
+      'type' in element &&
+      typeof element.type === 'string' &&
+      !keyboardless.has(element.type))
   )
 }
 
@@ -135,7 +145,9 @@ export const avoidKeyboard = (element: HTMLElement): (() => void) => {
       height: visual.height * visual.scale,
     }
     const moving =
-      event?.type === 'focusout' && isField((event as FocusEvent).relatedTarget)
+      event?.type === 'focusout' &&
+      'relatedTarget' in event &&
+      isField(event.relatedTarget)
     if (!isField(doc.activeElement) && !moving) {
       if (!event?.type.startsWith('focus')) before = now
       keyboard = 0

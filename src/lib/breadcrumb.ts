@@ -12,10 +12,15 @@ export const collapseBreadcrumbItems = (
     3,
     Math.floor(Number.isFinite(maxItems) ? maxItems : 4),
   )
-  if (items.length <= limit || items.some(item => item.kind === 'ellipsis'))
+  const [first] = items
+  if (
+    first === undefined ||
+    items.length <= limit ||
+    items.some(item => item.kind === 'ellipsis')
+  )
     return items
   return [
-    items[0]!,
+    first,
     {
       kind: 'ellipsis',
       label: `${String(items.length - limit + 1)} omitted levels`,

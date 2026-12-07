@@ -101,8 +101,11 @@ export type PositionOptions = PlacementOptions &
     lockPlacement?: boolean
   }>
 
-const read = <T>(source: Source<T>): T =>
-  typeof source === 'function' ? (source as () => T)() : source
+/* Sources never hold functions as values, so a function is the getter. */
+const isGetter = <T>(source: Source<T>): source is () => T =>
+  typeof source === 'function'
+
+const read = <T>(source: Source<T>): T => (isGetter(source) ? source() : source)
 
 const asReference = (anchor: Reference): Element | VirtualElement =>
   'nodeType' in anchor

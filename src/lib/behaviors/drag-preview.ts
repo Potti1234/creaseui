@@ -31,6 +31,10 @@ export type DragPreview = Readonly<{
   remove: () => void
 }>
 
+/* Realm-safe check: a clone of an HTML element is itself an HTML element. */
+const isHTMLElement = (node: Node): node is HTMLElement =>
+  node.nodeType === 1 && 'inert' in node && 'style' in node
+
 /** Create a decorative copy that follows client coordinates, not document scroll. */
 export const bindDragPreview = (
   source: HTMLElement,
@@ -39,7 +43,8 @@ export const bindDragPreview = (
   const doc = source.ownerDocument
   const { left, top, width, height } = source.getBoundingClientRect()
   const computed = doc.defaultView?.getComputedStyle(source)
-  const el = source.cloneNode(true) as HTMLElement
+  const el = source.cloneNode(true)
+  if (!isHTMLElement(el)) throw new TypeError('Cloning an HTMLElement failed')
 
   for (const node of [el, ...el.querySelectorAll('[id]')])
     node.removeAttribute('id')

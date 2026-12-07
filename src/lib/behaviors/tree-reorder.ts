@@ -690,9 +690,18 @@ export function place<Item extends NestedNode>(
   third?: number,
   fourth?: Options,
 ): ReadonlyArray<NestedTreeNode<Item>> | Result {
-  return typeof second === 'number'
-    ? placeSlot(first as Model, second, third ?? 0, fourth as Options)
-    : placeNested(first as ReadonlyArray<NestedTreeNode<Item>>, second)
+  const isModel = (
+    value: ReadonlyArray<NestedTreeNode<Item>> | Model,
+  ): value is Model => !Array.isArray(value)
+  // The overloads only admit these two argument shapes.
+  if (typeof second === 'number') {
+    if (isModel(first) && fourth !== undefined)
+      return placeSlot(first, second, third ?? 0, fourth)
+    throw new TypeError('place(model, slot, depth, options) needs a model')
+  }
+  if (isModel(first))
+    throw new TypeError('place(items, placement) needs nested items')
+  return placeNested(first, second)
 }
 
 const restWithout = (

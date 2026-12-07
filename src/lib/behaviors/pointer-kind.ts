@@ -118,8 +118,8 @@ export const changes = (): Stream.Stream<Message> =>
       typeof window.matchMedia !== 'function'
     )
       return Stream.empty
-    const lists = new Map(
-      queries.map(query => [query as string, window.matchMedia(query)]),
+    const lists = new Map<string, MediaQueryList>(
+      queries.map(query => [query, window.matchMedia(query)]),
     )
     const mapEvent = () =>
       Message.ChangedPointerKind({

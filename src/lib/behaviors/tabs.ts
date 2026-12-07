@@ -96,6 +96,7 @@ export const create = <Value extends string = string>(): Bundle<Value> => ({
         model: { ...model, maybeFocusedIndex: Option.none() },
         commands: [FocusTab({ id: model.id, index })],
         // The shared schema accepts strings. The view emits this bundle's values.
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: the type parameter exists only at the type level; the model and messages store plain strings, so nothing at runtime can prove the narrower type (needs a guard or value list on create, API change).
         outMessage: { _tag: 'Selected', index, value: value as Value },
       }),
       FocusedTab: ({ index }) => ({

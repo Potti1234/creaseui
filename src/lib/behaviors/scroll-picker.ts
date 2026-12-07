@@ -23,11 +23,15 @@ export const pickerPosition = (
   let high = last - 1
   while (low < high) {
     const middle = (low + high + 1) >> 1
-    if (centers[middle]! <= at) low = middle
+    const center = centers[middle]
+    if (center !== undefined && center <= at) low = middle
     else high = middle - 1
   }
-  const span = centers[low + 1]! - centers[low]!
-  return span > 0 ? low + (at - centers[low]!) / span : low
+  const from = centers[low]
+  const to = centers[low + 1]
+  if (from === undefined || to === undefined) return low
+  const span = to - from
+  return span > 0 ? low + (at - from) / span : low
 }
 
 export const nearestEnabled = (
@@ -50,10 +54,12 @@ export const pageSize = (
   centers: readonly number[],
   viewport: number,
 ): number => {
+  const first = centers[0]
+  const last = centers.at(-1)
   const spacing =
-    centers.length < 2
+    centers.length < 2 || first === undefined || last === undefined
       ? 0
-      : (centers.at(-1)! - centers[0]!) / (centers.length - 1)
+      : (last - first) / (centers.length - 1)
   return spacing > 0 ? Math.max(1, Math.round(viewport / spacing) - 1) : 1
 }
 export const pageTarget = (

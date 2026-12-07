@@ -325,6 +325,7 @@ const updateFor =
         const next = multiple ? { model } : changeOpen(model, false, true)
         return {
           ...next,
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: the type parameter exists only at the type level; the model and messages store plain strings, so nothing at runtime can prove the narrower type (needs a guard or value list on create, API change).
           outMessage: { _tag: 'Selected', value: message.item as Value },
         }
       }
@@ -612,13 +613,14 @@ const render = <Value extends string>(
     ],
     [props.buttonContent],
   )
+  const name = props.name
   const hiddenInputs =
-    props.name === undefined
+    name === undefined
       ? []
       : (selectedValues.length > 0 ? selectedValues : [undefined]).map(value =>
           h.input([
             h.Type('hidden'),
-            h.Name(props.name!),
+            h.Name(name),
             ...(props.form ? [h.Attribute('form', props.form)] : []),
             ...(value === undefined ? [] : [h.Value(value)]),
           ]),
@@ -679,12 +681,15 @@ const render = <Value extends string>(
     )
   })
   const groups: Array<{ key: string; children: Html[] }> = []
-  if (props.itemGroupKey) {
+  const groupKey = props.itemGroupKey
+  if (groupKey) {
     items.forEach((item, index) => {
-      const key = props.itemGroupKey!(item, index)
+      const option = options[index]
+      if (option === undefined) return
+      const key = groupKey(item, index)
       const last = groups.at(-1)
-      if (last?.key === key) last.children.push(options[index]!)
-      else groups.push({ key, children: [options[index]!] })
+      if (last?.key === key) last.children.push(option)
+      else groups.push({ key, children: [option] })
     })
   }
   const seenGroups = new Set<string>()

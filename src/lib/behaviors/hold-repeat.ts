@@ -228,20 +228,26 @@ export const Observe = Mount.defineStream('ObserveHoldRepeat', {
         yield* Effect.acquireRelease(
           Effect.sync(() => {
             const doc = element.ownerDocument
-            const win = doc.defaultView!
+            const win = doc.defaultView
+            const host =
+              win !== null &&
+              (element instanceof win.HTMLElement ||
+                element instanceof win.SVGElement)
+                ? element
+                : undefined
+            if (win === null || host === undefined) return () => undefined
             const removers: Array<() => void> = []
             const emit = (message: Exclude<Message, { _tag: 'Waited' }>) =>
               Queue.offerUnsafe(queue, message)
             const on = <K extends keyof GlobalEventHandlersEventMap>(
-              target: EventTarget,
+              target: GlobalEventHandlers,
               name: K,
               listener: (event: GlobalEventHandlersEventMap[K]) => void,
             ) => {
-              const fn = listener as EventListener
-              target.addEventListener(name, fn)
-              removers.push(() => target.removeEventListener(name, fn))
+              target.addEventListener(name, listener)
+              removers.push(() => target.removeEventListener(name, listener))
             }
-            on(element, 'pointerdown', event => {
+            on(host, 'pointerdown', event => {
               if (
                 event.button !== 0 ||
                 (!event.isPrimary && event.pointerType !== 'mouse') ||
@@ -281,7 +287,7 @@ export const Observe = Mount.defineStream('ObserveHoldRepeat', {
               )
             })
             for (const name of ['pointerleave', 'pointerenter'] as const)
-              on(element, name, event =>
+              on(host, name, event =>
                 emit(
                   Message.Moved({
                     pointerId: event.pointerId,
@@ -302,7 +308,7 @@ export const Observe = Mount.defineStream('ObserveHoldRepeat', {
                   }),
                 ),
               )
-            on(element, 'keydown', event => {
+            on(host, 'keydown', event => {
               if (
                 event.target !== element ||
                 ![' ', 'Enter'].includes(event.key) ||
@@ -323,7 +329,7 @@ export const Observe = Mount.defineStream('ObserveHoldRepeat', {
                   }),
                 )
             })
-            on(element, 'keyup', event => {
+            on(host, 'keyup', event => {
               if (![' ', 'Enter'].includes(event.key)) return
               event.preventDefault()
               emit(
@@ -337,14 +343,14 @@ export const Observe = Mount.defineStream('ObserveHoldRepeat', {
             on(doc, 'keydown', event => {
               if (event.key === 'Escape') emit(Message.Canceled())
             })
-            on(element, 'blur', () => emit(Message.Canceled()))
+            on(host, 'blur', () => emit(Message.Canceled()))
             on(win, 'blur', () => emit(Message.Canceled()))
-            on(element, 'click', event => {
+            on(host, 'click', event => {
               event.preventDefault()
               event.stopPropagation()
               if (event.detail === 0) emit(Message.Clicked())
             })
-            on(element, 'contextmenu', event => {
+            on(host, 'contextmenu', event => {
               if (
                 event instanceof win.PointerEvent &&
                 event.pointerType !== 'mouse'

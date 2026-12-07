@@ -146,6 +146,7 @@ export const create = <Item extends string = string>(): Bundle<Item> => {
     Message,
     OutMessage<Item>
   >
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: the type parameter exists only at the type level; the model and messages store plain strings, so nothing at runtime can prove the narrower type (needs a guard or value list on create, API change).
   const typedUpdate = update as (model: Model, message: Message) => UpdateReturn
   const arrayBasedView = makeView<Model, Item>({ ariaMultiSelectable: false })
   const view = defineView<Model, Message, ViewInputs<Item>>(

@@ -81,9 +81,9 @@ export const Model = S.Struct({
   deleteDialogKeys: S.Array(S.String),
   direction: S.Literals(['ltr', 'rtl']),
   actionBarMenu: S.String,
-  dateRanges: S.Record(S.String, S.Any),
+  dateRanges: S.Record(S.String, DateRangeInput.Model),
   pageSizeSelect: Listbox.Model,
-  sliders: S.Record(S.String, S.Any),
+  sliders: S.Record(S.String, MultiSlider.MultiModel),
 })
 export type Model = typeof Model.Type
 
@@ -295,8 +295,8 @@ export function init<Row>(
 ): Model {
   const config =
     typeof first === 'number' || first === undefined ? undefined : first
-  const dateRanges: Record<string, unknown> = {}
-  const sliders: Record<string, unknown> = {}
+  const dateRanges: Record<string, DateRangeInput.Model> = {}
+  const sliders: Record<string, MultiSlider.MultiModel> = {}
   const sorting = [...(config?.defaultSort ?? [])]
   if (config !== undefined)
     for (const column of config.columns) {
@@ -500,21 +500,24 @@ const updateModel = (model: Model, message: Message): Model => {
     case 'ClearedDateFilter': {
       const current = model.dateFilters[message.columnId]
       if (current === undefined) return model
-      const cleared: Record<string, unknown> = { ...model.dateRanges }
-      cleared[message.columnId] = {
-        ...((model.dateRanges[message.columnId] as
-          | Record<string, unknown>
-          | undefined) ?? {}),
-        value: Option.none(),
-        pendingStart: Option.none(),
-      }
+      const range = model.dateRanges[message.columnId]
       return resetPage({
         ...model,
         dateFilters: {
           ...model.dateFilters,
           [message.columnId]: { from: '', to: '' },
         },
-        dateRanges: cleared as Model['dateRanges'],
+        dateRanges:
+          range === undefined
+            ? model.dateRanges
+            : {
+                ...model.dateRanges,
+                [message.columnId]: {
+                  ...range,
+                  value: Option.none(),
+                  pendingStart: Option.none(),
+                },
+              },
       })
     }
     case 'ChangedDateBound': {
@@ -531,12 +534,9 @@ const updateModel = (model: Model, message: Message): Model => {
       })
     }
     case 'ClearedFilters': {
-      const dateRanges: Record<string, unknown> = {}
+      const dateRanges: Record<string, DateRangeInput.Model> = {}
       for (const [columnId, rangeModel] of Object.entries(model.dateRanges)) {
-        dateRanges[columnId] = {
-          ...(rangeModel as Record<string, unknown>),
-          value: Option.none(),
-        }
+        dateRanges[columnId] = { ...rangeModel, value: Option.none() }
       }
       const rangeFilters = Object.fromEntries(
         Object.entries(model.rangeFilters).map(([columnId, range]) => [
@@ -550,7 +550,7 @@ const updateModel = (model: Model, message: Message): Model => {
         optionFilters: {},
         rangeFilters,
         dateFilters: {},
-        dateRanges: dateRanges as Model['dateRanges'],
+        dateRanges,
       })
     }
     case 'ToggledSort': {
@@ -730,7 +730,7 @@ const updateModel = (model: Model, message: Message): Model => {
           Object.entries(model.sliders).map(([columnId, slider]) => [
             columnId,
             {
-              ...(slider as { mirrored: boolean }),
+              ...slider,
               mirrored: message.direction === 'rtl',
             },
           ]),
@@ -814,10 +814,10 @@ export const applyColumnValue = <Row>(
   columnId: string,
   value: string,
 ): ReadonlyArray<Row> => {
-  const column = columnById(config, columnId)
-  if (column?.set === undefined) return rows
+  const set = columnById(config, columnId)?.set
+  if (set === undefined) return rows
   return rows.map(row =>
-    config.rowKey(row) === rowKey ? column.set!(row, value) : row,
+    config.rowKey(row) === rowKey ? set(row, value) : row,
   )
 }
 
@@ -828,11 +828,11 @@ export const applyBulkValue = <Row>(
   columnId: string,
   value: string,
 ): ReadonlyArray<Row> => {
-  const column = columnById(config, columnId)
-  if (column?.set === undefined) return rows
+  const set = columnById(config, columnId)?.set
+  if (set === undefined) return rows
   const selected = new Set(selectedKeys)
   return rows.map(row =>
-    selected.has(config.rowKey(row)) ? column.set!(row, value) : row,
+    selected.has(config.rowKey(row)) ? set(row, value) : row,
   )
 }
 
@@ -877,10 +877,7 @@ export const update = (model: Model, message: Message): UpdateReturn => {
     case 'GotDateRangeMessage': {
       const current = model.dateRanges[message.columnId]
       if (current === undefined) return { model }
-      const next = DateRangeInput.update(
-        current as DateRangeInput.Model,
-        message.message,
-      )
+      const next = DateRangeInput.update(current, message.message)
       const currentFilter = model.dateFilters[message.columnId] ?? {
         from: '',
         to: '',
@@ -921,10 +918,7 @@ export const update = (model: Model, message: Message): UpdateReturn => {
     case 'GotRangeSliderMessage': {
       const current = model.sliders[message.columnId]
       if (current === undefined) return { model }
-      const next = MultiSlider.updateMulti(
-        current as MultiSlider.MultiModel,
-        message.message,
-      )
+      const next = MultiSlider.updateMulti(current, message.message)
       const currentFilter = model.rangeFilters[message.columnId] ?? {
         min: 0,
         max: 0,
@@ -989,12 +983,20 @@ export const update = (model: Model, message: Message): UpdateReturn => {
 /* Thumb drag subscriptions for the Est. Hours range slider — lifted through
    the block pages into the root aggregate in main.ts. The `id` prefixes the
    record's entry names: each mounted copy (tailwind/stylex × table/grid)
-   needs a unique one so aggregate keys don't collide. */
+   needs a unique one so aggregate keys don't collide. A column without a
+   range filter reads an idle slider, which never drags. */
+const IDLE_SLIDER = MultiSlider.initMulti({
+  id: 'data-table-slider-idle',
+  thumbs: 2,
+  min: 0,
+  max: 1,
+})
+
 export const sliderSubscriptions = (columnId: string, id: string) =>
   MultiSlider.multiThumbSubscriptions<Model, Message>({
     id,
     thumbCount: 2,
-    toChildModel: model => model.sliders[columnId] as MultiSlider.MultiModel,
+    toChildModel: model => model.sliders[columnId] ?? IDLE_SLIDER,
     toParentMessage: message =>
       Message.GotRangeSliderMessage({ columnId, message }),
   })

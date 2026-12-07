@@ -218,7 +218,7 @@ export const Message = defineMessageUnion({
   AppliedCellOption: { row: S.Number, column: S.String, value: S.String },
   ToggledCellOption: { row: S.Number, column: S.String, option: S.String },
   ClearedCellOptions: { row: S.Number, column: S.String },
-  GotCellCalendarMessage: { message: S.Unknown },
+  GotCellCalendarMessage: { message: CalendarPrimitive.Message },
   PickedCellFiles: {
     files: S.Array(
       S.Struct({
@@ -328,7 +328,7 @@ export const pageSize = (model: Model): number =>
     ),
   )
 
-const rowsArray = <Row>(model: Model): Array<Row> => model.rows as Array<Row>
+const rowsArray = <Row>(model: Model): ReadonlyArray<Row> => model.rows
 
 export const cellText = <Row>(
   row: Row,
@@ -642,10 +642,13 @@ const reproject = <Row>(
 const cellId = (cell: CellAddress): string =>
   JSON.stringify([cell.row, cell.column])
 
-const cellAddress = (id: string): CellAddress => {
-  const [row, column] = JSON.parse(id) as [number, string]
-  return { row, column }
-}
+const CellId = S.fromJsonString(S.Tuple([S.Number, S.String]))
+
+const cellAddress = (id: string): CellAddress =>
+  Option.match(S.decodeUnknownOption(CellId)(id), {
+    onNone: () => emptyCell,
+    onSome: ([row, column]) => ({ row, column }),
+  })
 
 export const editingCell = (model: Model): CellAddress =>
   Option.match(model.inlineEdit.maybeEditingId, {
@@ -840,10 +843,7 @@ const applyMessage = <Row>(
     case 'ClearedCellOptions':
       return commitCell(model, message.row, message.column, '', config)
     case 'GotCellCalendarMessage': {
-      const next = CalendarPrimitive.update(
-        model.cellCalendar,
-        message.message as CalendarPrimitive.Message,
-      )
+      const next = CalendarPrimitive.update(model.cellCalendar, message.message)
       if (next.outMessage !== undefined) {
         switch (next.outMessage._tag) {
           case 'SelectedDate': {
@@ -1375,7 +1375,8 @@ export const GridKeys = Mount.defineStream('TablecnGridKeys', {
               },
             )
             const onKeyDown = (event: KeyboardEvent): void => {
-              const target = event.target as HTMLElement | null
+              const target =
+                event.target instanceof HTMLElement ? event.target : null
               const inEditor =
                 target !== null &&
                 (target.tagName === 'INPUT' ||
@@ -1519,10 +1520,11 @@ export const GridKeys = Mount.defineStream('TablecnGridKeys', {
                 rangeDrag = undefined
             }
             const onContextMenu = (event: MouseEvent): void => {
-              const target = (event.target as HTMLElement).closest(
-                '[data-row-index][data-column-id]',
-              ) as HTMLElement | null
-              if (target === null) return
+              const target =
+                event.target instanceof Element
+                  ? event.target.closest('[data-row-index][data-column-id]')
+                  : null
+              if (!(target instanceof HTMLElement)) return
               event.preventDefault()
               Queue.offerUnsafe(
                 queue,
@@ -1704,10 +1706,7 @@ export const FocusCellEditor = Mount.defineStream('FocusCellEditor', {
 })
 
 export const gridEditorFocusMount = <Msg>(toParentMessage: () => Msg) =>
-  Mount.mapMessage(
-    FocusCellEditor({}),
-    toParentMessage as (message: typeof EditorMountMessage.Type) => Msg,
-  )
+  Mount.mapMessage(FocusCellEditor({}), toParentMessage)
 
 /* Radix-style collision fit for editor popups: if the popup would render
    off the viewport edge, re-anchor it to the cell's other inline edge or
@@ -1740,10 +1739,7 @@ const EditorPopupFit = Mount.define('EditorPopupFit', {
 })
 
 export const cellEditorPopupFitMount = <Msg>(toParentMessage: () => Msg) =>
-  Mount.mapMessage(
-    EditorPopupFit({}),
-    toParentMessage as (message: typeof EditorMountMessage.Type) => Msg,
-  )
+  Mount.mapMessage(EditorPopupFit({}), toParentMessage)
 
 const FilePickerMessage = defineMessageUnion({
   FilesPicked: {
@@ -1809,7 +1805,8 @@ const insertRow = <Row>(
 ): Model => {
   const rows = displayedRows(model, config)
   const key = `row_new_${String(Date.now())}`
-  if (index >= rows.length || rows[index] === undefined) {
+  const target = rows[index]
+  if (target === undefined) {
     /* append at end of the underlying array */
     return {
       ...model,
@@ -1817,7 +1814,7 @@ const insertRow = <Row>(
       rows: [...model.rows, config.createRow(key)],
     }
   }
-  const targetKey = config.rowKey(rows[index]!)
+  const targetKey = config.rowKey(target)
   const rawIndex = rowsArray<Row>(model).findIndex(
     r => config.rowKey(r) === targetKey,
   )

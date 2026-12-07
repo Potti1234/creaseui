@@ -7,6 +7,7 @@ import { Effect, Option, Schema as S } from 'effect'
 import type { Update } from 'foldkit'
 import * as Command from 'foldkit/command'
 import * as Dom from 'foldkit/dom'
+import type { Html } from 'foldkit/html'
 import { defineMessageUnion } from 'foldkit/message'
 import { afterCommit } from 'foldkit/render'
 import * as Announce from '@/lib/behaviors/announce'
@@ -20,6 +21,9 @@ export { prepareAnnouncements } from '@/lib/behaviors/announce'
 export type TreeListDensity = 'compact' | 'balanced' | 'spacious'
 export type TreeListVariant = 'lineGuides' | 'noGuides'
 
+/** Renderable row content: a node or plain text. */
+export type TreeListContent = Html | string
+
 /** Recursive item configuration, mirroring astryx's `TreeListItemData`.
     `label` is `Html | string` at render time; typeahead matches on
     `typeaheadText` (default: `label` when it is a string).
@@ -27,11 +31,11 @@ export type TreeListVariant = 'lineGuides' | 'noGuides'
     reports `OutMessage.SelectedItem` for the parent to fold. */
 export type TreeListItemData = Readonly<{
   id: string
-  label: unknown
+  label: TreeListContent
   typeaheadText?: string
   description?: string
-  startContent?: unknown
-  endContent?: unknown
+  startContent?: TreeListContent
+  endContent?: TreeListContent
   children?: ReadonlyArray<TreeListItemData>
   onSelect?: boolean
   href?: string

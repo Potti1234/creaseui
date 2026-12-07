@@ -122,7 +122,7 @@ export const init = (config: InitConfig): Model => ({
 })
 
 export const Message = defineMessageUnion({
-  GotFileDropMessage: { message: S.Unknown },
+  GotFileDropMessage: { message: FileDrop.Message },
   /* Pointer or keyboard activation of the visually-hidden trigger — opens the
      native picker by clicking the hidden file input. */
   TriggerClicked: {},
@@ -163,7 +163,7 @@ const foldFileDropOutMessage =
               errors.length > 0 ? Option.some(errors.join(' ')) : Option.none(),
           },
           outMessage: OutMessage.ChangedValue({
-            files: valid as ReadonlyArray<unknown>,
+            files: valid,
           }),
         }
       }
@@ -194,7 +194,7 @@ const ClickFileInput = Command.define('FileInputClickInput', {
 export const update = (model: Model, message: Message): UpdateReturn => {
   switch (message._tag) {
     case 'GotFileDropMessage':
-      return foldFileDrop(model, message.message as FileDrop.Message)
+      return foldFileDrop(model, message.message)
     case 'TriggerClicked':
       return {
         model,

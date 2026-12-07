@@ -15,12 +15,22 @@ export type Model = typeof Model.Type
 export const Message = defineMessageUnion({ CompletedRecoverFocus: {} })
 export type Message = typeof Message.Type
 
+/* Node-type check, so it holds in every realm (iframes, test DOMs). */
+const isFocusRoot = (node: Node): node is Document | ShadowRoot =>
+  node.nodeType === 9 || (node.nodeType === 11 && 'host' in node)
+
+/* The focused element of the document or shadow root holding `node`; a
+   detached subtree has none. */
+const activeIn = (node: Node): Element | null => {
+  const root = node.getRootNode()
+  return isFocusRoot(root) ? root.activeElement : null
+}
+
 /** Preserve an active descendant through a synchronous move of existing nodes. */
 export const keepFocus = <Value>(scope: Element, move: () => Value): Value => {
   const doc = scope.ownerDocument
   const realm = doc.defaultView
-  const root = scope.getRootNode() as Document | ShadowRoot
-  let active = root.activeElement
+  let active = activeIn(scope)
   if (!active || !scope.contains(active)) return move()
   while (active.shadowRoot?.activeElement)
     active = active.shadowRoot.activeElement
@@ -29,8 +39,7 @@ export const keepFocus = <Value>(scope: Element, move: () => Value): Value => {
   try {
     return move()
   } finally {
-    const currentRoot = active.getRootNode() as Document | ShadowRoot
-    const current = currentRoot.activeElement
+    const current = activeIn(active)
     const documentFocus = doc.activeElement
     if (
       active.isConnected &&

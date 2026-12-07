@@ -411,6 +411,8 @@ export const AnchorPopover = Mount.defineStream('AnchorPopover', {
               element.style.overflowY = 'auto'
               element.style.overscrollBehavior = 'none'
             }
+            const [placementSide, placementAlign] =
+              anchor.placement?.split('-') ?? []
             // Native positioning takes scalar padding and always allows flips.
             const legacyPosition =
               anchor.isPlacementLocked === true ||
@@ -424,10 +426,14 @@ export const AnchorPopover = Mount.defineStream('AnchorPopover', {
                   ...(arrowPadding === undefined ? {} : { arrowPadding }),
                 })
               : Position.position(trigger, element, {
-                  side: (anchor.placement?.split('-')[0] ??
-                    'bottom') as Position.Side,
-                  align: (anchor.placement?.split('-')[1] ??
-                    (anchor.placement ? 'center' : 'start')) as Position.Align,
+                  side: Schema.is(Position.Side)(placementSide)
+                    ? placementSide
+                    : 'bottom',
+                  align: Schema.is(Position.Align)(placementAlign)
+                    ? placementAlign
+                    : anchor.placement
+                      ? 'center'
+                      : 'start',
                   sideOffset: anchor.gap ?? 0,
                   alignOffset: anchor.offset ?? 0,
                   collisionPadding: anchor.padding ?? 0,

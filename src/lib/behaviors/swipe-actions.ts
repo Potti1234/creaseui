@@ -126,6 +126,12 @@ const geometry = (model: Model, key: string): Geometry =>
     ? (model.rows[key] ?? emptyGeometry)
     : emptyGeometry
 
+/* The event target as a Node of the row's own window, or null. */
+const eventNode = (row: Element, target: EventTarget | null): Node | null => {
+  const view = row.ownerDocument.defaultView
+  return view !== null && target instanceof view.Node ? target : null
+}
+
 const isMeasured = (row: Geometry): boolean =>
   Number.isFinite(row.width) && row.width > 0
 
@@ -572,7 +578,7 @@ const Track = Mount.defineStream('TrackSwipeActions', {
                         key,
                         pressedKey: event.key,
                         index: buttons.findIndex(button =>
-                          button.contains(event.target as Node),
+                          button.contains(eventNode(row, event.target)),
                         ),
                         count: buttons.length,
                       }),

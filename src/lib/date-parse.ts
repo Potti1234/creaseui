@@ -112,9 +112,9 @@ export const parseDateInput = (
   const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)
   if (isoMatch) {
     return tryCreate(
-      Number(isoMatch[1]!),
-      Number(isoMatch[2]!),
-      Number(isoMatch[3]!),
+      Number(isoMatch[1]),
+      Number(isoMatch[2]),
+      Number(isoMatch[3]),
     )
   }
 
@@ -123,12 +123,12 @@ export const parseDateInput = (
     /^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/,
   )
   if (monthFirstWithYear) {
-    const month = parseMonthName(monthFirstWithYear[1]!)
+    const month = parseMonthName(monthFirstWithYear[1] ?? '')
     if (Option.isSome(month)) {
       return tryCreate(
-        Number(monthFirstWithYear[3]!),
+        Number(monthFirstWithYear[3]),
         month.value,
-        Number(monthFirstWithYear[2]!),
+        Number(monthFirstWithYear[2]),
       )
     }
   }
@@ -138,12 +138,12 @@ export const parseDateInput = (
     /^(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})$/,
   )
   if (dayFirstWithYear) {
-    const month = parseMonthName(dayFirstWithYear[2]!)
+    const month = parseMonthName(dayFirstWithYear[2] ?? '')
     if (Option.isSome(month)) {
       return tryCreate(
-        Number(dayFirstWithYear[3]!),
+        Number(dayFirstWithYear[3]),
         month.value,
-        Number(dayFirstWithYear[1]!),
+        Number(dayFirstWithYear[1]),
       )
     }
   }
@@ -151,17 +151,17 @@ export const parseDateInput = (
   // 3. Month-name formats without year — defaults to current year
   const monthFirstNoYear = trimmed.match(/^([A-Za-z]+)\s+(\d{1,2})$/)
   if (monthFirstNoYear) {
-    const month = parseMonthName(monthFirstNoYear[1]!)
+    const month = parseMonthName(monthFirstNoYear[1] ?? '')
     if (Option.isSome(month)) {
-      return tryCreate(currentYear, month.value, Number(monthFirstNoYear[2]!))
+      return tryCreate(currentYear, month.value, Number(monthFirstNoYear[2]))
     }
   }
 
   const dayFirstNoYear = trimmed.match(/^(\d{1,2})\s+([A-Za-z]+)$/)
   if (dayFirstNoYear) {
-    const month = parseMonthName(dayFirstNoYear[2]!)
+    const month = parseMonthName(dayFirstNoYear[2] ?? '')
     if (Option.isSome(month)) {
-      return tryCreate(currentYear, month.value, Number(dayFirstNoYear[1]!))
+      return tryCreate(currentYear, month.value, Number(dayFirstNoYear[1]))
     }
   }
 
@@ -175,9 +175,9 @@ export const parseDateInput = (
       return Option.none()
     }
     return parseNumericDate(
-      Number(numericWithYear[1]!),
-      Number(numericWithYear[3]!),
-      Number(numericWithYear[5]!),
+      Number(numericWithYear[1]),
+      Number(numericWithYear[3]),
+      Number(numericWithYear[5]),
       locale,
     )
   }
@@ -186,8 +186,8 @@ export const parseDateInput = (
   const numericNoYear = trimmed.match(/^(\d{1,2})[-/.](\d{1,2})$/)
   if (numericNoYear) {
     return parseNumericDate(
-      Number(numericNoYear[1]!),
-      Number(numericNoYear[2]!),
+      Number(numericNoYear[1]),
+      Number(numericNoYear[2]),
       currentYear,
       locale,
     )

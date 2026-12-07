@@ -62,7 +62,8 @@ export const observePicker = (
   emit: (message: Observation) => void,
 ): (() => void) => {
   const doc = list.ownerDocument
-  const view = doc.defaultView!
+  const view = doc.defaultView
+  if (view === null) return () => undefined
   const supportsScrollEnd = 'onscrollend' in list
   let items: HTMLElement[] = []
   let centers: number[] = []
@@ -89,14 +90,21 @@ export const observePicker = (
   const overridden = new Map<string, readonly [string, string]>()
   const offs: (() => void)[] = []
   const listen = <K extends keyof HTMLElementEventMap>(
-    target: EventTarget,
+    target: HTMLElement,
     type: K,
     handler: (event: HTMLElementEventMap[K]) => void,
     options?: AddEventListenerOptions,
   ): (() => void) => {
-    const listener = handler as EventListener
-    target.addEventListener(type, listener, options)
-    return () => target.removeEventListener(type, listener, options)
+    target.addEventListener(type, handler, options)
+    return () => target.removeEventListener(type, handler, options)
+  }
+  const listenDocument = <K extends keyof DocumentEventMap>(
+    type: K,
+    handler: (event: DocumentEventMap[K]) => void,
+    options?: AddEventListenerOptions,
+  ): (() => void) => {
+    doc.addEventListener(type, handler, options)
+    return () => doc.removeEventListener(type, handler, options)
   }
   const override = (name: string, value: string): void => {
     if (!overridden.has(name))
@@ -237,7 +245,7 @@ export const observePicker = (
       offClick?.()
       offClick = undefined
     }
-    offClick = listen(doc, 'click', swallow, { capture: true, once: true })
+    offClick = listenDocument('click', swallow, { capture: true, once: true })
     view.clearTimeout(clickTimer)
     clickTimer = view.setTimeout(() => {
       offClick?.()
@@ -296,9 +304,9 @@ export const observePicker = (
       samples: [{ time: event.timeStamp, at: along(event) }],
     }
     offDrag = [
-      listen(doc, 'pointermove', moveDrag, { capture: true }),
-      listen(doc, 'pointerup', finishDrag, { capture: true }),
-      listen(doc, 'pointercancel', finishDrag, { capture: true }),
+      listenDocument('pointermove', moveDrag, { capture: true }),
+      listenDocument('pointerup', finishDrag, { capture: true }),
+      listenDocument('pointercancel', finishDrag, { capture: true }),
     ]
   }
   const onKeyDown = (event: KeyboardEvent): void => {
@@ -308,8 +316,16 @@ export const observePicker = (
     emit(Message.Paged({ delta }))
   }
   const onCommand = (event: Event): void => {
-    const { offset } = (event as CustomEvent<{ offset: number }>).detail
-    if (Math.abs(offset - scroll()) < 1) rest()
+    if (!(event instanceof CustomEvent)) return
+    const detail: unknown = event.detail
+    if (
+      typeof detail === 'object' &&
+      detail !== null &&
+      'offset' in detail &&
+      typeof detail.offset === 'number' &&
+      Math.abs(detail.offset - scroll()) < 1
+    )
+      rest()
   }
   const resizes = view.ResizeObserver
     ? new view.ResizeObserver(measure)
@@ -371,7 +387,10 @@ export const observePicker = (
     ),
     listen(list, 'pointerdown', startDrag),
     listen(list, 'mousedown', event => {
-      if ((event.target as Element).closest('[role="option"]'))
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[role="option"]')
+      )
         event.preventDefault()
     }),
     listen(list, 'keydown', onKeyDown),

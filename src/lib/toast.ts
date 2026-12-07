@@ -700,7 +700,8 @@ export const stackLayout = (
       : frontHeight + Math.max(0, visible.length - 1) * 12,
     entries: entries.map(entry => {
       const limited = limitedIds.has(entry.id)
-      const index = indices.get(entry.id)!
+      // Every entry is in `indices`; 0 only satisfies the Map type.
+      const index = indices.get(entry.id) ?? 0
       const naturalHeight = heightOf(entry)
       const height = expanded ? naturalHeight : frontHeight || naturalHeight
       const sign = position.startsWith('top') ? 1 : -1
@@ -1012,7 +1013,7 @@ export const ObserveToastViewport = Mount.defineStream('ObserveToastViewport', {
                 element.contains(element.ownerDocument.activeElement)
               ) {
                 const entry =
-                  (element.ownerDocument.activeElement as HTMLElement)?.closest(
+                  element.ownerDocument.activeElement?.closest(
                     '[data-slot="toast-entry"]',
                   ) ??
                   element.querySelector(

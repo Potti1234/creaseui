@@ -562,6 +562,7 @@ export const behaviors: readonly BehaviorEntry[] = [
       "prepareAnnouncements",
       "TreeListDensity",
       "TreeListVariant",
+      "TreeListContent",
       "TreeListItemData",
       "Model",
       "Message",

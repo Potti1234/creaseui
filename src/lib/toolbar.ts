@@ -35,7 +35,7 @@ const TEXT_INPUT_TYPES = new Set([
 
 const isItemDisabled = (el: HTMLElement): boolean =>
   el.getAttribute('aria-disabled') === 'true' ||
-  (el as HTMLButtonElement).disabled === true ||
+  ('disabled' in el && el.disabled === true) ||
   el.hasAttribute('disabled')
 
 const getContentEditableRoot = (el: HTMLElement): HTMLElement | null => {
@@ -66,12 +66,12 @@ const shouldDeferToCaret = (
     }
     return (editableRoot.textContent ?? '').length > 0
   }
-  const isTextarea = target.tagName === 'TEXTAREA'
-  const isTextInput =
-    target.tagName === 'INPUT' &&
-    TEXT_INPUT_TYPES.has((target as HTMLInputElement).type)
-  if (!isTextarea && !isTextInput) return false
-  const input = target as HTMLInputElement | HTMLTextAreaElement
+  const input =
+    target instanceof HTMLTextAreaElement ||
+    (target instanceof HTMLInputElement && TEXT_INPUT_TYPES.has(target.type))
+      ? target
+      : null
+  if (input === null) return false
   const { selectionStart, selectionEnd, value } = input
   if (selectionStart !== selectionEnd) return true
   if (selectionStart == null) return true

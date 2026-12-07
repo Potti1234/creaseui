@@ -38,6 +38,17 @@ export const taskLabels: ReadonlyArray<TaskLabel> = [
   'documentation',
 ]
 
+/* Cell editors hand back strings; only known values reach a task. */
+const isTaskStatus = (value: string): value is TaskStatus =>
+  taskStatuses.some(status => status === value)
+const isTaskPriority = (value: string): value is TaskPriority =>
+  taskPriorities.some(priority => priority === value)
+const isTaskLabel = (value: string): value is TaskLabel =>
+  taskLabels.some(label => label === value)
+
+const capitalize = (value: string): string =>
+  value.charAt(0).toUpperCase() + value.slice(1)
+
 /* mulberry32 — small seeded PRNG so the demo data is stable. */
 const mulberry32 = (seed: number): (() => number) => {
   let state = seed >>> 0
@@ -49,8 +60,12 @@ const mulberry32 = (seed: number): (() => number) => {
   }
 }
 
-const pick = <T>(rand: () => number, items: ReadonlyArray<T>): T =>
-  items[Math.floor(rand() * items.length)] ?? items[0]!
+/* The word lists are constants; an empty one is a bug in this module. */
+const pick = <T>(rand: () => number, items: ReadonlyArray<T>): T => {
+  const item = items[Math.floor(rand() * items.length)] ?? items[0]
+  if (item === undefined) throw new Error('pick needs a non-empty list')
+  return item
+}
 
 const int = (rand: () => number, min: number, max: number): number =>
   min + Math.floor(rand() * (max - min + 1))
@@ -336,7 +351,8 @@ const pickN = <T>(
   const copy = [...items]
   const out: Array<T> = []
   for (let i = 0; i < count && copy.length > 0; i++) {
-    out.push(copy.splice(Math.floor(rand() * copy.length), 1)[0]!)
+    const [item] = copy.splice(Math.floor(rand() * copy.length), 1)
+    if (item !== undefined) out.push(item)
   }
   return out
 }
@@ -574,10 +590,11 @@ export const taskDataTableConfig: DataTableConfig<Task> = {
       id: 'label',
       header: 'Labels',
       get: task => task.label,
-      set: (task, value) => ({ ...task, label: value as TaskLabel }),
+      set: (task, value) =>
+        isTaskLabel(value) ? { ...task, label: value } : task,
       options: taskLabels.map(value => ({
         value,
-        label: value[0]!.toUpperCase() + value.slice(1),
+        label: capitalize(value),
       })),
     },
     {
@@ -585,14 +602,12 @@ export const taskDataTableConfig: DataTableConfig<Task> = {
       header: 'Status',
       get: task => task.status,
       sortValue: task => statusRank[task.status] ?? 0,
-      set: (task, value) => ({ ...task, status: value as TaskStatus }),
+      set: (task, value) =>
+        isTaskStatus(value) ? { ...task, status: value } : task,
       filterVariant: 'options',
       options: taskStatuses.map(value => ({
         value,
-        label:
-          value === 'in-progress'
-            ? 'In-Progress'
-            : value[0]!.toUpperCase() + value.slice(1),
+        label: value === 'in-progress' ? 'In-Progress' : capitalize(value),
       })),
     },
     {
@@ -600,11 +615,12 @@ export const taskDataTableConfig: DataTableConfig<Task> = {
       header: 'Priority',
       get: task => task.priority,
       sortValue: task => priorityRank[task.priority] ?? 0,
-      set: (task, value) => ({ ...task, priority: value as TaskPriority }),
+      set: (task, value) =>
+        isTaskPriority(value) ? { ...task, priority: value } : task,
       filterVariant: 'options',
       options: taskPriorities.map(value => ({
         value,
-        label: value[0]!.toUpperCase() + value.slice(1),
+        label: capitalize(value),
       })),
     },
     {

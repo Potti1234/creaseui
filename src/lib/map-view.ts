@@ -202,13 +202,11 @@ export const renderMapPopup = <Msg>(
       h.Class(skin.popup),
       h.Role('dialog'),
       h.AriaLabel(props.ariaLabel),
-      ...(props.onClose === undefined
-        ? []
-        : [
-            h.OnKeyDownPreventDefault(key =>
-              key === 'Escape' ? Option.some(props.onClose!) : Option.none(),
-            ),
-          ]),
+      ...Option.toArray(Option.fromUndefinedOr(props.onClose)).map(onClose =>
+        h.OnKeyDownPreventDefault(key =>
+          key === 'Escape' ? Option.some(onClose) : Option.none(),
+        ),
+      ),
     ],
     [
       ...props.children,

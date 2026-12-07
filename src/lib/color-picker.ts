@@ -46,7 +46,8 @@ const clampFraction = (value: number): number => clamp(value, 0, 1)
 export const hexToRgb = (hex: string): Option.Option<RgbColor> => {
   const match = hex.trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/iu)
   if (match === null) return Option.none()
-  const raw = match[1]!
+  const raw = match[1]
+  if (raw === undefined) return Option.none()
   const expanded =
     raw.length === 3
       ? raw
@@ -203,10 +204,11 @@ const parseChannelTriplet = (
       : alphaRaw.endsWith('%')
         ? parseFloat(alphaRaw) / 100
         : parseFloat(alphaRaw)
+  const [, r = '', rUnit = '', g = '', gUnit = '', b = '', bUnit = ''] = match
   return Option.some([
-    channel(match[1]!, match[2]!, 255),
-    channel(match[3]!, match[4]!, 255),
-    channel(match[5]!, match[6]!, 255),
+    channel(r, rUnit, 255),
+    channel(g, gUnit, 255),
+    channel(b, bUnit, 255),
     clampFraction(a),
   ])
 }
@@ -219,7 +221,7 @@ export const parseColorString = (value: string): Option.Option<RgbColor> => {
 
   const call = trimmed.match(/^([a-z]+)\((.*)\)$/u)
   if (call === null) return Option.none()
-  const [, fn, body] = call as [string, string, string]
+  const [, fn = '', body = ''] = call
 
   if (fn === 'rgb' || fn === 'rgba') {
     return Option.map(parseChannelTriplet(body), ([r, g, b, a]) => ({
@@ -234,9 +236,10 @@ export const parseColorString = (value: string): Option.Option<RgbColor> => {
       /^([-\d.]+)(deg|rad|turn)?\s*[,\s]\s*([-\d.]+)%\s*[,\s]\s*([-\d.]+)%(?:\s*(?:,|\/)\s*([-\d.]+%?))?$/u,
     )
     if (parsed === null) return Option.none()
-    const hue = parseFloat(parsed[1]!)
-    const second = parseFloat(parsed[3]!)
-    const third = parseFloat(parsed[4]!)
+    const [, hueRaw = '', , secondRaw = '', thirdRaw = ''] = parsed
+    const hue = parseFloat(hueRaw)
+    const second = parseFloat(secondRaw)
+    const third = parseFloat(thirdRaw)
     const alphaRaw = parsed[5]
     const a =
       alphaRaw === undefined

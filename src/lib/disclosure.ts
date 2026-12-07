@@ -60,7 +60,12 @@ export const bindPanel = (wrapper: HTMLElement): (() => void) => {
     wasOpen = isOpen
 
     if (!isOpen && wrapper.isConnected) {
-      const root = wrapper.getRootNode() as Document | ShadowRoot
+      const rootNode = wrapper.getRootNode()
+      const view = wrapper.ownerDocument.defaultView
+      const root =
+        view !== null && rootNode instanceof view.ShadowRoot
+          ? rootNode
+          : wrapper.ownerDocument
       const active = root.activeElement
       const stranded =
         lostFocusOnClose &&

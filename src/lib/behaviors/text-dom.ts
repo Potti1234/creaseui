@@ -1,3 +1,8 @@
+/* nodeType checks work across realms, unlike instanceof. */
+const isElementNode = (node: Node): node is Element => node.nodeType === 1
+const isShadowRoot = (node: Node): node is ShadowRoot =>
+  node.nodeType === 11 && 'host' in node
+
 /** Read a typeahead label, skipping hidden decorations such as shortcuts. */
 export const labelOf = (element: Element): string => {
   const parts: string[] = []
@@ -6,11 +11,10 @@ export const labelOf = (element: Element): string => {
       parts.push(node.nodeValue ?? '')
       return
     }
-    if (node.nodeType === 1) {
-      const child = node as Element
+    if (isElementNode(node)) {
       if (
-        child.hasAttribute('hidden') ||
-        child.getAttribute('aria-hidden') === 'true'
+        node.hasAttribute('hidden') ||
+        node.getAttribute('aria-hidden') === 'true'
       )
         return
     }
@@ -53,8 +57,7 @@ export const pageLocale = (
     if (tag !== null) return toLocale(tag)
     const root = element.getRootNode()
     const parent =
-      element.parentElement ??
-      ('host' in root ? (root as ShadowRoot).host : null)
+      element.parentElement ?? (isShadowRoot(root) ? root.host : null)
     if (!parent) return toLocale(element.ownerDocument.documentElement?.lang)
     element = parent
   }

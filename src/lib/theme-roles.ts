@@ -182,10 +182,16 @@ export type ThemeRole<G extends ThemeRoleGroup> =
 export const scopedRoleDeclarations = <G extends ThemeRoleGroup>(
   group: G,
   variableFor: (role: ThemeRole<G>) => string,
-): string =>
-  Object.entries(themeRoleGroups[group])
-    .map(([role, value]) => `${variableFor(role as ThemeRole<G>)}:${value}`)
+): string => {
+  const roles = themeRoleGroups[group]
+  const isRole = (role: string): role is ThemeRole<G> =>
+    Object.hasOwn(roles, role)
+  return Object.entries(roles)
+    .flatMap(([role, value]) =>
+      isRole(role) ? [`${variableFor(role)}:${String(value)}`] : [],
+    )
     .join(';')
+}
 
 /** Palette inputs every theme definition must resolve (shadcn names). */
 export const BASE_THEME_VARIABLES = [

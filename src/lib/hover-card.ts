@@ -99,6 +99,22 @@ export const HoverCardPlacement = S.Literals([
 ])
 export type HoverCardPlacement = typeof HoverCardPlacement.Type
 
+type Side = 'top' | 'right' | 'bottom' | 'left'
+
+const isSide = (value: string | undefined): value is Side =>
+  value === 'top' || value === 'right' || value === 'bottom' || value === 'left'
+
+/* Node-type check, so it holds in every realm (iframes, test DOMs). */
+const isSearchRoot = (node: Node): node is Document | ShadowRoot =>
+  node.nodeType === 9 || (node.nodeType === 11 && 'host' in node)
+
+/* The document or shadow root that holds the card; a detached card falls
+   back to its owner document. */
+const searchRoot = (element: Element): Document | ShadowRoot => {
+  const root = element.getRootNode()
+  return isSearchRoot(root) ? root : element.ownerDocument
+}
+
 export const AnchorHoverCard = Mount.defineStream('HoverCardAnchor', {
   args: {
     buttonId: S.String,
@@ -115,7 +131,7 @@ export const AnchorHoverCard = Mount.defineStream('HoverCardAnchor', {
       | typeof Message.LeftHoverCard.Type
     >(queue =>
       Effect.gen(function* () {
-        const owner = element.getRootNode() as Document | ShadowRoot
+        const owner = searchRoot(element)
         const region = element.parentElement
         if (region !== null) {
           yield* HoverIntentPrimitive.watchPointerDeparture(
@@ -137,7 +153,7 @@ export const AnchorHoverCard = Mount.defineStream('HoverCardAnchor', {
             const savedPlacement = element.getAttribute('data-placement')
             const requested = anchor.placement ?? 'bottom'
             const [rawSide, rawAlign] = requested.split('-')
-            const side = rawSide as 'top' | 'right' | 'bottom' | 'left'
+            const side = isSide(rawSide) ? rawSide : 'bottom'
             const align =
               rawAlign === 'start' || rawAlign === 'end' ? rawAlign : 'center'
             const horizontal = side === 'left' || side === 'right'
@@ -162,7 +178,7 @@ export const AnchorHoverCard = Mount.defineStream('HoverCardAnchor', {
                 onPlaced: placement => {
                   element.setAttribute(
                     'data-placement',
-                    placement.split('-')[0]!,
+                    placement.split('-')[0] ?? placement,
                   )
                   element.style.visibility = ''
                 },

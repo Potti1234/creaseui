@@ -79,19 +79,38 @@ export const readMapPalette = (
   overrides: Partial<MapPalette> = {},
 ): MapPalette => {
   const css = getComputedStyle(element)
-  return Object.fromEntries(
-    Object.entries(MAP_PALETTES[theme]).map(([key, fallback]) => [
-      key,
-      overrides[key as keyof MapPalette] ??
-        (css
-          .getPropertyValue(
-            `--map-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`,
-          )
-          .trim() ||
-          fallback),
-    ]),
-  ) as MapPalette
+  const read = (key: keyof MapPalette): string =>
+    overrides[key] ??
+    (css
+      .getPropertyValue(
+        `--map-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`,
+      )
+      .trim() ||
+      MAP_PALETTES[theme][key])
+  return {
+    bg: read('bg'),
+    park: read('park'),
+    water: read('water'),
+    waterway: read('waterway'),
+    landuse: read('landuse'),
+    wood: read('wood'),
+    buildingOutline: read('buildingOutline'),
+    roadMinor: read('roadMinor'),
+    roadCasing: read('roadCasing'),
+    roadMajor: read('roadMajor'),
+    roadPath: read('roadPath'),
+    railway: read('railway'),
+    boundary: read('boundary'),
+    labelPrimary: read('labelPrimary'),
+    labelSecondary: read('labelSecondary'),
+    labelRoad: read('labelRoad'),
+    labelHalo: read('labelHalo'),
+    waterLabel: read('waterLabel'),
+  }
 }
+
+const isExpression = (value: unknown): value is ExpressionSpecification =>
+  Array.isArray(value) && typeof value[0] === 'string'
 
 /** Translate name lookups without removing other parts of a label expression. */
 export const localizeMapLabel = (value: unknown, language: string): unknown => {
@@ -230,13 +249,9 @@ export const createMapStyle = (
         typeof field === 'string' && /^\{name(?::[\w-]+)?\}$/.test(field)
           ? ['get', 'name']
           : field
-      layer.layout = {
-        ...layer.layout,
-        'text-field': localizeMapLabel(
-          expression,
-          options.language,
-        ) as ExpressionSpecification,
-      }
+      const localized = localizeMapLabel(expression, options.language)
+      if (typeof localized === 'string' || isExpression(localized))
+        layer.layout = { ...layer.layout, 'text-field': localized }
     }
   }
   return style
@@ -300,12 +315,15 @@ export const MAP_TRANSLATIONS: Readonly<
   },
 }
 
+const translationsByCode: ReadonlyMap<string, MapTranslations> = new Map(
+  Object.entries(MAP_TRANSLATIONS),
+)
+
 export const mapTranslations = (
   language = 'en',
   overrides: Partial<MapTranslations> = {},
 ): MapTranslations => ({
-  ...(MAP_TRANSLATIONS[
-    language.split('-')[0] as keyof typeof MAP_TRANSLATIONS
-  ] ?? MAP_TRANSLATIONS.en),
+  ...(translationsByCode.get(language.split('-')[0] ?? language) ??
+    MAP_TRANSLATIONS.en),
   ...overrides,
 })

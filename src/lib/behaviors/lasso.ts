@@ -362,9 +362,12 @@ export const ObserveSurface = Mount.defineStream('ObserveLassoSurface', {
                 }),
               )
             }
-            element.addEventListener('pointerdown', down as EventListener)
+            const onPointerDown = (event: Event) => {
+              if (event instanceof PointerEvent) down(event)
+            }
+            element.addEventListener('pointerdown', onPointerDown)
             return () => {
-              element.removeEventListener('pointerdown', down as EventListener)
+              element.removeEventListener('pointerdown', onPointerDown)
               releaseDrag?.()
             }
           }),
@@ -405,6 +408,7 @@ export const create = <Key extends string = string>(): Bundle<Key> => ({
   update: (model, message, options = {}) =>
     update(model, message, {
       ...options,
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: the type parameter exists only at the type level; the model and messages store plain strings, so nothing at runtime can prove the narrower type (needs a guard or value list on create, API change).
       selectable: key => options.selectable?.(key as Key) ?? true,
     }),
   view: defineView<Model, Message, ViewInputs<Key>>((model, inputs, h) =>

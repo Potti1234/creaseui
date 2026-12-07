@@ -200,6 +200,7 @@ export const create = <Value extends string = string>(): Bundle<Value> => {
     Message,
     OutMessage<Value>
   >
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- reason: the type parameter exists only at the type level; the model and messages store plain strings, so nothing at runtime can prove the narrower type (needs a guard or value list on create, API change).
   const cast = (result: UpdateReturn): GenericReturn => result as GenericReturn
 
   return {

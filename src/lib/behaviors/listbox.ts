@@ -177,8 +177,7 @@ export const update = (
         Option.fromUndefinedOr(keys[index]),
       )
       const moved = Option.match(target, {
-        onNone: () =>
-          ({ model, commands: [] }) as Update.Return<Model, Message>,
+        onNone: (): Update.Return<Model, Message> => ({ model, commands: [] }),
         onSome: targetKey => move(model, targetKey, focus),
       })
       return {

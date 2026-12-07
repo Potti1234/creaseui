@@ -341,10 +341,17 @@ const cross = (origin: Point, a: Point, b: Point): number =>
 
 const hullHalf = (points: ReadonlyArray<Point>): ReadonlyArray<Point> => {
   const half: Array<Point> = []
+  const turnsBack = (point: Point): boolean => {
+    const origin = half.at(-2)
+    const last = half.at(-1)
+    return (
+      origin !== undefined &&
+      last !== undefined &&
+      cross(origin, last, point) <= 0
+    )
+  }
   for (const point of points) {
-    while (half.length >= 2 && cross(half.at(-2)!, half.at(-1)!, point) <= 0) {
-      half.pop()
-    }
+    while (turnsBack(point)) half.pop()
     half.push(point)
   }
   return half.slice(0, -1)
@@ -363,7 +370,8 @@ export const bridgeBetween = (trigger: Bounds, panel: Bounds) => {
   return (point: Point): boolean =>
     hull.every(
       (from, index) =>
-        cross(from, hull[(index + 1) % hull.length]!, point) >= 0,
+        // The wrap-around index is always in range; `from` only satisfies the type.
+        cross(from, hull[(index + 1) % hull.length] ?? from, point) >= 0,
     )
 }
 

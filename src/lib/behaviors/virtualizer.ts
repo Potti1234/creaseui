@@ -562,8 +562,8 @@ const renderWindow = <Item>(
       ])
     }
     const matches: Html[] = []
-    for (let index = start; index < end; index += 1) {
-      const item = items[index]!
+    for (const [offset, item] of items.slice(start, end).entries()) {
+      const index = start + offset
       const content = findable(item, index)
       const text = typeof content === 'string' ? content : content.join(' ')
       if (text === '') continue
@@ -634,7 +634,9 @@ const renderWindow = <Item>(
     if (position > next) {
       children.push(spacer(`gap-${position}`, next, position))
     }
-    children.push(renderItem(items[position]!, position))
+    // `positions` are in range; slicing yields the item without `undefined`.
+    for (const item of items.slice(position, position + 1))
+      children.push(renderItem(item, position))
     next = position + 1
   }
   children.push(spacer('bottom', next, layout.count))
@@ -714,13 +716,13 @@ export const updateWithLayout = <Item>(
     ScrolledContainer: ({ scrollTop }) => ({ model: { ...model, scrollTop } }),
     FoundItem: ({ key, index }) => {
       if (!model.findInPage || inputs === undefined) return { model }
-      const item = inputs.items[index]
-      const currentIndex =
-        index in inputs.items && inputs.itemToKey(item!, index) === key
-          ? index
-          : inputs.items.findIndex(
-              (item, position) => inputs.itemToKey(item, position) === key,
-            )
+      const currentIndex = inputs.items
+        .slice(index, index + 1)
+        .some(item => inputs.itemToKey(item, index) === key)
+        ? index
+        : inputs.items.findIndex(
+            (item, position) => inputs.itemToKey(item, position) === key,
+          )
       return currentIndex < 0
         ? { model }
         : scrollToIndexLayout(

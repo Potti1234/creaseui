@@ -169,8 +169,8 @@ export const resolveTimeInputCommit = (
   }
   const resolved = resolveTimeDraft(pendingInput, options)
   return Option.match(resolved, {
-    onSome: value => ({ kind: 'commit', value }) as TimeInputCommit,
-    onNone: () => ({ kind: 'revert' }) as TimeInputCommit,
+    onSome: (value): TimeInputCommit => ({ kind: 'commit', value }),
+    onNone: (): TimeInputCommit => ({ kind: 'revert' }),
   })
 }
 

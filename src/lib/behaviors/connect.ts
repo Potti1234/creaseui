@@ -469,14 +469,17 @@ export const ObservePorts = Mount.defineStream('ObserveConnectPorts', {
               )
                 cancel()
             }
-            element.addEventListener('pointerdown', down as EventListener)
+            const onPointerDown = (event: Event) => {
+              if (event instanceof PointerEvent) down(event)
+            }
+            element.addEventListener('pointerdown', onPointerDown)
             doc.addEventListener('pointermove', move)
             doc.addEventListener('pointerup', up)
             doc.addEventListener('pointercancel', pointerCancel)
             doc.addEventListener('keydown', key)
             doc.defaultView?.addEventListener('blur', cancel)
             return () => {
-              element.removeEventListener('pointerdown', down as EventListener)
+              element.removeEventListener('pointerdown', onPointerDown)
               doc.removeEventListener('pointermove', move)
               doc.removeEventListener('pointerup', up)
               doc.removeEventListener('pointercancel', pointerCancel)

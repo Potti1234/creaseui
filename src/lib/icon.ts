@@ -9,11 +9,10 @@ import { iconNodes } from '@/lib/icon-nodes'
    named export here when a component needs it. */
 
 export type IconName = keyof typeof iconNodes
-export const iconNames: ReadonlyArray<IconName> = Object.keys(
-  iconNodes,
-) as IconName[]
 export const hasIcon = (name: string): name is IconName =>
   Object.hasOwn(iconNodes, name)
+export const iconNames: ReadonlyArray<IconName> =
+  Object.keys(iconNodes).filter(hasIcon)
 
 type IconTag =
   | 'circle'

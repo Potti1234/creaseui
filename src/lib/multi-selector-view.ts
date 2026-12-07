@@ -271,6 +271,7 @@ export const searchablePopover = <Msg>(
   h: HtmlBuilder<Msg>,
 ): Html => {
   const { model, inputs, toParentMessage: send } = props
+  const hiddenName = inputs.name
   const closeMessage = Message.GotPopoverMessage({
     message: Popover.Message.RequestedClose(),
   })
@@ -303,12 +304,12 @@ export const searchablePopover = <Msg>(
               ],
               [inputs.buttonContent],
             ),
-            ...(inputs.name === undefined
+            ...(hiddenName === undefined
               ? []
               : (model.values.length === 0 ? [''] : model.values).map(value =>
                   h.input([
                     h.Type('hidden'),
-                    h.Name(inputs.name!),
+                    h.Name(hiddenName),
                     h.Value(value),
                   ]),
                 )),

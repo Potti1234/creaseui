@@ -158,13 +158,13 @@ export const cellsToText = (
     .join('\n')
 
 export const textToCells = (text: string): Array<Array<string>> => {
-  const rows: Array<Array<string>> = [[]]
-  let row = rows[0]!
+  let row: Array<string> = []
+  const rows: Array<Array<string>> = [row]
   let value = ''
   let quoted = false
 
   for (let index = 0; index < text.length; index++) {
-    const character = text[index]!
+    const character = text.charAt(index)
     if (quoted) {
       if (character === '"' && text[index + 1] === '"') {
         value += '"'

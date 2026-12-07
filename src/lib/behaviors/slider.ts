@@ -224,6 +224,16 @@ const updateThumb = (
 const findTrack = (id: string, root: Document | ShadowRoot): Element | null =>
   root.querySelector(`[data-slider-track-id="${CSS.escape(id)}"]`)
 
+/* The document or shadow root that holds the track; checked by node type so
+   tracks inside iframes resolve too. */
+const isSearchRoot = (node: Node): node is Document | ShadowRoot =>
+  node.nodeType === 9 || (node.nodeType === 11 && 'host' in node)
+
+const searchRoot = (track: Element): Document | ShadowRoot | undefined => {
+  const root = track.getRootNode()
+  return isSearchRoot(root) ? root : undefined
+}
+
 export const valueFromPointer = (
   clientX: number,
   clientY: number,
@@ -241,8 +251,8 @@ export const valueFromPointer = (
   const id = track.getAttribute('data-slider-track-id')
   const thumbRect =
     id !== null && track.getAttribute('data-thumb-alignment') === 'edge'
-      ? (track.getRootNode() as Document | ShadowRoot)
-          .getElementById(`${id}-thumb`)
+      ? searchRoot(track)
+          ?.getElementById(`${id}-thumb`)
           ?.getBoundingClientRect()
       : undefined
   const inset =
@@ -255,7 +265,7 @@ export const valueFromPointer = (
 }
 
 const ownerDocument = (root: Document | ShadowRoot): Document =>
-  root.nodeType === 9 ? (root as Document) : (root as ShadowRoot).ownerDocument
+  'host' in root ? root.ownerDocument : root
 
 export const subscriptionsForRoot = (
   getTrackRoot: () => Document | ShadowRoot,

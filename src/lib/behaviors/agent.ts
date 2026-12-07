@@ -125,6 +125,9 @@ export const snapshot = (
   ]
 }
 
+const single = <T>(items: ReadonlyArray<T>): T | undefined =>
+  items.length === 1 ? items[0] : undefined
+
 const find = (
   components: readonly Component[],
   ref: string,
@@ -150,14 +153,18 @@ const find = (
   ]
   for (const near of tiers) {
     if (near.length === 0) continue
-    if (near.length === 1) return near[0]!
+    const nearest = single(near)
+    if (nearest !== undefined) return nearest
     const able = action
       ? near.filter(component => component.actions.includes(action))
       : []
     const meant = able.length ? able : near
-    if (meant.length === 1) return meant[0]!
-    const open = meant.filter(component => component.state['open'] === true)
-    if (open.length === 1) return open[0]!
+    const meantOne = single(meant)
+    if (meantOne !== undefined) return meantOne
+    const openOne = single(
+      meant.filter(component => component.state['open'] === true),
+    )
+    if (openOne !== undefined) return openOne
     return {
       _tag: 'Ambiguous',
       message: `"${ref}" names ${near.length} components: ${near.map(component => [component.ref, component.label, component.row && `(${component.row})`].filter(Boolean).join(' ')).join(', ')}. Use a ref.`,
@@ -596,6 +603,18 @@ interface ModelContext {
   ): Promise<unknown> | void
 }
 
+/* WebMCP's document.modelContext is not in the DOM typings yet. */
+const isModelContext = (value: unknown): value is ModelContext =>
+  typeof value === 'object' &&
+  value !== null &&
+  'registerTool' in value &&
+  typeof value.registerTool === 'function'
+
+const modelContextOf = (doc: Document): ModelContext | undefined => {
+  const context: unknown = Reflect.get(doc, 'modelContext')
+  return isModelContext(context) ? context : undefined
+}
+
 export const agentTools = [
   {
     name: 'snapshot',
@@ -646,11 +665,7 @@ export const registerTools = Mount.defineStream('RegisterAgentTools', {
       Effect.gen(function* () {
         yield* Effect.acquireRelease(
           Effect.sync(() => {
-            const context = (
-              element.ownerDocument as Document & {
-                modelContext?: ModelContext
-              }
-            ).modelContext
+            const context = modelContextOf(element.ownerDocument)
             const controller = new AbortController()
             for (const tool of agentTools) {
               const execute = (input: unknown): Promise<unknown> =>

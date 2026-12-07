@@ -96,10 +96,16 @@ export const gridDropIndex = (
   ).length
 
 export const columnsOf = (tops: ReadonlyArray<number>): number => {
-  let count = 0
-  while (count < tops.length && Math.abs(tops[count]! - tops[0]!) < 1) count++
-  return Math.max(1, count)
+  const first = tops[0]
+  if (first === undefined) return 1
+  const nextRow = tops.findIndex(top => Math.abs(top - first) >= 1)
+  return Math.max(1, nextRow === -1 ? tops.length : nextRow)
 }
+
+/* The first selected key; a draft always holds the grabbed key. */
+const leadKey = (
+  draft: Readonly<{ key: string; keys: ReadonlyArray<string> }>,
+) => draft.keys[0] ?? draft.key
 
 export const movedTo = (
   order: ReadonlyArray<string>,
@@ -231,7 +237,7 @@ export const update = (
       const index =
         message._tag === 'MoveTo'
           ? message.index
-          : draft.order.indexOf(draft.keys[0]!) + message.delta
+          : draft.order.indexOf(leadKey(draft)) + message.delta
       const next = movedTo(draft.order, draft.keys, index)
       if (next === draft.order) return result()
       return result(
@@ -284,7 +290,7 @@ export const update = (
       if (!value.includes(draft.key)) return result(init())
       const keys = value.filter(key => draft.keys.includes(key))
       const base = gathered(value, draft.key, keys)
-      const at = draft.order.indexOf(draft.keys[0]!)
+      const at = draft.order.indexOf(leadKey(draft))
       const index = draft.order
         .slice(0, at)
         .filter(key => value.includes(key)).length
@@ -329,7 +335,7 @@ export const keydown = (
     return Option.some(Message.Drop({}))
   const swallow = () => Option.some(Message.Swallow({}))
   if (modified) return swallow()
-  const index = draft.order.indexOf(draft.keys[0]!)
+  const index = draft.order.indexOf(leadKey(draft))
   const last = draft.order.length - draft.keys.length
   if (event.key === 'Home' || event.key === 'End')
     return Option.some(
