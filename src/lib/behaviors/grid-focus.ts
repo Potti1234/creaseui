@@ -110,7 +110,8 @@ export const observeActiveDescendant = (
       ),
     ).find(candidate => candidate.closest('[role="grid"]') === root)
     const address =
-      cell && JSON.stringify([cell.dataset.rowIndex, cell.dataset.columnId])
+      cell &&
+      JSON.stringify([cell.dataset['rowIndex'], cell.dataset['columnId']])
     if (cell === previous && address === previousAddress) return
     previous = cell
     previousAddress = address

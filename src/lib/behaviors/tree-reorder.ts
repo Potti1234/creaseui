@@ -41,6 +41,7 @@ const locateNested = <Item extends NestedNode>(
       if (found !== undefined) return found
     }
   }
+  return undefined
 }
 
 /** The sibling-local placement #109 used for keyboard and pointer reordering. */

@@ -85,9 +85,9 @@ const safe = (component: Component): Component => ({
   ...(component.secret && component.error !== undefined
     ? { error: '[redacted]' }
     : {}),
-  ...(component.state.disabled === true ||
-  component.state.readOnly === true ||
-  component.state.formDisabled === true ||
+  ...(component.state['disabled'] === true ||
+  component.state['readOnly'] === true ||
+  component.state['formDisabled'] === true ||
   component.offPage
     ? { actions: [] }
     : {}),
@@ -111,7 +111,7 @@ export const snapshot = (
   const all = ordered(components)
   if (all.length <= 100) return all
   const open = all.filter(
-    component => !component.offPage && component.state.open === true,
+    component => !component.offPage && component.state['open'] === true,
   )
   const kept = [
     ...open,
@@ -156,7 +156,7 @@ const find = (
       : []
     const meant = able.length ? able : near
     if (meant.length === 1) return meant[0]!
-    const open = meant.filter(component => component.state.open === true)
+    const open = meant.filter(component => component.state['open'] === true)
     if (open.length === 1) return open[0]!
     return {
       _tag: 'Ambiguous',
@@ -202,7 +202,7 @@ export const query = (
     if (isError(found)) return { error: found.message }
     const closed =
       !found.items?.length &&
-      !found.state.open &&
+      !found.state['open'] &&
       found.actions.includes('setOpen') &&
       found.actions.includes('setValue')
     return [
@@ -360,7 +360,7 @@ const finish = (
   const visible = ordered(components)
   const fields = visible.filter(
     component =>
-      !component.state.open &&
+      !component.state['open'] &&
       ('checked' in component.state || 'value' in component.state),
   )
   const touched = model.results.flatMap(result => [
@@ -378,7 +378,7 @@ const finish = (
   ]
   const open = visible.filter(
     component =>
-      touched.includes(component.ref) && component.state.open === true,
+      touched.includes(component.ref) && component.state['open'] === true,
   )
   return {
     model: {

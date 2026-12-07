@@ -136,7 +136,7 @@ export const observePicker = (
   }
   const measure = (): void => {
     vertical =
-      (list.dataset.pickerOrientation ??
+      (list.dataset['pickerOrientation'] ??
         list.getAttribute('aria-orientation')) !== 'horizontal'
     rtl = !vertical && view.getComputedStyle(list).direction === 'rtl'
     items = [...list.querySelectorAll<HTMLElement>('[role="option"]')]

@@ -1,6 +1,5 @@
 import type { Update } from 'foldkit'
-import { Option, Schema as S } from 'effect'
-import type { Command } from 'foldkit'
+import { Schema as S } from 'effect'
 import type { Html } from 'foldkit/html'
 import { defineMessageUnion } from 'foldkit/message'
 

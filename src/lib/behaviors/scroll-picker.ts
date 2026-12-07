@@ -139,7 +139,7 @@ export const ScrollTo = Command.define('ScrollPickerScrollTo', {
     Effect.sync(() => {
       const list = document.getElementById(id)
       if (!(list instanceof HTMLElement)) return
-      const vertical = list.dataset.pickerOrientation !== 'horizontal'
+      const vertical = list.dataset['pickerOrientation'] !== 'horizontal'
       const rtl = !vertical && getComputedStyle(list).direction === 'rtl'
       const reduced =
         list.ownerDocument.defaultView?.matchMedia?.(

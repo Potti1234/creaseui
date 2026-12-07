@@ -220,6 +220,7 @@ export const observeDrag = <Message>(
                   stop = undefined
                   return false
                 }
+                return true
               },
             }),
             onEnd: (end, canceled) => {

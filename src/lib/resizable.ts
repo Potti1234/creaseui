@@ -222,14 +222,14 @@ const isEnabled = (handle: HTMLElement) =>
   handle.getAttribute('aria-disabled') !== 'true'
 
 const resizeCoordinates = (group: HTMLElement) => {
-  const vertical = group.dataset.direction === 'vertical'
+  const vertical = group.dataset['direction'] === 'vertical'
   const sign = group.dir === 'rtl' && !vertical ? -1 : 1
   return {
     position: (event: PointerEvent) =>
       sign * (vertical ? event.clientY : event.clientX),
     extent: () =>
       Number(
-        group.dataset.resizableExtent ??
+        group.dataset['resizableExtent'] ??
           (vertical
             ? group.ownerDocument.defaultView?.innerHeight
             : group.ownerDocument.defaultView?.innerWidth) ??
@@ -273,7 +273,7 @@ export const ObserveGroupResize = Mount.defineStream('ObserveGroupResize', {
       down => {
         if (!(element instanceof HTMLElement)) return
         const handle = targetHandle(element, down)
-        const index = handle?.dataset.resizableIndex
+        const index = handle?.dataset['resizableIndex']
         if (!handle || index === undefined || !isEnabled(handle)) return
         const { position, extent } = resizeCoordinates(element)
         return {
@@ -288,7 +288,7 @@ export const ObserveGroupResize = Mount.defineStream('ObserveGroupResize', {
               ? GroupMessage.DraggedGroupResize({
                   position: position(event),
                   extent: extent(),
-                  minSize: Number(element.dataset.resizableMinSize),
+                  minSize: Number(element.dataset['resizableMinSize']),
                 })
               : undefined,
           finish: () => GroupMessage.EndedGroupResize(),

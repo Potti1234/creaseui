@@ -161,7 +161,7 @@ const Focus = Command.define('FocusSwipeAction', {
           const surface = document.getElementById(id)
           const row = Array.from(
             surface?.querySelectorAll<HTMLElement>('[data-swipe-key]') ?? [],
-          ).find(element => element.dataset.swipeKey === key)
+          ).find(element => element.dataset['swipeKey'] === key)
           if (Option.isNone(side)) row?.focus()
           else {
             const actions = row?.querySelector<HTMLElement>(
@@ -472,7 +472,7 @@ const Track = Mount.defineStream('TrackSwipeActions', {
               target.closest(interactiveSelector)
             )
               return
-            const key = row.dataset.swipeKey ?? ''
+            const key = row.dataset['swipeKey'] ?? ''
             const measured = measure(row)
             if (!isMeasured(measured)) return
             send(Message.MeasuredRow({ key, geometry: measured }))
@@ -547,7 +547,7 @@ const Track = Mount.defineStream('TrackSwipeActions', {
                       !['ArrowLeft', 'ArrowRight', 'Escape'].includes(event.key)
                     )
                       return
-                    const key = row.dataset.swipeKey ?? ''
+                    const key = row.dataset['swipeKey'] ?? ''
                     const measured = measure(row)
                     if (!isMeasured(measured)) return
                     const shown = row.getAttribute('data-swipe-open')

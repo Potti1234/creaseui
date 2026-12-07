@@ -105,7 +105,7 @@ export const MeasurePorts = Command.define('MeasureConnectPorts', {
         ).map(port => {
           const { left, right, top, bottom } = port.getBoundingClientRect()
           return {
-            key: port.dataset.connectKey ?? '',
+            key: port.dataset['connectKey'] ?? '',
             rect: { left, right, top, bottom },
           }
         }),
@@ -375,7 +375,7 @@ export const ObservePorts = Mount.defineStream('ObserveConnectPorts', {
               Array.from(
                 element.querySelectorAll<HTMLElement>('[data-connect-key]'),
               ).map(port => ({
-                key: port.dataset.connectKey ?? '',
+                key: port.dataset['connectKey'] ?? '',
                 rect: port.getBoundingClientRect(),
               }))
             let session:
@@ -396,7 +396,7 @@ export const ObservePorts = Mount.defineStream('ObserveConnectPorts', {
                 return
               const port =
                 event.target.closest<HTMLElement>('[data-connect-key]')
-              const from = port?.dataset.connectKey
+              const from = port?.dataset['connectKey']
               if (
                 !port ||
                 !element.contains(port) ||

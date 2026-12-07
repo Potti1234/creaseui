@@ -1,5 +1,4 @@
 import type { Update } from 'foldkit'
-import { Option, Schema as S } from 'effect'
 import * as Command from 'foldkit/command'
 import { defineMessageUnion } from 'foldkit/message'
 import * as Dialog from './behaviors/dialog'

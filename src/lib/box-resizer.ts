@@ -33,7 +33,7 @@ const ObserveBoxResize = Mount.defineStream('ObserveBoxResize', {
         )
           return
         const handle = handles.find(
-          handle => handle === control.dataset.boxResizeHandle,
+          handle => handle === control.dataset['boxResizeHandle'],
         )
         if (handle === undefined) return
         return {

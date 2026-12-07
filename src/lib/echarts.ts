@@ -5,7 +5,7 @@ import type {
   XAXisOption,
   YAXisOption,
 } from 'echarts/types/dist/shared'
-import { Effect, Option, Schema as S } from 'effect'
+import { Effect, Schema as S } from 'effect'
 import { Command, Mount } from 'foldkit'
 import type { Html, HtmlBuilder } from 'foldkit/html'
 import { defineMessageUnion } from 'foldkit/message'

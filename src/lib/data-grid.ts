@@ -1460,8 +1460,9 @@ export const GridKeys = Mount.defineStream('TablecnGridKeys', {
               if (cell?.closest('[role="grid"]') !== element) return
               const row = Number(cell.dataset['rowIndex'])
               const column = cell.dataset['columnId']
-              if (Number.isInteger(row) && row >= 0 && column !== undefined)
-                return { row, column }
+              return Number.isInteger(row) && row >= 0 && column !== undefined
+                ? { row, column }
+                : undefined
             }
             const sendRange = (cell: CellAddress): void => {
               Queue.offerUnsafe(queue, MountMessage.GridRangeExtended(cell))

@@ -440,7 +440,7 @@ const ObserveColorPresets = Mount.defineStream('ObserveColorPresets', {
               control.disabled ||
               !element.contains(control)
               ? undefined
-              : control.dataset.colorPreset
+              : control.dataset['colorPreset']
           }
           let active = false
           let last: string | undefined

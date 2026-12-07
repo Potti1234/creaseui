@@ -434,7 +434,7 @@ export const AnchorPopover = Mount.defineStream('AnchorPopover', {
                   arrowPadding: arrowPadding ?? 0,
                   arrow,
                   onPlaced: placement => {
-                    element.dataset.placement = placement.split('-')[0]
+                    element.dataset['placement'] = placement.split('-')[0]
                     element.style.setProperty(
                       '--button-width',
                       trigger.getBoundingClientRect().width + 'px',
