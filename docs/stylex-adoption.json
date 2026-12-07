@@ -27,7 +27,7 @@
     "boundaryFiles": 220,
     "cssFallbacks": 0,
     "legacyUiImports": 0,
-    "suppressions": 7,
+    "suppressions": 16,
     "unsafeBodyPortals": 0,
     "themePreservingPortals": 0
   }

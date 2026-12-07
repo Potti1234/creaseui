@@ -36,6 +36,28 @@ All notable changes to Crease UI are recorded here. The project follows
 - Documentation and landing claims now derive from repository facts.
 - CI validates formatting, types, tests, builds, browser journeys, generated
   artifacts, and upstream parity drift.
+- The root project compiles with every `@tsconfig/strictest` option:
+  `noImplicitReturns`, `noPropertyAccessFromIndexSignature`, `noUnusedLocals`,
+  `noUnusedParameters`, `noImplicitOverride`, `noFallthroughCasesInSwitch`,
+  `allowUnreachableCode: false`, `allowUnusedLabels: false` and
+  `verbatimModuleSyntax` join `strict`, `noUncheckedIndexedAccess` and
+  `exactOptionalPropertyTypes`.
+- ESLint rejects type assertions (`as`, except `as const`), non-null
+  assertions and `@ts-…` comments in the registry skins, `src/lib` and the
+  in-house packages. The documentation app, the demo blocks and the vendored
+  `@pleat/core` are held by a warning ratchet, `npm run lint:type-safety`,
+  which is part of `npm run check`.
+- `DialogParts`, `SheetParts`, `StepperStep` and `TimerProps` drop their unused
+  `Msg` type parameter in all three skins. Write `StepperStep`, not
+  `StepperStep<Msg>`.
+- The map runtime decodes its data attributes with `Schema` instead of
+  asserting their shape. A malformed config falls back to the defaults, a
+  malformed coordinate hides its overlay, and a malformed layer descriptor
+  shows the map's error state. `decodeMapConfig`, `decodeMapCoordinate`,
+  `decodeMapLocalization` and `decodeMapLayer` are exported from
+  `src/lib/map-runtime.ts`.
+- Data Table types its date-range and range-slider sub-models with their
+  schemas instead of `Schema.Any`.
 
 ### Fixed
 

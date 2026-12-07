@@ -74,6 +74,29 @@ export const stylexPropLimits = {
   },
 }
 
+/* Assertions and suppression comments hide type errors instead of fixing
+   them. `as const` stays allowed. Code that consumers copy (registry skins,
+   behaviors, shared lib, theme, recipes) and the in-house packages enforce
+   these as errors. The documentation app (src/docs, src/site, src/main.ts),
+   the demo blocks and the vendored @pleat/core are held by the warning
+   ratchet in eslint.type-safety.config.js (`npm run lint:type-safety`). */
+export const typeSafetyRules = {
+  '@typescript-eslint/ban-ts-comment': 'error',
+  '@typescript-eslint/consistent-type-assertions': [
+    'error',
+    { assertionStyle: 'never' },
+  ],
+  '@typescript-eslint/no-non-null-assertion': 'error',
+}
+
+export const typeSafetyRatchetFiles = [
+  'src/docs/**/*.{ts,tsx}',
+  'src/demo/**/*.{ts,tsx}',
+  'src/site/**/*.{ts,tsx}',
+  'src/main.ts',
+  'packages/pleat-core/**/*.{ts,tsx}',
+]
+
 export const pleatPropLimits = Object.fromEntries(
   Object.entries(stylexPropLimits).map(([property, spec]) => [
     property,
@@ -132,6 +155,20 @@ export default tseslint.config(
             'Do not bypass type safety with `as unknown as`; model the conversion explicitly.',
         },
       ],
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}', 'packages/**/*.{ts,tsx}'],
+    ignores: [...typeSafetyRatchetFiles, 'packages/lint/test/fixtures/**'],
+    rules: typeSafetyRules,
+  },
+  {
+    files: ['packages/**/*.{js,mjs}'],
+    ignores: ['packages/lint/test/fixtures/**'],
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    rules: {
+      '@typescript-eslint/ban-ts-comment':
+        typeSafetyRules['@typescript-eslint/ban-ts-comment'],
     },
   },
   creaseTailwind({

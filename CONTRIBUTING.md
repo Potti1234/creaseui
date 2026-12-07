@@ -50,7 +50,21 @@ examples are preserved.
 - Use the state attributes and class hooks exposed by Foldkit UI rather than
   copying Radix selectors verbatim.
 - Preserve primitive-owned positioning styles.
-- Respect strict TypeScript settings, including `exactOptionalPropertyTypes`.
+- Respect the strict TypeScript settings in `tsconfig.json`. They match
+  `@tsconfig/strictest`: besides `strict`, `exactOptionalPropertyTypes` and
+  `noUncheckedIndexedAccess`, unused locals and parameters, implicit returns,
+  switch fallthrough, unreachable code, unused labels, missing `override` and
+  dot access to index signatures (`dataset['key']`, not `dataset.key`) are
+  errors, and `verbatimModuleSyntax` requires `import type` for type-only
+  imports.
+- Do not assert types. ESLint rejects `as` (except `as const`), the non-null
+  `!` and `@ts-…` comments in `src` and `packages`. Narrow instead: decode
+  untrusted data with `Schema`, check DOM nodes with `instanceof`, and handle a
+  missing array entry or map value explicitly. The documentation app
+  (`src/docs`, `src/site`, `src/main.ts`), the demo blocks and the vendored
+  `@pleat/core` still contain assertions; `npm run lint:type-safety` keeps
+  their number from rising. Lower its `--max-warnings` ceiling when you remove
+  some and never raise it.
 
 Read [docs/architecture.md](docs/architecture.md) and the
 [component authoring contract](docs/component-authoring.md) before porting an
