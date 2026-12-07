@@ -3,11 +3,11 @@ import * as stylex from '@stylexjs/stylex'
 import type { Html, HtmlBuilder } from 'foldkit/html'
 
 import type {
-  Assert,
   BadgeVariant,
   ComponentLayoutStyle,
   HasExactlyKeys,
 } from './contracts'
+import { expectTrue } from './contracts'
 import { foundationTokens } from './foundations-tokens.stylex'
 import { className } from './style'
 import { tokens } from './tokens.stylex'
@@ -146,9 +146,7 @@ const anchor = stylex.create({
   link: {},
 })
 
-type _VariantMapIsExhaustive = Assert<
-  HasExactlyKeys<typeof variants, BadgeVariant>
->
+expectTrue<HasExactlyKeys<typeof variants, BadgeVariant>>()
 
 export type BadgeProps = Readonly<{
   children: ReadonlyArray<Html | string>

@@ -1,7 +1,7 @@
 import { reset } from '@/ui/stylex/reset'
 import { Option } from 'effect'
 import * as Mount from 'foldkit/mount'
-import type { Attribute, ChildAttribute, Html, HtmlBuilder } from 'foldkit/html'
+import type { ChildAttribute, Html, HtmlBuilder } from 'foldkit/html'
 import * as stylex from '@stylexjs/stylex'
 import type { StaticStyles } from '@stylexjs/stylex'
 
@@ -617,7 +617,7 @@ export const sheetFooter = <Msg>(
     [...props.children],
   )
 
-export type SheetParts<Msg> = Readonly<{
+export type SheetParts = Readonly<{
   header: (props: SheetPartProps) => Html
   title: (props: Omit<SheetTextPartProps, 'attributes'>) => Html
   description: (props: Omit<SheetTextPartProps, 'attributes'>) => Html
@@ -638,7 +638,7 @@ export type SheetProps<Msg> = Readonly<{
   description?: string
   content?: (slots: SheetSlots) => ReadonlyArray<Html>
   footer?: (slots: SheetSlots) => ReadonlyArray<Html>
-  layout?: (parts: SheetParts<Msg>) => ReadonlyArray<Html>
+  layout?: (parts: SheetParts) => ReadonlyArray<Html>
   side?: SheetSide
   showCloseButton?: boolean
   direction?: 'ltr' | 'rtl'
@@ -659,11 +659,11 @@ const composeSheetBody = <Msg>(
   props: SheetProps<Msg>,
   side: SheetSide,
   slots: SheetSlots,
-  parts: SheetParts<Msg>,
+  parts: SheetParts,
 ): ComposedSheetBody => {
   let titleClaimed = false
   let descriptionClaimed = false
-  const wrappedParts: SheetParts<Msg> = {
+  const wrappedParts: SheetParts = {
     ...parts,
     title: partProps => {
       titleClaimed = true
@@ -732,7 +732,7 @@ const buildParts = <Msg>(
     'title' | 'description' | 'initialFocus' | 'closeButton'
   >,
   initialFocusClaimedRef: { claimed: boolean },
-): SheetParts<Msg> => {
+): SheetParts => {
   const { title, description, initialFocus, closeButton } = renderInfo
   const initialFocusAttributes = (): ReadonlyArray<ChildAttribute> => {
     initialFocusClaimedRef.claimed = true
@@ -765,7 +765,7 @@ const buildParts = <Msg>(
   }
 }
 
-const nonModalParts = <Msg>(hd: HtmlBuilder<Msg>): SheetParts<Msg> => ({
+const nonModalParts = <Msg>(hd: HtmlBuilder<Msg>): SheetParts => ({
   header: partProps => sheetHeader(partProps, hd),
   title: partProps => sheetTitle({ ...partProps, attributes: [] }, hd),
   description: partProps =>

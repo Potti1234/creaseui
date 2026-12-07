@@ -12,7 +12,6 @@ import { buttonVisualStyles } from './button'
 import type { ComponentLayoutStyle } from './contracts'
 import { input } from './input'
 import { className } from './style'
-import { interactionTokens } from './interaction-tokens.stylex.const'
 import { tokens } from './tokens.stylex'
 
 /* Ported from Meta Astryx TransferList.tsx (packages/lab) — dual-panel
@@ -499,7 +498,6 @@ const matchesQuery = (option: TransferListOption, query: string): boolean => {
 }
 
 const CONTAINER_DOWN = '@container (max-width: 40rem)'
-const CONTAINER_UP = '@container (min-width: 40rem)'
 
 const styles = stylex.create({
   root: {

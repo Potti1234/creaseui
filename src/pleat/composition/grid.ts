@@ -1,4 +1,4 @@
-import { Style, When, Theme } from '@pleat/core'
+import { Style, When } from '@pleat/core'
 import type { Html, HtmlBuilder } from 'foldkit/html'
 
 import { foundationTokens } from '../foundations-tokens'

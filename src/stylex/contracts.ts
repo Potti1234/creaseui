@@ -94,6 +94,12 @@ export type HasExactlyKeys<Actual, Expected extends PropertyKey> =
 
 export type Assert<T extends true> = T
 
+/**
+ * Compile-time contract check: `expectTrue<Check>()` type-checks only when
+ * `Check` is `true`. The call does nothing at runtime.
+ */
+export const expectTrue = <_Check extends true>(): void => undefined
+
 type _AcceptedLayoutStyle = Readonly<{
   marginTop: StyleXClassNameFor<'marginTop', '1rem'>
 }>
@@ -105,12 +111,8 @@ type _RejectedVisualStyle = Readonly<{
 type _RejectedInlineLayoutStyle = Readonly<[_AcceptedLayoutStyle, InlineStyles]>
 
 // Compile-time contract tests. A StyleX upgrade cannot silently widen this API.
-type _LayoutPropertyIsAccepted = Assert<
-  _AcceptedLayoutStyle extends ComponentLayoutStyle ? true : false
->
-type _VisualPropertyIsRejected = Assert<
-  _RejectedVisualStyle extends ComponentLayoutStyle ? false : true
->
-type _InlineLayoutStyleIsRejected = Assert<
+expectTrue<_AcceptedLayoutStyle extends ComponentLayoutStyle ? true : false>()
+expectTrue<_RejectedVisualStyle extends ComponentLayoutStyle ? false : true>()
+expectTrue<
   _RejectedInlineLayoutStyle extends ComponentLayoutStyle ? false : true
->
+>()

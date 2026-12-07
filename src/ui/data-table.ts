@@ -14,9 +14,7 @@ import {
   filterCount,
   pageRows,
   rangeBounds,
-  sortedRows,
   filteredRows,
-  visibleSelectedCount,
 } from '@/lib/data-table-state'
 import type { DataTableConfig, SortEntry } from '@/lib/data-table-state'
 import { projectDataTable, type DataTableMode } from '@/lib/data-table-adapter'
@@ -778,7 +776,6 @@ const facetedSortIcon = <Msg>(
 
 const facetedHeaderCell = <Row, Msg>(
   props: DataTableProps<Row, Msg>,
-  config: DataTableConfig<Row>,
   column: DataTableColumn<Row>,
   emit: (message: Message) => Msg,
   h: HtmlBuilder<Msg>,
@@ -2113,7 +2110,7 @@ const facetedDataTable = <Row, Msg>(
                         ? [facetedSelectHeaderCell(props, config, emit, h)]
                         : []),
                       ...columns.map(column =>
-                        facetedHeaderCell(props, config, column, emit, h),
+                        facetedHeaderCell(props, column, emit, h),
                       ),
                       ...(withRowMenu
                         ? [

@@ -2,7 +2,7 @@ import * as DatePickerPrimitive from '@/lib/behaviors/date-picker'
 import * as CalendarPrimitive from '@/lib/behaviors/calendar'
 import { Option } from 'effect'
 
-import { childAttributes, type Html, type HtmlBuilder } from 'foldkit/html'
+import type { Html, HtmlBuilder } from 'foldkit/html'
 import type * as FoldkitCalendar from 'foldkit/calendar'
 
 import * as PopoverPrimitive from '@/lib/behaviors/popover'

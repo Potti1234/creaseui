@@ -250,7 +250,7 @@ const stepConfig = <Msg>(
   step: StepperFixtureStep,
   toParent: (message: Stepper.Message) => Msg,
   h: HtmlBuilder<Msg>,
-): Stepper.StepperStep<Msg> => ({
+): Stepper.StepperStep => ({
   label: step.label,
   ...(step.description !== undefined ? { description: step.description } : {}),
   ...(step.status !== undefined ? { status: step.status } : {}),

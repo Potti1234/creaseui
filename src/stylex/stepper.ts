@@ -49,7 +49,7 @@ export type StepperCollapsedVariant =
   | 'hiddenLabel'
 export type StepperStepStatus = StepperStatus
 
-export type StepperStep<Msg> = Readonly<{
+export type StepperStep = Readonly<{
   label: string
   description?: string
   status?: StepperStepStatus
@@ -70,7 +70,7 @@ export type StepperProps<Msg> = Readonly<{
   toParentMessage: (message: Message) => Msg
   /** Zero-based active step (controlled by the parent). */
   activeStep: number
-  steps: ReadonlyArray<StepperStep<Msg>>
+  steps: ReadonlyArray<StepperStep>
   orientation?: StepperOrientation
   /** 'separated': bar segment per step above/beside the label.
       'on-track': indicator slotted into the connector line. */
@@ -549,7 +549,7 @@ export const stepper = <Msg>(
     h.span([h.Class(className(styles.visuallyHidden))], [text])
 
   const statusGlyphIcon = (
-    step: StepperStep<Msg>,
+    step: StepperStep,
     isActive: boolean,
     indicatorMode: string,
     custom: Html | undefined,
@@ -564,7 +564,7 @@ export const stepper = <Msg>(
       : null
 
   const indicatorNode = (
-    step: StepperStep<Msg>,
+    step: StepperStep,
     index: number,
     progress: StepperProgress,
     isActive: boolean,
@@ -627,7 +627,7 @@ export const stepper = <Msg>(
   }
 
   const labelStyle = (
-    step: StepperStep<Msg>,
+    step: StepperStep,
     progress: StepperProgress,
     isActive: boolean,
   ) =>
@@ -639,9 +639,7 @@ export const stepper = <Msg>(
           ? styles.labelInProgress
           : null
 
-  const optionalNodes = (
-    step: StepperStep<Msg>,
-  ): ReadonlyArray<Html | string> =>
+  const optionalNodes = (step: StepperStep): ReadonlyArray<Html | string> =>
     step.isOptional === true
       ? [
           h.span([h.Class(className(styles.optionalText))], ['•']),
@@ -653,7 +651,7 @@ export const stepper = <Msg>(
     statusText === null ? h.empty : srOnly(statusText)
 
   const iconLabelNode = (
-    step: StepperStep<Msg>,
+    step: StepperStep,
     index: number,
     progress: StepperProgress,
     isActive: boolean,
@@ -679,10 +677,7 @@ export const stepper = <Msg>(
       ],
     )
 
-  const descriptionNode = (
-    step: StepperStep<Msg>,
-    hasIndicator: boolean,
-  ): Html =>
+  const descriptionNode = (step: StepperStep, hasIndicator: boolean): Html =>
     step.description === undefined
       ? h.empty
       : h.div(
@@ -701,13 +696,13 @@ export const stepper = <Msg>(
         )
 
   const compactNameNode = (
-    step: StepperStep<Msg>,
+    step: StepperStep,
     statusText: string | null,
   ): ReadonlyArray<Html> =>
     compact ? [srOnly(step.label), statusTextNode(statusText)] : []
 
   const interactiveWrap = (
-    step: StepperStep<Msg>,
+    step: StepperStep,
     index: number,
     statusText: string | null,
     extraStyles: ReadonlyArray<StaticStyles>,
@@ -734,7 +729,7 @@ export const stepper = <Msg>(
   }
 
   const liAttrs = (
-    step: StepperStep<Msg>,
+    step: StepperStep,
     progress: StepperProgress,
     isActive: boolean,
   ) => [

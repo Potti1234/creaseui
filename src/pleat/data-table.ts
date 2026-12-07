@@ -17,8 +17,6 @@ import {
   pageRows,
   rangeBounds,
   filteredRows,
-  sortedRows,
-  visibleSelectedCount,
 } from '@/lib/data-table-state'
 import type { DataTableConfig, SortEntry } from '@/lib/data-table-state'
 import * as DateRangeInput from '@/lib/date-range-input'

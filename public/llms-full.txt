@@ -2935,7 +2935,7 @@ Examples: Edit profile, Compact confirmation, Custom Close Button, No Close Butt
 - `dialogTitle<Msg>(props: DialogTextPartProps, h: HtmlBuilder<Msg>): Html` (function)
 - `dialogDescription<Msg>(props: DialogTextPartProps, h: HtmlBuilder<Msg>): Html` (function)
 - `dialogFooter<Msg>(props: DialogPartProps, h: HtmlBuilder<Msg>): Html` (function)
-- `DialogParts<Msg> = Readonly<{ header: (props: DialogPartProps) => Html; title: (props: Omit<DialogTextPartProps, 'attributes'>) => Html; description: (props: Omit<DialogTextPartProps, 'attributes'>) => Html; footer: (props: DialogPartProps) => Html; close: (p…` (type)
+- `DialogParts = Readonly<{ header: (props: DialogPartProps) => Html; title: (props: Omit<DialogTextPartProps, 'attributes'>) => Html; description: (props: Omit<DialogTextPartProps, 'attributes'>) => Html; footer: (props: DialogPartProps) => Html; close: (props?…` (type)
 - `DialogProps<Msg> = Readonly<{ model: Model; toParentMessage: (message: Message) => Msg; title: string; description?: string; content?: (slots: DialogSlots) => ReadonlyArray<Html>; footer?: (slots: DialogSlots) => ReadonlyArray<Html>; layout?: (parts: DialogPa…` (type)
 - `dialog<Msg>(props: DialogProps<Msg>, h: HtmlBuilder<Msg>): Html` (function)
 
@@ -4044,8 +4044,8 @@ Examples: Basic, Side, No Close Button, RTL, Bottom, Bottom — Height Variants,
 - `sheetTitle<Msg>(props: SheetTextPartProps, h: HtmlBuilder<Msg>): Html` (function)
 - `sheetDescription<Msg>(props: SheetTextPartProps, h: HtmlBuilder<Msg>): Html` (function)
 - `sheetFooter<Msg>(props: SheetPartProps, h: HtmlBuilder<Msg>): Html` (function)
-- `SheetParts<Msg> = Readonly<{ header: (props: SheetPartProps) => Html; title: (props: Omit<SheetTextPartProps, 'attributes'>) => Html; description: (props: Omit<SheetTextPartProps, 'attributes'>) => Html; footer: (props: SheetPartProps) => Html; close: (props?…` (type)
-- `SheetProps<Msg> = Readonly<{ model: Model; toParentMessage: (message: Message) => Msg; title: string; description?: string; content?: (slots: SheetSlots) => ReadonlyArray<Html>; footer?: (slots: SheetSlots) => ReadonlyArray<Html>; layout?: (parts: SheetParts<…` (type)
+- `SheetParts = Readonly<{ header: (props: SheetPartProps) => Html; title: (props: Omit<SheetTextPartProps, 'attributes'>) => Html; description: (props: Omit<SheetTextPartProps, 'attributes'>) => Html; footer: (props: SheetPartProps) => Html; close: (props?: She…` (type)
+- `SheetProps<Msg> = Readonly<{ model: Model; toParentMessage: (message: Message) => Msg; title: string; description?: string; content?: (slots: SheetSlots) => ReadonlyArray<Html>; footer?: (slots: SheetSlots) => ReadonlyArray<Html>; layout?: (parts: SheetParts)…` (type)
 - `sheet<Msg>(props: SheetProps<Msg>, h: HtmlBuilder<Msg>): Html` (function)
 - `SwitcherSheetContent = Readonly<{ id: string; content: Html; }>` (type)
 - `SheetSwitcherProps<Msg> = Readonly<{ model: SwitcherModel; toParentMessage: (message: SwitcherMessage) => Msg; sheets: ReadonlyArray<SwitcherSheetContent>; class?: string; }>` (type)
@@ -4232,8 +4232,8 @@ Examples: Stepper — Checkout Progress, Stepper — Indicator Modes, Stepper �
 - `StepperDensity = 'compact' | 'balanced' | 'spacious'` (type)
 - `StepperCollapsedVariant = 'withLabelAndControls' | 'withLabel' | 'hiddenLabel'` (type)
 - `StepperStepStatus = StepperStatus` (type)
-- `StepperStep<Msg> = Readonly<{ label: string; description?: string; status?: StepperStepStatus; isDisabled?: boolean; isOptional?: boolean; indicator?: 'number' | 'auto' | 'none' | Html; endContent?: Html; content?: Html | ReadonlyArray<Html | string>; }>` (type)
-- `StepperProps<Msg> = Readonly<{ model: Model; toParentMessage: (message: Message) => Msg; activeStep: number; steps: ReadonlyArray<StepperStep<Msg>>; orientation?: StepperOrientation; indicatorPosition?: StepperIndicatorPosition; density?: StepperDensity; hasS…` (type)
+- `StepperStep = Readonly<{ label: string; description?: string; status?: StepperStepStatus; isDisabled?: boolean; isOptional?: boolean; indicator?: 'number' | 'auto' | 'none' | Html; endContent?: Html; content?: Html | ReadonlyArray<Html | string>; }>` (type)
+- `StepperProps<Msg> = Readonly<{ model: Model; toParentMessage: (message: Message) => Msg; activeStep: number; steps: ReadonlyArray<StepperStep>; orientation?: StepperOrientation; indicatorPosition?: StepperIndicatorPosition; density?: StepperDensity; hasStepBu…` (type)
 - `stepper<Msg>(props: StepperProps<Msg>, h: HtmlBuilder<Msg>): Html` (function)
 
 ### Switch
@@ -4375,8 +4375,8 @@ Examples: Timer, Timer — Formats, Timer — Inline, Timer — Typography
 - `Message = typeof Message.Type` (type)
 - `update(model: Model, message: Message): UpdateReturn` (function)
 - `subscriptions: value` (value)
-- `TimerProps<Msg> = Readonly<{ model: Model; type?: TextType; size?: TextSize; color?: TextColor; weight?: TextWeight; class?: string; }>` (type)
-- `timer<Msg>(props: TimerProps<Msg>, h: HtmlBuilder<Msg>): Html` (function)
+- `TimerProps = Readonly<{ model: Model; type?: TextType; size?: TextSize; color?: TextColor; weight?: TextWeight; class?: string; }>` (type)
+- `timer<Msg>(props: TimerProps, h: HtmlBuilder<Msg>): Html` (function)
 
 ### Timestamp
 

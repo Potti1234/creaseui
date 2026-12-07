@@ -174,7 +174,7 @@ export const subscriptions = Subscription.make<Model, Message>()(entry => ({
   ),
 }))
 
-export type TimerProps<Msg> = Readonly<{
+export type TimerProps = Readonly<{
   model: Model
   /** Semantic text type. @default 'supporting' */
   type?: TextType
@@ -187,10 +187,7 @@ export type TimerProps<Msg> = Readonly<{
   class?: string
 }>
 
-export const timer = <Msg>(
-  props: TimerProps<Msg>,
-  h: HtmlBuilder<Msg>,
-): Html => {
+export const timer = <Msg>(props: TimerProps, h: HtmlBuilder<Msg>): Html => {
   const presentation = getPresentation(
     getElapsedMilliseconds(props.model.nowMs, props.model.startTimeMs),
     props.model.format,

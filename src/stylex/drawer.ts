@@ -299,9 +299,6 @@ const styles = stylex.create({
 
 const isStaticStyle = (value: unknown): value is StaticStyles =>
   typeof value === 'object' && value !== null
-const cn = (...values: ReadonlyArray<unknown>): string =>
-  className(...values.filter(isStaticStyle))
-
 import { Option } from 'effect'
 import type { Attribute, ChildAttribute, Html, HtmlBuilder } from 'foldkit/html'
 import * as Mount from 'foldkit/mount'

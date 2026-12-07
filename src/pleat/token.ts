@@ -1,4 +1,4 @@
-import { Style, When, Token } from '@pleat/core'
+import { Style, When } from '@pleat/core'
 import { reset } from '@/ui/pleat/reset'
 import type { Html, HtmlBuilder } from 'foldkit/html'
 

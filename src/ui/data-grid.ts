@@ -296,9 +296,8 @@ const EDITOR_SCRIM = (
 const EDITOR_POPUP_CLASS =
   'bg-popover text-popover-foreground absolute start-0 top-full z-50 mt-0.5 rounded-md border shadow-md'
 
-const textInputEditor = <Row>(
+const textInputEditor = (
   model: DataGrid.Model,
-  column: DataGridColumn<Row>,
   h: HtmlBuilder<DataGrid.Message>,
 ): Html =>
   h.input([
@@ -692,7 +691,7 @@ const cellEditor = <Row>(
       )
     }
     default:
-      return textInputEditor(model, column, h)
+      return textInputEditor(model, h)
   }
 }
 

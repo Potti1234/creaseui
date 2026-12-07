@@ -2122,7 +2122,7 @@ export const componentApi: Readonly<Record<string, ReadonlyArray<ApiEntry>>> = {
     {
       "name": "DialogParts",
       "kind": "type",
-      "signature": "DialogParts<Msg> = Readonly<{ header: (props: DialogPartProps) => Html; title: (props: Omit<DialogTextPartProps, 'attributes'>) => Html; description: (props: Omit<DialogTextPartProps, 'attributes'>) => Html; footer: (props: DialogPartProps) => Html; close: (p…"
+      "signature": "DialogParts = Readonly<{ header: (props: DialogPartProps) => Html; title: (props: Omit<DialogTextPartProps, 'attributes'>) => Html; description: (props: Omit<DialogTextPartProps, 'attributes'>) => Html; footer: (props: DialogPartProps) => Html; close: (props?…"
     },
     {
       "name": "DialogProps",
@@ -5130,12 +5130,12 @@ export const componentApi: Readonly<Record<string, ReadonlyArray<ApiEntry>>> = {
     {
       "name": "SheetParts",
       "kind": "type",
-      "signature": "SheetParts<Msg> = Readonly<{ header: (props: SheetPartProps) => Html; title: (props: Omit<SheetTextPartProps, 'attributes'>) => Html; description: (props: Omit<SheetTextPartProps, 'attributes'>) => Html; footer: (props: SheetPartProps) => Html; close: (props?…"
+      "signature": "SheetParts = Readonly<{ header: (props: SheetPartProps) => Html; title: (props: Omit<SheetTextPartProps, 'attributes'>) => Html; description: (props: Omit<SheetTextPartProps, 'attributes'>) => Html; footer: (props: SheetPartProps) => Html; close: (props?: She…"
     },
     {
       "name": "SheetProps",
       "kind": "type",
-      "signature": "SheetProps<Msg> = Readonly<{ model: Model; toParentMessage: (message: Message) => Msg; title: string; description?: string; content?: (slots: SheetSlots) => ReadonlyArray<Html>; footer?: (slots: SheetSlots) => ReadonlyArray<Html>; layout?: (parts: SheetParts<…"
+      "signature": "SheetProps<Msg> = Readonly<{ model: Model; toParentMessage: (message: Message) => Msg; title: string; description?: string; content?: (slots: SheetSlots) => ReadonlyArray<Html>; footer?: (slots: SheetSlots) => ReadonlyArray<Html>; layout?: (parts: SheetParts)…"
     },
     {
       "name": "sheet",
@@ -5726,12 +5726,12 @@ export const componentApi: Readonly<Record<string, ReadonlyArray<ApiEntry>>> = {
     {
       "name": "StepperStep",
       "kind": "type",
-      "signature": "StepperStep<Msg> = Readonly<{ label: string; description?: string; status?: StepperStepStatus; isDisabled?: boolean; isOptional?: boolean; indicator?: 'number' | 'auto' | 'none' | Html; endContent?: Html; content?: Html | ReadonlyArray<Html | string>; }>"
+      "signature": "StepperStep = Readonly<{ label: string; description?: string; status?: StepperStepStatus; isDisabled?: boolean; isOptional?: boolean; indicator?: 'number' | 'auto' | 'none' | Html; endContent?: Html; content?: Html | ReadonlyArray<Html | string>; }>"
     },
     {
       "name": "StepperProps",
       "kind": "type",
-      "signature": "StepperProps<Msg> = Readonly<{ model: Model; toParentMessage: (message: Message) => Msg; activeStep: number; steps: ReadonlyArray<StepperStep<Msg>>; orientation?: StepperOrientation; indicatorPosition?: StepperIndicatorPosition; density?: StepperDensity; hasS…"
+      "signature": "StepperProps<Msg> = Readonly<{ model: Model; toParentMessage: (message: Message) => Msg; activeStep: number; steps: ReadonlyArray<StepperStep>; orientation?: StepperOrientation; indicatorPosition?: StepperIndicatorPosition; density?: StepperDensity; hasStepBu…"
     },
     {
       "name": "stepper",
@@ -6097,12 +6097,12 @@ export const componentApi: Readonly<Record<string, ReadonlyArray<ApiEntry>>> = {
     {
       "name": "TimerProps",
       "kind": "type",
-      "signature": "TimerProps<Msg> = Readonly<{ model: Model; type?: TextType; size?: TextSize; color?: TextColor; weight?: TextWeight; class?: string; }>"
+      "signature": "TimerProps = Readonly<{ model: Model; type?: TextType; size?: TextSize; color?: TextColor; weight?: TextWeight; class?: string; }>"
     },
     {
       "name": "timer",
       "kind": "function",
-      "signature": "timer<Msg>(props: TimerProps<Msg>, h: HtmlBuilder<Msg>): Html"
+      "signature": "timer<Msg>(props: TimerProps, h: HtmlBuilder<Msg>): Html"
     }
   ],
   "timestamp": [

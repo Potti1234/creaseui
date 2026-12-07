@@ -669,7 +669,7 @@ Source: [`src/ui/dialog.ts`](../src/ui/dialog.ts)
 | `dialogTitle` | function | `dialogTitle<Msg>(props: DialogTextPartProps, h: HtmlBuilder<Msg>): Html` |
 | `dialogDescription` | function | `dialogDescription<Msg>(props: DialogTextPartProps, h: HtmlBuilder<Msg>): Html` |
 | `dialogFooter` | function | `dialogFooter<Msg>(props: DialogPartProps, h: HtmlBuilder<Msg>): Html` |
-| `DialogParts` | type | `DialogParts<Msg> = Readonly<{ header: (props: DialogPartProps) => Html; title: (props: Omit<DialogTextPartProps, 'attributes'>) => Html; description: (props: Omit<DialogTextPartProps, 'attributes'>) => Html; footer: (props: DialogPartProps) => Html; close: (p…` |
+| `DialogParts` | type | `DialogParts = Readonly<{ header: (props: DialogPartProps) => Html; title: (props: Omit<DialogTextPartProps, 'attributes'>) => Html; description: (props: Omit<DialogTextPartProps, 'attributes'>) => Html; footer: (props: DialogPartProps) => Html; close: (props?…` |
 | `DialogProps` | type | `DialogProps<Msg> = Readonly<{ model: Model; toParentMessage: (message: Message) => Msg; title: string; description?: string; content?: (slots: DialogSlots) => ReadonlyArray<Html>; footer?: (slots: DialogSlots) => ReadonlyArray<Html>; layout?: (parts: DialogPa…` |
 | `dialog` | function | `dialog<Msg>(props: DialogProps<Msg>, h: HtmlBuilder<Msg>): Html` |
 
@@ -1660,8 +1660,8 @@ Source: [`src/ui/sheet.ts`](../src/ui/sheet.ts)
 | `sheetTitle` | function | `sheetTitle<Msg>(props: SheetTextPartProps, h: HtmlBuilder<Msg>): Html` |
 | `sheetDescription` | function | `sheetDescription<Msg>(props: SheetTextPartProps, h: HtmlBuilder<Msg>): Html` |
 | `sheetFooter` | function | `sheetFooter<Msg>(props: SheetPartProps, h: HtmlBuilder<Msg>): Html` |
-| `SheetParts` | type | `SheetParts<Msg> = Readonly<{ header: (props: SheetPartProps) => Html; title: (props: Omit<SheetTextPartProps, 'attributes'>) => Html; description: (props: Omit<SheetTextPartProps, 'attributes'>) => Html; footer: (props: SheetPartProps) => Html; close: (props?…` |
-| `SheetProps` | type | `SheetProps<Msg> = Readonly<{ model: Model; toParentMessage: (message: Message) => Msg; title: string; description?: string; content?: (slots: SheetSlots) => ReadonlyArray<Html>; footer?: (slots: SheetSlots) => ReadonlyArray<Html>; layout?: (parts: SheetParts<…` |
+| `SheetParts` | type | `SheetParts = Readonly<{ header: (props: SheetPartProps) => Html; title: (props: Omit<SheetTextPartProps, 'attributes'>) => Html; description: (props: Omit<SheetTextPartProps, 'attributes'>) => Html; footer: (props: SheetPartProps) => Html; close: (props?: She…` |
+| `SheetProps` | type | `SheetProps<Msg> = Readonly<{ model: Model; toParentMessage: (message: Message) => Msg; title: string; description?: string; content?: (slots: SheetSlots) => ReadonlyArray<Html>; footer?: (slots: SheetSlots) => ReadonlyArray<Html>; layout?: (parts: SheetParts)…` |
 | `sheet` | function | `sheet<Msg>(props: SheetProps<Msg>, h: HtmlBuilder<Msg>): Html` |
 | `SwitcherSheetContent` | type | `SwitcherSheetContent = Readonly<{ id: string; content: Html; }>` |
 | `SheetSwitcherProps` | type | `SheetSwitcherProps<Msg> = Readonly<{ model: SwitcherModel; toParentMessage: (message: SwitcherMessage) => Msg; sheets: ReadonlyArray<SwitcherSheetContent>; class?: string; }>` |
@@ -1832,8 +1832,8 @@ Source: [`src/ui/stepper.ts`](../src/ui/stepper.ts)
 | `StepperDensity` | type | `StepperDensity = 'compact' \| 'balanced' \| 'spacious'` |
 | `StepperCollapsedVariant` | type | `StepperCollapsedVariant = 'withLabelAndControls' \| 'withLabel' \| 'hiddenLabel'` |
 | `StepperStepStatus` | type | `StepperStepStatus = StepperStatus` |
-| `StepperStep` | type | `StepperStep<Msg> = Readonly<{ label: string; description?: string; status?: StepperStepStatus; isDisabled?: boolean; isOptional?: boolean; indicator?: 'number' \| 'auto' \| 'none' \| Html; endContent?: Html; content?: Html \| ReadonlyArray<Html \| string>; }>` |
-| `StepperProps` | type | `StepperProps<Msg> = Readonly<{ model: Model; toParentMessage: (message: Message) => Msg; activeStep: number; steps: ReadonlyArray<StepperStep<Msg>>; orientation?: StepperOrientation; indicatorPosition?: StepperIndicatorPosition; density?: StepperDensity; hasS…` |
+| `StepperStep` | type | `StepperStep = Readonly<{ label: string; description?: string; status?: StepperStepStatus; isDisabled?: boolean; isOptional?: boolean; indicator?: 'number' \| 'auto' \| 'none' \| Html; endContent?: Html; content?: Html \| ReadonlyArray<Html \| string>; }>` |
+| `StepperProps` | type | `StepperProps<Msg> = Readonly<{ model: Model; toParentMessage: (message: Message) => Msg; activeStep: number; steps: ReadonlyArray<StepperStep>; orientation?: StepperOrientation; indicatorPosition?: StepperIndicatorPosition; density?: StepperDensity; hasStepBu…` |
 | `stepper` | function | `stepper<Msg>(props: StepperProps<Msg>, h: HtmlBuilder<Msg>): Html` |
 
 ## Switch
@@ -1959,8 +1959,8 @@ Source: [`src/ui/timer.ts`](../src/ui/timer.ts)
 | `Message` | type | `Message = typeof Message.Type` |
 | `update` | function | `update(model: Model, message: Message): UpdateReturn` |
 | `subscriptions` | value | `subscriptions: value` |
-| `TimerProps` | type | `TimerProps<Msg> = Readonly<{ model: Model; type?: TextType; size?: TextSize; color?: TextColor; weight?: TextWeight; class?: string; }>` |
-| `timer` | function | `timer<Msg>(props: TimerProps<Msg>, h: HtmlBuilder<Msg>): Html` |
+| `TimerProps` | type | `TimerProps = Readonly<{ model: Model; type?: TextType; size?: TextSize; color?: TextColor; weight?: TextWeight; class?: string; }>` |
+| `timer` | function | `timer<Msg>(props: TimerProps, h: HtmlBuilder<Msg>): Html` |
 
 ## Timestamp
 

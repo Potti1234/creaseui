@@ -181,7 +181,7 @@ const styles = {
   sizeLineHeight: Style.make({ lineHeight: 1.5 }),
 }
 
-export type TimerProps<Msg> = Readonly<{
+export type TimerProps = Readonly<{
   model: Model
   /** Semantic text type. @default 'supporting' */
   type?: TextType
@@ -195,10 +195,7 @@ export type TimerProps<Msg> = Readonly<{
   layoutStyle?: ComponentLayoutStyle | undefined
 }>
 
-export const timer = <Msg>(
-  props: TimerProps<Msg>,
-  h: HtmlBuilder<Msg>,
-): Html => {
+export const timer = <Msg>(props: TimerProps, h: HtmlBuilder<Msg>): Html => {
   const presentation = getPresentation(
     getElapsedMilliseconds(props.model.nowMs, props.model.startTimeMs),
     props.model.format,

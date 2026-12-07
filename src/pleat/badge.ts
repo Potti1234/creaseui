@@ -3,11 +3,11 @@ import { reset } from '@/ui/pleat/reset'
 import type { Html, HtmlBuilder } from 'foldkit/html'
 
 import type {
-  Assert,
   BadgeVariant,
   ComponentLayoutStyle,
   HasExactlyKeys,
 } from './contracts'
+import { expectTrue } from './contracts'
 import { foundationTokens } from './foundations-tokens'
 import { className } from './style'
 import { tokens } from './tokens'
@@ -110,9 +110,7 @@ const anchor = {
   link: Style.empty,
 }
 
-type _VariantMapIsExhaustive = Assert<
-  HasExactlyKeys<typeof variants, BadgeVariant>
->
+expectTrue<HasExactlyKeys<typeof variants, BadgeVariant>>()
 
 export type BadgeProps = Readonly<{
   children: ReadonlyArray<Html | string>

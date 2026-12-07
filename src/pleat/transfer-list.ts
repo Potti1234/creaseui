@@ -12,7 +12,6 @@ import { buttonVisualStyles } from './button'
 import type { ComponentLayoutStyle } from './contracts'
 import { input } from './input'
 import { className } from './style'
-import { interactionTokens } from './interaction-tokens'
 import { tokens } from './tokens'
 
 /* Ported from Meta Astryx TransferList.tsx (packages/lab) — dual-panel

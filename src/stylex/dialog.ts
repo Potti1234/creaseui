@@ -167,7 +167,7 @@ export const dialogFooter = <Msg>(
     [...props.children],
   )
 
-export type DialogParts<Msg> = Readonly<{
+export type DialogParts = Readonly<{
   header: (props: DialogPartProps) => Html
   title: (props: Omit<DialogTextPartProps, 'attributes'>) => Html
   description: (props: Omit<DialogTextPartProps, 'attributes'>) => Html
@@ -187,7 +187,7 @@ export type DialogProps<Msg> = Readonly<{
   footer?: (slots: DialogSlots) => ReadonlyArray<Html>
   /** Replaces the default header/content/footer layout with shadcn-like,
    *  bound part builders while the shared Dialog model still owns behavior. */
-  layout?: (parts: DialogParts<Msg>) => ReadonlyArray<Html>
+  layout?: (parts: DialogParts) => ReadonlyArray<Html>
   showCloseButton?: boolean
   layoutStyle?: ComponentLayoutStyle
 }>
@@ -236,7 +236,7 @@ export const dialog = <Msg>(
           return initialFocus
         }
         const slots: DialogSlots = { closeButton, initialFocusAttributes }
-        const parts: DialogParts<Msg> = {
+        const parts: DialogParts = {
           header: partProps => dialogHeader(partProps, hd),
           title: partProps =>
             dialogTitle({ ...partProps, attributes: title }, hd),

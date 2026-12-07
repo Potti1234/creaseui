@@ -209,7 +209,7 @@ const reviewCard = (h: HtmlBuilder<PreviewMessage>): Html =>
 const stepConfig = (
   step: StepperFixtureStep,
   h: HtmlBuilder<PreviewMessage>,
-): Stepper.StepperStep<PreviewMessage> => ({
+): Stepper.StepperStep => ({
   label: step.label,
   ...(step.description !== undefined ? { description: step.description } : {}),
   ...(step.status !== undefined ? { status: step.status } : {}),

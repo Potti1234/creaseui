@@ -1,4 +1,4 @@
-import { Style, When, Theme } from '@pleat/core'
+import { Style, When } from '@pleat/core'
 import { compositionTokens } from './composition-tokens.const'
 import { semanticSystemTheme } from './semantic-theme'
 import type { ResponsiveSpaceToken, SpaceToken } from './types'

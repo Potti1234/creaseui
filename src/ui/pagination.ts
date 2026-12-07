@@ -228,7 +228,6 @@ const actionButton = <Msg>(
 
 const actionDirection = <Msg>(
   direction: 'previous' | 'next',
-  page: number,
   disabled: boolean,
   message: Msg,
   h: HtmlBuilder<Msg>,
@@ -304,7 +303,6 @@ export const paginationPages = <Msg>(
                         )
                       : actionDirection(
                           'previous',
-                          previous,
                           previous < 1,
                           props.navigation.onNavigate(Math.max(1, previous)),
                           h,
@@ -344,7 +342,6 @@ export const paginationPages = <Msg>(
                         )
                       : actionDirection(
                           'next',
-                          next,
                           next > normalized.totalPages,
                           props.navigation.onNavigate(
                             Math.min(normalized.totalPages, next),

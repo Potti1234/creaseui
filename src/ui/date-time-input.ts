@@ -9,7 +9,6 @@ import * as PopoverPrimitive from '@/lib/behaviors/popover'
 import * as Icon from '@/lib/icon'
 import {
   type SharedDateFormat,
-  dateFromISO,
   dateToISO,
   formatSharedDate,
 } from '@/lib/date-parse'
@@ -236,7 +235,6 @@ export const dateTimeInput = <Msg>(
     .join(' ')
 
   const size = props.size ?? 'md'
-  const today = model.datePicker.calendar.today
   const dateText = Option.getOrElse(model.pendingDateInput, () =>
     Option.match(model.value, {
       onNone: () => '',

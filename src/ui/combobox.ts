@@ -115,12 +115,6 @@ const renderCombobox = <Item, Value extends string, Msg>(
   h: HtmlBuilder<Msg>,
 ): Html => {
   const hc = h
-  const itemForValue = (value: Value): Item | undefined =>
-    props.items.find(item => props.itemToValue(item) === value)
-  const labelForValue = (value: Value): string => {
-    const item = itemForValue(value)
-    return item === undefined ? value : props.itemToLabel(item)
-  }
   const query = foldText(props.model.inputValue).trim()
   const isShowingSelectedLabel =
     props.restingInputValue === props.model.inputValue

@@ -564,7 +564,7 @@ const renderListItemLabel = <Msg>(
   }
   return h.span(
     [],
-    children.map((child, index) => renderBlock(child, ctx, h)),
+    children.map(child => renderBlock(child, ctx, h)),
   )
 }
 

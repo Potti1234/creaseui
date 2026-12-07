@@ -38,7 +38,7 @@ export type StepperCollapsedVariant =
   | 'hiddenLabel'
 export type StepperStepStatus = StepperStatus
 
-export type StepperStep<Msg> = Readonly<{
+export type StepperStep = Readonly<{
   label: string
   description?: string
   status?: StepperStepStatus
@@ -59,7 +59,7 @@ export type StepperProps<Msg> = Readonly<{
   toParentMessage: (message: Message) => Msg
   /** Zero-based active step (controlled by the parent). */
   activeStep: number
-  steps: ReadonlyArray<StepperStep<Msg>>
+  steps: ReadonlyArray<StepperStep>
   orientation?: StepperOrientation
   /** 'separated': bar segment per step above/beside the label.
       'on-track': indicator slotted into the connector line. */
@@ -132,8 +132,6 @@ const densityBlockPadding = (density: StepperDensity): number =>
   density === 'compact' ? 4 : density === 'spacious' ? 12 : 8
 const separatedInlinePadding = (density: StepperDensity): number =>
   density === 'spacious' ? 12 : 8
-
-type StepColor = 'completed' | 'in-progress' | 'not-started' | 'disabled'
 
 const iconTintClass = (
   progress: StepperProgress,
@@ -211,8 +209,7 @@ export const stepper = <Msg>(
   const srOnly = (text: string): Html => h.span([h.Class(SR_ONLY)], [text])
 
   const statusGlyphIcon = (
-    step: StepperStep<Msg>,
-    progress: StepperProgress,
+    step: StepperStep,
     isActive: boolean,
     indicatorMode: string,
     custom: Html | undefined,
@@ -227,7 +224,7 @@ export const stepper = <Msg>(
       : null
 
   const indicatorNode = (
-    step: StepperStep<Msg>,
+    step: StepperStep,
     index: number,
     progress: StepperProgress,
     isActive: boolean,
@@ -238,13 +235,7 @@ export const stepper = <Msg>(
       typeof indicatorProp === 'string' ? indicatorProp : 'auto'
     if (indicatorMode === 'none') return h.empty
     const isDisabled = step.isDisabled === true
-    const statusGlyph = statusGlyphIcon(
-      step,
-      progress,
-      isActive,
-      indicatorMode,
-      custom,
-    )
+    const statusGlyph = statusGlyphIcon(step, isActive, indicatorMode, custom)
     const showNumber =
       custom === undefined &&
       statusGlyph === null &&
@@ -296,7 +287,7 @@ export const stepper = <Msg>(
   }
 
   const labelColorClass = (
-    step: StepperStep<Msg>,
+    step: StepperStep,
     progress: StepperProgress,
     isActive: boolean,
   ): string =>
@@ -308,9 +299,7 @@ export const stepper = <Msg>(
           ? 'font-semibold'
           : ''
 
-  const optionalNodes = (
-    step: StepperStep<Msg>,
-  ): ReadonlyArray<Html | string> =>
+  const optionalNodes = (step: StepperStep): ReadonlyArray<Html | string> =>
     step.isOptional === true
       ? [
           h.span([h.Class(OPTIONAL_CLASS)], ['•']),
@@ -322,7 +311,7 @@ export const stepper = <Msg>(
     statusText === null ? h.empty : srOnly(statusText)
 
   const iconLabelNode = (
-    step: StepperStep<Msg>,
+    step: StepperStep,
     index: number,
     progress: StepperProgress,
     isActive: boolean,
@@ -344,10 +333,7 @@ export const stepper = <Msg>(
       ],
     )
 
-  const descriptionNode = (
-    step: StepperStep<Msg>,
-    hasIndicator: boolean,
-  ): Html =>
+  const descriptionNode = (step: StepperStep, hasIndicator: boolean): Html =>
     step.description === undefined
       ? h.empty
       : h.div(
@@ -365,13 +351,13 @@ export const stepper = <Msg>(
   })
 
   const compactNameNode = (
-    step: StepperStep<Msg>,
+    step: StepperStep,
     statusText: string | null,
   ): ReadonlyArray<Html> =>
     compact ? [srOnly(step.label), statusTextNode(statusText)] : []
 
   const interactiveWrap = (
-    step: StepperStep<Msg>,
+    step: StepperStep,
     index: number,
     statusText: string | null,
     extraClass: string,
@@ -403,7 +389,6 @@ export const stepper = <Msg>(
     )
     const isBarFilled = progress !== 'not-started'
     const barTiming = timing(index - 1, 0, 1)
-    const isDisabled = step.isDisabled === true
 
     if (isOnTrack) {
       const beforeFilled = index <= activeStep

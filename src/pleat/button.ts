@@ -9,12 +9,12 @@ import {
   renderButtonLink,
 } from '@/lib/button'
 import type {
-  Assert,
   ButtonSize,
   ButtonVariant,
   ComponentLayoutStyle,
   HasExactlyKeys,
 } from './contracts'
+import { expectTrue } from './contracts'
 import { joinStyles } from './button-group-join'
 import { foundationTokens } from './foundations-tokens'
 import { className } from './style'
@@ -186,10 +186,8 @@ const cornerRadius = {
   md: Style.make({ borderRadius: foundationTokens.radiusMdCap10 }),
 }
 
-type _VariantMapIsExhaustive = Assert<
-  HasExactlyKeys<typeof variants, ButtonVariant>
->
-type _SizeMapIsExhaustive = Assert<HasExactlyKeys<typeof sizes, ButtonSize>>
+expectTrue<HasExactlyKeys<typeof variants, ButtonVariant>>()
+expectTrue<HasExactlyKeys<typeof sizes, ButtonSize>>()
 
 const iconInsetFor = (size: ButtonSize, inset: 'start' | 'end') => {
   const compact = size === 'xs' || size === 'sm'

@@ -23,7 +23,6 @@ import type { ComponentLayoutStyle } from './contracts'
 import { foundationTokens } from './foundations-tokens.stylex'
 import { interactionTokens } from './interaction-tokens.stylex.const'
 import { themedAnchor, themedComboboxPanel } from './overlay-boundary'
-import { overlayStyles } from './overlay-tokens.stylex'
 import { className } from './style'
 import { tokens } from './tokens.stylex'
 

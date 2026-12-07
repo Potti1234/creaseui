@@ -96,9 +96,13 @@ export const layoutWhen =
       layoutStyle(declarations),
     ) as ComponentLayoutStyle
 
-type _RawStyleIsNotLayout = Assert<
-  Style.Style extends ComponentLayoutStyle ? false : true
->
+/**
+ * Compile-time contract check: `expectTrue<Check>()` type-checks only when
+ * `Check` is `true`. The call does nothing at runtime.
+ */
+export const expectTrue = <_Check extends true>(): void => undefined
+
+expectTrue<Style.Style extends ComponentLayoutStyle ? false : true>()
 
 export const BUTTON_VARIANTS = [
   'default',

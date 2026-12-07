@@ -191,7 +191,6 @@ export const dateRangeInput = <Msg>(
     isOptional = false,
     isRequired = false,
     isDisabled = false,
-    isReadOnly = false,
     status,
     statusVariant = 'attached',
     width,
