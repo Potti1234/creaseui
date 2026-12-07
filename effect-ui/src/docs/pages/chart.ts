@@ -49,7 +49,6 @@ const config = {
   revenue: { label: 'Revenue', color: 'var(--primary)' },
   traffic: { label: 'Traffic', color: 'var(--chart-2, #60a5fa)' },
 }
-const wrap = (child: unknown): any => child
 const echart =
   (
     kind: ChartUpstreamKind | ChartFamilyKind,

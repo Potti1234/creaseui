@@ -4,11 +4,7 @@ import { Schema } from 'effect'
 
 import { Badge, Button, MoreMenu, OverflowList } from '#components'
 import { docsRenderer } from '../routes'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 import './overflow-list.css'
 

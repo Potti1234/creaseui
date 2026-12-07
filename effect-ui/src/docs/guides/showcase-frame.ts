@@ -23,9 +23,9 @@ export const SizeShowcaseFrame = Mount.make(
             stylesheet = doc.createElement('style')
             doc.head.append(stylesheet)
           }
-          const theme = themeHost.dataset.createPreviewTheme ?? ''
+          const theme = themeHost.dataset['createPreviewTheme'] ?? ''
           if (stylesheet.textContent !== theme) stylesheet.textContent = theme
-          const dark = themeHost.dataset.createPreviewDark === 'true'
+          const dark = themeHost.dataset['createPreviewDark'] === 'true'
           preview.classList.add('create-board-theme')
           for (const element of [preview, preview.parentElement]) {
             element?.classList.toggle('dark', dark)

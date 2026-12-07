@@ -4,11 +4,7 @@ import { Schema } from 'effect'
 
 import { Button, Dialog, Field, Form, Input } from '#components'
 import type { DialogParts } from '../../ui/dialog'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 const shareUrl = 'https://creaseui.com/docs/components/button'

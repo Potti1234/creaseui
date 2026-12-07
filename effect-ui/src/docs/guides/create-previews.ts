@@ -72,7 +72,7 @@ export const createThemeControl = (
   config: Config,
   colorHex: (target: string) => string,
 ) => {
-  const id = node.attrs?.id
+  const id = node.attrs?.['id']
   if (
     id === 'create-font-picker-button' ||
     id === 'create-heading-picker-button'

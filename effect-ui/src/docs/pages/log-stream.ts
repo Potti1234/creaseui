@@ -3,11 +3,7 @@ import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Button, LogStream } from '#components'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 type Entry = {

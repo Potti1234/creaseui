@@ -1,5 +1,35 @@
-import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl'
+import type {
+  ExpressionSpecification,
+  StyleSpecification,
+  SymbolLayerSpecification,
+} from 'maplibre-gl'
 import { definedProps } from '../lib/defined'
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/**
+ * Checks the parts of a style document MapLibre dispatches on (version 8,
+ * a `sources` object and a `layers` array). MapLibre validates everything
+ * else when the style is set and reports problems through its `error` event.
+ */
+export const isStyleSpecification = (
+  value: unknown,
+): value is StyleSpecification =>
+  isRecord(value) &&
+  value['version'] === 8 &&
+  isRecord(value['sources']) &&
+  Array.isArray(value['layers'])
+
+type TextField = NonNullable<
+  NonNullable<SymbolLayerSpecification['layout']>['text-field']
+>
+
+/* `localizeMapLabel` rewrites label expressions as plain JSON; a string or an
+   expression array is a text field, and MapLibre validates the expression
+   when the style is set. */
+const isTextField = (value: unknown): value is TextField =>
+  typeof value === 'string' || Array.isArray(value)
 
 export const OPENFREEMAP_STYLES = {
   positron: 'https://tiles.openfreemap.org/styles/positron',
@@ -80,18 +110,35 @@ export const readMapPalette = (
   overrides: Partial<MapPalette> = {},
 ): MapPalette => {
   const css = getComputedStyle(element)
-  return Object.fromEntries(
-    Object.entries(MAP_PALETTES[theme]).map(([key, fallback]) => [
-      key,
-      overrides[key as keyof MapPalette] ??
-        (css
-          .getPropertyValue(
-            `--map-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`,
-          )
-          .trim() ||
-          fallback),
-    ]),
-  ) as MapPalette
+  const fallback: MapPalette = MAP_PALETTES[theme]
+  const color = (key: keyof MapPalette) =>
+    overrides[key] ??
+    (css
+      .getPropertyValue(
+        `--map-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`,
+      )
+      .trim() ||
+      fallback[key])
+  return {
+    bg: color('bg'),
+    park: color('park'),
+    water: color('water'),
+    waterway: color('waterway'),
+    landuse: color('landuse'),
+    wood: color('wood'),
+    buildingOutline: color('buildingOutline'),
+    roadMinor: color('roadMinor'),
+    roadCasing: color('roadCasing'),
+    roadMajor: color('roadMajor'),
+    roadPath: color('roadPath'),
+    railway: color('railway'),
+    boundary: color('boundary'),
+    labelPrimary: color('labelPrimary'),
+    labelSecondary: color('labelSecondary'),
+    labelRoad: color('labelRoad'),
+    labelHalo: color('labelHalo'),
+    waterLabel: color('waterLabel'),
+  }
 }
 
 /** Translate name lookups without removing other parts of a label expression. */
@@ -233,13 +280,9 @@ export const createMapStyle = (
         typeof field === 'string' && /^\{name(?::[\w-]+)?\}$/.test(field)
           ? ['get', 'name']
           : field
-      layer.layout = {
-        ...layer.layout,
-        'text-field': localizeMapLabel(
-          expression,
-          options.language,
-        ) as ExpressionSpecification,
-      }
+      const localized = localizeMapLabel(expression, options.language)
+      if (isTextField(localized))
+        layer.layout = { ...layer.layout, 'text-field': localized }
     }
   }
   return style
@@ -301,12 +344,16 @@ export const MAP_TRANSLATIONS = {
   },
 } satisfies Readonly<Record<'en' | 'de' | 'fr', MapTranslations>>
 
+const isTranslated = (code: string): code is keyof typeof MAP_TRANSLATIONS =>
+  Object.hasOwn(MAP_TRANSLATIONS, code)
+
 export const mapTranslations = (
   language = 'en',
   overrides: Partial<MapTranslations> = {},
-): MapTranslations => ({
-  ...(MAP_TRANSLATIONS[
-    language.split('-')[0] as keyof typeof MAP_TRANSLATIONS
-  ] ?? MAP_TRANSLATIONS.en),
-  ...overrides,
-})
+): MapTranslations => {
+  const code = language.split('-')[0] ?? ''
+  return {
+    ...(isTranslated(code) ? MAP_TRANSLATIONS[code] : MAP_TRANSLATIONS.en),
+    ...overrides,
+  }
+}

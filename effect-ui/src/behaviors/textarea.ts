@@ -30,13 +30,13 @@ export const TextareaBehavior = <Msg, R = never>(
   let control = element.value(value).attrs({
     disabled:
       disabled === undefined
-        ? element.elementAttrs.disabled
+        ? element.elementAttrs['disabled']
         : disabled
           ? ''
           : undefined,
     readonly:
       readOnly === undefined
-        ? element.elementAttrs.readonly
+        ? element.elementAttrs['readonly']
         : readOnly
           ? ''
           : undefined,

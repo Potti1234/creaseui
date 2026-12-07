@@ -7,7 +7,7 @@ import {
   MapMarkerTooltip,
 } from '#components'
 import { defineComponentDocs } from '../types'
-import { createMapDemo, mapExampleView, MapDemoMessage } from './map-shared'
+import { createMapDemo, mapExampleView } from './map-shared'
 import { exampleApplicationSource } from './source'
 
 const Demo = createMapDemo('DocsMapMarkerDemo', (h, model, kind, idPrefix) => {

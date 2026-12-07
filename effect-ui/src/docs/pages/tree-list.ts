@@ -191,7 +191,7 @@ const basic: DocsExampleImplementation['view'] = (h, context) =>
       tree(
         h,
         `${context.idPrefix}-tree`,
-        fixtures.basic ?? [],
+        fixtures['basic'] ?? [],
         'Project files',
         'lineGuides',
         true,
@@ -220,7 +220,7 @@ const variants: DocsExampleImplementation['view'] = (h, context) =>
           tree(
             h,
             `${context.idPrefix}-${variant}-${String(index)}`,
-            fixtures.variants ?? [],
+            fixtures['variants'] ?? [],
             caption,
             variant,
           ),

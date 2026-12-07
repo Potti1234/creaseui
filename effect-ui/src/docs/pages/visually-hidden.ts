@@ -5,7 +5,6 @@ import { Schema } from 'effect'
 import {
   Badge,
   Button,
-  Card,
   HStack,
   Icon,
   VStack,

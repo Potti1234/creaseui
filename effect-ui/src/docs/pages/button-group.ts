@@ -250,6 +250,7 @@ const ButtonGroupDemo = Html.component({
                       return Message.SetSubmenuOpen({
                         open: event._tag === 'RequestedOpen',
                       })
+                    return undefined
                   },
                 }),
             }
@@ -266,6 +267,7 @@ const ButtonGroupDemo = Html.component({
             return Message.PickedMenuItem({ value: event.value })
           if (event._tag === 'RequestedOpen' || event._tag === 'RequestedClose')
             return Message.SetMenuOpen({ open: event._tag === 'RequestedOpen' })
+          return undefined
         },
       })
     const popover = () =>
@@ -293,7 +295,7 @@ const ButtonGroupDemo = Html.component({
           Textarea(h, {
             id: `${prefix}-task`,
             resize: 'none',
-            value: model.values.task ?? '',
+            value: model.values['task'] ?? '',
             onInput: value => Message.ChangedValue({ field: 'task', value }),
             element: h.textarea.attrs({
               placeholder: 'I need to...',
@@ -313,7 +315,7 @@ const ButtonGroupDemo = Html.component({
         return Select(h, {
           ariaLabel: 'Currency',
           className: 'font-mono!',
-          props: { items: currencies, value: model.values.currency ?? '$' },
+          props: { items: currencies, value: model.values['currency'] ?? '$' },
           onEmit: event =>
             event._tag === 'Picked' && typeof event.value === 'string'
               ? Message.ChangedValue({ field: 'currency', value: event.value })
@@ -338,7 +340,7 @@ const ButtonGroupDemo = Html.component({
                   'aria-label': 'Message',
                   disabled: model.voiceEnabled ? '' : undefined,
                 })
-                .value(model.values.message ?? '')
+                .value(model.values['message'] ?? '')
                 .on('input', ({ value }) =>
                   Message.ChangedValue({ field: 'message', value }),
                 ),

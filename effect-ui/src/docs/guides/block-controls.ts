@@ -267,6 +267,7 @@ const menuItems = (id: string): readonly string[] | undefined => {
       'Import',
       'Export',
     ]
+  return undefined
 }
 
 const MenuMessage = UiSchema.TaggedEnum({
@@ -303,7 +304,7 @@ const SidebarMenu = Html.component({
   view: (h, { open, team }) => {
     const { button, items } = h.props
     const attrs = button.attrs ?? {}
-    const id = attrs.id ?? ''
+    const id = attrs['id'] ?? ''
     const teamMenu = items[0] === teamNames[0]
     const isUserMenu = id.endsWith('user-menu-trigger')
     const isPageActions = id === 'sidebar-10-actions-popover-button'
@@ -380,7 +381,7 @@ export const renderBlockControl = (
     node.children?.some(
       child =>
         typeof child !== 'string' &&
-        child.attrs?.id === 'sidebar-09-unread-switch-control',
+        child.attrs?.['id'] === 'sidebar-09-unread-switch-control',
     )
   ) {
     const id = 'sidebar-09-unread-switch' + keySuffix
@@ -422,21 +423,23 @@ export const renderBlockControl = (
     const button = node.children?.find(
       child => typeof child === 'object' && child.tag === 'button',
     )
-    if (typeof button === 'object' && button.attrs?.id !== undefined) {
-      const items = menuItems(button.attrs.id)
+    const buttonId =
+      typeof button === 'object' ? button.attrs?.['id'] : undefined
+    if (typeof button === 'object' && buttonId !== undefined) {
+      const items = menuItems(buttonId)
       if (items !== undefined)
         return SidebarMenu(h, {
-          key: button.attrs.id + keySuffix,
+          key: buttonId + keySuffix,
           props: { button, items },
         })
     }
   }
   if (
     attrs['data-slot'] === 'calendar' &&
-    (attrs.id === 'sidebar-12-calendar' ||
-      attrs.id === 'sidebar-15-right-calendar')
+    (attrs['id'] === 'sidebar-12-calendar' ||
+      attrs['id'] === 'sidebar-15-right-calendar')
   )
-    return BlockCalendar(h, { key: attrs.id + keySuffix })
+    return BlockCalendar(h, { key: attrs['id'] + keySuffix })
 
   if (path.endsWith('--sidebar-13') && node.tag === 'button') {
     const dialogId = 'sidebar-13-settings-dialog'
@@ -474,4 +477,5 @@ export const renderBlockControl = (
     )
   )
     return BlockLogin(h, { key: 'block-login' })
+  return undefined
 }

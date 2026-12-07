@@ -158,6 +158,7 @@ const initialDateMonth = <Row, Msg, R>(
     const iso = date.toISOString().slice(0, 10)
     if (isDate(iso)) return iso
   }
+  return undefined
 }
 
 export const DataTable = <Row, Msg, R = never>(

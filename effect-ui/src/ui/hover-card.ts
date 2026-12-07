@@ -65,7 +65,7 @@ export const HoverCard = <Msg, R = never>(
     .attr('data-slot', 'hover-card-content')
   const triggerAttrs = {
     id:
-      options.trigger.elementAttrs.id ||
+      options.trigger.elementAttrs['id'] ||
       h.id('hover-card-trigger', options.key),
     'data-slot': 'hover-card-trigger',
     'aria-label': ariaLabel,

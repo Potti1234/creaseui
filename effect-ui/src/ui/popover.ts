@@ -55,7 +55,9 @@ export const Popover = <Msg, R = never>(
         popover.trigger({
           element: trigger.attrs({
             // Keep the ID captured by the positioner across partial renders.
-            id: trigger.elementAttrs.id || h.id('popover-trigger', options.key),
+            id:
+              trigger.elementAttrs['id'] ||
+              h.id('popover-trigger', options.key),
             'data-popover-trigger': '',
           }),
           ...triggerOptions,

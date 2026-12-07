@@ -225,6 +225,7 @@ const OverflowToolbar = Html.component({
                     return ToolbarMessage.MenuChanged({ open: false })
                   if (event._tag === 'Picked')
                     return ToolbarMessage.Picked({ label: event.value })
+                  return undefined
                 },
               }),
           }),
@@ -311,6 +312,7 @@ const Gallery = Html.component({
             return GalleryMessage.Selected({ index: null })
           if (event._tag === 'Selected')
             return GalleryMessage.Selected({ index: event.index })
+          return undefined
         },
       }),
       Lightbox(h, {

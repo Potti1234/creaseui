@@ -61,7 +61,7 @@ const Observe = Mount.makeStream(
         }
         const invalid = (value: string) =>
           root.hasAttribute('data-integer-only') &&
-          isFractionalNumberInput(value, root.dataset.numberLocale)
+          isFractionalNumberInput(value, root.dataset['numberLocale'])
         const beforeInput = (event: InputEvent) => {
           const input = inputTarget(event)
           if (
@@ -91,7 +91,7 @@ const Observe = Mount.makeStream(
           )
             return
           // Autofill and some browser input methods cannot cancel beforeinput.
-          target.value = target.dataset.numberInputDraft ?? ''
+          target.value = target.dataset['numberInputDraft'] ?? ''
           event.stopPropagation()
         }
         const paste = (event: ClipboardEvent) => {

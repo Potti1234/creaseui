@@ -5,7 +5,7 @@ import { Schema } from 'effect'
 import { DateInput } from '#components'
 import { CalendarDate, localToday } from '../../behaviors/calendar'
 import type { DocsExampleImplementation } from '../types'
-import { defineComponentDocs, type DocsMessage } from '../types'
+import { defineComponentDocs } from '../types'
 import { exampleApplicationSource } from './source'
 
 const formatExamples = [

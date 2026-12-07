@@ -1,6 +1,6 @@
 /// <reference path="./map-assets.d.ts" />
 
-import { Effect, Queue, Schema as S, Stream } from 'effect'
+import { Effect, Option, Queue, Schema as S, Stream } from 'effect'
 import { Mount, UiSchema } from 'effect/ui'
 import type {
   Map as MapLibreMap,
@@ -8,10 +8,11 @@ import type {
   StyleSpecification,
 } from 'maplibre-gl'
 import type * as MapLibre from 'maplibre-gl'
-import type { MapLayerConfig } from './map-layers'
+import { isMapLayerConfig, type MapLayerConfig } from './map-layers'
 
 import {
   createMapStyle,
+  isStyleSpecification,
   mapTranslations,
   OPENFREEMAP_STYLES,
   readMapPalette,
@@ -67,11 +68,127 @@ export const MapMessage = UiSchema.TaggedEnum({
 })
 export type MapMessage = typeof MapMessage.Type
 
-const parseConfig = (element: Element): MapConfig =>
-  ({
-    language: 'en',
-    ...JSON.parse(element.getAttribute('data-map-config') ?? '{}'),
-  }) as MapConfig
+const Coordinate = S.Tuple([S.Number, S.Number])
+
+/* Map views hand their options to this behavior as JSON in data attributes,
+   written by `ui/map.ts` and the map parts. They are decoded here instead of
+   cast, so a malformed attribute leaves the map on its defaults. */
+const TranslationOverrides = S.Struct({
+  controls: S.optionalKey(S.String),
+  attribution: S.optionalKey(S.String),
+  zoomIn: S.optionalKey(S.String),
+  zoomOut: S.optionalKey(S.String),
+  resetBearing: S.optionalKey(S.String),
+  locate: S.optionalKey(S.String),
+  fullscreen: S.optionalKey(S.String),
+  close: S.optionalKey(S.String),
+  loading: S.optionalKey(S.String),
+  error: S.optionalKey(S.String),
+  retry: S.optionalKey(S.String),
+})
+
+const PaletteOverrides = S.Struct({
+  bg: S.optionalKey(S.String),
+  park: S.optionalKey(S.String),
+  water: S.optionalKey(S.String),
+  waterway: S.optionalKey(S.String),
+  landuse: S.optionalKey(S.String),
+  wood: S.optionalKey(S.String),
+  buildingOutline: S.optionalKey(S.String),
+  roadMinor: S.optionalKey(S.String),
+  roadCasing: S.optionalKey(S.String),
+  roadMajor: S.optionalKey(S.String),
+  roadPath: S.optionalKey(S.String),
+  railway: S.optionalKey(S.String),
+  boundary: S.optionalKey(S.String),
+  labelPrimary: S.optionalKey(S.String),
+  labelSecondary: S.optionalKey(S.String),
+  labelRoad: S.optionalKey(S.String),
+  labelHalo: S.optionalKey(S.String),
+  waterLabel: S.optionalKey(S.String),
+})
+
+const MapStyle = S.Union([S.String, S.declare(isStyleSpecification)])
+
+const MapConfigJson = S.fromJsonString(
+  S.Struct({
+    center: S.optionalKey(Coordinate),
+    zoom: S.optionalKey(S.Number),
+    viewport: S.optionalKey(
+      S.Struct({
+        center: Coordinate,
+        zoom: S.Number,
+        bearing: S.Number,
+        pitch: S.Number,
+      }),
+    ),
+    styles: S.optionalKey(
+      S.Struct({
+        light: S.optionalKey(MapStyle),
+        dark: S.optionalKey(MapStyle),
+      }),
+    ),
+    theme: S.optionalKey(S.Literals(['light', 'dark'])),
+    language: S.optionalKey(S.String),
+    translations: S.optionalKey(TranslationOverrides),
+    palette: S.optionalKey(PaletteOverrides),
+    themed: S.optionalKey(S.Boolean),
+    blank: S.optionalKey(S.Boolean),
+    interactive: S.optionalKey(S.Boolean),
+    cooperativeGestures: S.optionalKey(S.Boolean),
+  }),
+)
+
+const LocalizationJson = S.fromJsonString(
+  S.Struct({
+    language: S.optionalKey(S.String),
+    translations: S.optionalKey(TranslationOverrides),
+  }),
+)
+
+const decodeConfig = S.decodeUnknownOption(MapConfigJson)
+const decodeLocalization = S.decodeUnknownOption(LocalizationJson)
+const decodeCoordinate = S.decodeUnknownOption(S.fromJsonString(Coordinate))
+const decodeLayer = S.decodeUnknownOption(
+  S.fromJsonString(S.declare(isMapLayerConfig)),
+)
+
+const parseConfig = (element: Element): MapConfig => ({
+  language: 'en',
+  ...Option.getOrElse(
+    decodeConfig(element.getAttribute('data-map-config') ?? '{}'),
+    () => ({}),
+  ),
+})
+
+const localizationOf = (
+  element: HTMLElement,
+  attribute: string,
+): typeof LocalizationJson.Type =>
+  Option.getOrElse(
+    decodeLocalization(element.getAttribute(attribute) ?? '{}'),
+    () => ({}),
+  )
+
+const coordinateOf = (element: HTMLElement) =>
+  Option.getOrUndefined(
+    decodeCoordinate(element.getAttribute('data-map-coordinate')),
+  )
+
+const controlLabels = new Map<string, keyof MapTranslations>([
+  ['zoom-in', 'zoomIn'],
+  ['zoom-out', 'zoomOut'],
+  ['north', 'resetBearing'],
+  ['locate', 'locate'],
+  ['fullscreen', 'fullscreen'],
+])
+
+const blankStyle = (): StyleSpecification => ({
+  version: 8,
+  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  sources: {},
+  layers: [],
+})
 
 /** Runtime resources belong to the host Mount, never to the application model. */
 export const MountMap = Mount.makeStream(
@@ -108,14 +225,16 @@ export const mountMap = (
   api: MapLibreApi,
   emit: (message: MapMessage) => void,
 ): (() => void) => {
-  const host = root.querySelector<HTMLElement>('[data-slot="map-canvas"]')!
-  const status = root.querySelector<HTMLElement>('[data-slot="map-status"]')!
-  const statusText = root.querySelector<HTMLElement>(
-    '[data-slot="map-status-text"]',
-  )!
-  const retry = root.querySelector<HTMLButtonElement>(
-    '[data-map-action="retry"]',
-  )!
+  const part = <E extends HTMLElement>(selector: string): E => {
+    const element = root.querySelector<E>(selector)
+    if (element === null)
+      throw new Error(`The map view has no ${selector} element.`)
+    return element
+  }
+  const host = part('[data-slot="map-canvas"]')
+  const status = part('[data-slot="map-status"]')
+  const statusText = part('[data-slot="map-status-text"]')
+  const retry = part<HTMLButtonElement>('[data-map-action="retry"]')
   let config = parseConfig(root)
   let map: MapLibreMap | undefined
   let disposed = false
@@ -134,20 +253,10 @@ export const mountMap = (
   const translations = () =>
     mapTranslations(config.language, config.translations)
   const localizeControls = () => {
-    const actions = {
-      'zoom-in': 'zoomIn',
-      'zoom-out': 'zoomOut',
-      north: 'resetBearing',
-      locate: 'locate',
-      fullscreen: 'fullscreen',
-    } as const
     for (const group of root.querySelectorAll<HTMLElement>(
       '[data-slot="map-controls"]',
     )) {
-      const overrides = JSON.parse(group.dataset.mapControlsConfig ?? '{}') as {
-        language?: string
-        translations?: Partial<MapTranslations>
-      }
+      const overrides = localizationOf(group, 'data-map-controls-config')
       const t = mapTranslations(overrides.language ?? config.language, {
         ...config.translations,
         ...overrides.translations,
@@ -156,20 +265,17 @@ export const mountMap = (
       for (const button of group.querySelectorAll<HTMLElement>(
         '[data-map-action]',
       )) {
-        const action = button.dataset.mapAction as keyof typeof actions
-        if (actions[action]) {
-          button.setAttribute('aria-label', t[actions[action]])
-          button.title = t[actions[action]]
+        const label = controlLabels.get(button.dataset['mapAction'] ?? '')
+        if (label !== undefined) {
+          button.setAttribute('aria-label', t[label])
+          button.title = t[label]
         }
       }
     }
     for (const popup of root.querySelectorAll<HTMLElement>(
       '[data-slot="map-popup"]',
     )) {
-      const overrides = JSON.parse(popup.dataset.mapPopupConfig ?? '{}') as {
-        language?: string
-        translations?: Partial<MapTranslations>
-      }
+      const overrides = localizationOf(popup, 'data-map-popup-config')
       const t = mapTranslations(overrides.language ?? config.language, {
         ...config.translations,
         ...overrides.translations,
@@ -187,7 +293,7 @@ export const mountMap = (
     if (attribution) attribution.title = translations().attribution
   }
   const setStatus = (state: 'loading' | 'ready' | 'error', reason?: string) => {
-    root.dataset.mapState = state
+    root.dataset['mapState'] = state
     root.setAttribute('aria-busy', String(state === 'loading'))
     status.hidden = state === 'ready'
     status.setAttribute('role', state === 'error' ? 'alert' : 'status')
@@ -205,11 +311,9 @@ export const mountMap = (
     for (const overlay of root.querySelectorAll<HTMLElement>(
       '[data-map-coordinate]',
     )) {
-      const coordinate = JSON.parse(overlay.dataset.mapCoordinate!) as [
-        number,
-        number,
-      ]
-      const point = map.project(coordinate)
+      const coordinate = coordinateOf(overlay)
+      if (coordinate === undefined) continue
+      const point = map.project([...coordinate])
       overlay.style.left = `${point.x}px`
       overlay.style.top = `${point.y}px`
       overlay.style.visibility =
@@ -226,7 +330,12 @@ export const mountMap = (
     if (!map || !styleReady) return
     const descriptors = [
       ...root.querySelectorAll<HTMLElement>('[data-map-layer]'),
-    ].map(node => JSON.parse(node.dataset.mapLayer!) as MapLayerConfig)
+    ].map(node => {
+      const descriptor = decodeLayer(node.getAttribute('data-map-layer'))
+      if (Option.isNone(descriptor))
+        throw new Error('A map layer has an invalid data-map-layer attribute.')
+      return descriptor.value
+    })
     const nextKey = JSON.stringify(descriptors)
     if (nextKey === layerKey) return
     for (const descriptor of installedLayers) {
@@ -284,33 +393,44 @@ export const mountMap = (
     }
   }
   const onClick = (event: MapMouseEvent) => {
-    if (!map) return
+    const current = map
+    if (!current) return
     const ids = installedLayers
       .filter(layer => layer.interactive || layer.cluster)
       .flatMap(layer => layer.layers.map(item => item.id))
-      .filter(id => map!.getLayer(id))
+      .filter(id => current.getLayer(id))
     const feature =
       ids.length > 0
-        ? map.queryRenderedFeatures(event.point, { layers: ids })[0]
+        ? current.queryRenderedFeatures(event.point, { layers: ids })[0]
         : undefined
-    if (feature) {
-      const descriptor = installedLayers.find(layer =>
-        layer.layers.some(item => item.id === feature.layer.id),
-      )!
+    const descriptor =
+      feature === undefined
+        ? undefined
+        : installedLayers.find(layer =>
+            layer.layers.some(item => item.id === feature.layer.id),
+          )
+    if (feature && descriptor) {
       const properties = feature.properties ?? {}
+      const clusterId = properties['cluster_id']
+      const [longitude, latitude] =
+        feature.geometry.type === 'Point' ? feature.geometry.coordinates : []
       if (
         descriptor.cluster &&
-        typeof properties.cluster_id === 'number' &&
-        feature.geometry.type === 'Point'
+        typeof clusterId === 'number' &&
+        longitude !== undefined &&
+        latitude !== undefined
       ) {
-        const coordinates = feature.geometry.coordinates as [number, number]
-        const source = map.getSource(descriptor.id)
+        const source = current.getSource(descriptor.id)
         if (source instanceof api.GeoJSONSource)
           void source
-            .getClusterExpansionZoom(properties.cluster_id)
+            .getClusterExpansionZoom(clusterId)
             .then(zoom => {
               if (!disposed)
-                map?.easeTo({ center: coordinates, zoom, duration: duration() })
+                map?.easeTo({
+                  center: [longitude, latitude],
+                  zoom,
+                  duration: duration(),
+                })
             })
             .catch(error => {
               if (!disposed)
@@ -335,12 +455,7 @@ export const mountMap = (
   }
   const loadStyle = async (force = false) => {
     const selected = config.blank
-      ? ({
-          version: 8,
-          glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-          sources: {},
-          layers: [],
-        } as StyleSpecification)
+      ? blankStyle()
       : (config.styles?.[theme()] ??
         (theme() === 'dark'
           ? OPENFREEMAP_STYLES.dark
@@ -363,7 +478,10 @@ export const mountMap = (
         const response = await fetch(selected, { signal: request.signal })
         if (!response.ok)
           throw new Error(`Map style request failed (${response.status})`)
-        base = (await response.json()) as StyleSpecification
+        const loaded: unknown = await response.json()
+        if (!isStyleSpecification(loaded))
+          throw new Error('The map style is not a MapLibre style document.')
+        base = loaded
         // Preserve relative resources when loading a hosted custom style ourselves.
         const resolve = (url: string) =>
           /^(?:https?:|data:|mapbox:|pmtiles:)/.test(url)
@@ -414,7 +532,7 @@ export const mountMap = (
         })
         map.on('style.load', onStyleLoad)
         map.on('idle', () => {
-          if (styleReady && root.dataset.mapState === 'loading') {
+          if (styleReady && root.dataset['mapState'] === 'loading') {
             setStatus('ready')
             emit(MapMessage.MapLoaded())
           }
@@ -423,7 +541,7 @@ export const mountMap = (
         map.on('moveend', reportViewport)
         map.on('click', onClick)
         map.on('error', event => {
-          if (root.dataset.mapState === 'loading')
+          if (root.dataset['mapState'] === 'loading')
             setStatus('error', event.error.message)
         })
         map
@@ -500,7 +618,7 @@ export const mountMap = (
         ? event.target.closest<HTMLElement>('[data-map-action]')
         : null
     if (!target || !root.contains(target)) return
-    const action = target.dataset.mapAction
+    const action = target.dataset['mapAction']
     if (action === 'retry') {
       void loadStyle(true)
       return
@@ -541,15 +659,12 @@ export const mountMap = (
       event.target instanceof Element
         ? event.target.closest<HTMLElement>('[data-map-draggable="true"]')
         : null
-    if (!marker || !map) return
+    const coordinate = marker ? coordinateOf(marker) : undefined
+    if (!marker || !map || coordinate === undefined) return
     event.preventDefault()
-    const coordinate = JSON.parse(marker.dataset.mapCoordinate!) as [
-      number,
-      number,
-    ]
     drag = {
       element: marker,
-      id: marker.dataset.mapMarkerId ?? '',
+      id: marker.dataset['mapMarkerId'] ?? '',
       longitude: coordinate[0],
       latitude: coordinate[1],
     }
@@ -564,7 +679,10 @@ export const mountMap = (
     ])
     drag.longitude = point.lng
     drag.latitude = point.lat
-    drag.element.dataset.mapCoordinate = JSON.stringify([point.lng, point.lat])
+    drag.element.dataset['mapCoordinate'] = JSON.stringify([
+      point.lng,
+      point.lat,
+    ])
     projectOverlays()
   }
   const pointerUp = (event: PointerEvent) => {
@@ -593,17 +711,16 @@ export const mountMap = (
       ['ArrowDown', [0, 5]],
     ])
     const delta = deltas.get(event.key)
-    if (!marker || !map || !delta) return
+    const coordinate = marker ? coordinateOf(marker) : undefined
+    if (!marker || !map || !delta || coordinate === undefined) return
     event.preventDefault()
-    const point = map.project(
-      JSON.parse(marker.dataset.mapCoordinate!) as [number, number],
-    )
+    const point = map.project([...coordinate])
     const next = map.unproject([point.x + delta[0], point.y + delta[1]])
-    marker.dataset.mapCoordinate = JSON.stringify([next.lng, next.lat])
+    marker.dataset['mapCoordinate'] = JSON.stringify([next.lng, next.lat])
     projectOverlays()
     emit(
       MapMessage.MapMarkerDragged({
-        id: marker.dataset.mapMarkerId ?? '',
+        id: marker.dataset['mapMarkerId'] ?? '',
         longitude: next.lng,
         latitude: next.lat,
       }),

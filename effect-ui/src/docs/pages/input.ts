@@ -13,11 +13,7 @@ import {
   Select,
 } from '#components'
 import { InputBehavior } from '../../behaviors/input'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 const Message = UiSchema.TaggedEnum({

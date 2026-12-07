@@ -89,7 +89,10 @@ export const Textarea = <Msg, R = never>(
   const control = TextareaBehavior(h, {
     ...options,
     element: element
-      .attr('class', cn(styles.control, className, element.elementAttrs.class))
+      .attr(
+        'class',
+        cn(styles.control, className, element.elementAttrs['class']),
+      )
       .attrs({
         id,
         'aria-describedby': describedBy || undefined,

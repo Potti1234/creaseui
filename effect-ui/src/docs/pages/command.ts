@@ -4,11 +4,7 @@ import { Schema } from 'effect'
 
 import { Button, Command, Dialog, Icon } from '#components'
 import type { IconName } from '../../behaviors/icon'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 type Item = {

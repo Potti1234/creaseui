@@ -111,19 +111,17 @@ const getTimeZoneParts = (instant: number, timezoneID: string): WallClock => {
     calendar: 'gregory',
   }).formatToParts(new Date(instant))
 
-  const lookup = Object.fromEntries(
-    parts
-      .filter(part => part.type !== 'literal')
-      .map(part => [part.type, Number(part.value)]),
-  )
+  // Every requested part is present; a missing one would read as NaN.
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find(entry => entry.type === type)?.value)
 
   return {
-    year: lookup['year'] as number,
-    month: lookup['month'] as number,
-    day: lookup['day'] as number,
-    hour: lookup['hour'] as number,
-    minute: lookup['minute'] as number,
-    second: lookup['second'] as number,
+    year: part('year'),
+    month: part('month'),
+    day: part('day'),
+    hour: part('hour'),
+    minute: part('minute'),
+    second: part('second'),
   }
 }
 

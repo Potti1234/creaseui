@@ -1,11 +1,7 @@
 import type { Html } from 'effect/ui/html'
 
 import { Card, Grid, GridSpan, ResizableGroup, Stat } from '#components'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 const stats = [

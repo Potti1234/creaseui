@@ -109,7 +109,10 @@ export const Input = <Msg, R = never>(
     ...options,
     onUpdate: readOnly ? undefined : options.onUpdate,
     element: element
-      .attr('class', cn(styles.control, className, element.elementAttrs.class))
+      .attr(
+        'class',
+        cn(styles.control, className, element.elementAttrs['class']),
+      )
       .attrs({
         id,
         'data-slot': 'input',
@@ -117,7 +120,7 @@ export const Input = <Msg, R = never>(
         'aria-invalid': invalid
           ? 'true'
           : keptAriaInvalid(element.elementAttrs['aria-invalid']),
-        readonly: readOnly ? '' : element.elementAttrs.readonly,
+        readonly: readOnly ? '' : element.elementAttrs['readonly'],
       }),
   })
   return label === undefined && description === undefined

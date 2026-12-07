@@ -3,6 +3,9 @@ export type DefinedProps<T> = {
   [K in keyof T]?: Exclude<T[K], undefined>
 }
 
+const isDefined = <V>(value: V): value is Exclude<V, undefined> =>
+  value !== undefined
+
 /**
  * Keeps only the properties that have a value, so an optional option is
  * left out instead of being set to `undefined`, as
@@ -11,15 +14,11 @@ export type DefinedProps<T> = {
  */
 export const definedProps = <T extends object>(props: T): DefinedProps<T> => {
   const present: DefinedProps<T> = {}
-  for (const key of Object.keys(props))
+  // `for…in` types the key as a key of T, unlike `Object.keys` (`string`).
+  for (const key in props)
     if (Object.hasOwn(props, key)) {
-      // SAFETY: `key` comes from `Object.keys(props)`, so it is a key of T.
-      const name = key as keyof T
-      const value = props[name]
-      // SAFETY: `undefined` was just excluded, which is all DefinedProps
-      // removes from T[K].
-      if (value !== undefined)
-        present[name] = value as Exclude<T[keyof T], undefined>
+      const value = props[key]
+      if (isDefined(value)) present[key] = value
     }
   return present
 }

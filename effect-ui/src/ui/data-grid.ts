@@ -4,7 +4,7 @@ import type { Html } from 'effect/ui/html'
 import {
   DataGridBehavior,
   DataGridMessage as Message,
-  rowHeights,
+  rowHeightIds,
   type CellAddress,
   type DataGridRow,
   type FileCellData,
@@ -244,11 +244,6 @@ export const DataGrid = <Row, Msg, R = never>(
   )
   const byId = new Map(columns.map(column => [column.id, column]))
   const displayHeight = Number.isFinite(height) ? Math.max(120, height) : 420
-  const choose = (value: string, label: string, selected = false) =>
-    h.option
-      .key(value)
-      .attrs({ value, selected: selected ? '' : undefined })
-      .children(label)
   const popover = (key: string, label: string, content: View.Input<Msg, R>) =>
     PopoverBehavior(h, {
       key: `${id}-${key}`,
@@ -465,7 +460,7 @@ export const DataGrid = <Row, Msg, R = never>(
           ]),
           popover('height', labels[state.rowHeight], [
             h.span.class(styles.panelLabel).children('Row height'),
-            ...(Object.keys(labels) as RowHeightId[]).map(value =>
+            ...rowHeightIds.map(value =>
               parts
                 .button(
                   h.button

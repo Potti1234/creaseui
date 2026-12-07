@@ -210,7 +210,7 @@ const slots = <Msg>(h: Html.H<Msg>, styles: Classes, iconOnly: boolean) => {
       >,
     ) =>
       element
-        .attr('class', cn(styles.input, element.elementAttrs.class))
+        .attr('class', cn(styles.input, element.elementAttrs['class']))
         .attrs({ 'data-icon-only': marker, 'data-slot': 'sidebar-input' }),
     skeleton: (width = '68%') =>
       h.div.class(styles.skeleton).attr('aria-hidden', 'true').style({ width }),

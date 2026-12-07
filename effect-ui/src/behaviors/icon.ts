@@ -12,11 +12,11 @@ export type { IconNode, IconSize } from './icon-svg'
    icon up by `name` bundles the whole built-in set; components that need one
    or two glyphs render them with `IconSvgBehavior` instead. */
 export type IconName = keyof typeof iconNodes
-export const iconNames = /* @__PURE__ */ Object.keys(
-  iconNodes,
-) as readonly IconName[]
 export const hasIcon = (name: string): name is IconName =>
   Object.hasOwn(iconNodes, name)
+const builtInNames = (): readonly IconName[] =>
+  Object.keys(iconNodes).filter(hasIcon)
+export const iconNames = /* @__PURE__ */ builtInNames()
 
 export type IconSource =
   | {

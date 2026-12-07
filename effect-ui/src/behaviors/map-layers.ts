@@ -15,6 +15,36 @@ export type MapLayerConfig = Readonly<{
   interactive?: boolean
 }>
 
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isOptionalBoolean = (value: unknown) =>
+  value === undefined || typeof value === 'boolean'
+
+/**
+ * Checks a layer descriptor read back from `data-map-layer`: its id, a
+ * GeoJSON source and layers with an id and a type. MapLibre validates the
+ * source and layer specifications when they are added.
+ */
+export const isMapLayerConfig = (value: unknown): value is MapLayerConfig => {
+  if (!isRecord(value)) return false
+  const { id, source, layers, cluster, interactive } = value
+  return (
+    typeof id === 'string' &&
+    isRecord(source) &&
+    source['type'] === 'geojson' &&
+    Array.isArray(layers) &&
+    layers.every(
+      layer =>
+        isRecord(layer) &&
+        typeof layer['id'] === 'string' &&
+        typeof layer['type'] === 'string',
+    ) &&
+    isOptionalBoolean(cluster) &&
+    isOptionalBoolean(interactive)
+  )
+}
+
 const renderMapLayer = <Msg>(config: MapLayerConfig, h: Html.H<Msg>) =>
   h.div.key(config.id).attrs({
     hidden: '',

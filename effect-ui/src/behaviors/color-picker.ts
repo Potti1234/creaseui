@@ -106,8 +106,8 @@ const Area = Mount.makeStream(
           if (dx === 0 && dy === 0) return
           event.preventDefault()
           emit(
-            Number(target.dataset.saturation) + dx,
-            Number(target.dataset.value) + dy,
+            Number(target.dataset['saturation']) + dx,
+            Number(target.dataset['value']) + dy,
           )
         }
         const controller = new AbortController()

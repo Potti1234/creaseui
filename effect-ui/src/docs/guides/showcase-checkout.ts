@@ -114,19 +114,21 @@ export const ShowcaseCheckout = Html.component({
     Submitted: $ => {
       const { fields, delivery } = $.model
       const errors: Record<string, string> = {}
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email?.trim() ?? ''))
-        errors.email = 'Enter a valid email address.'
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields['email']?.trim() ?? ''))
+        errors['email'] = 'Enter a valid email address.'
       if (delivery !== 'pickup') {
         for (const [name, label] of shipping) {
           if (!fields[name]?.trim()) errors[name] = `${label} is required.`
         }
       }
-      if (!/^\d{12,19}$/.test(fields.card?.replaceAll(/[ -]/g, '') ?? ''))
-        errors.card = 'Enter a card number with 12 to 19 digits.'
-      if (!/^(0[1-9]|1[0-2])\s*\/\s*\d{2}$/.test(fields.expiry?.trim() ?? ''))
-        errors.expiry = 'Use MM/YY.'
-      if (!/^\d{3,4}$/.test(fields.cvc?.trim() ?? ''))
-        errors.cvc = 'Enter a 3- or 4-digit security code.'
+      if (!/^\d{12,19}$/.test(fields['card']?.replaceAll(/[ -]/g, '') ?? ''))
+        errors['card'] = 'Enter a card number with 12 to 19 digits.'
+      if (
+        !/^(0[1-9]|1[0-2])\s*\/\s*\d{2}$/.test(fields['expiry']?.trim() ?? '')
+      )
+        errors['expiry'] = 'Use MM/YY.'
+      if (!/^\d{3,4}$/.test(fields['cvc']?.trim() ?? ''))
+        errors['cvc'] = 'Enter a 3- or 4-digit security code.'
       const firstInvalid = Object.keys(errors)[0]
       return firstInvalid === undefined
         ? $.evolve({ confirmed: true, fields: {}, errors: {} })

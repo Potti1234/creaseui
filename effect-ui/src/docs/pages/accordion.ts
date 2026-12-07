@@ -1,5 +1,4 @@
 import { Html } from 'effect/ui/html'
-import { Schema } from 'effect'
 
 import { Accordion, Card } from '#components'
 import { defineComponentDocs } from '../types'

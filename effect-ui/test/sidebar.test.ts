@@ -4,7 +4,6 @@ import { test } from 'node:test'
 import { Html, HtmlServer } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 
-import { AlertDialog } from '../src/ui/alert-dialog'
 import { Dialog } from '../src/ui/dialog'
 import { Sidebar } from '../src/ui/sidebar'
 

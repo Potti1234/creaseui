@@ -18,7 +18,6 @@ import {
   ButtonLink,
   EChart,
   Icon,
-  InteractiveAreaChart,
   Kbd,
 } from '#components'
 
@@ -48,11 +47,6 @@ const apps = [
   ['kanban', 'Kanban', 'Give your next project a little structure.'],
   ['checkout', 'Checkout', 'Every detail, from the cart to confirmation.'],
 ] as const
-const trend = Array.from({ length: 24 }, (_, index) => ({
-  label: `Day ${index + 1}`,
-  desktop: 110 + Math.round(Math.sin(index / 2.2) * 46 + index * 4),
-  mobile: 76 + Math.round(Math.cos(index / 2.7) * 32 + index * 3),
-}))
 const heroTrend = [186, 305, 237, 173, 209, 274]
 
 const sectionHeader = (h: Html.H<Message>, title: string, copy: string) =>

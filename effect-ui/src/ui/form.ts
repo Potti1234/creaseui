@@ -48,14 +48,14 @@ export const Form = <Msg, R = never>(
   styles: typeof tailwind = tailwind,
 ) => {
   const root = element
-    .attr('class', cn(styles.root, className, element.elementAttrs.class))
+    .attr('class', cn(styles.root, className, element.elementAttrs['class']))
     .attr('data-slot', 'form')
   return onSubmit === undefined
     ? root
         .attr(
           'novalidate',
           validate === undefined
-            ? element.elementAttrs.novalidate
+            ? element.elementAttrs['novalidate']
             : validate
               ? undefined
               : '',

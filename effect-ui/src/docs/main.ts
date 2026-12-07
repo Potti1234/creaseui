@@ -245,16 +245,14 @@ const createFaqContent: Readonly<
     ],
   ],
 }
-const createKitchenSceneValues: Readonly<
-  Record<string, readonly [number, number, number, number]>
-> = {
-  Cooking: [90, 70, 30, 0],
+type KitchenSceneValues = readonly [number, number, number, number]
+const cookingSceneValues: KitchenSceneValues = [90, 70, 30, 0]
+const createKitchenSceneValues: Readonly<Record<string, KitchenSceneValues>> = {
+  Cooking: cookingSceneValues,
   Dining: [50, 40, 20, 60],
   Nightlight: [15, 20, 0, 80],
   Focus: [100, 85, 0, 0],
 }
-const createSlug = (value: string) =>
-  value.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 const createNodeText = (node: any): string => {
   if (typeof node === 'string') return node
   return (node.children ?? [])
@@ -435,8 +433,8 @@ const applyCreateColorChannelState = (
   const [hue, saturation, value] = rgbToHsvValues(red, green, blue)
   if (attrs['data-slot'] === 'color-picker-area') {
     attrs['aria-valuenow'] = String(Math.round(saturation * 100))
-    if (typeof attrs.style === 'string')
-      attrs.style = attrs.style.replace(
+    if (typeof attrs['style'] === 'string')
+      attrs['style'] = attrs['style'].replace(
         /background-color: [^;]+;/,
         `background-color: ${hsvToHex(hue, 1, 1)};`,
       )
@@ -447,10 +445,11 @@ const applyCreateColorChannelState = (
     attrs['aria-valuenow'] = String(Math.round(saturation * 100))
     attrs['aria-valuetext'] =
       `saturation ${Math.round(saturation * 100)}%, value ${Math.round(value * 100)}%`
-    attrs.style = `position: absolute; inset-inline-start: ${colorPercentage(saturation)}%; top: ${colorPercentage(1 - value)}%; --area-x: ${String(saturation)}; --area-y: ${String(1 - value)}; background-color: ${hex}; box-shadow: 0 0 0 2px hsl(var(--background)), 0 1px 3px rgb(0 0 0 / 0.4);`
+    attrs['style'] =
+      `position: absolute; inset-inline-start: ${colorPercentage(saturation)}%; top: ${colorPercentage(1 - value)}%; --area-x: ${String(saturation)}; --area-y: ${String(1 - value)}; background-color: ${hex}; box-shadow: 0 0 0 2px hsl(var(--background)), 0 1px 3px rgb(0 0 0 / 0.4);`
   }
   if (attrs['data-slot'] === 'color-picker-hue-thumb')
-    attrs.style = `left: ${colorPercentage(hue / 360)}%;`
+    attrs['style'] = `left: ${colorPercentage(hue / 360)}%;`
 }
 const transformCreateColorPopover = (
   node: any,
@@ -1017,8 +1016,7 @@ const transformCreateNode = (
     const index = ['brightness', 'color-temp', 'volume', 'fade'].indexOf(
       sliderId.slice('kitchen-island-'.length),
     )
-    const values =
-      createKitchenSceneValues[scene] ?? createKitchenSceneValues.Cooking!
+    const values = createKitchenSceneValues[scene] ?? cookingSceneValues
     attrs['data-create-slider-value'] =
       createFieldValue(sliderValues, sliderId) ?? String(values[index] ?? 0)
     if (createFieldValue(checks, 'kitchen-island-enabled-control') === 'false')
@@ -1647,7 +1645,7 @@ const visibleBlocks = (
       node =>
         typeof node === 'string' ||
         node.tag !== 'section' ||
-        blockCategoryMatches(category, node.attrs?.id ?? ''),
+        blockCategoryMatches(category, node.attrs?.['id'] ?? ''),
     )
     .map(node => {
       const id =
@@ -1775,7 +1773,7 @@ const replaceBlockVersionLabel = (node: any, selected: string): any => {
 const hasBlockVersionTrigger = (node: any): boolean => {
   if (typeof node === 'string') return false
   return (
-    node.attrs?.id?.endsWith('version-switcher-trigger') === true ||
+    node.attrs?.['id']?.endsWith('version-switcher-trigger') === true ||
     (node.children ?? []).some((child: any) => hasBlockVersionTrigger(child))
   )
 }
@@ -3418,7 +3416,7 @@ const landingText = (node: SerializedNode): string =>
     : (node.children ?? []).map(landingText).join('')
 const landingHasNodeId = (node: SerializedNode, id: string): boolean =>
   typeof node !== 'string' &&
-  (node.attrs?.id === id ||
+  (node.attrs?.['id'] === id ||
     (node.children ?? []).some(child => landingHasNodeId(child, id)))
 const replaceClassEnding = (
   className: string,
@@ -3469,7 +3467,7 @@ const transformLandingNode = (
   const selected =
     landingApps.find(app => app.value === state.showcase) ?? landingApps[0]
   const attrs = { ...(node.attrs ?? {}) }
-  const tabMatch = attrs.id?.match(/^landing-showcase-tab-(\d)$/)
+  const tabMatch = attrs['id']?.match(/^landing-showcase-tab-(\d)$/)
   if (tabMatch !== null && tabMatch !== undefined) {
     const app = landingApps[Number(tabMatch[1] ?? 0)] ?? landingApps[0]
     const active = app.value === selected.value
@@ -3477,31 +3475,32 @@ const transformLandingNode = (
     else delete attrs['data-selected']
     attrs['aria-selected'] = String(active)
     attrs['aria-controls'] = 'landing-showcase-panel-0'
-    attrs.tabindex = active ? '0' : '-1'
+    attrs['tabindex'] = active ? '0' : '-1'
   }
-  if (attrs.id === 'landing-showcase-panel-0')
+  if (attrs['id'] === 'landing-showcase-panel-0')
     attrs['aria-labelledby'] =
       `landing-showcase-tab-${landingApps.indexOf(selected)}`
   if (
     node.tag === 'iframe' &&
-    attrs.title?.endsWith('application preview') === true
+    attrs['title']?.endsWith('application preview') === true
   ) {
-    attrs.src = `${landingPreviewUrl(selected.block, state.dark)}&showcase=1`
-    attrs.title = `${selected.label} application preview`
+    attrs['src'] = `${landingPreviewUrl(selected.block, state.dark)}&showcase=1`
+    attrs['title'] = `${selected.label} application preview`
     attrs['data-landing-showcase-frame'] = ''
   }
-  if (node.tag === 'a' && attrs.href?.startsWith('/blocks#') === true)
-    attrs.href = `/blocks?code=${selected.block}#${selected.block}`
+  if (node.tag === 'a' && attrs['href']?.startsWith('/blocks#') === true)
+    attrs['href'] = `/blocks?code=${selected.block}#${selected.block}`
   if (
     node.tag === 'a' &&
-    attrs.href?.startsWith('/blocks/preview/tailwind--') === true
+    attrs['href']?.startsWith('/blocks/preview/tailwind--') === true
   )
-    attrs.href = landingPreviewUrl(selected.block, state.dark)
+    attrs['href'] = landingPreviewUrl(selected.block, state.dark)
   let children = (node.children ?? []).map(child =>
     transformLandingNode(child, state),
   )
-  if (node.attrs?.id === 'landing-project-name') attrs.value = state.projectName
-  if (node.attrs?.id === 'landing-state-notifications-control') {
+  if (node.attrs?.['id'] === 'landing-project-name')
+    attrs['value'] = state.projectName
+  if (node.attrs?.['id'] === 'landing-state-notifications-control') {
     if (state.notifications) attrs['data-checked'] = ''
     else delete attrs['data-checked']
   }
@@ -3569,13 +3568,13 @@ const transformLandingNode = (
       landingEventRow(event, index === 0),
     )
   if (node.attrs?.['aria-label'] === 'Email validation demo')
-    attrs.novalidate = ''
-  if (node.attrs?.id === 'landing-form-email') {
-    attrs.value = state.formEmail
+    attrs['novalidate'] = ''
+  if (node.attrs?.['id'] === 'landing-form-email') {
+    attrs['value'] = state.formEmail
     if (state.formStatus === 'error') attrs['aria-invalid'] = 'true'
     else delete attrs['aria-invalid']
   }
-  if (node.attrs?.id === 'landing-email-feedback') {
+  if (node.attrs?.['id'] === 'landing-email-feedback') {
     children = [
       state.formStatus === 'error'
         ? 'Enter a valid email address.'
@@ -3663,14 +3662,14 @@ const transformLandingNode = (
       }
     }
   }
-  if (node.attrs?.id === 'landing-state-dialog') {
+  if (node.attrs?.['id'] === 'landing-state-dialog') {
     if (state.dialogOpen) {
       attrs['aria-labelledby'] = 'landing-state-dialog-dialog-title'
       attrs['aria-describedby'] = 'landing-state-dialog-dialog-description'
       attrs['aria-modal'] = 'true'
       attrs['data-open'] = ''
-      attrs.open = ''
-      attrs.style =
+      attrs['open'] = ''
+      attrs['style'] =
         'width: 100%; height: 100%; max-width: 100%; max-height: 100%; padding: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; position: fixed; inset: 0px; z-index: 2147483601;'
       children = [
         ...landingDialogDom({
@@ -3691,19 +3690,19 @@ const transformLandingNode = (
       ]
     } else {
       delete attrs['data-open']
-      delete attrs.open
+      delete attrs['open']
       delete attrs['aria-modal']
       children = []
     }
   }
-  if (node.attrs?.id === 'landing-playground-dialog') {
+  if (node.attrs?.['id'] === 'landing-playground-dialog') {
     if (state.playgroundDialogOpen) {
       attrs['aria-labelledby'] = 'landing-playground-dialog-dialog-title'
       attrs['aria-describedby'] = 'landing-playground-dialog-dialog-description'
       attrs['aria-modal'] = 'true'
       attrs['data-open'] = ''
-      attrs.open = ''
-      attrs.style =
+      attrs['open'] = ''
+      attrs['style'] =
         'width: 100%; height: 100%; max-width: 100%; max-height: 100%; padding: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; position: fixed; inset: 0px; z-index: 2147483601;'
       children = [
         ...landingDialogDom({
@@ -3750,7 +3749,7 @@ const transformLandingNode = (
       ]
     } else {
       delete attrs['data-open']
-      delete attrs.open
+      delete attrs['open']
       delete attrs['aria-modal']
       children = []
     }
@@ -3916,7 +3915,7 @@ const transformLandingNode = (
     node.children?.some(
       child =>
         typeof child !== 'string' &&
-        child.attrs?.id === 'landing-framework-input-wrapper',
+        child.attrs?.['id'] === 'landing-framework-input-wrapper',
     ) === true
   )
     attrs['data-landing-framework-value'] = state.framework ?? ''
@@ -3940,7 +3939,7 @@ const transformLandingNode = (
         child.children?.some(
           grandchild =>
             typeof grandchild !== 'string' &&
-            grandchild.attrs?.id === 'landing-command-input',
+            grandchild.attrs?.['id'] === 'landing-command-input',
         ) === true,
     ) === true
   )
@@ -4891,12 +4890,12 @@ const Docs = Html.component({
       ...(createOpenPicker === ''
         ? []
         : createOpenPicker.startsWith('token:') &&
-            createColorPopoverDom.accent !== undefined
+            createColorPopoverDom['accent'] !== undefined
           ? [
               renderSerialized(
                 h,
                 transformCreateTokenPopover(
-                  createColorPopoverDom.accent,
+                  createColorPopoverDom['accent'],
                   createOpenPicker.slice('token:'.length),
                   presetTokens(
                     createConfig(createPresetCode),
@@ -5063,7 +5062,8 @@ const Docs = Html.component({
                       element.children?.some(
                         child =>
                           typeof child !== 'string' &&
-                          child.attrs?.src === '/comparison/shadcn-board.png',
+                          child.attrs?.['src'] ===
+                            '/comparison/shadcn-board.png',
                       )
                         ? LandingComparison(h, { key: 'board-comparison' })
                         : undefined,

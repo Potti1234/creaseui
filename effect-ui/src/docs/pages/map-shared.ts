@@ -2,7 +2,7 @@ import { UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
-import { Map, MapControls } from '#components'
+import { MapControls } from '#components'
 import type { DocsExampleImplementation } from '../types'
 
 export const initialMapViewport = {

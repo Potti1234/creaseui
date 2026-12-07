@@ -37,7 +37,7 @@ type Button<Msg, R> = Html.Element<
 const parts = <Msg>(h: Html.H<Msg>, styles: Classes) => ({
   input: <R = never>(control: Input<NoInfer<Msg>, R>) =>
     control
-      .attr('class', cn(styles.control, control.elementAttrs.class))
+      .attr('class', cn(styles.control, control.elementAttrs['class']))
       .attr('data-slot', 'input-group-control'),
   textarea: <R = never>(control: Textarea<NoInfer<Msg>, R>) =>
     control
@@ -45,7 +45,7 @@ const parts = <Msg>(h: Html.H<Msg>, styles: Classes) => ({
         'class',
         cn(
           `${(styles.control ?? '').replace('h-8', 'min-h-16').replace('px-2.5 py-1', 'px-3 py-2')} field-sizing-content resize-none`,
-          control.elementAttrs.class,
+          control.elementAttrs['class'],
         ),
       )
       .attr('data-slot', 'input-group-control'),
@@ -54,7 +54,7 @@ const parts = <Msg>(h: Html.H<Msg>, styles: Classes) => ({
     size: 'xs' | 'sm' | 'icon-xs' | 'icon-sm' = 'xs',
   ) =>
     control
-      .attr('class', cn(styles.button, control.elementAttrs.class))
+      .attr('class', cn(styles.button, control.elementAttrs['class']))
       .attrs({ 'data-slot': 'input-group-button', 'data-size': size }),
   text: <R = never>(children: View.Input<NoInfer<Msg>, R>) =>
     h.span

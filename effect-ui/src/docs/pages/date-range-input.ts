@@ -5,11 +5,7 @@ import { Schema } from 'effect'
 import { DateRangeInput } from '#components'
 import { localCalendarDate, localToday } from '../../behaviors/calendar'
 import type { DateRangePreset } from '../../ui/date-range-input'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 const Range = Schema.Struct({ start: Schema.String, end: Schema.String })

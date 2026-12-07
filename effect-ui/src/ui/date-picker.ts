@@ -86,7 +86,7 @@ export const DatePicker = <Msg, R = never>(
           popup.trigger({
             element: triggerElement.attrs({
               id:
-                triggerElement.elementAttrs.id ||
+                triggerElement.elementAttrs['id'] ||
                 h.id('date-picker-trigger', options.key),
               'data-slot': 'date-picker-trigger',
               'aria-label': `${label}, ${display}`,

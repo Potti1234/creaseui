@@ -180,7 +180,7 @@ export const DateInput = <Msg, R = never>(
       ? onCommit(date)
       : undefined
   const input = element
-    .attr('class', cn(styles.control, element.elementAttrs.class))
+    .attr('class', cn(styles.control, element.elementAttrs['class']))
     .attrs({
       id,
       'data-size': size,

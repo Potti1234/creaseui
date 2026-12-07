@@ -83,7 +83,7 @@ const Observe = Mount.makeStream(
             : null
         }
         const axis = () => {
-          const vertical = root.dataset.orientation === 'vertical'
+          const vertical = root.dataset['orientation'] === 'vertical'
           return {
             vertical,
             sign:
@@ -112,7 +112,7 @@ const Observe = Mount.makeStream(
           }
           Queue.offerUnsafe(
             queue,
-            Message.Started({ handle: Number(handle.dataset.handle) }),
+            Message.Started({ handle: Number(handle.dataset['handle']) }),
           )
           event.preventDefault()
         }
@@ -156,7 +156,7 @@ const Observe = Mount.makeStream(
           event.preventDefault()
           Queue.offerUnsafe(
             queue,
-            Message.Nudged({ handle: Number(handle.dataset.handle), delta }),
+            Message.Nudged({ handle: Number(handle.dataset['handle']), delta }),
           )
         }
         const controller = new AbortController()

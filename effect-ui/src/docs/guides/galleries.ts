@@ -1489,7 +1489,7 @@ const chartDetail = (
           ),
         ),
       h.div.class('chart-gallery-grid').children(
-        examples.map((example, index) =>
+        examples.map(example =>
           h.article
             .key(example)
             .class(

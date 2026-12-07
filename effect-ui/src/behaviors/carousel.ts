@@ -107,7 +107,7 @@ export const createCarouselBehavior = ({
               control.disabled
             )
               return
-            if (control.dataset.carouselAction === 'previous')
+            if (control.dataset['carouselAction'] === 'previous')
               carousel.scrollPrev()
             else carousel.scrollNext()
           }

@@ -343,6 +343,8 @@ export const LightboxBehavior = Html.component({
           return Message.Panned({ x: 0, y: KEYBOARD_PAN_STEP })
         case 'ArrowDown':
           return Message.Panned({ x: 0, y: -KEYBOARD_PAN_STEP })
+        default:
+          return undefined
       }
     }
     const keys = p.part('div', element =>

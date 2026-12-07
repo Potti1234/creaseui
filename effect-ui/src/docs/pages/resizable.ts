@@ -1,11 +1,7 @@
 import type { Html } from 'effect/ui/html'
 
 import { ResizableGroup } from '#components'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 import './resizable.css'
 

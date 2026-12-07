@@ -91,15 +91,16 @@ export const boardSelects: Readonly<Record<string, BoardSelect>> = {
     options: ['Market Order', 'Limit Order', 'Stop Order'],
   },
 }
-const stockPrices: Readonly<Record<string, readonly number[]>> = {
-  VOO: [412, 438, 395, 450, 420, 462],
-  AAPL: [185, 210, 172, 198, 178, 215],
-  VIG: [164, 170, 167, 174, 178, 182],
-  MSFT: [393, 415, 418, 409, 430, 447],
-  GOOGL: [141, 146, 152, 165, 173, 181],
-  AMZN: [155, 169, 178, 183, 180, 193],
-  TSLA: [236, 199, 205, 176, 184, 197],
-}
+const vooPrices = [412, 438, 395, 450, 420, 462]
+const stockPrices = new Map<string, readonly number[]>([
+  ['VOO', vooPrices],
+  ['AAPL', [185, 210, 172, 198, 178, 215]],
+  ['VIG', [164, 170, 167, 174, 178, 182]],
+  ['MSFT', [393, 415, 418, 409, 430, 447]],
+  ['GOOGL', [141, 146, 152, 165, 173, 181]],
+  ['AMZN', [155, 169, 178, 183, 180, 193]],
+  ['TSLA', [236, 199, 205, 176, 184, 197]],
+])
 export const boardMenuItems = (id: string): readonly string[] | undefined =>
   id.startsWith('recent-transactions-menu-')
     ? ['View details', 'Add note', 'Categorize', 'Dispute']
@@ -172,12 +173,13 @@ const renderCapturedChart = (h: H, source: string) => {
 const capturedIconName = (node: Element) => {
   for (const child of node.children ?? []) {
     if (typeof child === 'string') continue
-    const source = child.attrs?.src
+    const source = child.attrs?.['src']
     const name = source?.match(
       /%23crease-preview-(?:lucide|hugeicons|tabler|phosphor|remixicon)-([\w-]+)%22/,
     )?.[1]
     if (name !== undefined) return name
   }
+  return undefined
 }
 
 const previewIcon = (h: H, node: Element, library: string) => {
@@ -187,8 +189,9 @@ const previewIcon = (h: H, node: Element, library: string) => {
   const name = previewIconName(capturedName)
   const iconsFallback: Readonly<Record<string, IconDefinition>> = lucide
   const icons = iconLibraries[library] ?? iconsFallback
-  const missing = !Object.hasOwn(icons, name)
-  const icon = missing ? lucide['circle-question-mark'] : icons[name]!
+  const found = Object.hasOwn(icons, name) ? icons[name] : undefined
+  const missing = found === undefined
+  const icon = found ?? lucide['circle-question-mark']
   const render = ([tag, attrs, children]: IconNode): View.Content<
     DocsMessage,
     any
@@ -305,12 +308,12 @@ export const renderCreateBoardControl = (
   const ticker = attrs?.['data-create-stock-chart']
   if (ticker !== undefined)
     return AreaChart(h, {
-      data: stockPrices[ticker] ?? stockPrices.VOO!,
+      data: stockPrices.get(ticker) ?? vooPrices,
       className: 'h-50 w-full',
       height: '12.5rem',
       ariaLabel: `${ticker} six-month price history`,
     })
-  const source = attrs?.src
+  const source = attrs?.['src']
   if (
     source?.startsWith('data:image/svg+xml;charset=utf-8,') &&
     source.includes('data-slot%3D%22chart%22')
@@ -412,7 +415,7 @@ export const renderCreateBoardControl = (
   }
 
   const switchId = attrs?.['data-create-check']
-  if (attrs?.role === 'switch' && switchId !== undefined) {
+  if (attrs?.['role'] === 'switch' && switchId !== undefined) {
     const thumb = node.children?.find(
       child =>
         typeof child !== 'string' &&
@@ -441,7 +444,7 @@ export const renderCreateBoardControl = (
     })
   }
 
-  if (attrs?.role === 'checkbox' && switchId !== undefined) {
+  if (attrs?.['role'] === 'checkbox' && switchId !== undefined) {
     return CheckboxBehavior(h, {
       key: switchId,
       props: {
@@ -481,4 +484,5 @@ export const renderCreateBoardControl = (
       : undefined
   if (capturedGlyph !== undefined && hasIcon(capturedGlyph))
     return Icon(h, { name: capturedGlyph, className: node.className ?? '' })
+  return undefined
 }

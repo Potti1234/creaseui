@@ -73,7 +73,7 @@ export const IconSvgBehavior = <Msg>(
           ? 'var(--primary)'
           : undefined,
     transform: rotation === undefined ? undefined : `rotate(${rotation}deg)`,
-  }).elementAttrs.style
+  }).elementAttrs['style']
   return h.svg
     .attrs({
       class: className,

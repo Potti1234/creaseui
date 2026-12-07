@@ -241,9 +241,9 @@ const TrackDrag = Mount.makeStream(
           )
             return
           const handle = event.target.closest<HTMLElement>('[data-kanban-grip]')
-          const item = handle?.dataset.kanbanGrip
+          const item = handle?.dataset['kanbanGrip']
           if (handle === null || item === undefined) return
-          const kind = handle.dataset.kanbanKind === 'lane' ? 'lane' : 'card'
+          const kind = handle.dataset['kanbanKind'] === 'lane' ? 'lane' : 'card'
           const source =
             kind === 'lane'
               ? handle.closest<HTMLElement>('[data-kanban-lane]')
@@ -263,9 +263,9 @@ const TrackDrag = Mount.makeStream(
           ghost.style.transform = `translate(${x + 10}px, ${y + 10}px)`
           const at = owner.elementFromPoint(x, y)
           const laneNode = at?.closest<HTMLElement>('[data-kanban-lane]')
-          const lane = laneNode?.dataset.kanbanLane
+          const lane = laneNode?.dataset['kanbanLane']
           const cardNode = at?.closest<HTMLElement>('[data-transfer-key]')
-          const card = cardNode?.dataset.transferKey
+          const card = cardNode?.dataset['transferKey']
           const next =
             laneNode !== undefined &&
             laneNode !== null &&
@@ -278,16 +278,14 @@ const TrackDrag = Mount.makeStream(
             next?.setAttribute('data-kanban-drop', '')
             highlighted = next
           }
-          const nextCard = cardNode?.nextElementSibling as
-            | HTMLElement
-            | null
-            | undefined
+          const sibling = cardNode?.nextElementSibling
+          const nextCard = sibling instanceof HTMLElement ? sibling : undefined
           const box = cardNode?.getBoundingClientRect()
           const before =
             box === undefined || pointer.kind === 'lane'
               ? null
               : y > box.y + box.height / 2
-                ? (nextCard?.dataset.transferKey ?? null)
+                ? (nextCard?.dataset['transferKey'] ?? null)
                 : (card ?? null)
           target =
             next === undefined || !Schema.is(Lane)(lane)

@@ -1,3 +1,4 @@
+import { Record as Rec } from 'effect'
 import type { Html } from 'effect/ui/html'
 import { chart, dataTable, dataGrid } from './data-styles'
 import { EChart as RenderEChart } from '../ui/chart'
@@ -270,12 +271,7 @@ const buttonClasses: NonNullable<Parameters<typeof RenderButton>[2]> = (
 const partClasses = <Part extends string>(
   parts: Record<Part, Style.Style>,
 ): Record<Part, string> =>
-  Object.fromEntries(
-    Object.entries<Style.Style>(parts).map(([part, style]) => [
-      part,
-      Style.use(Style.merge(controls.box, style)),
-    ]),
-  ) as Record<Part, string>
+  Rec.map(parts, style => Style.use(Style.merge(controls.box, style)))
 
 export const Button = <Msg, R = never>(
   h: Html.H<Msg>,

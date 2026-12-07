@@ -61,7 +61,7 @@ const Watch = Mount.makeStream(
             target.disabled
           )
             return
-          const end = target.dataset.scrollEdge === 'end'
+          const end = target.dataset['scrollEdge'] === 'end'
           requestedEnd = end
           following = end
           const reduced = root.ownerDocument.defaultView?.matchMedia(

@@ -29,6 +29,12 @@ export type MarkdownProps = {
   readonly className?: string
 }
 
+const headingLevels: ReadonlyArray<HeadingLevel> = [1, 2, 3, 4, 5, 6]
+
+/** Clamps a Markdown heading depth to `h1`…`h6`. */
+const headingLevel = (depth: number): HeadingLevel =>
+  headingLevels.filter(level => level <= depth).at(-1) ?? 1
+
 const tailwind = {
   root: 'min-w-0 w-full break-words text-base text-foreground',
   block: 'min-w-0',
@@ -288,13 +294,9 @@ export const Markdown = <Msg>(
           })
       switch (node.type) {
         case 'heading': {
-          const level = Math.min(
-            6,
-            Math.max(1, headingLevelStart + node.depth - 1),
-          ) as HeadingLevel
           return block().children(
             HeadingBehavior(h, {
-              level,
+              level: headingLevel(headingLevelStart + node.depth - 1),
               className: styles.heading,
               children: inline(node.children),
             }),
@@ -325,11 +327,6 @@ export const Markdown = <Msg>(
           const allTasks =
             node.children.length > 0 &&
             node.children.every(item => item.checked !== null)
-          const listStyle = allTasks
-            ? 'none'
-            : node.ordered
-              ? 'decimal'
-              : 'disc'
           return block(
             allTasks ? 'markdown-tasklist' : 'markdown-list',
           ).children(
@@ -378,8 +375,9 @@ export const Markdown = <Msg>(
                 node.align[column] === 'right'
                   ? 'end'
                   : (node.align[column] ?? undefined)
-              const htmlStyle = h.span.style({ textAlign: align }).elementAttrs
-                .style
+              const htmlStyle = h.span.style({ textAlign: align }).elementAttrs[
+                'style'
+              ]
               return h
                 .el(cellType)
                 .key(String(column))

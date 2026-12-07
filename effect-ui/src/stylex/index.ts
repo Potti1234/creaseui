@@ -1,3 +1,4 @@
+import { Record as Rec } from 'effect'
 import type { Html } from 'effect/ui/html'
 import { chart, dataTable, dataGrid } from './data-styles.stylex'
 import { EChart as RenderEChart } from '../ui/chart'
@@ -273,12 +274,7 @@ const buttonClasses: NonNullable<Parameters<typeof RenderButton>[2]> = (
 const partClasses = <Part extends string>(
   parts: Record<Part, stylex.StaticStyles>,
 ): Record<Part, string> =>
-  Object.fromEntries(
-    Object.entries<stylex.StaticStyles>(parts).map(([part, style]) => [
-      part,
-      stylex.props(controls.box, style).className ?? '',
-    ]),
-  ) as Record<Part, string>
+  Rec.map(parts, style => stylex.props(controls.box, style).className ?? '')
 
 export const Button = <Msg, R = never>(
   h: Html.H<Msg>,

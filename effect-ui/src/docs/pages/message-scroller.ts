@@ -163,7 +163,7 @@ const TrackViewport = Mount.makeStream(
               const bounds = row.getBoundingClientRect()
               return bounds.bottom > frame.top && bounds.top < frame.bottom
             })
-            .map(row => Number(row.dataset.messageId))
+            .map(row => Number(row.dataset['messageId']))
           Queue.offerUnsafe(
             queue,
             Message.ObservedViewport({

@@ -16,7 +16,7 @@ type Fixture = Readonly<{
   isExpanded?: boolean
   content: readonly string[]
 }>
-const fixtures: Record<string, Fixture> = {
+const fixtures = {
   basic: {
     kind: 'standalone',
     duration: '12s',
@@ -52,7 +52,7 @@ const fixtures: Record<string, Fixture> = {
     duration: '12s',
     content: ['Let me work through the constraints systematically...'],
   },
-}
+} satisfies Record<string, Fixture>
 
 const reasoning = (
   h: Parameters<NonNullable<DocsExampleImplementation['view']>>[0],
@@ -111,23 +111,23 @@ export const componentDocs = defineComponentDocs({
   examples: [
     {
       title: 'Chat Reasoning',
-      view: example(fixtures.basic as Fixture),
+      view: example(fixtures.basic),
       source,
     },
-    { title: 'Expanded', view: example(fixtures.expanded as Fixture), source },
+    { title: 'Expanded', view: example(fixtures.expanded), source },
     {
       title: 'Streaming',
-      view: example(fixtures.streaming as Fixture),
+      view: example(fixtures.streaming),
       source,
     },
     {
       title: 'Custom Label',
-      view: example(fixtures.customLabel as Fixture),
+      view: example(fixtures.customLabel),
       source,
     },
     {
       title: 'In a Message',
-      view: example(fixtures.inMessage as Fixture),
+      view: example(fixtures.inMessage),
       source,
     },
   ],

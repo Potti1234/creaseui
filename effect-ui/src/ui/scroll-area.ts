@@ -84,7 +84,7 @@ export const ScrollArea = <Msg, R = never>(
             .attr(
               'tabindex',
               tabIndex === undefined
-                ? viewport.elementAttrs.tabindex
+                ? viewport.elementAttrs['tabindex']
                 : String(tabIndex),
             )
             .children(

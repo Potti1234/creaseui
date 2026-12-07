@@ -98,13 +98,16 @@ const ObservePorts = Mount.makeStream(
           return port?.closest(rootSelector) === root ? port : null
         }
         const measure = (): Port[] =>
-          Array.from(root.querySelectorAll<HTMLElement>(portSelector))
-            .filter(
-              port =>
+          Array.from(root.querySelectorAll<HTMLElement>(portSelector)).flatMap(
+            port => {
+              const key = port.dataset['connectKey']
+              return key !== undefined &&
                 port.closest(rootSelector) === root &&
-                port.getClientRects().length > 0,
-            )
-            .map(port => ({ key: port.dataset.connectKey!, ...center(port) }))
+                port.getClientRects().length > 0
+                ? [{ key, ...center(port) }]
+                : []
+            },
+          )
         const canStart = (from: string) =>
           pairs.some(pair => pair.from === from && pair.to !== from)
         const reason = (active: NonNullable<typeof session>) =>
@@ -161,7 +164,7 @@ const ObservePorts = Mount.makeStream(
           )
             return
           const port = portAt(event.target)
-          const from = port?.dataset.connectKey
+          const from = port?.dataset['connectKey']
           if (port === null || from === undefined || !canStart(from)) return
           event.preventDefault()
           port.focus({ preventScroll: true })
@@ -195,7 +198,8 @@ const ObservePorts = Mount.makeStream(
           }
           if (port === null || session?.pointer != null) return
           if (event.key === 'Enter' || event.key === ' ') {
-            const from = port.dataset.connectKey!
+            const from = port.dataset['connectKey']
+            if (from === undefined) return
             if (session === undefined && !canStart(from)) return
             event.preventDefault()
             if (event.repeat) return
@@ -263,7 +267,7 @@ export const Connect = Html.component({
 }).make({
   init: () => null,
   update: {
-    DraftChanged: ($, { draft }) => draft,
+    DraftChanged: (_, { draft }) => draft,
     Finished: ($, { from, to, reason }) =>
       to !== null && allows($.props.pairs, from, to)
         ? $.set(null).emit(

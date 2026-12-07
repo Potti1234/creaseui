@@ -5,11 +5,7 @@ import { Schema } from 'effect'
 
 import { Card, Carousel } from '#components'
 import { createCarouselBehavior } from '../../behaviors/carousel'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 const AutoplayCarouselBehavior = createCarouselBehavior({

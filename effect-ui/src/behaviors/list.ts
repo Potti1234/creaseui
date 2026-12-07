@@ -65,7 +65,7 @@ export const ListBehavior = <Msg, R = never>(
   const listStyleValue = h.span.style({
     listStyleType: listStyle,
     paddingInlineStart: listStyle === 'none' ? '0' : '1.5rem',
-  }).elementAttrs.style
+  }).elementAttrs['style']
   return h.div.class(cn(styles.root, className)).children(
     header === undefined
       ? undefined

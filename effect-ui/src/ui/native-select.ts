@@ -91,7 +91,7 @@ export const NativeSelect = <Msg, R = never>(
         element: element
           .attr(
             'class',
-            cn(styles.control, className, element.elementAttrs.class),
+            cn(styles.control, className, element.elementAttrs['class']),
           )
           .attrs({
             id,

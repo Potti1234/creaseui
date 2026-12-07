@@ -178,7 +178,7 @@ export const TextBehavior = <Msg, R = never>(
       fontSize: size === undefined ? undefined : sizeValues[size],
     }),
     ...textFormatting({ ...format, color }),
-  }).elementAttrs.style
+  }).elementAttrs['style']
   return h
     .el(as)
     .attrs({

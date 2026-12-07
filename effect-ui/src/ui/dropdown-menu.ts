@@ -312,7 +312,7 @@ export const DropdownMenu = <Msg, R = never>(
                       cn(
                         styles.item,
                         styles.subTrigger,
-                        options.submenuTrigger.elementAttrs.class,
+                        options.submenuTrigger.elementAttrs['class'],
                       ),
                     )
                     .attr('data-slot', 'menu-sub-trigger')

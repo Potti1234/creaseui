@@ -569,11 +569,13 @@ const fixture = (h: H, kind: string) => {
             'تذييل موضع أسفل منطقة النص.',
           )(h),
         )
+    default:
+      return undefined
   }
 }
 const view =
   (kind: string): DocsExampleImplementation['view'] =>
-  (h: H, context) =>
+  (h: H) =>
     h.div.children(fixture(h, kind) as never)
 const source = exampleApplicationSource({
   imports: `import { Icon, InputGroup } from '@/ui/effect/ui'`,

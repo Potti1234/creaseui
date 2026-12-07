@@ -35,8 +35,9 @@ const fruit: ReadonlyArray<Option> = [
   { value: 'blueberry', label: 'Blueberry' },
 ]
 
+const demoSpec: Spec = { placeholder: 'Select status', options: status }
 const specs: Record<string, Spec> = {
-  demo: { placeholder: 'Select status', options: status },
+  demo: demoSpec,
   groups: {
     placeholder: 'Select department',
     options: [],
@@ -91,7 +92,7 @@ const SelectDemo = Html.component({
   init: () => ({ value: '' }),
   update: { ChangedValue: ($, { value }) => $.evolve({ value }) },
   view: (h, model) => {
-    const spec = (specs[h.props.kind] ?? specs.demo)!
+    const spec = specs[h.props.kind] ?? demoSpec
     return h.div.class('native-select-docs-frame').children(
       NativeSelect(h, {
         id: h.props.id,

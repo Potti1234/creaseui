@@ -368,6 +368,7 @@ const StaticNavigation = Html.component({
                     return PanelMessage.SetMenuOpen({
                       open: event._tag === 'RequestedOpen',
                     })
+                  return undefined
                 },
               }),
             }),

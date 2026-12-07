@@ -3,11 +3,7 @@ import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Card, Icon, Tabs } from '#components'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 type Tab = {
@@ -113,18 +109,17 @@ const cards = (locale: 'en' | 'ar'): readonly Tab[] =>
           },
         },
       ]
-const fixtures: Record<
-  string,
-  {
-    aria: string
-    tabs: readonly Tab[]
-    variant?: 'line'
-    vertical?: boolean
-    rtl?: boolean
-    manual?: boolean
-  }
-> = {
-  demo: { aria: 'Project overview', tabs: cards('en') },
+type Fixture = {
+  aria: string
+  tabs: readonly Tab[]
+  variant?: 'line'
+  vertical?: boolean
+  rtl?: boolean
+  manual?: boolean
+}
+const demoFixture: Fixture = { aria: 'Project overview', tabs: cards('en') }
+const fixtures: Record<string, Fixture> = {
+  demo: demoFixture,
   line: {
     aria: 'Project sections',
     variant: 'line',
@@ -216,18 +211,11 @@ const TabsDemo = Html.component({
   message: Message,
 }).make({
   init: h => ({
-    value:
-      (
-        (fixtures[h.props.kind] ?? fixtures.demo) as NonNullable<
-          (typeof fixtures)[string]
-        >
-      ).tabs[0]?.value ?? 'overview',
+    value: (fixtures[h.props.kind] ?? demoFixture).tabs[0]?.value ?? 'overview',
   }),
   update: { SelectedTab: ($, { value }) => $.evolve({ value }) },
   view: (h, model) => {
-    const fixture = (fixtures[h.props.kind] ?? fixtures.demo) as NonNullable<
-      (typeof fixtures)[string]
-    >
+    const fixture = fixtures[h.props.kind] ?? demoFixture
     const stripOnly = fixture.tabs.every(
       tab => tab.content === '' && tab.card === undefined,
     )

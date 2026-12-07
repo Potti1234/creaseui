@@ -57,7 +57,9 @@ export type CellAddress = typeof CellAddress.Type
 const CellRange = Schema.Struct({ anchor: CellAddress, end: CellAddress })
 type CellRange = typeof CellRange.Type
 const Sort = Schema.Struct({ id: Schema.String, desc: Schema.Boolean })
-const RowHeight = Schema.Literals(['short', 'medium', 'tall', 'extra-tall'])
+/** The row heights in menu order. */
+export const rowHeightIds = ['short', 'medium', 'tall', 'extra-tall'] as const
+const RowHeight = Schema.Literals(rowHeightIds)
 export type RowHeightId = typeof RowHeight.Type
 export const rowHeights = {
   short: 36,
@@ -841,9 +843,9 @@ const step = (
       return { ...state, searchOpen: !state.searchOpen, query: '', match: 0 }
     case 'MatchMoved': {
       const found = matches(rows, columns, state.query)
-      if (found.length === 0) return state
       const match = (state.match + message.delta + found.length) % found.length
-      return { ...focusCell(state, found[match]!), match }
+      const cell = found[match]
+      return cell === undefined ? state : { ...focusCell(state, cell), match }
     }
     case 'Sorted': {
       const current = state.sorting.find(entry => entry.id === message.column)
@@ -1110,8 +1112,8 @@ const pointerCell = (root: HTMLElement, target: EventTarget | null) => {
       ? target.closest<HTMLElement>('[data-grid-cell]')
       : null
   if (element === null || !root.contains(element)) return null
-  const row = element.dataset.gridRow
-  const column = element.dataset.gridColumn
+  const row = element.dataset['gridRow']
+  const column = element.dataset['gridColumn']
   return row === undefined || column === undefined
     ? null
     : { element, address: { row, column } }
@@ -1226,12 +1228,12 @@ const GridMount = Mount.makeStream(
           )
             return
           const hit = pointerCell(root, input)
-          if (hit !== null)
-            return {
-              cell: hit.address,
-              value: input.value,
-              badInput: input.validity.badInput,
-            }
+          if (hit === null) return
+          return {
+            cell: hit.address,
+            value: input.value,
+            badInput: input.validity.badInput,
+          }
         }
         const keyboard = (event: KeyboardEvent) => {
           if (event.defaultPrevented || event.isComposing || event.altKey)
@@ -1673,6 +1675,7 @@ export const DataGridBehavior = Html.component({
         return Message.Saved({ move: shift ? 'left' : 'right' })
       if (key === 'Enter' && !multiline)
         return Message.Saved({ move: shift ? 'up' : 'down' })
+      return undefined
     }
     const input = p.part('input', (element, number = false) =>
       element
@@ -1858,6 +1861,8 @@ export const DataGridBehavior = Html.component({
                           return Message.SortRemoved({ column })
                         case 'hide':
                           return Message.ColumnToggled({ column })
+                        default:
+                          return undefined
                       }
                     },
                     Highlighted: () => undefined,

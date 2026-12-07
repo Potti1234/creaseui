@@ -207,20 +207,37 @@ const SheetDemo = Html.component({
       })
     const baseDescription =
       "Make changes to your profile here. Click save when you're done."
+    const basic: SheetSpec = {
+      id: 'profile',
+      side: 'right',
+      trigger: 'Open',
+      title: 'Edit profile',
+      description: baseDescription,
+    }
+    const noScrim: SheetSpec = {
+      id: 'no-scrim',
+      side: 'bottom',
+      trigger: 'Show place details',
+      title: 'Place details',
+      bodyText:
+        'Central Park. The page remains visible and interactive behind this sheet.',
+      modal: false,
+      disablePointerDismissal: true,
+      close: false,
+      primaryLabel: 'Close details',
+    }
+    const sides: ReadonlyArray<SheetSpec['side']> = [
+      'top',
+      'right',
+      'bottom',
+      'left',
+    ]
     const specs: Record<string, readonly SheetSpec[]> = {
-      basic: [
-        {
-          id: 'profile',
-          side: 'right',
-          trigger: 'Open',
-          title: 'Edit profile',
-          description: baseDescription,
-        },
-      ],
-      side: ['top', 'right', 'bottom', 'left'].map(side => ({
+      basic: [basic],
+      side: sides.map(side => ({
         id: side,
-        side: side as SheetSpec['side'],
-        trigger: side[0]!.toUpperCase() + side.slice(1),
+        side,
+        trigger: side.charAt(0).toUpperCase() + side.slice(1),
         title: 'Edit profile',
         description: baseDescription,
         kind: 'lorem' as const,
@@ -277,7 +294,7 @@ const SheetDemo = Html.component({
         id: height,
         side: 'bottom',
         trigger: `Open ${height}`,
-        title: `${height[0]!.toUpperCase()}${height.slice(1)} height`,
+        title: `${height.charAt(0).toUpperCase()}${height.slice(1)} height`,
         bodyText,
         ...(blockSize === undefined
           ? {}
@@ -287,20 +304,7 @@ const SheetDemo = Html.component({
         close: false,
         primaryLabel: 'Close',
       })),
-      noScrim: [
-        {
-          id: 'no-scrim',
-          side: 'bottom',
-          trigger: 'Show place details',
-          title: 'Place details',
-          bodyText:
-            'Central Park. The page remains visible and interactive behind this sheet.',
-          modal: false,
-          disablePointerDismissal: true,
-          close: false,
-          primaryLabel: 'Close details',
-        },
-      ],
+      noScrim: [noScrim],
       snapPoints: [
         {
           id: 'snap-points',
@@ -336,13 +340,13 @@ const SheetDemo = Html.component({
           variant: 'secondary',
           onPress: Message.InteractedBehindSheet(),
         }).children('Interact with page'),
-        sheet(specs.noScrim![0]!),
+        sheet(noScrim),
       )
     return h.div
       .class('flex flex-wrap items-center justify-center gap-2')
       .attrs({ dir: h.props.kind === 'rtl' ? 'rtl' : undefined })
       .children(
-        (specs[h.props.kind] ?? specs.basic!).map(spec => sheet(spec) as never),
+        (specs[h.props.kind] ?? [basic]).map(spec => sheet(spec) as never),
       )
   },
 })

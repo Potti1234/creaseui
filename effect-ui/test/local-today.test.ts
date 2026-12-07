@@ -12,13 +12,13 @@ import { DateInput } from '../src/ui/date-input'
 
 // Node reads TZ again when it changes; each test file runs in its own process.
 const withZone = <A>(zone: string, run: () => A): A => {
-  const previous = process.env.TZ
-  process.env.TZ = zone
+  const previous = process.env['TZ']
+  process.env['TZ'] = zone
   try {
     return run()
   } finally {
-    if (previous === undefined) delete process.env.TZ
-    else process.env.TZ = previous
+    if (previous === undefined) delete process.env['TZ']
+    else process.env['TZ'] = previous
   }
 }
 
@@ -118,8 +118,8 @@ const expectMarkedToday = (
   )
 
 test('DateInput without today marks the local day, also just after midnight', async () => {
-  const previous = process.env.TZ
-  process.env.TZ = 'Europe/Berlin'
+  const previous = process.env['TZ']
+  process.env['TZ'] = 'Europe/Berlin'
   mock.timers.enable({
     apis: ['Date'],
     now: new Date('2026-12-06T23:30:00Z'),
@@ -127,8 +127,8 @@ test('DateInput without today marks the local day, also just after midnight', as
   try {
     await expectMarkedToday({}, /December 7, 2026/)
   } finally {
-    if (previous === undefined) delete process.env.TZ
-    else process.env.TZ = previous
+    if (previous === undefined) delete process.env['TZ']
+    else process.env['TZ'] = previous
   }
 })
 

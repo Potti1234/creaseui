@@ -146,7 +146,7 @@ const navigationDisclosure = <Msg, R>(
                         .style(panelSize)
                         .attr('data-slot', 'navigation-menu-content'),
                     )
-                    .attr('aria-labelledby', trigger.elementAttrs.id)
+                    .attr('aria-labelledby', trigger.elementAttrs['id'])
                     .children(item.children),
                 ),
             ),

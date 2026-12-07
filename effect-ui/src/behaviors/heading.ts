@@ -43,7 +43,7 @@ export const HeadingBehavior = <Msg, R = never>(
     fontWeight: '600',
     ...(type === undefined ? levels[level] : textTypeStyles[type]),
     ...textFormatting({ display: 'block', ...format }),
-  }).elementAttrs.style
+  }).elementAttrs['style']
   return h
     .el(`h${level}`)
     .attrs({

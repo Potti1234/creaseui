@@ -4,11 +4,7 @@ import { Schema } from 'effect'
 
 import { Button, Lightbox } from '#components'
 import type { LightboxMedia } from '../../ui/lightbox'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 const starryNightMedia: LightboxMedia = {
@@ -82,6 +78,7 @@ const GalleryDemo = Html.component({
             return Message.PickedMedia({ index: null })
           if (event._tag === 'Selected')
             return Message.PickedMedia({ index: event.index })
+          return undefined
         },
       }),
     ),

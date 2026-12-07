@@ -38,25 +38,24 @@ const title = (variant: Spec['variant']) =>
       : variant === 'warning'
         ? 'Event starts before 8am'
         : 'Event has not been created'
-const examples: Record<
-  string,
-  {
-    buttons: readonly Spec[]
-    stacked?: boolean
-    limit?: number
-    position?: ToastPosition
-  }
-> = {
-  basic: {
-    buttons: [
-      {
-        label: 'Show Toast',
-        variant: 'default',
-        description: 'Sunday, December 03, 2023 at 9:00 AM',
-        actionLabel: 'Undo',
-      },
-    ],
-  },
+type Example = {
+  buttons: readonly Spec[]
+  stacked?: boolean
+  limit?: number
+  position?: ToastPosition
+}
+const basicExample: Example = {
+  buttons: [
+    {
+      label: 'Show Toast',
+      variant: 'default',
+      description: 'Sunday, December 03, 2023 at 9:00 AM',
+      actionLabel: 'Undo',
+    },
+  ],
+}
+const examples: Record<string, Example> = {
+  basic: basicExample,
   types: {
     buttons: [
       { label: 'Default', variant: 'default' },
@@ -224,7 +223,7 @@ const ToastDemo = Html.component({
     },
   },
   view: h => {
-    const fixture = examples[h.props.kind] ?? examples.basic!
+    const fixture = examples[h.props.kind] ?? basicExample
     return h.div.class('flex flex-wrap gap-2').children(
       fixture.buttons.map((spec, index) =>
         Button(h, { variant: 'outline' })
@@ -240,7 +239,7 @@ const ToastDemo = Html.component({
 })
 const view = (kind: string) =>
   ((h: Html.H<DocsMessage>, context) => {
-    const fixture = examples[kind] ?? examples.basic!
+    const fixture = examples[kind] ?? basicExample
     return Toast(h, {
       key: `${context.idPrefix}-${kind}-provider`,
       props: { limit: fixture.limit ?? 3 },

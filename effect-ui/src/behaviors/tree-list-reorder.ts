@@ -32,6 +32,7 @@ const locate = <Item extends Node>(
       if (found !== undefined) return found
     }
   }
+  return undefined
 }
 
 export const placementFor = <Item extends Node>(

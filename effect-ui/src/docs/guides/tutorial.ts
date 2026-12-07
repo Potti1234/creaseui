@@ -164,8 +164,8 @@ const TrackCreateColorChannelPointer = Mount.makeStream(
           Queue.offerUnsafe(
             queue,
             DocsMessage.PickedCreateColorChannel({
-              target: target.dataset.createColorTarget ?? '',
-              channel: target.dataset.createColorChannel ?? '',
+              target: target.dataset['createColorTarget'] ?? '',
+              channel: target.dataset['createColorChannel'] ?? '',
               xRatio: ratio((event.clientX - rect.left) / rect.width),
               yRatio: ratio((event.clientY - rect.top) / rect.height),
             }),
@@ -300,12 +300,12 @@ export const renderSerialized = (
   if (typeof node === 'string') return node
   const override = renderOverride?.(node)
   if (override !== undefined) return override
-  if (node.attrs?.id === 'theme-studio')
+  if (node.attrs?.['id'] === 'theme-studio')
     return LandingStudio(h, { key: 'theme-studio' })
   if (
     node.tag === 'img' &&
-    node.attrs?.width === '1' &&
-    node.attrs.height === '1'
+    node.attrs?.['width'] === '1' &&
+    node.attrs['height'] === '1'
   ) {
     const name = node.className?.match(/\blucide-([\w-]+)/)?.[1]
     return name !== undefined && hasIcon(name)
@@ -459,16 +459,16 @@ export const renderSerialized = (
     node.tag === 'iframe' &&
     node.attrs?.['data-landing-showcase-frame'] !== undefined
   )
-    element = element.key(node.attrs.src).onMount(SizeShowcaseFrame())
+    element = element.key(node.attrs['src']).onMount(SizeShowcaseFrame())
   const onlyText =
     node.children?.length === 1 && typeof node.children[0] === 'string'
       ? node.children[0]
       : undefined
-  if (node.attrs?.id === 'landing-project-name')
+  if (node.attrs?.['id'] === 'landing-project-name')
     element = element.on('input', ({ value }: { value: string }) =>
       DocsMessage.ChangedLandingProjectName({ value }),
     )
-  if (node.attrs?.id === 'landing-state-notifications-control')
+  if (node.attrs?.['id'] === 'landing-state-notifications-control')
     element = element.on('click', () =>
       DocsMessage.ToggledLandingNotifications(),
     )
@@ -478,7 +478,7 @@ export const renderSerialized = (
     element = element.on('click', () => DocsMessage.OpenedLandingStateDialog())
   if (node.attrs?.['aria-label'] === 'Sort projects by members')
     element = element.on('click', () => DocsMessage.ToggledLandingSort())
-  if (node.attrs?.id === 'landing-form-email')
+  if (node.attrs?.['id'] === 'landing-form-email')
     element = element.on('input', ({ value }: { value: string }) =>
       DocsMessage.ChangedLandingFormEmail({ value }),
     )
@@ -495,12 +495,12 @@ export const renderSerialized = (
         : DocsMessage.ClosedLandingStateDialog(),
     )
   if (
-    node.attrs?.id === 'landing-state-dialog' ||
-    node.attrs?.id === 'landing-playground-dialog'
+    node.attrs?.['id'] === 'landing-state-dialog' ||
+    node.attrs?.['id'] === 'landing-playground-dialog'
   )
     element = element.on('keydown', ({ key }: { key: string }) =>
       key === 'Escape'
-        ? node.attrs?.id === 'landing-playground-dialog'
+        ? node.attrs?.['id'] === 'landing-playground-dialog'
           ? DocsMessage.ClosedLandingPlaygroundDialog()
           : DocsMessage.ClosedLandingStateDialog()
         : undefined,
@@ -529,7 +529,7 @@ export const renderSerialized = (
     element = element.on('submit', DocsMessage.ChartEvent(), {
       preventDefault: true,
     })
-  if (node.attrs?.id === 'catalog-search')
+  if (node.attrs?.['id'] === 'catalog-search')
     element = element.on('input', ({ value }: { value: string }) =>
       DocsMessage.ChangedBlockCatalogQuery({ value }),
     )
@@ -611,7 +611,7 @@ export const renderSerialized = (
         }),
       )
   }
-  const showcaseTab = node.attrs?.id?.match(/^landing-showcase-tab-(\d)$/)
+  const showcaseTab = node.attrs?.['id']?.match(/^landing-showcase-tab-(\d)$/)
   if (
     node.tag === 'button' &&
     showcaseTab !== null &&
@@ -756,7 +756,7 @@ export const renderSerialized = (
       }),
     )
   }
-  const createTokenPicker = node.attrs?.id?.match(
+  const createTokenPicker = node.attrs?.['id']?.match(
     /^create-token-(.+)-picker-popover-button$/,
   )?.[1]
   if (createTokenPicker !== undefined)
@@ -819,19 +819,21 @@ export const renderSerialized = (
       DocsMessage.SelectedCreatePreset({ name: serializedText(node) }),
     )
   const createPickerTrigger =
-    node.attrs?.id === 'create-base-picker-button'
+    node.attrs?.['id'] === 'create-base-picker-button'
       ? 'base'
-      : node.attrs?.id === 'create-font-picker-button'
+      : node.attrs?.['id'] === 'create-font-picker-button'
         ? 'font'
-        : node.attrs?.id === 'create-heading-picker-button'
+        : node.attrs?.['id'] === 'create-heading-picker-button'
           ? 'heading'
-          : node.attrs?.id === 'create-accent-picker-popover-button'
+          : node.attrs?.['id'] === 'create-accent-picker-popover-button'
             ? 'accent'
-            : node.attrs?.id === 'create-surface-light-picker-popover-button'
+            : node.attrs?.['id'] ===
+                'create-surface-light-picker-popover-button'
               ? 'surfaceLight'
-              : node.attrs?.id === 'create-surface-dark-picker-popover-button'
+              : node.attrs?.['id'] ===
+                  'create-surface-dark-picker-popover-button'
                 ? 'surfaceDark'
-                : node.attrs?.id === 'create-chart-picker-popover-button'
+                : node.attrs?.['id'] === 'create-chart-picker-popover-button'
                   ? 'chart'
                   : undefined
   if (createPickerTrigger !== undefined)
@@ -872,7 +874,7 @@ export const renderSerialized = (
     )
   if (node.tag === 'textarea') {
     const text = serializedText(node)
-    const value = node.attrs?.value ?? (text === '' ? undefined : text)
+    const value = node.attrs?.['value'] ?? (text === '' ? undefined : text)
     return value === undefined ? element : element.value(value)
   }
   if (voidTags.has(node.tag)) return element
@@ -1076,8 +1078,8 @@ const chapterSections = (nodes: readonly SerializedNode[]) =>
   nodes.flatMap(node =>
     typeof node !== 'string' &&
     node.tag === 'h2' &&
-    node.attrs?.id !== undefined
-      ? [[node.attrs.id, serializedText(node)] as const]
+    node.attrs?.['id'] !== undefined
+      ? [[node.attrs['id'], serializedText(node)] as const]
       : [],
   )
 

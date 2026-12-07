@@ -182,12 +182,12 @@ export const compactGrid = (
   outerBoundsContain: 'axisLabel',
 })
 
+/** The fields of ECharts' formatter params a tooltip row reads. */
 type TooltipRow = Readonly<{
-  marker: string
   seriesName?: string
   name?: string
-  value?: number | string | ReadonlyArray<number | string>
-  color?: string
+  value?: unknown
+  color?: unknown
 }>
 
 const escapeHtml = (value: string | number): string =>
@@ -260,11 +260,9 @@ export const shadcnTooltip = (
   axisPointer: { type: 'none' },
   formatter: params => {
     const rows: ReadonlyArray<TooltipRow> = Array.isArray(params)
-      ? (params as ReadonlyArray<TooltipRow>)
-      : [params as TooltipRow]
-    const first = Array.isArray(params)
-      ? (params[0] as { name?: string; dataIndex?: number })
-      : undefined
+      ? params
+      : [params]
+    const first = Array.isArray(params) ? params[0] : undefined
     const rawHeading = first?.name ?? ''
     const heading =
       config.formatHeading && first

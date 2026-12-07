@@ -210,22 +210,30 @@ const DrawerDemo = Html.component({
       directions.map(side => ({
         id: `${prefixId}-${side}`,
         side,
-        trigger: side[0]!.toUpperCase() + side.slice(1),
+        trigger: side.charAt(0).toUpperCase() + side.slice(1),
         title,
         kind,
         ...extra,
       }))
+    const goalSpec: Spec = {
+      id: 'goal',
+      side: 'bottom',
+      trigger: 'Open Drawer',
+      title: 'Move Goal',
+      description: 'Set your daily activity goal.',
+      kind: 'goal',
+    }
+    const responsiveSpec: Spec = {
+      id: 'responsive',
+      side: 'bottom',
+      trigger: 'Edit Profile',
+      title: 'Edit profile',
+      description:
+        "Make changes to your profile here. Click save when you're done.",
+      kind: 'form',
+    }
     const specs: Record<string, readonly Spec[]> = {
-      goal: [
-        {
-          id: 'goal',
-          side: 'bottom',
-          trigger: 'Open Drawer',
-          title: 'Move Goal',
-          description: 'Set your daily activity goal.',
-          kind: 'goal',
-        },
-      ],
+      goal: [goalSpec],
       side: [
         {
           id: 'side',
@@ -290,17 +298,7 @@ const DrawerDemo = Html.component({
           modal: false,
         },
       ],
-      responsive: [
-        {
-          id: 'responsive',
-          side: 'bottom',
-          trigger: 'Edit Profile',
-          title: 'Edit profile',
-          description:
-            "Make changes to your profile here. Click save when you're done.",
-          kind: 'form',
-        },
-      ],
+      responsive: [responsiveSpec],
       rtl: [
         {
           id: 'rtl',
@@ -314,7 +312,7 @@ const DrawerDemo = Html.component({
       ],
     }
     if (h.props.kind === 'responsive') {
-      const spec = specs.responsive![0]!
+      const spec = responsiveSpec
       const closed = Message.ChangedDrawerOpen({
         id: 'profile-dialog',
         open: false,
@@ -353,7 +351,7 @@ const DrawerDemo = Html.component({
       .class('flex flex-wrap items-center justify-center gap-2')
       .attrs({ dir: h.props.kind === 'rtl' ? 'rtl' : undefined })
       .children(
-        (specs[h.props.kind] ?? specs.goal!).map(spec => drawer(spec) as never),
+        (specs[h.props.kind] ?? [goalSpec]).map(spec => drawer(spec) as never),
       )
   },
 })

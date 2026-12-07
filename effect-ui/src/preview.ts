@@ -1474,8 +1474,8 @@ const Preview = Html.component({
             element: h.form.attr('aria-label', 'Project notes'),
             onSubmit: ({ fields }) =>
               Message.ProjectSaved({
-                value: fields.project ?? '',
-                notes: fields.notes ?? '',
+                value: fields['project'] ?? '',
+                notes: fields['notes'] ?? '',
               }),
             children: [
               ErrorSummary(h, {

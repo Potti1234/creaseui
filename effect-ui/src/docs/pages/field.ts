@@ -516,7 +516,7 @@ const FieldDemo = Html.component({
       return Switch(h, {
         id: fieldId('mfa'),
         label: 'Multi-factor authentication',
-        props: { checked: model.checks.mfa ?? false, value: 'mfa' },
+        props: { checked: model.checks['mfa'] ?? false, value: 'mfa' },
         onToggle: ({ checked }) =>
           Message.ToggledCheck({ field: 'mfa', checked }),
       })

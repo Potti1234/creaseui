@@ -4,11 +4,7 @@ import { Schema } from 'effect'
 
 import { TransferList } from '#components'
 import type { TransferListOption } from '../../behaviors/transfer-list'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 const basicOptions: readonly TransferListOption[] = [

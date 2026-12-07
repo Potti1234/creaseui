@@ -48,7 +48,8 @@ export const layoutElement = <Msg>(
   tag: LayoutElement,
   attrs: Readonly<Record<string, string | undefined>>,
   style: Html.Style,
-) => h.el(tag).attrs({ ...attrs, style: h.div.style(style).elementAttrs.style })
+) =>
+  h.el(tag).attrs({ ...attrs, style: h.div.style(style).elementAttrs['style'] })
 
 export const sizing = ({ width, height, maxWidth, minHeight }: LayoutSize) => ({
   width: px(width),

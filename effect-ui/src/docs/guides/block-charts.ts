@@ -176,7 +176,6 @@ Chart.registerChart(HOSTS.serviceLatency, theme =>
 )
 
 const sparkOption = (
-  theme: Chart.ChartTheme,
   data: ReadonlyArray<number>,
   color: string,
 ): EChartsOption => ({
@@ -198,32 +197,19 @@ const sparkOption = (
 })
 
 Chart.registerChart(HOSTS.revenueSpark, theme =>
-  sparkOption(
-    theme,
-    [38, 42, 40, 48, 46, 55, 52, 61, 58, 66, 63, 74],
-    theme.chart1,
-  ),
+  sparkOption([38, 42, 40, 48, 46, 55, 52, 61, 58, 66, 63, 74], theme.chart1),
 )
 Chart.registerChart(HOSTS.sessionSpark, theme =>
-  sparkOption(
-    theme,
-    [30, 34, 32, 38, 36, 41, 39, 45, 44, 48, 46, 52],
-    theme.chart2,
-  ),
+  sparkOption([30, 34, 32, 38, 36, 41, 39, 45, 44, 48, 46, 52], theme.chart2),
 )
 Chart.registerChart(HOSTS.conversionSpark, theme =>
   sparkOption(
-    theme,
     [4.1, 3.9, 4.0, 3.7, 3.8, 3.6, 3.7, 3.5, 3.6, 3.4, 3.5, 3.4],
     theme.chart3,
   ),
 )
 Chart.registerChart(HOSTS.activationSpark, theme =>
-  sparkOption(
-    theme,
-    [33, 35, 34, 36, 38, 37, 39, 40, 39, 41, 42, 44],
-    theme.chart4,
-  ),
+  sparkOption([33, 35, 34, 36, 38, 37, 39, 40, 39, 41, 42, 44], theme.chart4),
 )
 
 const AREA_HOST = 'tailwind-block-chart-area'

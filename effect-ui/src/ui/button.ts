@@ -90,7 +90,7 @@ export const Button = <Msg, R = never>(
         props.focusableWhenDisabled === true,
       ),
       className,
-      target.elementAttrs.class,
+      target.elementAttrs['class'],
     ),
   )
   const button = ButtonBehavior(h, {

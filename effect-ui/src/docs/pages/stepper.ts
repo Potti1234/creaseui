@@ -5,11 +5,7 @@ import { Schema } from 'effect'
 import { Badge, Button, Card, Icon, Input, Stepper } from '#components'
 import type { IconName } from '../../behaviors/icon'
 import type { StepperStep } from '../../ui/stepper'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 type FixtureStep = {
@@ -350,7 +346,7 @@ const StepperDemo = Html.component({
         ? {}
         : { content: contentFor(step.content) }),
     })
-    const panels = fixture.panels.map((panel, panelIndex) => {
+    const panels = fixture.panels.map(panel => {
       const stepper = Stepper(h, {
         key: `${h.props.idPrefix}-${panel.id}`,
         id: `${h.props.idPrefix}-${panel.id}`,

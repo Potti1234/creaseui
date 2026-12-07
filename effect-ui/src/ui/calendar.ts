@@ -410,7 +410,8 @@ export const calendarView = <Msg>(
               return month
                 .cell({ date, element: h.td.key(iso).class(styles.cell) })
                 .children(
-                  (tabStopDay !== undefined && day.elementAttrs.tabindex === '0'
+                  (tabStopDay !== undefined &&
+                  day.elementAttrs['tabindex'] === '0'
                     ? tabStopDay(day)
                     : day
                   ).children(String(DateTime.toPartsUtc(date).day)),

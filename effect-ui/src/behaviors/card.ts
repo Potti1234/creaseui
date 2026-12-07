@@ -80,7 +80,7 @@ export const CardBehavior = <Msg, R = never>(
   const style = h.div.style({
     '--card-spacing': spacing ?? (size === 'sm' ? '1rem' : '1.5rem'),
     '--card-title-size': size === 'sm' ? '0.875rem' : undefined,
-  }).elementAttrs.style
+  }).elementAttrs['style']
   return h
     .el(as)
     .attrs({

@@ -9,7 +9,6 @@ import {
 import { exampleApplicationSource } from './source'
 
 const values = ['back', 'forward', 'reload', 'share']
-const shell = (width: number, child: unknown) => child
 const toolbar = (
   h: Html.H<DocsMessage>,
   key: string,
