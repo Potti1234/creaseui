@@ -10,7 +10,7 @@ const Demo = createMapDemo('DocsMapGeoJSONDemo', (h, model, kind, idPrefix) =>
     center: [11.576124, 48.137154],
     zoom: 11,
     ...(kind === 'blank' ? { blank: true } : {}),
-    toMessage: message => message as never,
+    toMessage: message => message,
     children: [
       MapControls(h),
       MapGeoJSON(h, {

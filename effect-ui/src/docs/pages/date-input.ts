@@ -58,7 +58,7 @@ const DateInputDemo = Html.component({
 }).make({
   init: ({ props }) => ({
     today: localToday(),
-    values: [...initialValues[props.kind]!],
+    values: [...(initialValues[props.kind] ?? [])],
   }),
   update: {
     CommittedDate: ($, { slot, value }) =>
@@ -182,7 +182,7 @@ const DateInputDemo = Html.component({
                   ]
     return h.div
       .class('grid w-full max-w-100 min-w-60 gap-4')
-      .children(children as never)
+      .children(children)
   },
 })
 
@@ -192,7 +192,7 @@ const view =
     DateInputDemo(h, {
       key: `${context.idPrefix}-${kind}`,
       props: { kind, idPrefix: `${context.idPrefix}-${kind}` },
-    }) as never
+    })
 
 const source = exampleApplicationSource({
   imports: `import { UiSchema } from 'effect/ui'

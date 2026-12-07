@@ -1,11 +1,5 @@
-import type { View } from 'effect/ui'
-
 import { Markdown } from '#components'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 const showcaseContent = `## Formatting
@@ -108,7 +102,7 @@ const markdown =
       ...(options.contentAlign === undefined
         ? {}
         : { contentAlign: options.contentAlign }),
-    }) as unknown as View.Input<DocsMessage>
+    })
 
 const source = exampleApplicationSource({
   imports: `import { Markdown } from '@/ui/effect/ui'`,

@@ -58,6 +58,11 @@ All notable changes to Crease UI are recorded here. The project follows
   `src/lib/map-runtime.ts`.
 - Data Table types its date-range and range-slider sub-models with their
   schemas instead of `Schema.Any`.
+- Effect UI is type-checked with all options of `@tsconfig/strictest`. Its
+  registry code no longer uses type assertions or non-null assertions:
+  `definedProps` and `iconNames` narrow with type guards, map attributes are
+  decoded with Schema, and fetched map styles and layers are checked before
+  MapLibre sees them. `rowHeightIds` lists the Data Grid row heights.
 
 ### Fixed
 

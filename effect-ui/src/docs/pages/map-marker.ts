@@ -20,7 +20,7 @@ const Demo = createMapDemo('DocsMapMarkerDemo', (h, model, kind, idPrefix) => {
     ariaLabel: 'map marker example in Munich',
     center: [11.576124, 48.137154],
     zoom: 14,
-    toMessage: message => message as never,
+    toMessage: message => message,
     children: [
       MapControls(h),
       MapMarker(h, {
@@ -33,10 +33,10 @@ const Demo = createMapDemo('DocsMapMarkerDemo', (h, model, kind, idPrefix) => {
           MapMarkerContent(h, { children: ['●'] }),
           MapMarkerLabel(h, { children: ['Marienplatz'] }),
         ],
-      }) as never,
+      }),
       draggable
         ? undefined
-        : (MapMarker(h, {
+        : MapMarker(h, {
             id: 'odeonsplatz',
             longitude: 11.577248,
             latitude: 48.142751,
@@ -45,7 +45,7 @@ const Demo = createMapDemo('DocsMapMarkerDemo', (h, model, kind, idPrefix) => {
               MapMarkerContent(h, { children: ['●'] }),
               MapMarkerTooltip(h, { children: ['Odeonsplatz'] }),
             ],
-          }) as never),
+          }),
       readout === ''
         ? undefined
         : h.div

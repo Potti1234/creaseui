@@ -35,7 +35,7 @@ const Demo = createMapDemo(
       zoom: 11,
       language: selected,
       translations,
-      toMessage: message => message as never,
+      toMessage: message => message,
       children: [
         MapControls(h, { language: selected, translations }),
         h.div
@@ -56,9 +56,9 @@ const Demo = createMapDemo(
                   alignItemWithTrigger: false,
                   modal: false,
                   positionMethod: 'fixed',
-                  items: Object.keys(labels).map(value => ({
+                  items: Object.entries(labels).map(([value, label]) => ({
                     value,
-                    label: labels[value]!,
+                    label,
                   })),
                   value: selected,
                 },
@@ -71,7 +71,7 @@ const Demo = createMapDemo(
                   RequestedClose: () => MapDemoMessage.RequestedCloseSelect(),
                   Settled: () => undefined,
                 },
-              }) as never,
+              }),
             ),
           ),
       ],

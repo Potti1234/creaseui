@@ -69,7 +69,7 @@ const popover = (
       RequestedClose: () => undefined,
       Settled: () => undefined,
     },
-  }) as unknown as View.Content<DocsMessage>
+  })
 
 const basic: DocsExampleImplementation['view'] = (h, context) =>
   popover(

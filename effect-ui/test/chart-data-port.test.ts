@@ -66,7 +66,7 @@ test('table projection applies options, numeric and date filters while server mo
     ['3'],
   )
   const server = projectDataTable({
-    rows: [rows[1]!],
+    rows: rows.slice(1, 2),
     config,
     state: { ...state, page: 4 },
     mode: 'server',

@@ -69,7 +69,7 @@ const TokenizerDemo = Html.component({
 }).make({
   init: ({ props }) => {
     const selected = (indexes: readonly number[]) =>
-      indexes.map(index => users[index]!)
+      indexes.flatMap(index => users[index] ?? [])
     return {
       value:
         props.kind === 'showcase'
@@ -79,7 +79,7 @@ const TokenizerDemo = Html.component({
             : props.kind === 'endContent' || props.kind === 'icon'
               ? selected([0, 2])
               : props.kind === 'maxEntries'
-                ? [skills[0]!, skills[1]!]
+                ? skills.slice(0, 2)
                 : props.kind === 'overflow'
                   ? [...users]
                   : props.kind === 'states'
@@ -120,15 +120,17 @@ const TokenizerDemo = Html.component({
               : kind === 'overflow'
                 ? 'Add more...'
                 : 'Search people...',
-      description: kind === 'maxEntries' ? 'Choose up to 3 skills' : undefined,
+      ...(kind === 'maxEntries'
+        ? { description: 'Choose up to 3 skills' }
+        : {}),
       showSearchIcon: kind === 'icon',
       showClear: kind === 'clear',
-      tokenOverflowBehavior:
-        kind === 'overflow'
-          ? h.props.slot === 1
-            ? 'unfocusedLayer'
-            : 'unfocusedInline'
-          : undefined,
+      ...(kind === 'overflow'
+        ? {
+            tokenOverflowBehavior:
+              h.props.slot === 1 ? 'unfocusedLayer' : 'unfocusedInline',
+          }
+        : {}),
       endContent:
         kind === 'endContent'
           ? h.button
@@ -155,11 +157,11 @@ const TokenizerDemo = Html.component({
         disabled: state && 'disabled' in state ? state.disabled : undefined,
         required: kind === 'states' && h.props.slot === 1,
       },
-      onEmit: (event: any) =>
+      onEmit: event =>
         event._tag === 'Changed'
           ? Message.ChangedTokens({ value: event.value })
           : undefined,
-    } as any)
+    })
   },
 })
 const supporting = (text: string) => (h: Html.H<DocsMessage>) =>

@@ -19,7 +19,7 @@ const Demo = createMapDemo('DocsMapPopupDemo', (h, model, kind, idPrefix) => {
     ariaLabel: 'map popup example in Munich',
     center: [11.576124, 48.137154],
     zoom: 14,
-    toMessage: message => message as never,
+    toMessage: message => message,
     children: [
       MapControls(h),
       MapMarker(h, {
@@ -32,10 +32,10 @@ const Demo = createMapDemo('DocsMapPopupDemo', (h, model, kind, idPrefix) => {
           MapMarkerContent(h, { children: ['●'] }),
           MapMarkerLabel(h, { children: ['Marienplatz'] }),
         ],
-      }) as never,
+      }),
       standalone
         ? undefined
-        : (MapMarker(h, {
+        : MapMarker(h, {
             id: 'odeonsplatz',
             longitude: 11.577248,
             latitude: 48.142751,
@@ -44,9 +44,9 @@ const Demo = createMapDemo('DocsMapPopupDemo', (h, model, kind, idPrefix) => {
               MapMarkerContent(h, { children: ['●'] }),
               MapMarkerTooltip(h, { children: ['Odeonsplatz'] }),
             ],
-          }) as never),
+          }),
       model.popupOpen
-        ? (MapPopup(h, {
+        ? MapPopup(h, {
             longitude: 11.576124,
             latitude: 48.137154,
             ariaLabel: 'Place details',
@@ -57,7 +57,7 @@ const Demo = createMapDemo('DocsMapPopupDemo', (h, model, kind, idPrefix) => {
                 .children(standalone ? 'Central Munich' : 'Marienplatz'),
               h.p.children('Explore this location on OpenFreeMap.'),
             ],
-          }) as never)
+          })
         : undefined,
       standalone && !model.popupOpen
         ? h.div

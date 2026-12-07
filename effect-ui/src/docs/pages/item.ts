@@ -96,7 +96,7 @@ const avatar = <Msg>(
     alt,
     fallbackContent: [fallback],
     ...(className === undefined ? {} : { className }),
-  }) as unknown as View.Content<Msg>
+  })
 const plusButton = (
   h: Html.H<DocsMessage>,
   label: string,

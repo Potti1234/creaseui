@@ -129,7 +129,7 @@ const view =
     DateRangeDemo(h, {
       key: `${context.idPrefix}-${kind}`,
       props: { kind, idPrefix: `${context.idPrefix}-${kind}` },
-    }) as never
+    })
 
 const validationSource = exampleApplicationSource({
   imports: `import { DateRangeInput } from '@/ui/effect/ui'`,

@@ -39,7 +39,7 @@ const Demo = createMapDemo('DocsMapStylesDemo', (h, model, kind, idPrefix) => {
           },
         }
       : { styles: { light: style, dark: style } }),
-    toMessage: message => message as never,
+    toMessage: message => message,
     children: [
       MapControls(h),
       h.div
@@ -60,7 +60,10 @@ const Demo = createMapDemo('DocsMapStylesDemo', (h, model, kind, idPrefix) => {
                 alignItemWithTrigger: false,
                 modal: false,
                 positionMethod: 'fixed',
-                items: values.map(value => ({ value, label: labels[value]! })),
+                items: values.map(value => ({
+                  value,
+                  label: labels[value] ?? value,
+                })),
                 value: selected,
               },
               onEmit: {
@@ -72,7 +75,7 @@ const Demo = createMapDemo('DocsMapStylesDemo', (h, model, kind, idPrefix) => {
                 RequestedClose: () => MapDemoMessage.RequestedCloseSelect(),
                 Settled: () => undefined,
               },
-            }) as never,
+            }),
           ),
         ),
     ],

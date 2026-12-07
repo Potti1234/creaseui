@@ -336,7 +336,7 @@ export const renderSerialized = (
             Picked: ({ value }: { value: string | null }) =>
               DocsMessage.PickedLandingFramework({ value }),
           },
-        } as any) as never,
+        } as any),
       )
   if (node.attrs?.['data-landing-command-value'] !== undefined)
     return CommandPalette(h, {
@@ -638,11 +638,12 @@ export const renderSerialized = (
                   : key === 'End'
                     ? apps.length - 1
                     : undefined
-          if (next === undefined) return undefined
+          const value = next === undefined ? undefined : apps[next]
+          if (value === undefined) return undefined
           document
             .getElementById(`landing-showcase-tab-${next}`)
             ?.focus({ preventScroll: true })
-          return DocsMessage.SelectedLandingShowcase({ value: apps[next]! })
+          return DocsMessage.SelectedLandingShowcase({ value })
         },
         { preventDefault: true },
       )

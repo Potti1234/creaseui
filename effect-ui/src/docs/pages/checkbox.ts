@@ -80,8 +80,7 @@ const GroupDemo = Html.component({
 }).make({
   init: () => ({ disks: true, external: true, drives: false, servers: false }),
   update: {
-    ToggledItem: ($, { item, checked }) =>
-      $.evolve({ [item]: checked } as never),
+    ToggledItem: ($, { item, checked }) => $.evolve({ [item]: checked }),
   },
   view: (h, model) =>
     h.div.class('checkbox-docs-frame').children(

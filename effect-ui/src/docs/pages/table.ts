@@ -1,13 +1,9 @@
-import { UiSchema, type View } from 'effect/ui'
+import { UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { DropdownMenu, Icon, Table } from '#components'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 const invoices = [
@@ -103,14 +99,10 @@ const invoiceTable =
         ]
         return body
       },
-    }) as unknown as View.Input<DocsMessage>
+    })
 
 const rtlTable: DocsExampleImplementation['view'] = (h, context) =>
-  h.div
-    .attr('dir', 'rtl')
-    .children(
-      invoiceTable(true, false)(h, context),
-    ) as unknown as View.Input<DocsMessage>
+  h.div.attr('dir', 'rtl').children(invoiceTable(true, false)(h, context))
 
 const inventory =
   (empty = false): DocsExampleImplementation['view'] =>
@@ -166,7 +158,7 @@ const inventory =
               ),
         }),
       ],
-    }) as unknown as View.Input<DocsMessage>
+    })
 
 const dense: DocsExampleImplementation['view'] = h =>
   Table(h, {
@@ -207,7 +199,7 @@ const dense: DocsExampleImplementation['view'] = h =>
         ],
       }),
     ],
-  }) as unknown as View.Input<DocsMessage>
+  })
 
 const MenuMessage = UiSchema.TaggedEnum({
   RequestedOpenMenu: {},
@@ -299,7 +291,7 @@ const actions: DocsExampleImplementation['view'] = (h, context) =>
         ),
       }),
     ],
-  }) as unknown as View.Input<DocsMessage>
+  })
 
 const source = exampleApplicationSource({
   imports: `import { Table } from '@/ui/effect/ui'`,

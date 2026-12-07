@@ -321,13 +321,13 @@ const view =
   (h: Html.H<DocsMessage>, context) =>
     h.div.attrs({ dir: kind === 'rtl' ? 'rtl' : undefined }).children(
       kind === 'jalali'
-        ? (JalaliCalendarDemo(h, {
+        ? JalaliCalendarDemo(h, {
             key: `${context.idPrefix}-${kind}`,
-          }) as never)
-        : (CalendarDemo(h, {
+          })
+        : CalendarDemo(h, {
             key: `${context.idPrefix}-${kind}`,
             props: { kind, idPrefix: context.idPrefix },
-          }) as never),
+          }),
     )
 const source = exampleApplicationSource({
   imports: `import { Calendar } from '@/ui/effect/ui'`,

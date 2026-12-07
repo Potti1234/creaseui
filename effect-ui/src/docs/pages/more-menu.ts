@@ -3,11 +3,7 @@ import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Icon, MoreMenu } from '#components'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 type ItemSpec = Readonly<{
@@ -154,7 +150,7 @@ const example =
     MoreMenuDemo(h, {
       key: `${context.idPrefix}-more-menu-demo`,
       props: { idPrefix: context.idPrefix, fixtureIndex },
-    }) as unknown as View.Input<DocsMessage>
+    })
 
 const source = exampleApplicationSource({
   imports: `import { MoreMenu } from '@/ui/effect/ui'`,

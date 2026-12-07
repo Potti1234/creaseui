@@ -60,10 +60,10 @@ const countries = [
   ['ch', 'switzerland', 'Switzerland', 'Europe'],
   ['gb', 'united-kingdom', 'United Kingdom', 'Europe'],
   ['us', 'united-states', 'United States', 'North America'],
-].map(([code, value, label, continent]) => ({
+].map(([code = '', value = code, label = value, continent = '']) => ({
   code,
-  value: value!,
-  label: label!,
+  value,
+  label,
   continent,
 }))
 const flag = (code: string) =>
@@ -132,7 +132,6 @@ const ComboboxDemo = Html.component({
         value: model.value,
         multiple: kind === 'multiple',
         disabled: kind === 'disabled',
-        dir: kind === 'rtl' ? 'rtl' : undefined,
         autoHighlight: kind === 'autoHighlight',
       },
       showTrigger: kind === 'popup',
@@ -151,27 +150,27 @@ const ComboboxDemo = Html.component({
                     .children(
                       h.span
                         .attr('aria-hidden', 'true')
-                        .children(flag(country.code ?? '')),
+                        .children(flag(country.code)),
                       h.span.class('truncate').children(country.label),
                       h.span
                         .class('ms-auto text-xs text-muted-foreground')
-                        .children(country.continent ?? ''),
+                        .children(country.continent),
                     )
             },
           }
         : {}),
       onEmit: {
-        Picked: ({ value }: any) => Message.PickedValue({ value }),
+        Picked: ({ value }) => Message.PickedValue({ value }),
       },
-    } as any)
+    })
     if (kind === 'inputGroup')
       return InputGroup(h, {
         className: 'max-w-sm',
-        control: () => combobox as never,
+        control: () => combobox,
       })
     const body = h.div
       .class(kind === 'multiple' ? 'w-full max-w-xs' : 'w-[250px]')
-      .children(combobox as never)
+      .children(combobox)
     return h.div
       .class(kind === 'clear' ? 'flex items-center gap-2' : undefined)
       .attrs({ dir: kind === 'rtl' ? 'rtl' : undefined })
@@ -195,7 +194,7 @@ const view =
     ComboboxDemo(h, {
       key: `${context.idPrefix}-${kind}`,
       props: { kind },
-    }) as never
+    })
 const source = exampleApplicationSource({
   imports: `import { Combobox } from '@/ui/effect/ui'`,
   body: `Combobox(h, {

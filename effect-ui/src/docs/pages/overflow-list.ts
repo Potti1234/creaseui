@@ -142,7 +142,7 @@ const itemView = <Msg>(
   item: Item,
   onPick?: (label: string) => Msg,
 ): View.Content<Msg> =>
-  (item.kind === 'badge'
+  item.kind === 'badge'
     ? Badge(h, { variant: badgeVariant(item.tone) }).children(item.label)
     : Button(h, {
         variant:
@@ -153,7 +153,7 @@ const itemView = <Msg>(
               : 'secondary',
         size: 'sm',
         ...(onPick === undefined ? {} : { onPress: onPick(item.label) }),
-      }).children(item.label)) as unknown as View.Content<Msg>
+      }).children(item.label)
 
 type Actions<Msg> = Readonly<{
   open: boolean

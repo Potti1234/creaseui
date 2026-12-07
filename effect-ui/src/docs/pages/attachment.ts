@@ -1,13 +1,9 @@
-import { UiSchema, type View } from 'effect/ui'
+import { UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Attachment, AttachmentGroup, Icon, Spinner } from '#components'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 type ItemSpec = Readonly<{
@@ -456,7 +452,7 @@ const AttachmentDemo = Html.component({
                 children: [],
               }),
         ],
-      }) as unknown as View.Content<typeof Message.Type>
+      })
     const rows = fixture.rows.flatMap(row => {
       const visible = row.items.filter(
         item => !model.removed.includes(item.name),
@@ -466,7 +462,7 @@ const AttachmentDemo = Html.component({
             AttachmentGroup(h, {
               ...(row.groupFullWidth === true ? { className: 'w-full' } : {}),
               children: visible.map(item => itemView(row, item)),
-            }) as unknown as View.Content<typeof Message.Type>,
+            }),
           ]
         : visible.map(item => itemView(row, item))
     })
@@ -521,7 +517,7 @@ const example =
     AttachmentDemo(h, {
       key: `${context.idPrefix}-attachment-demo`,
       props: { idPrefix: context.idPrefix, fixtureIndex },
-    }) as unknown as View.Input<DocsMessage>
+    })
 
 const source = exampleApplicationSource({
   imports: `import { Attachment } from '@/ui/effect/ui'`,

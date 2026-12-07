@@ -59,7 +59,7 @@ const ColorPickerDemo = Html.component({
     return h.div
       .class('flex items-center gap-3')
       .children(
-        picker as never,
+        picker,
         kind === 'controlled'
           ? h.span
               .class('font-mono text-xs text-muted-foreground')
@@ -74,7 +74,7 @@ const view =
     ColorPickerDemo(h, {
       key: `${context.idPrefix}-${kind}`,
       props: { kind, idPrefix: context.idPrefix },
-    }) as never
+    })
 const source = exampleApplicationSource({
   imports: `import { ColorPicker } from '@/ui/effect/ui'`,
   body: `ColorPicker(h, {

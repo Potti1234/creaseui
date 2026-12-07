@@ -300,13 +300,7 @@ const view =
     h.div
       .class('flex h-140 flex-col')
       .attrs({ dir: rtl ? 'rtl' : undefined })
-      .children(
-        grid(
-          h,
-          `${context.idPrefix}-${rtl ? 'rtl' : 'editable'}`,
-          rtl,
-        ) as never,
-      )
+      .children(grid(h, `${context.idPrefix}-${rtl ? 'rtl' : 'editable'}`, rtl))
 
 const source = (rtl: boolean) =>
   exampleApplicationSource({

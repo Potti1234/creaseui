@@ -311,7 +311,7 @@ const view =
     DataTableDemo(h, {
       key: `${context.idPrefix}-${kind}`,
       props: { kind, idPrefix: context.idPrefix },
-    }) as never
+    })
 const source = (kind: string) => {
   const editable = kind === 'actions' || kind === 'bulk'
   return exampleApplicationSource({

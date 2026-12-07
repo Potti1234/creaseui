@@ -247,7 +247,7 @@ const view =
     TransferDemo(h, {
       key: `${context.idPrefix}-${kind}`,
       props: { kind, idPrefix: `${context.idPrefix}-${kind}` },
-    }) as never
+    })
 
 const source = exampleApplicationSource({
   imports: `import { TransferList } from '@/ui/effect/ui'`,

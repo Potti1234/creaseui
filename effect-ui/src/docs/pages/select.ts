@@ -205,7 +205,7 @@ const view =
       SelectDemo(h, {
         key: `${context.idPrefix}-${kind}`,
         props: { kind },
-      }) as never,
+      }),
     )
 
 const source = exampleApplicationSource({

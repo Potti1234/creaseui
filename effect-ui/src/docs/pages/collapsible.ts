@@ -142,7 +142,7 @@ const treeNode = (
             node.items.map(item =>
               treeNode(h, contextId, item, `${path}/${item.name}`),
             ) as never,
-          ) as unknown as View.Input<DocsMessage>,
+          ),
       })
 
 const tree: DocsExampleImplementation['view'] = (h, context) =>

@@ -369,7 +369,7 @@ const FieldDemo = Html.component({
                 'Username',
                 'Max Leiter',
                 'Choose a unique username for your account.',
-              ) as never,
+              ),
               inputField(
                 'password',
                 'Password',
@@ -377,7 +377,7 @@ const FieldDemo = Html.component({
                 'Must be at least 8 characters long.',
                 'password',
                 true,
-              ) as never,
+              ),
             ),
         )
     }
@@ -546,7 +546,7 @@ const FieldDemo = Html.component({
             'Responses',
             'Get notified when ChatGPT responds to requests that take time, like research or image generation.',
             [checkbox('push', 'Push notifications', true)],
-          ) as never,
+          ),
           h.hr.class('m-0 h-px border-0 bg-border'),
           section(
             'Tasks',
@@ -561,7 +561,7 @@ const FieldDemo = Html.component({
               checkbox('pushTasks', 'Push notifications'),
               checkbox('emailTasks', 'Email notifications'),
             ],
-          ) as never,
+          ),
         )
     }
     if (kind === 'responsive') {
@@ -596,15 +596,13 @@ const FieldDemo = Html.component({
                 }),
               ),
               h.div.class(responsiveField).children(
-                Button(h, {})
-                  .attrs({ type: 'submit' })
-                  .children('Submit') as never,
+                Button(h, {}).attrs({ type: 'submit' }).children('Submit'),
                 Button(h, {
                   variant: 'outline',
                   onPress: Message.Reset(),
                 })
                   .attrs({ type: 'button' })
-                  .children('Cancel') as never,
+                  .children('Cancel'),
               ),
             ),
         ),

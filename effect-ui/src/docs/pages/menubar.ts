@@ -1,13 +1,9 @@
-import { UiSchema, type View } from 'effect/ui'
+import { UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { DropdownMenu, Icon, Menubar } from '#components'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 type ItemSpec = Readonly<{
@@ -915,7 +911,7 @@ const example =
     MenubarDemo(h, {
       key: `${context.idPrefix}-menubar-demo`,
       props: { idPrefix: context.idPrefix, kind },
-    }) as unknown as View.Input<DocsMessage>
+    })
 
 const source = exampleApplicationSource({
   imports: `import { Menubar } from '@/ui/effect/ui'`,

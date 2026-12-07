@@ -242,7 +242,7 @@ const view =
     DatePickerDemo(h, {
       key: `${context.idPrefix}-${kind}`,
       props: { kind, idPrefix: context.idPrefix },
-    }) as never
+    })
 const datePickerSource = `DatePicker(h, {
   key: 'date',
   label: 'Date',

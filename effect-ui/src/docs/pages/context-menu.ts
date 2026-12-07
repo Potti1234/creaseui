@@ -1,13 +1,9 @@
-import { UiSchema, type View } from 'effect/ui'
+import { UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { ContextMenu, DropdownMenu, Icon } from '#components'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 import './context-menu.css'
 
@@ -624,7 +620,7 @@ const example =
     ContextMenuDemo(h, {
       key: `${context.idPrefix}-context-menu`,
       props: { idPrefix: context.idPrefix, fixtureIndex },
-    }) as unknown as View.Input<DocsMessage>
+    })
 
 const source = exampleApplicationSource({
   imports: `import { ContextMenu } from '@/ui/effect/ui'`,

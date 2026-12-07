@@ -72,7 +72,7 @@ const Message = UiSchema.TaggedEnum({
 const initial = () => ({
   fields: {},
   errors: {},
-  country: countries[0]!.value,
+  country: countries[0]?.value ?? '',
   countryOpen: false,
   delivery: 'standard' as const,
   confirmed: false,

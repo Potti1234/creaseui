@@ -125,7 +125,7 @@ const view =
     DateTimeDemo(h, {
       key: `${context.idPrefix}-${kind}`,
       props: { kind, idPrefix: `${context.idPrefix}-${kind}` },
-    }) as never
+    })
 
 const dateTimeSource = (suggestions = false) =>
   exampleApplicationSource({

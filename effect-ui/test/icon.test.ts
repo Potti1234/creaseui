@@ -9,13 +9,16 @@ import { Effect, Schema } from 'effect'
 import { MapPin } from 'lucide'
 import { build } from 'rolldown'
 
-import type { IconName } from '../src/behaviors/icon'
+import { hasIcon, type IconName } from '../src/behaviors/icon'
 import { iconNodes } from '../src/behaviors/icon-nodes'
 import type { IconNode } from '../src/behaviors/icon-svg'
 import { Icon } from '../src/ui/icon'
 
-const kebab = (pascal: string) =>
-  pascal.replace(/(?<!^)([A-Z0-9])/gu, '-$1').toLowerCase() as IconName
+const kebab = (pascal: string): IconName => {
+  const name = pascal.replace(/(?<!^)([A-Z0-9])/gu, '-$1').toLowerCase()
+  if (!hasIcon(name)) throw new Error(`${pascal} is no built-in icon`)
+  return name
+}
 
 /* Built-in icons render by name; any other Lucide icon comes from the
    `lucide` package as nodes, without growing the built-in set. */

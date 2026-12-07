@@ -282,7 +282,7 @@ const codeBlock = (h: Html.H<DocsMessage>, id: string, code: string) =>
       props: { code },
       width: '100%',
       container: 'section',
-    }) as never,
+    }),
   )
 const behaviorDetail = (
   h: Html.H<DocsMessage>,
@@ -362,7 +362,7 @@ const behaviorDetail = (
               id: `${behavior.slug}-guide`,
               source: guide,
               headingLevelStart: 2,
-            }) as never,
+            }),
           ),
     h.section
       .attr('id', 'source-exports')

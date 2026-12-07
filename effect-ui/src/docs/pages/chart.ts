@@ -154,7 +154,7 @@ const view =
                     'demo',
                     'Bar chart of daily page views',
                     'desktop',
-                  )(h, context) as never,
+                  )(h, context),
                 ),
             ],
           }),
@@ -200,7 +200,7 @@ const view =
           },
           label: 'Page Views',
           items: [{ key: 'desktop', value: '12,486' }],
-        }) as never,
+        }),
         ChartTooltipContent(h, {
           config: {
             chrome: { label: 'Chrome', color: 'var(--chart-3)' },
@@ -211,13 +211,13 @@ const view =
             { key: 'chrome', value: '1,286' },
             { key: 'firefox', value: '1,000' },
           ],
-        }) as never,
+        }),
         ChartTooltipContent(h, {
           config: {
             chrome: { label: 'Chrome', color: 'var(--chart-1)' },
           },
           items: [{ key: 'chrome', value: '1,286' }],
-        }) as never,
+        }),
       )
     if (kind === 'rtl')
       return h.div.attrs({ dir: 'rtl' }).children(
@@ -225,26 +225,26 @@ const view =
           id: `${context.idPrefix}-${kind}`,
           data: monthly.map(d => d.value),
           ariaLabel: 'الاتجاه الشهري',
-        }) as never,
+        }),
       )
     if (kind === 'revenue')
       return BarChart(h, {
         className: 'mx-auto max-w-xl',
         data: revenueData,
         ariaLabel: 'Monthly revenue',
-      }) as never
+      })
     if (kind === 'traffic')
       return h.div.class('mx-auto w-full max-w-xl space-y-4').children(
         AreaChart(h, {
           id: `${context.idPrefix}-${kind}`,
           data: revenueData.map(item => item.value),
           ariaLabel: 'Traffic trend',
-        }) as never,
+        }),
         ChartLegend(h, {
           config: {
             visitors: { label: 'Visitors', color: 'var(--chart-2)' },
           },
-        }) as never,
+        }),
       )
     if (kind === 'loading')
       return h.div
@@ -258,49 +258,47 @@ const view =
         id: `${context.idPrefix}-${kind}`,
         data: monthly.map(d => d.value),
         ariaLabel: 'Area chart',
-      }) as never
+      })
     if (kind === 'bar')
-      return BarChart(h, { data: monthly, ariaLabel: 'Bar chart' }) as never
+      return BarChart(h, { data: monthly, ariaLabel: 'Bar chart' })
     if (kind === 'line')
       return InteractiveAreaChart(h, {
         id: `${context.idPrefix}-${kind}`,
         data: trend,
         ariaLabel: 'Line chart',
-      }) as never
+      })
     if (kind === 'pie')
       return DonutChart(h, {
         value: 68,
         max: 100,
         label: '68%',
         sublabel: 'Completed',
-        ariaLabel: 'Pie chart',
-      } as any) as never
+      })
     if (kind === 'radar' || kind === 'radial')
       return DonutChart(h, {
         value: 42,
         max: 100,
         label: '42%',
         sublabel: kind === 'radar' ? 'Radar' : 'Radial',
-        ariaLabel: `${kind} chart`,
-      } as any) as never
+      })
     return h.div.class('grid w-full gap-3').children(
       ChartContainer(h, {
         config,
         ariaLabel: kind === 'traffic' ? 'Traffic trend' : 'Monthly revenue',
         children: [
           kind === 'traffic'
-            ? (InteractiveAreaChart(h, {
+            ? InteractiveAreaChart(h, {
                 id: `${context.idPrefix}-${kind}`,
                 data: trend,
                 ariaLabel: 'Traffic trend',
-              }) as never)
-            : (BarChart(h, {
+              })
+            : BarChart(h, {
                 data: monthly,
                 ariaLabel: 'Monthly revenue',
-              }) as never),
+              }),
         ],
-      }) as never,
-      ChartLegend(h, { config, series: ['revenue', 'traffic'] }) as never,
+      }),
+      ChartLegend(h, { config, series: ['revenue', 'traffic'] }),
     )
   }
 const source = exampleApplicationSource({

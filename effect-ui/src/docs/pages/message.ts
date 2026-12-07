@@ -239,12 +239,11 @@ const partView = (
   part: MessagePart,
   key: string,
 ): View.Content<DocsMessage> => {
-  if (part.type === 'bubble')
-    return bubbleView(h, part) as unknown as View.Content<DocsMessage>
+  if (part.type === 'bubble') return bubbleView(h, part)
   if (part.type === 'bubble-group')
     return BubbleGroup(h, {
       children: part.bubbles.map(bubble => bubbleView(h, bubble)),
-    }) as unknown as View.Content<DocsMessage>
+    })
   if (part.type === 'attachment-image')
     return Attachment(h, {
       key: `${key}-image`,
@@ -255,7 +254,7 @@ const partView = (
           children: [h.img.attrs({ src: imageUrl, alt: 'Workspace' })],
         }),
       ],
-    }) as unknown as View.Content<DocsMessage>
+    })
   return Attachment(h, {
     key: `${key}-file`,
     children: attachment => [
@@ -281,7 +280,7 @@ const partView = (
         ],
       }),
     ],
-  }) as unknown as View.Content<DocsMessage>
+  })
 }
 
 const actionButton = (
@@ -384,7 +383,7 @@ const example =
               ],
             })
           : undefined,
-      ) as unknown as View.Input<DocsMessage>
+      )
   }
 
 const source = exampleApplicationSource({

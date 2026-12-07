@@ -256,7 +256,7 @@ const view = (kind: string) =>
         ToastDemo(h, {
           key: `${context.idPrefix}-${kind}`,
           props: { kind },
-        }) as never,
+        }),
       ],
     })
   }) satisfies DocsExampleImplementation['view']

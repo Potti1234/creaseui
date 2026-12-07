@@ -1,13 +1,9 @@
-import { UiSchema, type View } from 'effect/ui'
+import { UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
 import { Avatar, DropdownMenu, Icon } from '#components'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 import './dropdown-menu.css'
 
@@ -844,7 +840,7 @@ const example =
     DropdownDemo(h, {
       key: `${context.idPrefix}-dropdown-menu`,
       props: { idPrefix: context.idPrefix, fixtureIndex },
-    }) as unknown as View.Input<DocsMessage>
+    })
 
 const source = exampleApplicationSource({
   imports: `import { DropdownMenu } from '@/ui/effect/ui'`,

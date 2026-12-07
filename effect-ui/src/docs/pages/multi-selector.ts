@@ -39,7 +39,7 @@ const countries = [
   ['br', 'Brazil'],
   ['in', 'India'],
   ['mx', 'Mexico'],
-].map(([value, label]) => ({ value: value!, label: label! }))
+].map(([value = '', label = value]) => ({ value, label }))
 const permissions = [
   { value: 'read_posts', label: 'Read posts', group: 'Read' },
   { value: 'read_comments', label: 'Read comments', group: 'Read' },
@@ -118,12 +118,14 @@ const SelectorDemo = Html.component({
                     : 'Status'
                   : 'Teams',
       labelHidden: kind === 'columns' || kind === 'ghostToolbar',
-      description:
-        kind === 'form'
-          ? slot === 0
-            ? 'Choose which columns to display in the table'
-            : 'Filter by status'
-          : undefined,
+      ...(kind === 'form'
+        ? {
+            description:
+              slot === 0
+                ? 'Choose which columns to display in the table'
+                : 'Filter by status',
+          }
+        : {}),
       optional: kind === 'form' && slot === 1,
       placeholder:
         kind === 'showcase'
@@ -150,12 +152,15 @@ const SelectorDemo = Html.component({
             ? 'labels'
             : 'count',
       variant: kind === 'ghostToolbar' ? 'ghost' : 'input',
-      status:
-        kind === 'ghostToolbar' && slot === 1
-          ? { type: 'warning', message: 'Some filters hide archived rows' }
-          : undefined,
-      statusVariant:
-        kind === 'ghostToolbar' && slot === 1 ? 'tooltip' : undefined,
+      ...(kind === 'ghostToolbar' && slot === 1
+        ? {
+            status: {
+              type: 'warning',
+              message: 'Some filters hide archived rows',
+            },
+            statusVariant: 'tooltip',
+          }
+        : {}),
       props: {
         items: itemsFor(kind, slot),
         value: model.value,
@@ -168,11 +173,11 @@ const SelectorDemo = Html.component({
         presentation: kind === 'bottomSheet' ? 'bottom-sheet' : 'popover',
         required: kind === 'form' && slot === 0,
       },
-      onEmit: (event: any) =>
+      onEmit: event =>
         event._tag === 'Changed'
           ? Message.ChangedSelection({ value: event.value })
           : undefined,
-    } as any)
+    })
   },
 })
 const one = (h: Html.H<DocsMessage>, context: any, kind: string, slot = 0) =>
@@ -191,8 +196,8 @@ const fixture = (h: Html.H<DocsMessage>, context: any, kind: string) => {
           )
           .attrs({ type: 'button' })
           .children('Refresh'),
-        one(h, context, kind, 0) as never,
-        one(h, context, kind, 1) as never,
+        one(h, context, kind, 0),
+        one(h, context, kind, 1),
         h.button
           .class(
             'rounded-md px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent',
@@ -204,16 +209,13 @@ const fixture = (h: Html.H<DocsMessage>, context: any, kind: string) => {
   return h.div
     .class('grid w-full max-w-[300px] min-w-60 gap-4')
     .children(
-      Array.from(
-        { length: count },
-        (_, slot) => one(h, context, kind, slot) as never,
-      ),
+      Array.from({ length: count }, (_, slot) => one(h, context, kind, slot)),
     )
 }
 const view =
   (kind: string): DocsExampleImplementation['view'] =>
   (h: Html.H<DocsMessage>, context) =>
-    fixture(h, context, kind) as never
+    fixture(h, context, kind)
 const source = exampleApplicationSource({
   imports: `import { MultiSelector } from '@/ui/effect/ui'`,
   body: `MultiSelector(h, {

@@ -516,7 +516,7 @@ const view =
     ButtonGroupDemo(h, {
       key: `${context.idPrefix}-${kind}`,
       props: { kind, idPrefix: context.idPrefix },
-    }) as never
+    })
 const source = exampleApplicationSource({
   imports: `import { Button, ButtonGroup, Icon, Input } from '@/ui/effect/ui'`,
   body: `ButtonGroup(h, {

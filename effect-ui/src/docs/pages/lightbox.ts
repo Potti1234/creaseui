@@ -109,7 +109,7 @@ const view =
       return GalleryDemo(h, {
         key,
         props: { keyPrefix: key },
-      }) as never
+      })
     return triggerLightbox(
       h,
       key,
@@ -124,7 +124,7 @@ const view =
           ? zoomMedia
           : starryNightMedia,
       { zoom: kind === 'zoom', autoPlay: kind === 'video' },
-    ) as never
+    )
   }
 
 const source = exampleApplicationSource({

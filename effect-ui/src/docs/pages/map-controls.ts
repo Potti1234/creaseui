@@ -9,7 +9,7 @@ const Demo = createMapDemo('DocsMapControlsDemo', (h, _model, kind, idPrefix) =>
     ariaLabel: 'map controls example in Munich',
     center: [11.576124, 48.137154],
     zoom: 11,
-    toMessage: message => message as never,
+    toMessage: message => message,
     children: [
       MapControls(h, {
         showLocate: kind === 'location',

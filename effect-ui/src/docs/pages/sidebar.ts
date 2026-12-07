@@ -245,10 +245,10 @@ const SidebarDemo = Html.component({
           h.div.class('h-32 rounded-xl bg-muted').children(),
         ),
       onEmit: {
-        Changed: ({ open }: any) => Message.ChangedSidebar({ open }),
-        MobileChanged: ({ open }: any) => Message.ChangedSidebar({ open }),
+        Changed: ({ open }) => Message.ChangedSidebar({ open }),
+        MobileChanged: ({ open }) => Message.ChangedSidebar({ open }),
       },
-    } as any)
+    })
   },
 })
 const actionItems = [

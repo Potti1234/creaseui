@@ -9,7 +9,7 @@ const Demo = createMapDemo('DocsMapArcDemo', (h, _model, kind, idPrefix) =>
     ariaLabel: 'map arc example in Munich',
     center: [11.576124, 48.137154],
     zoom: 4,
-    toMessage: message => message as never,
+    toMessage: message => message,
     children: [
       MapControls(h),
       MapArc(h, {

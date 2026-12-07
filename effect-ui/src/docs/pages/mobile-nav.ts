@@ -77,7 +77,7 @@ const MobileNavDemo = Html.component({
       Icon(h, {
         name: kind === 'togglelabeled' ? 'panel-left' : 'menu',
         size: 'sm',
-      }) as never,
+      }),
       labeled
         ? kind === 'togglelabeled'
           ? 'Open navigation'
@@ -105,7 +105,7 @@ const MobileNavDemo = Html.component({
                   .attrs({ href: '#' })
                   .children(
                     'icon' in item
-                      ? (Icon(h, { name: item.icon!, size: 'sm' }) as never)
+                      ? Icon(h, { name: item.icon, size: 'sm' })
                       : undefined,
                     item.label,
                   ),
@@ -145,7 +145,7 @@ const view =
     MobileNavDemo(h, {
       key: `${context.idPrefix}-${kind}`,
       props: { kind, idPrefix: context.idPrefix },
-    }) as never
+    })
 const source = exampleApplicationSource({
   imports: `import { Button, Icon, MobileNav } from '@/ui/effect/ui'`,
   body: `MobileNav(h, {

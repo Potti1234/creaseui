@@ -44,6 +44,16 @@ history is in the commits. Docs migration status lives in
   `ui/data-table.ts`) take `toISOString().slice(0, 10)`, so a row at 00:30
   in Berlin counts for the day before. Choosing the zone needs an API
   decision (local, a `timeZone` prop, or date-only values).
+- **Combobox has no `dir` option.** The RTL docs example sets `dir="rtl"` on
+  a wrapper; the popup does not get a direction of its own.
+- **Type assertions in the docs.** The registry code and tests have none
+  (the tests keep a `@ts-expect-error` type check and one invalid icon name
+  from data). The docs app still has about 270, most of them `as never`
+  around view helpers typed with `unknown` children (`grid`, `form`,
+  `input`, `landing`, `galleries`, the menu pages), Option values from the
+  root `src` in `main.ts`, and `as unknown as View.Input` where a component's
+  requirements infer as `unknown` (`bubble`, `item`). `effect-ui` has no
+  linter, so `consistent-type-assertions` cannot guard it yet.
 
 ## Upstream Effect UI issues
 

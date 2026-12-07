@@ -57,7 +57,7 @@ const CarouselDemo = Html.component({
         children: parts => [
           parts.content({
             className: `flex ${vertical ? 'h-full' : 'aspect-square'} items-center justify-center p-6 text-4xl font-semibold`,
-            children: [String(index + 1)] as never,
+            children: [String(index + 1)],
           }),
         ],
       })
@@ -103,7 +103,7 @@ const view =
     CarouselDemo(h, {
       key: `${context.idPrefix}-${kind}`,
       props: { kind, idPrefix: `${context.idPrefix}-${kind}` },
-    }) as never
+    })
 
 const source = exampleApplicationSource({
   imports: `import { Card, Carousel } from '@/ui/effect/ui'`,

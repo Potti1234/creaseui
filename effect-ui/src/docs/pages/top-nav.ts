@@ -132,7 +132,7 @@ const TopNavDemo = Html.component({
             .class('flex gap-3 rounded-md p-3 hover:bg-accent')
             .attrs({ href: '#' })
             .children(
-              Icon(h, { name: 'chart-bar-stacked', size: 'sm' }) as never,
+              Icon(h, { name: 'chart-bar-stacked', size: 'sm' }),
               h.span.children(
                 h.strong.class('block text-sm').children(item.label),
                 h.span
@@ -165,7 +165,7 @@ const view =
     TopNavDemo(h, {
       key: `${context.idPrefix}-${kind}`,
       props: { kind },
-    }) as never
+    })
 const source = exampleApplicationSource({
   imports: `import { Button, TopNav } from '@/ui/effect/ui'`,
   body: `TopNav(h, {

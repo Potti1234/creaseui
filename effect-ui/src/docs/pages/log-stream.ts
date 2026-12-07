@@ -172,10 +172,13 @@ const FollowDemo = Html.component({
     Reset: $ => $.evolve({ extra: 0 }),
   },
   view: (h, model) => {
-    const additions = Array.from({ length: model.extra }, (_, index) => ({
-      id: `live-${index}`,
-      ...live[index % live.length]!,
-    }))
+    const additions = Array.from(
+      { length: model.extra },
+      (_, index) => index,
+    ).flatMap(index => {
+      const entry = live[index % live.length]
+      return entry === undefined ? [] : [{ id: `live-${index}`, ...entry }]
+    })
     return h.div.class('flex w-full max-w-3xl flex-col gap-3').children(
       h.div.class('flex items-center gap-2').children(
         h.span

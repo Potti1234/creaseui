@@ -76,13 +76,13 @@ const SheetDemo = Html.component({
     )
     const inputField = (id: string, label: string, value: string) =>
       h.div.class('grid gap-3').children(
-        Label(h, { for: `${prefix}-${id}` }).children(label) as never,
+        Label(h, { for: `${prefix}-${id}` }).children(label),
         Input(h, {
           id: `${prefix}-${id}`,
           props: { value: model.values[id] ?? value },
           onUpdate: ({ value: next }) =>
             Message.ChangedSheetValue({ id, value: next }),
-        }) as never,
+        }),
       )
     const content = (spec: SheetSpec) => () => {
       if (spec.bodyText !== undefined)
@@ -345,9 +345,7 @@ const SheetDemo = Html.component({
     return h.div
       .class('flex flex-wrap items-center justify-center gap-2')
       .attrs({ dir: h.props.kind === 'rtl' ? 'rtl' : undefined })
-      .children(
-        (specs[h.props.kind] ?? [basic]).map(spec => sheet(spec) as never),
-      )
+      .children((specs[h.props.kind] ?? [basic]).map(spec => sheet(spec)))
   },
 })
 
@@ -517,14 +515,14 @@ const view =
     SheetDemo(h, {
       key: `${context.idPrefix}-${kind}`,
       props: { kind, idPrefix: context.idPrefix },
-    }) as never
+    })
 const switcherView =
   (review: boolean): DocsExampleImplementation['view'] =>
   (h: Html.H<DocsMessage>, context) =>
     SheetSwitcherDemo(h, {
       key: context.idPrefix,
       props: { review, idPrefix: context.idPrefix },
-    }) as never
+    })
 const source = exampleApplicationSource({
   imports: `import { Button, Input, Sheet } from '@/ui/effect/ui'`,
   state: {

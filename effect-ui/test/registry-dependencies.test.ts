@@ -4,35 +4,43 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { Schema } from 'effect'
+
 /* Every relative import of a registry file must be installed with it: the
    imported file belongs to the same item or to one of its (transitive)
    registryDependencies. Otherwise a fresh `shadcn add` fails with
    "Cannot find module". */
 
-type Item = {
-  readonly name: string
-  readonly registryDependencies?: readonly string[]
-  readonly files?: readonly { readonly path: string }[]
-}
+const Registry = Schema.fromJsonString(
+  Schema.Struct({
+    items: Schema.Array(
+      Schema.Struct({
+        name: Schema.String,
+        registryDependencies: Schema.optionalKey(Schema.Array(Schema.String)),
+        files: Schema.optionalKey(
+          Schema.Array(Schema.Struct({ path: Schema.String })),
+        ),
+      }),
+    ),
+  }),
+)
+const RootRegistry = Schema.fromJsonString(
+  Schema.Struct({ include: Schema.Array(Schema.String) }),
+)
+const readRegistry = (file: string) =>
+  Schema.decodeUnknownSync(Registry)(readFileSync(file, 'utf8'))
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const registry: { readonly items: readonly Item[] } = JSON.parse(
-  readFileSync(path.join(root, 'registry.json'), 'utf8'),
-)
+const registry = readRegistry(path.join(root, 'registry.json'))
 const NAMESPACE = '@crease-effect/'
 const byName = new Map(registry.items.map(item => [item.name, item]))
 /* The namespace also serves the root registry's items, such as the theme. */
 const repository = path.join(root, '..')
 const published = new Set(
-  (
-    JSON.parse(readFileSync(path.join(repository, 'registry.json'), 'utf8'))
-      .include as readonly string[]
-  ).flatMap(file =>
-    (
-      JSON.parse(readFileSync(path.join(repository, file), 'utf8')) as {
-        readonly items: readonly Item[]
-      }
-    ).items.map(item => item.name),
+  Schema.decodeUnknownSync(RootRegistry)(
+    readFileSync(path.join(repository, 'registry.json'), 'utf8'),
+  ).include.flatMap(file =>
+    readRegistry(path.join(repository, file)).items.map(item => item.name),
   ),
 )
 const owners = new Map<string, Set<string>>()
@@ -65,8 +73,8 @@ const installed = (name: string) => {
   const seen = new Set<string>()
   const queue = [name]
   while (queue.length > 0) {
-    const next = queue.pop()!
-    if (seen.has(next)) continue
+    const next = queue.pop()
+    if (next === undefined || seen.has(next)) continue
     seen.add(next)
     for (const dependency of byName.get(next)?.registryDependencies ?? [])
       if (dependency.startsWith(NAMESPACE))
@@ -83,7 +91,8 @@ test('registry items declare every item their files import', () => {
       if (!/\.tsx?$/u.test(file.path)) continue
       const source = readFileSync(path.join(root, file.path), 'utf8')
       for (const [, specifier] of source.matchAll(IMPORT)) {
-        const target = resolve(file.path, specifier!)
+        if (specifier === undefined) continue
+        const target = resolve(file.path, specifier)
         if (target === undefined) {
           problems.push(
             `${item.name}: ${file.path} imports missing ${specifier}`,

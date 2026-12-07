@@ -241,7 +241,7 @@ const wheelsView: DocsExampleImplementation['view'] = h =>
             }),
           ),
       ),
-    ) as never
+    )
 
 const timeSource = (select = false) =>
   exampleApplicationSource({

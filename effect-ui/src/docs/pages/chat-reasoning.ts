@@ -1,11 +1,5 @@
-import type { View } from 'effect/ui'
-
 import { ChatReasoning, Message } from '#components'
-import {
-  defineComponentDocs,
-  type DocsExampleImplementation,
-  type DocsMessage,
-} from '../types'
+import { defineComponentDocs, type DocsExampleImplementation } from '../types'
 import { exampleApplicationSource } from './source'
 
 type Fixture = Readonly<{
@@ -74,7 +68,7 @@ const example =
   (fixture: Fixture): DocsExampleImplementation['view'] =>
   (h, context) => {
     const content = reasoning(h, context, fixture)
-    return (fixture.kind === 'inMessage'
+    return fixture.kind === 'inMessage'
       ? h.div.class('flex w-full max-w-xl flex-col gap-2').children(
           Message(h, {
             children: message => [
@@ -91,9 +85,7 @@ const example =
             ],
           }),
         )
-      : h.div
-          .class('w-full max-w-xl')
-          .children(content)) as unknown as View.Input<DocsMessage>
+      : h.div.class('w-full max-w-xl').children(content)
   }
 
 const source = exampleApplicationSource({

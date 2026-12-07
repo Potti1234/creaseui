@@ -45,23 +45,24 @@ const indicatorModeSteps = (
         : { indicator }),
   }))
 
+const checkout: Fixture = {
+  width: 640,
+  activeStep: 2,
+  panels: [
+    {
+      id: 'checkout',
+      steps: [
+        { label: 'Cart' },
+        { label: 'Shipping' },
+        { label: 'Payment' },
+        { label: 'Review' },
+        { label: 'Confirm' },
+      ],
+    },
+  ],
+}
 const fixtures: Record<string, Fixture> = {
-  checkout: {
-    width: 640,
-    activeStep: 2,
-    panels: [
-      {
-        id: 'checkout',
-        steps: [
-          { label: 'Cart' },
-          { label: 'Shipping' },
-          { label: 'Payment' },
-          { label: 'Review' },
-          { label: 'Confirm' },
-        ],
-      },
-    ],
-  },
+  checkout,
   indicators: {
     activeStep: 2,
     panels: [
@@ -230,13 +231,13 @@ const StepperDemo = Html.component({
   message: Message,
 }).make({
   init: h => ({
-    activeStep: (fixtures[h.props.kind] ?? fixtures['checkout']!).activeStep,
+    activeStep: (fixtures[h.props.kind] ?? checkout).activeStep,
   }),
   update: {
     PickedStep: ($, { index }) => $.evolve({ activeStep: index }),
   },
   view: (h, model) => {
-    const fixture = fixtures[h.props.kind] ?? fixtures['checkout']!
+    const fixture = fixtures[h.props.kind] ?? checkout
     const contentFor = (kind: NonNullable<FixtureStep['content']>) => {
       if (kind === 'form')
         return h.div.class('flex flex-col gap-3').children(
@@ -379,10 +380,11 @@ const StepperDemo = Html.component({
               stepper,
             )
     })
+    const [only] = panels
     const inner =
-      panels.length > 1
+      panels.length > 1 || only === undefined
         ? h.div.class('flex flex-wrap gap-12').children(panels)
-        : panels[0]!
+        : only
     return fixture.width === undefined
       ? inner
       : h.div.class(`w-[${fixture.width}px]`).children(inner)

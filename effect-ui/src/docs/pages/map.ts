@@ -64,7 +64,7 @@ const MapDemo = Html.component({
       center: initialViewport.center,
       zoom: initialViewport.zoom,
       ...(controlled ? { viewport: model.viewport } : {}),
-      toMessage: message => message as never,
+      toMessage: message => message,
       children: [
         MapControls(h),
         controlled
@@ -104,7 +104,7 @@ const view =
       MapDemo(h, {
         key: `${context.idPrefix}-${kind}`,
         props: { kind, idPrefix: `${context.idPrefix}-${kind}` },
-      }) as never,
+      }),
     )
 
 const source = exampleApplicationSource({
