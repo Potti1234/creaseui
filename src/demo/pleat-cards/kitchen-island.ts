@@ -17,7 +17,6 @@ import {
   cardTitle,
 } from '@/pleat/card'
 import * as Slider from '@/pleat/slider'
-import * as Switch from '@/pleat/switch'
 import { toggleGroup } from '@/pleat/toggle-group'
 import { className } from '@/pleat/style'
 import { foundationTokens } from '../../pleat/foundations-tokens'

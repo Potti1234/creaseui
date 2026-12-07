@@ -1,4 +1,4 @@
-import { Style, When, Theme } from '@pleat/core'
+import { Style, When } from '@pleat/core'
 import { reset } from '@/pleat/reset'
 import { Effect, Match as M, Option, Schema as S } from 'effect'
 import type { Update } from 'foldkit'

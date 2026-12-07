@@ -1,7 +1,6 @@
 import { Style } from '@pleat/core'
 import type { Update } from 'foldkit'
 import { Match as M, Schema as S } from 'effect'
-import type { Command } from 'foldkit'
 import type { Html, HtmlBuilder } from 'foldkit/html'
 import { defineMessageUnion } from 'foldkit/message'
 

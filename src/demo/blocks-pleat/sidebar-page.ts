@@ -2515,7 +2515,7 @@ const crumbTrail = (
     h,
   )
 }
-const settingsContent = (model: Model, h: HtmlBuilder<Message>): Html =>
+const settingsContent = (h: HtmlBuilder<Message>): Html =>
   settingsLayout(
     Sidebar.sidebar(
       {
@@ -2612,7 +2612,7 @@ export const view = (
             title: 'Settings',
             description: 'Customize your settings here.',
             showCloseButton: true,
-            content: () => [settingsContent(model, h)],
+            content: () => [settingsContent(h)],
           },
           h,
         ),

@@ -28,17 +28,6 @@ import {
 import { progress } from '@/ui/progress'
 import { appChrome, orbitNavigation, type ChromeState } from './app-chrome'
 import {
-  sidebarContent,
-  sidebarFooter,
-  sidebarGroup,
-  sidebarGroupContent,
-  sidebarGroupLabel,
-  sidebarHeader,
-  sidebarMenu,
-  sidebarMenuButton,
-  sidebarMenuItem,
-} from '@/ui/sidebar'
-import {
   table,
   tableBody,
   tableCell,

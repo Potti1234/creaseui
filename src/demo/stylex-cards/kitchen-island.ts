@@ -17,7 +17,6 @@ import {
   cardTitle,
 } from '@/stylex/card'
 import * as Slider from '@/stylex/slider'
-import * as Switch from '@/stylex/switch'
 import { toggleGroup } from '@/stylex/toggle-group'
 import { className } from '@/stylex/style'
 import { foundationTokens } from '../../stylex/foundations-tokens.stylex'

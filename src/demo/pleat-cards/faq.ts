@@ -1,4 +1,3 @@
-import { Style } from '@pleat/core'
 import { Match as M, Option, Schema as S } from 'effect'
 import type { Update } from 'foldkit'
 import { Command } from 'foldkit'

@@ -808,29 +808,29 @@ const decodeLegacy = (code: string): Option.Option<Config> => {
       },
       { values: {}, offset: 0n },
     ).values
-    const theme = ACCENTS[decoded.theme ?? 'neutral'] ?? ACCENTS.neutral!
+    const theme = ACCENTS[decoded['theme'] ?? 'neutral'] ?? ACCENTS['neutral']!
     const accent = accentFromOklch(theme[0])
     return {
       ...DEFAULT_CONFIG,
-      style: decoded.style ?? 'nova',
+      style: decoded['style'] ?? 'nova',
       base: (LEGACY_BASES as readonly string[]).includes(
-        decoded.baseColor ?? '',
+        decoded['baseColor'] ?? '',
       )
-        ? (decoded.baseColor ?? 'neutral')
+        ? (decoded['baseColor'] ?? 'neutral')
         : 'neutral',
       ...accent,
-      surfaceSaturation: baseSaturation(decoded.baseColor),
-      radius: LEGACY_RADIUS[decoded.radius ?? 'default'] ?? 1,
-      font: decoded.font ?? 'inter',
+      surfaceSaturation: baseSaturation(decoded['baseColor']),
+      radius: LEGACY_RADIUS[decoded['radius'] ?? 'default'] ?? 1,
+      font: decoded['font'] ?? 'inter',
       fontHeading:
-        code[0] === 'a' ? 'inherit' : (decoded.fontHeading ?? 'inherit'),
-      menuAccent: decoded.menuAccent ?? 'subtle',
-      menuColor: decoded.menuColor ?? 'default',
-      iconLibrary: decoded.iconLibrary ?? 'lucide',
+        code[0] === 'a' ? 'inherit' : (decoded['fontHeading'] ?? 'inherit'),
+      menuAccent: decoded['menuAccent'] ?? 'subtle',
+      menuColor: decoded['menuColor'] ?? 'default',
+      iconLibrary: decoded['iconLibrary'] ?? 'lucide',
       chartColor:
         code[0] === 'a'
-          ? (decoded.theme ?? 'neutral')
-          : (decoded.chartColor ?? decoded.theme ?? 'neutral'),
+          ? (decoded['theme'] ?? 'neutral')
+          : (decoded['chartColor'] ?? decoded['theme'] ?? 'neutral'),
     } as Config
   })
 }
@@ -979,7 +979,7 @@ const ACCENTS: Readonly<Record<string, readonly [string, string]>> = {
 export const accentForTheme = (
   name: string,
 ): { hue: number; chroma: number; lightness: number } =>
-  accentFromOklch((ACCENTS[name] ?? ACCENTS.neutral!)[0])
+  accentFromOklch((ACCENTS[name] ?? ACCENTS['neutral']!)[0])
 
 const oklch = (l: number, c: number, h: number): string =>
   `oklch(${Number((l / 100).toFixed(4))} ${Number(c.toFixed(4))} ${Number(h.toFixed(3))})`
@@ -1159,7 +1159,7 @@ const buildCssParts = (
             'oklch(1 0 0 / 15%)',
           ]
 
-  const chart = ACCENTS[config.chartColor] ?? ACCENTS.neutral!
+  const chart = ACCENTS[config.chartColor] ?? ACCENTS['neutral']!
   const invertedMenu = config.menuColor.startsWith('inverted')
   const boldMenu = config.menuAccent === 'bold'
   const translucentMenu = config.menuColor.endsWith('translucent')
@@ -1594,7 +1594,7 @@ export const surfaceToken = (
   )
 
 export const chartToken = (config: Config): string =>
-  (ACCENTS[config.chartColor] ?? ACCENTS.neutral!)[0]
+  (ACCENTS[config.chartColor] ?? ACCENTS['neutral']!)[0]
 
 const hueDistance = (a: number, b: number): number => {
   const delta = Math.abs(a - b) % 360
