@@ -267,11 +267,7 @@ const rowSource = (kind: MessageScrollerKind, isSx: boolean): string => {
   )`
 }
 
-const toolbarButton = (
-  label: string,
-  messageExpr: string,
-  isSx: boolean,
-): string =>
+const toolbarButton = (label: string, messageExpr: string): string =>
   `Button.button(
           {
             variant: 'outline',
@@ -290,34 +286,26 @@ const toolbarSource = (kind: MessageScrollerKind, isSx: boolean): string => {
   switch (kind) {
     case 'anchoring':
     case 'previous-context':
-      return wrap(toolbarButton('Send message', 'Message.PressedSend()', isSx))
+      return wrap(toolbarButton('Send message', 'Message.PressedSend()'))
     case 'group-chat':
       return wrap(
-        toolbarButton(
-          'Marcus joins the chat',
-          'Message.PressedAddMember()',
-          isSx,
-        ),
+        toolbarButton('Marcus joins the chat', 'Message.PressedAddMember()'),
       )
     case 'streaming':
       return wrap(
-        toolbarButton('Start streaming', 'Message.PressedStartStream()', isSx),
+        toolbarButton('Start streaming', 'Message.PressedStartStream()'),
       )
     case 'load-history':
       return wrap(
-        toolbarButton(
-          'Load earlier messages',
-          'Message.PressedLoadHistory()',
-          isSx,
-        ),
+        toolbarButton('Load earlier messages', 'Message.PressedLoadHistory()'),
       )
     case 'animation':
-      return wrap(toolbarButton('Send message', 'Message.PressedSend()', isSx))
+      return wrap(toolbarButton('Send message', 'Message.PressedSend()'))
     case 'commands':
       return wrap(
-        `${toolbarButton('Jump to first question', 'Message.PressedJumpTo({ id: 2 })', isSx)},
-        ${toolbarButton('Jump to the RTL answer', 'Message.PressedJumpTo({ id: 8 })', isSx)},
-        ${toolbarButton('Jump to the last turn', 'Message.PressedJumpTo({ id: 10 })', isSx)}`,
+        `${toolbarButton('Jump to first question', 'Message.PressedJumpTo({ id: 2 })')},
+        ${toolbarButton('Jump to the RTL answer', 'Message.PressedJumpTo({ id: 8 })')},
+        ${toolbarButton('Jump to the last turn', 'Message.PressedJumpTo({ id: 10 })')}`,
       )
     case 'opening-position':
     case 'visibility':

@@ -7,7 +7,6 @@ import { definePreviewProgram } from '@/docs/components/pages/authored-page'
 import {
   logStreamFixtures,
   logStreamLiveScript,
-  type LogFixtureEntry,
   type LogStreamFixture,
 } from '@/docs/components/pages/log-stream/shared'
 import * as Button from '@/ui/button'

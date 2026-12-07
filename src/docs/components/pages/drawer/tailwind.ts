@@ -6,7 +6,6 @@ import type { Html, HtmlBuilder } from 'foldkit/html'
 import { definePreviewProgram } from '@/docs/components/pages/authored-page'
 import {
   type DrawerFixture,
-  type DrawerSide,
   drawerFixtures,
   drawerLorem,
   drawerRtlCopy,
@@ -573,7 +572,6 @@ const drawerView = (
 
 const triggerView = (
   fixture: DrawerFixture,
-  index: number,
   h: HtmlBuilder<DrawerPreviewMessage>,
 ): Html => {
   if (usesDirectionTriggers(fixture.kind)) {
@@ -775,7 +773,7 @@ export const drawerTailwindPreviewProgram = definePreviewProgram<
     const fixture = drawerFixtures[index] ?? drawerFixtures[0]!
     return h.div(
       [],
-      [triggerView(fixture, index, h), drawerView(index, fixture, model, h)],
+      [triggerView(fixture, h), drawerView(index, fixture, model, h)],
     )
   },
   ...(subscriptions === undefined ? {} : { subscriptions }),

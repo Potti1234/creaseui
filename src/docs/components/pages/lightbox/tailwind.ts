@@ -1,11 +1,9 @@
 import { Schema as S } from 'effect'
 import { Command } from 'foldkit'
 import { defineMessageUnion } from 'foldkit/message'
-import type { Html } from 'foldkit/html'
 
 import { definePreviewProgram } from '@/docs/components/pages/authored-page'
 import {
-  type LightboxFixture,
   galleryMedia,
   lightboxFixtures,
   mediaCountFor,

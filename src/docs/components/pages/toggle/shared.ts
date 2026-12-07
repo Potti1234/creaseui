@@ -150,7 +150,6 @@ const emitToggle = (
   item: ToggleItem,
   stateExpr: string,
   onToggleExpr: string,
-  isStyleX: boolean,
 ): string => {
   const props = [
     `isPressed: ${stateExpr}`,
@@ -177,7 +176,6 @@ const emitBody = (fixture: ToggleFixture, isStyleX: boolean): string => {
       single
         ? 'ToggledPressed({ isPressed: !model.isPressed })'
         : `Toggled({ id: '${item.key}' })`,
-      isStyleX,
     ),
   )
   if (single) {

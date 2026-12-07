@@ -1,5 +1,4 @@
 import { reset } from '@/stylex/reset'
-import { Option } from 'effect'
 import type { Html, HtmlBuilder } from 'foldkit/html'
 import * as stylex from '@stylexjs/stylex'
 

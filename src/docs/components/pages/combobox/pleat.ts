@@ -9,7 +9,6 @@ import {
   comboboxFrameworks,
   comboboxRtlCategories,
   comboboxTimezones,
-  type ComboboxFixture,
 } from '@/docs/components/pages/combobox/shared'
 import * as Icon from '@/pleat/icon'
 import * as Button from '@/pleat/button'

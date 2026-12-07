@@ -1,5 +1,4 @@
 import * as S from 'effect/Schema'
-import { Command } from 'foldkit'
 import type { Html, HtmlBuilder } from 'foldkit/html'
 import { defineMessageUnion } from 'foldkit/message'
 

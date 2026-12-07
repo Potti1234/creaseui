@@ -145,7 +145,10 @@ const ObserveVisibleMessages = Mount.defineStream(
               const observer = new IntersectionObserver(
                 entries => {
                   for (const entry of entries) {
-                    const raw = (entry.target as HTMLElement).dataset.messageId
+                    const raw =
+                      entry.target instanceof HTMLElement
+                        ? entry.target.dataset['messageId']
+                        : undefined
                     const id = Number(raw?.replace('msg-', ''))
                     if (Number.isNaN(id)) continue
                     if (entry.isIntersecting) visible.add(id)

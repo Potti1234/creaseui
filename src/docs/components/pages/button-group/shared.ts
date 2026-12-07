@@ -87,14 +87,6 @@ const DEMO_MENU_AR_LABELS = [
   'تصنيف كـ...',
   'سلة المهملات',
 ] as const
-const CONVERSATION_MENU_LABELS = [
-  'Mute Conversation',
-  'Mark as Read',
-  'Report Conversation',
-  'Block User',
-  'Share Conversation',
-  'Delete Conversation',
-] as const
 
 export const buttonGroupFixtures: Readonly<Array<ButtonGroupFixture>> = [
   {
@@ -462,12 +454,6 @@ const nodeNeeds = (
 const esc = (value: string): string =>
   value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")
 
-const CURRENCIES = [
-  { value: '$', label: 'US Dollar' },
-  { value: '€', label: 'Euro' },
-  { value: '£', label: 'British Pound' },
-]
-
 type InputField = 'query' | 'amount' | 'message' | 'task'
 const FIELD_MESSAGE: Record<InputField, string> = {
   query: 'ChangedQuery',
@@ -770,7 +756,6 @@ const viewBodySource = (
   fixture: ButtonGroupFixture,
   renderer: 'tailwind' | 'stylex' | 'pleat' | 'pleat',
 ): string => {
-  const isSx = renderer !== 'tailwind'
   const groupProps = [
     fixture.orientation === 'vertical' ? `orientation: 'vertical',` : '',
     fixture.ariaLabel === undefined

@@ -21,7 +21,6 @@ import type { ComponentLayoutStyle } from '@/stylex/contracts'
 import * as DropdownMenu from '@/stylex/dropdown-menu'
 import { foundationTokens } from '../../../../stylex/foundations-tokens.stylex'
 import * as Spinner from '@/stylex/spinner'
-import { className } from '@/stylex/style'
 
 const styles = stylex.create({
   row: {

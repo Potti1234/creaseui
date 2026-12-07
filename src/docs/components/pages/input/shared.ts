@@ -279,9 +279,6 @@ const emitBody = (fixture: InputFixture, isStyleX: boolean): string => {
   const gridClass = isStyleX
     ? "stylex.props(styles.gridTwo).className ?? ''"
     : "'grid grid-cols-2 gap-4'"
-  const pageClass = isStyleX
-    ? "stylex.props(styles.page).className ?? ''"
-    : "'flex min-h-screen items-center justify-center p-8'"
 
   switch (fixture.kind) {
     case 'basic':

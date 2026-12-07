@@ -1537,13 +1537,7 @@ const settingsView = (model: Model, h: H): Html => {
                                       {
                                         id: `notify-${key}`,
                                         describedBy: `notify-${key}-help`,
-                                        isChecked:
-                                          model.settings[
-                                            key as
-                                              | 'weekly'
-                                              | 'security'
-                                              | 'product'
-                                          ],
+                                        isChecked: model.settings[key],
                                         onToggle: value =>
                                           Message.ToggledSetting({
                                             field: key,

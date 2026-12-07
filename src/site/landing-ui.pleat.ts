@@ -1,4 +1,3 @@
-import { Style } from '@pleat/core'
 import type { HtmlBuilder } from 'foldkit/html'
 import type { ChartProps } from '@/lib/echarts'
 import { eChart } from '@/pleat/integrations/echarts'

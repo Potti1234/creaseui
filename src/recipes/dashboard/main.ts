@@ -1,4 +1,4 @@
-import { Effect, Schema as S } from 'effect'
+import { Effect, Option, Schema as S } from 'effect'
 import { Command, Subscription, type Runtime, type Update } from 'foldkit'
 import { defineMessageUnion } from 'foldkit/message'
 import { UrlRequest, pushUrl, load } from 'foldkit/navigation'
@@ -344,8 +344,14 @@ export const update = (
           `user-${Math.max(0, ...model.users.map(user => Number(user.id.slice(5)) || 0)) + 1}`,
         name: model.draft.name.trim(),
         email: model.draft.email.trim().toLowerCase(),
-        role: model.draft.role as User['role'],
-        status: model.draft.status as User['status'],
+        role: Option.getOrElse(
+          S.decodeUnknownOption(User.fields.role)(model.draft.role),
+          () => existing?.role ?? 'Member',
+        ),
+        status: Option.getOrElse(
+          S.decodeUnknownOption(User.fields.status)(model.draft.status),
+          () => existing?.status ?? 'Active',
+        ),
         joined: existing?.joined ?? '2026-10-09',
       }
       const result = Dialog.close(model.dialog)

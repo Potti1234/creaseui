@@ -73,14 +73,6 @@ export const germanCalendarLocale: LocaleConfig = {
   ],
 }
 
-const PRESETS = [
-  { label: 'Today', days: 0 },
-  { label: 'Tomorrow', days: 1 },
-  { label: 'In 3 days', days: 3 },
-  { label: 'In a week', days: 7 },
-  { label: 'In 2 weeks', days: 14 },
-] as const
-
 const BOOKED_DATES = [3, 12, 13, 14, 15] as const
 
 export type CalendarFixture = Readonly<{
@@ -221,7 +213,6 @@ const calendarViewSource = (
           }, h)`
 
 const borderedSource = (
-  f: CalendarFixture,
   renderer: 'tailwind' | 'stylex' | 'pleat' | 'pleat',
   inner: string,
 ): string => {
@@ -362,7 +353,7 @@ const viewBodySource = (
         }, h)`
   }
   return fixture.bordered === true
-    ? borderedSource(fixture, renderer, calendar)
+    ? borderedSource(renderer, calendar)
     : calendar
 }
 
@@ -715,7 +706,6 @@ const source = (
 ): string => {
   if (f.layout === 'jalali') return jalaliSource(f, renderer)
   const needs = needsFor(f)
-  const tag = f.title.replaceAll(/[^a-zA-Z0-9]/g, '')
   const modelFields = [
     `  calendar: Calendar.Model,`,
     f.layout === 'range'

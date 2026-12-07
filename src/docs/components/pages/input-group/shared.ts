@@ -71,12 +71,6 @@ const kindUsesDropdown = (kind: InputGroupKind): boolean => kind === 'dropdown'
 const kindUsesSpinner = (kind: InputGroupKind): boolean =>
   kind === 'spinner' || kind === 'rtl'
 const kindUsesKbd = (kind: InputGroupKind): boolean => kind === 'kbd'
-const kindUsesTextarea = (kind: InputGroupKind): boolean =>
-  kind === 'align' ||
-  kind === 'text' ||
-  kind === 'textarea' ||
-  kind === 'custom' ||
-  kind === 'rtl'
 const kindUsesIcon = (kind: InputGroupKind): boolean =>
   kind === 'demo' ||
   kind === 'align' ||

@@ -1,7 +1,7 @@
 import { Option, Schema as S } from 'effect'
 import { Command } from 'foldkit'
 import * as Calendar from 'foldkit/calendar'
-import type { Html, HtmlBuilder } from 'foldkit/html'
+import type { Html } from 'foldkit/html'
 import { defineMessageUnion } from 'foldkit/message'
 
 import { definePreviewProgram } from '@/docs/components/pages/authored-page'

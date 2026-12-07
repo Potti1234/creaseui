@@ -1,5 +1,4 @@
 import { currentPlatform, formatShortcut } from '@/lib/behaviors/shortcuts'
-import type { Style } from '@pleat/core'
 import { previewLayout } from '@/docs/components/preview-layout.pleat'
 import { Option } from 'effect'
 import type { Html, HtmlBuilder } from 'foldkit/html'
@@ -23,8 +22,6 @@ const styles = {
   content44: layoutStyle({ width: '11rem' }),
   content64: layoutStyle({ width: '16rem' }),
 }
-
-const sx = (style: Style.Style): string => className(style)
 
 interface MenubarPreviewShape {
   readonly file: DropdownMenu.Model

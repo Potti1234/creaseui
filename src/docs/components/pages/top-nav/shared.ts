@@ -996,8 +996,6 @@ const standaloneSource = (
   if (fixture.kind === 'navs') {
     return ''
   }
-  const isStyleX = renderer !== 'tailwind'
-  const ui = isStyleX ? 'stylex' : 'ui'
   const needsIcon = fixtureNeedsIcon(fixture)
   const viewBody =
     fixture.kind === 'megaItems'

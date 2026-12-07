@@ -53,7 +53,7 @@ const update = (
     listLabel: label,
     accepts: (_item, list) =>
       list !== 'scheduled' ||
-      (Transfer.lists(model.transfer).scheduled?.length ?? 0) < 2,
+      (Transfer.lists(model.transfer)['scheduled']?.length ?? 0) < 2,
   })
   const fact = next.outMessage
   return {

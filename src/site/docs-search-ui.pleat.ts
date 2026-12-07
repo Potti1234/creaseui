@@ -1,4 +1,3 @@
-import { Style } from '@pleat/core'
 import type { HtmlBuilder } from 'foldkit/html'
 import * as DialogComponent from '@/pleat/dialog'
 

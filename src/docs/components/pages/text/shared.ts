@@ -237,14 +237,7 @@ const typesLabels = [
   'Tabular numbers',
 ]
 
-const viewBody = (
-  fixture: TextFixture,
-  index: number,
-  isStyleX: boolean,
-): string => {
-  const wrapClass = isStyleX
-    ? 'className(styles.column)'
-    : "'flex flex-col gap-3'"
+const viewBody = (fixture: TextFixture, isStyleX: boolean): string => {
   const stack = (items: string, gap: '2' | '3' = '3') =>
     `h.div(
       [h.Class(${isStyleX ? `className(${gap === '2' ? 'styles.columnTight' : 'styles.column'})` : `'flex flex-col gap-${gap}'`})],
@@ -476,7 +469,7 @@ const source = (
     renderer,
     exampleName: fixture.title,
     ...(componentImports === '' ? {} : { componentImports }),
-    viewBody: viewBody(fixture, index, isStyleX),
+    viewBody: viewBody(fixture, isStyleX),
   })
 }
 

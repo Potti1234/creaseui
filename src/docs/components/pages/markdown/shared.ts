@@ -165,7 +165,7 @@ ${Object.entries(sources)
   .join('\n')}
 }`
 
-const emitBody = (fixture: MarkdownFixture, isStyleX: boolean): string => {
+const emitBody = (fixture: MarkdownFixture): string => {
   const props: string[] = [
     'model: model.markdown',
     'toParentMessage: message => GotMarkdownMessage({ message })',
@@ -236,7 +236,7 @@ export type Message = typeof Message.Type`,
     view: `${isStyleX ? emitShellStyles + '\n\n' : ''}export const view = (model: Model, h: HtmlBuilder<Message>): Document => ({
   title: 'Markdown — ${fixture.title}',
   body: h.main([h.Class(${renderer !== 'tailwind' ? 'className(shellStyles.shell)' : "'flex min-h-screen justify-center p-8'"})], [
-${emitBody(fixture, isStyleX)}
+${emitBody(fixture)}
   ]),
 })`,
   })

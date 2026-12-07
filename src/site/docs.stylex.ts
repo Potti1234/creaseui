@@ -951,8 +951,6 @@ export const componentPage = <Msg>(
   config: ComponentPageConfig<Msg>,
   h: HtmlBuilder<Msg>,
 ): Html => {
-  const link = (href: string, label: string) =>
-    h.a([h.Href(href), h.Class(className(reset.link, styles.link))], [label])
   const paragraph = (copy: string, onSurface = false) =>
     h.p(
       [

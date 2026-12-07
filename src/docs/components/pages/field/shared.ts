@@ -436,7 +436,6 @@ const emitSelect = (
 const emitPaymentFields = (isStyleX: boolean, rtl: boolean): string => {
   const c = (key: keyof typeof fieldRtlCopy, en: string): string =>
     sq(rtl ? fieldRtlCopy[key] : en)
-  const layout = isStyleX ? 'layoutStyle' : 'class'
   const grid3 = isStyleX
     ? `h.Class(className(styles.grid3))`
     : `h.Class('grid grid-cols-3 gap-4')`

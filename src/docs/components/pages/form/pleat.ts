@@ -1,4 +1,3 @@
-import { Style } from '@pleat/core'
 import type { HtmlBuilder } from 'foldkit/html'
 import type { ExamplePreviewProvider } from '@/docs/components/page-definition'
 import * as Button from '@/pleat/button'

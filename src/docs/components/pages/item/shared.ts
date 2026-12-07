@@ -165,8 +165,6 @@ const kindUsesButton = (kind: ItemKind): boolean =>
 const kindUsesAvatar = (kind: ItemKind): boolean =>
   kind === 'avatar' || kind === 'group' || kind === 'dropdown'
 const kindUsesDropdown = (kind: ItemKind): boolean => kind === 'dropdown'
-const kindUsesImage = (kind: ItemKind): boolean =>
-  kind === 'image' || kind === 'header'
 
 const emitImports = (fixture: ItemFixture, isStyleX: boolean): string => {
   const base = isStyleX ? 'stylex' : 'ui'

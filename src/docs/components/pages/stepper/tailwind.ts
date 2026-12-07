@@ -1,4 +1,4 @@
-import { Option, Schema as S } from 'effect'
+import { Schema as S } from 'effect'
 import { Command } from 'foldkit'
 import type { Html, HtmlBuilder } from 'foldkit/html'
 import { defineMessageUnion } from 'foldkit/message'

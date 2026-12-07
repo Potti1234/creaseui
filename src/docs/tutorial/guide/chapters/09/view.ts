@@ -12,7 +12,6 @@ import {
   essayPage,
   figure,
   h2,
-  list,
   p,
 } from '../../shared/prose'
 import { breakIt, checkCards, coverage } from './figures'

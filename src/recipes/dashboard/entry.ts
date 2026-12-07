@@ -29,8 +29,8 @@ const application = Runtime.makeApplication({
 })
 Runtime.run(application, {
   flags: Effect.sync(() => {
-    let data = {
-      users: seedUsers as readonly User[],
+    let data: { users: ReadonlyArray<User>; settings: Settings } = {
+      users: seedUsers,
       settings: defaultSettings,
     }
     let isDark = false

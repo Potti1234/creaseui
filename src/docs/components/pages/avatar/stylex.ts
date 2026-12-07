@@ -45,7 +45,6 @@ const avatarModel = (model: PreviewSnapshot, key: string): Avatar.Model =>
 const itemView = <Msg>(
   model: PreviewSnapshot,
   item: AvatarItemSpec,
-  index: number,
   overlap: boolean,
   ring: boolean,
   onMessageJson: (messageJson: string) => Msg,
@@ -128,7 +127,6 @@ const clusterView = <Msg>(
               itemView(
                 model,
                 item,
-                index,
                 index < cluster.items.length - 1 || count !== undefined,
                 true,
                 onMessageJson,
@@ -200,8 +198,8 @@ const clusterView = <Msg>(
       ),
     ]
   }
-  return cluster.items.map((entry, index) =>
-    itemView(model, entry, index, false, false, onMessageJson, h),
+  return cluster.items.map(entry =>
+    itemView(model, entry, false, false, onMessageJson, h),
   )
 }
 

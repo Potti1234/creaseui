@@ -23,8 +23,6 @@ const styles = stylex.create({
   content64: { width: '16rem' },
 })
 
-const sx = (style: stylex.StaticStyles): string => className(style)
-
 interface MenubarPreviewShape {
   readonly file: DropdownMenu.Model
   readonly edit: DropdownMenu.Model

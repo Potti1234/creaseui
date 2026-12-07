@@ -348,9 +348,7 @@ const emitDashboard = (
     )`
 }
 
-const emitMetrics = (
-  renderer: 'tailwind' | 'stylex' | 'pleat' | 'pleat',
-): string => `metricGrid(
+const emitMetrics = (): string => `metricGrid(
       { children: METRIC_CARDS.map(metric =>
         ${cardTw('Stat.stat(metric, h)')},
       ) },
@@ -568,7 +566,7 @@ const emitBody = (
     case 'spanShowcase':
       return emitSpanShowcase(renderer)
     case 'metrics':
-      return emitMetrics(renderer)
+      return emitMetrics()
     case 'autoFit':
       return '' // handled by emitAutoFit
     case 'spatialFocus':
@@ -578,10 +576,8 @@ const emitBody = (
   }
 }
 
-const usesCard = (kind: GridFixture['kind']): boolean => true // every grid example tiles content in cards
 const usesStack = (kind: GridFixture['kind']): boolean =>
   kind === 'spanning' || kind === 'gallery'
-const usesResizable = (kind: GridFixture['kind']): boolean => kind === 'autoFit'
 
 const extraSourceFor = (kind: GridFixture['kind']): string => {
   switch (kind) {

@@ -7,8 +7,11 @@ export const chartIds = [
   'plans-chart',
 ] as const
 
+const isRange = (variant: string): variant is Range =>
+  Object.hasOwn(ranges, variant)
+
 Chart.registerChart('revenue-chart', (theme, variant) => {
-  const data = ranges[variant as Range] ?? ranges['30d']
+  const data = isRange(variant) ? ranges[variant] : ranges['30d']
   return {
     animationDuration: 400,
     tooltip: Chart.tooltipOptions(theme),
@@ -88,7 +91,7 @@ Chart.registerChart('acquisition-chart', theme => ({
 
 Chart.registerChart('plans-chart', (theme, variant) => {
   const total = (
-    ranges[variant as Range] ?? ranges['30d']
+    isRange(variant) ? ranges[variant] : ranges['30d']
   ).current.reduce<number>((a, b) => a + b, 0)
   return {
     animationDuration: 400,

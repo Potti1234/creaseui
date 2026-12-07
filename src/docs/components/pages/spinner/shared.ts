@@ -171,9 +171,7 @@ const inputGroupBody = (
   ] }, h),
 ])`
 
-const emptyBody = (
-  renderer: 'tailwind' | 'stylex' | 'pleat' | 'pleat',
-): string =>
+const emptyBody = (): string =>
   `Empty.empty({ children: [
   Empty.emptyHeader({ children: [
     Empty.emptyMedia({ variant: 'icon', children: [
@@ -219,7 +217,7 @@ const body = (
     case 'inputGroup':
       return inputGroupBody(renderer)
     case 'empty':
-      return emptyBody(renderer)
+      return emptyBody()
   }
 }
 

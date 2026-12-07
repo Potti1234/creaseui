@@ -1,4 +1,3 @@
-import { Style } from '@pleat/core'
 import type { Option } from 'effect'
 import type { Html, HtmlBuilder } from 'foldkit/html'
 

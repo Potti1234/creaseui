@@ -83,8 +83,10 @@ const toOklab = (
     const [space = '', first = '', second = ''] = splitTopLevel(mix)
     if (!/^in (oklab|oklch|srgb)$/.test(space)) return undefined
     const stop = (part: string): [string, number | undefined] => {
-      const match = /^(.*?)\s+(-?[\d.]+%)$/.exec(part)
-      return match ? [match[1]!, number(match[2]!)] : [part, undefined]
+      const [, color, weight] = /^(.*?)\s+(-?[\d.]+%)$/.exec(part) ?? []
+      return color !== undefined && weight !== undefined
+        ? [color, number(weight)]
+        : [part, undefined]
     }
     const [colorA, weightA] = stop(first)
     const [colorB, weightB] = stop(second)
@@ -153,10 +155,9 @@ const luminance = ({ r, g, b }: Rgba): number =>
   0.2126 * linearize(r) + 0.7152 * linearize(g) + 0.0722 * linearize(b)
 
 export const contrastRatio = (first: Rgba, second: Rgba): number => {
-  const [high, low] = [luminance(first), luminance(second)].sort(
-    (x, y) => y - x,
-  )
-  return (high! + 0.05) / (low! + 0.05)
+  const a = luminance(first)
+  const b = luminance(second)
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 }
 
 /** Declarations of every rule whose selector list contains `selector`, merged in order. */
@@ -171,8 +172,10 @@ export const declarationsFor = (css: string, selector: string): ThemeValues => {
   for (const [, selectors = '', body = ''] of source.matchAll(rule)) {
     if (!selectors.split(',').some(item => item.trim() === selector)) continue
     for (const declaration of body.split(';')) {
-      const match = /^\s*--([\w-]+)\s*:([\s\S]*)$/.exec(declaration)
-      if (match) values[match[1]!] = match[2]!.trim().replace(/\s+/g, ' ')
+      const [, name, value] =
+        /^\s*--([\w-]+)\s*:([\s\S]*)$/.exec(declaration) ?? []
+      if (name !== undefined && value !== undefined)
+        values[name] = value.trim().replace(/\s+/g, ' ')
     }
   }
   return values
@@ -186,8 +189,7 @@ export type ContrastPair = Readonly<{
   minimum: number
 }>
 
-/** Text pairs every theme must satisfy (WCAG 2 AA, normal text). */
-export const TEXT_CONTRAST_PAIRS: ReadonlyArray<ContrastPair> = [
+const TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['foreground', 'background'],
   ['card-foreground', 'card'],
   ['popover-foreground', 'popover'],
@@ -199,12 +201,17 @@ export const TEXT_CONTRAST_PAIRS: ReadonlyArray<ContrastPair> = [
   ['sidebar-foreground', 'sidebar'],
   ['sidebar-primary-foreground', 'sidebar-primary'],
   ['sidebar-accent-foreground', 'sidebar-accent'],
-].map(([foreground, background]) => ({
-  foreground: foreground!,
-  background: background!,
-  backdrop: 'background',
-  minimum: 4.5,
-}))
+]
+
+/** Text pairs every theme must satisfy (WCAG 2 AA, normal text). */
+export const TEXT_CONTRAST_PAIRS: ReadonlyArray<ContrastPair> = TEXT_PAIRS.map(
+  ([foreground, background]) => ({
+    foreground,
+    background,
+    backdrop: 'background',
+    minimum: 4.5,
+  }),
+)
 
 export type ContrastResult = ContrastPair &
   Readonly<{

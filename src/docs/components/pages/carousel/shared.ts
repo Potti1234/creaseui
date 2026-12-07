@@ -220,7 +220,6 @@ const source = (
   renderer: 'tailwind' | 'stylex' | 'pleat' | 'pleat',
 ): string => {
   const sx = renderer !== 'tailwind'
-  const tag = f.title.replaceAll(/[^a-zA-Z0-9]/g, '')
   return foldkitApplication({
     title: `Carousel — ${f.title}`,
     imports: `import { Schema as S } from 'effect'

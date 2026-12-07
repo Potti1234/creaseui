@@ -287,9 +287,6 @@ const emitImports = (fixture: MessageFixture, isStyleX: boolean): string => {
   const dir = isStyleX ? 'stylex' : 'ui'
   const spec = specFor(fixture.kind)
   const usesAvatar = spec.some(message => message.avatar !== undefined)
-  const usesBubbleGroup = spec.some(message =>
-    message.parts.some(part => part.type === 'bubble-group'),
-  )
   const usesActions = spec.some(message => message.footerActions !== undefined)
   const usesAttachment = spec.some(message =>
     message.parts.some(

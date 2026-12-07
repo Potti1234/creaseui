@@ -8,7 +8,6 @@ import {
   bubbleFixtures,
   COLLAPSIBLE_TEXT,
   type BubbleCluster,
-  type BubbleFixture,
   type BubbleReactionsSpec,
   type BubbleSpec,
 } from '@/docs/components/pages/bubble/shared'
@@ -19,7 +18,6 @@ import * as Popover from '@/stylex/popover'
 import * as Tooltip from '@/stylex/tooltip'
 import type { ComponentLayoutStyle } from '@/stylex/contracts'
 import { foundationTokens } from '../../../../stylex/foundations-tokens.stylex'
-import { interactionTokens } from '../../../../stylex/interaction-tokens.stylex.const'
 import { className } from '@/stylex/style'
 
 const styles = stylex.create({

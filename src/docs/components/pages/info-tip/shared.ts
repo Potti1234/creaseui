@@ -79,11 +79,7 @@ export const infoTipFixtures: Readonly<
 
 const esc = (value: string): string => value.replace(/'/g, "\\'")
 
-const tipCall = (
-  tip: InfoTipSpec,
-  isStyleX: boolean,
-  indent: string,
-): string => {
+const tipCall = (tip: InfoTipSpec, indent: string): string => {
   const optional = [
     tip.label === undefined ? '' : `    label: '${esc(tip.label)}',\n`,
     tip.size === undefined ? '' : `    size: '${tip.size}',\n`,
@@ -110,18 +106,18 @@ const emitBody = (fixture: InfoTipFixture, isStyleX: boolean): string => {
   switch (fixture.kind) {
     case 'sizes':
       return `  h.div([h.Class(${rowClass})], [
-${fixture.tips.map(tip => tipCall(tip, isStyleX, '    ')).join(',\n')}
+${fixture.tips.map(tip => tipCall(tip, '    ')).join(',\n')}
   ])`
     case 'label':
       return `  h.div([h.Class(${inlineClass})], [
     h.span([h.Class(${textClass})], ['Active sessions']),
-${tipCall(fixture.tips[0]!, isStyleX, '    ')},
+${tipCall(fixture.tips[0]!, '    ')},
   ])`
     case 'context':
       return `  h.div([h.Class(${isStyleX ? 'className(styles.column)' : "'flex flex-col gap-1.5'"})], [
     h.div([h.Class(${inlineClass})], [
       h.label([h.Class(${labelClass})], ['Access level']),
-${tipCall(fixture.tips[0]!, isStyleX, '      ')},
+${tipCall(fixture.tips[0]!, '      ')},
     ]),
     Input.input({ id: 'access-level', value: '', placeholder: 'Editor', ${isStyleX ? 'layoutStyle: layoutStyle({ width: "14rem" })' : "class: 'w-56'"} }, h),
   ])`
@@ -129,7 +125,7 @@ ${tipCall(fixture.tips[0]!, isStyleX, '      ')},
     default:
       return `  h.div([h.Class(${inlineClass})], [
     h.span([h.Class(${textClass})], ['Access level']),
-${tipCall(fixture.tips[0]!, isStyleX, '    ')},
+${tipCall(fixture.tips[0]!, '    ')},
   ])`
   }
 }

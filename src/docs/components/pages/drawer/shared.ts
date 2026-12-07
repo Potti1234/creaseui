@@ -473,10 +473,7 @@ import * as Button from '@/${isStyleX ? 'stylex' : 'ui'}/button'
 import * as Drawer from '@/${isStyleX ? 'stylex' : 'ui'}/drawer'${extra === '' ? '' : `\n${extra}`}${isStyleX ? `\n\n${emitStyles}` : ''}`
 }
 
-const emitSubscriptions = (
-  fixture: DrawerFixture,
-  isStyleX: boolean,
-): string | undefined => {
+const emitSubscriptions = (fixture: DrawerFixture): string | undefined => {
   if (fixture.kind === 'responsive') {
     return `export const subscriptions = Subscription.make<Model, Message>()(() => ({
   viewport: Subscription.persistent(Subscription.fromEvent({
@@ -757,7 +754,7 @@ export const update = (
   }
 }`,
     ...(() => {
-      const emitted = emitSubscriptions(fixture, isStyleX)
+      const emitted = emitSubscriptions(fixture)
       return emitted === undefined ? {} : { subscriptions: emitted }
     })(),
     view: emitView(fixture, isStyleX),

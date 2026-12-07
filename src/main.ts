@@ -61,9 +61,7 @@ import { skin } from '@/site/skin'
 import {
   AppRoute,
   type ChartSection,
-  blocksIndexPath,
   blocksStyleXTablePath,
-  chartsPath,
   behaviorDocsPath,
   behaviorsPath,
   gettingStartedPath,
@@ -71,7 +69,6 @@ import {
   lintRulesPath,
   tutorialIndexPath,
   createPath,
-  homePath,
   isChartSection,
   urlToAppRoute,
 } from '@/route'

@@ -196,10 +196,7 @@ const itemContentSource = (
   }
 }
 
-const separatorSource = (
-  fixture: BreadcrumbFixture,
-  renderer: 'tailwind' | 'stylex' | 'pleat' | 'pleat',
-): string => {
+const separatorSource = (fixture: BreadcrumbFixture): string => {
   const children =
     fixture.separator === 'dot'
       ? `children: [Icon.icon({ name: 'dot' }, h)], `
@@ -212,7 +209,7 @@ const viewBodySource = (
   fixture: BreadcrumbFixture,
   renderer: 'tailwind' | 'stylex' | 'pleat' | 'pleat',
 ): string => {
-  const separator = separatorSource(fixture, renderer)
+  const separator = separatorSource(fixture)
   const children = fixture.items
     .map(
       item => `Breadcrumb.breadcrumbItem({

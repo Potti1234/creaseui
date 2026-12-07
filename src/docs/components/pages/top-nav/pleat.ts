@@ -4,7 +4,6 @@ import type { Html, HtmlBuilder } from 'foldkit/html'
 import type { ExamplePreviewProvider } from '@/docs/components/page-definition'
 import {
   topNavFixtures,
-  type TopNavFixture,
   type TopNavFixtureEndItem,
   type TopNavFixtureEntry,
   type TopNavFixtureFeaturedCard,

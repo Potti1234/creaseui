@@ -139,7 +139,7 @@ export const nativeSelectFixtures: Readonly<
 
 const sq = (value: string): string => value.replaceAll("'", "\\'")
 
-const emitBody = (fixture: NativeSelectFixture, isStyleX: boolean): string => {
+const emitBody = (fixture: NativeSelectFixture): string => {
   const spec = nativeSelectSpecs[fixture.kind]
   const options = spec.options
     .map(option => `{ value: '${option.value}', label: '${sq(option.label)}' }`)
@@ -198,7 +198,7 @@ export type Message = typeof Message.Type`,
     view: `${isStyleX ? emitShellStyles + '\n\n' : ''}export const view = (model: Model, h: HtmlBuilder<Message>): Document => ({
   title: 'Native Select — ${sq(fixture.title)}',
   body: h.main([h.Class(${renderer !== 'tailwind' ? 'className(shellStyles.shell)' : "'flex min-h-screen items-center justify-center p-8'"})], [
-${emitBody(fixture, isStyleX)}
+${emitBody(fixture)}
   ]),
 })`,
   })

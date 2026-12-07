@@ -10,7 +10,6 @@ import {
   comboboxFrameworks,
   comboboxRtlCategories,
   comboboxTimezones,
-  type ComboboxFixture,
 } from '@/docs/components/pages/combobox/shared'
 import * as Icon from '@/stylex/icon'
 import * as Button from '@/stylex/button'

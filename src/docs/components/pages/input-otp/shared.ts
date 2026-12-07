@@ -166,8 +166,6 @@ const emitOtp = (
 
 const lbl = (id: string, text: string): string =>
   `Field.fieldLabel({ for: '${id}', children: ['${sq(text)}'] }, h)`
-const dsc = (text: string): string =>
-  `Field.fieldDescription({ children: ['${sq(text)}'] }, h)`
 
 const separatorAfter = (indexes: ReadonlyArray<number>): string =>
   `separator: index => [${indexes.join(', ')}].includes(index)\n          ? InputOtp.inputOtpSeparator(h)\n          : h.span([], []),`

@@ -25,11 +25,7 @@ type Model = typeof Model.Type
 const supportingLabel = (text: string, h: HtmlBuilder<Got>): Html =>
   h.span([h.Class('text-xs leading-5 text-muted-foreground')], [text])
 
-const emphasizedTimer = (
-  model: Timer.Model,
-  toParentMessage: (message: Timer.Message) => Got,
-  h: HtmlBuilder<Got>,
-): Html =>
+const emphasizedTimer = (model: Timer.Model, h: HtmlBuilder<Got>): Html =>
   Timer.timer(
     {
       model,
@@ -46,10 +42,6 @@ const timerView = (
   model: Model,
   h: HtmlBuilder<Got>,
 ): Html => {
-  const toTimer = (message: Timer.Message): Got =>
-    Got.GotTimerMessage({ message })
-  const toClock = (message: Timer.Message): Got =>
-    Got.GotClockMessage({ message })
   switch (fixture.layout) {
     case 'showcase':
       return h.div(
@@ -142,7 +134,7 @@ const timerView = (
           supportingLabel('Default', h),
           Timer.timer({ model: model.timer }, h),
           supportingLabel('Emphasized', h),
-          emphasizedTimer(model.timer, toTimer, h),
+          emphasizedTimer(model.timer, h),
         ],
       )
   }

@@ -7,7 +7,6 @@ import {
   bubbleFixtures,
   COLLAPSIBLE_TEXT,
   type BubbleCluster,
-  type BubbleFixture,
   type BubbleReactionsSpec,
   type BubbleSpec,
 } from '@/docs/components/pages/bubble/shared'

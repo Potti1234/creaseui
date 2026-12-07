@@ -1,5 +1,4 @@
 import { Style } from '@pleat/core'
-import { className } from '@/pleat/style'
 import type { Html, HtmlBuilder } from 'foldkit/html'
 
 import type { ExamplePreviewProvider } from '@/docs/components/page-definition'

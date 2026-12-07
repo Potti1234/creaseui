@@ -57,7 +57,6 @@ const kindUsesCheckbox = (kind: LabelKind): boolean =>
   kind === 'demo' || kind === 'field' || kind === 'rtl'
 const kindUsesLabel = (kind: LabelKind): boolean =>
   kind === 'demo' || kind === 'rtl'
-const kindUsesFieldComponents = (kind: LabelKind): boolean => kind === 'field'
 
 const emitImports = (fixture: LabelFixture, isStyleX: boolean): string => {
   const base = isStyleX ? 'stylex' : 'ui'

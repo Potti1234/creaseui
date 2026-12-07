@@ -59,7 +59,7 @@ const renderItems = <Msg>(
         ),
   )
 
-const renderIndicator = <Msg>(
+const renderIndicator = (
   fixture: OverflowListFixture,
   model: OverflowListPreviewModel,
   h: HtmlBuilder<OverflowListPreviewMessage>,
