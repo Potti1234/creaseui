@@ -4,6 +4,8 @@ import type { Html } from 'effect/ui/html'
 import {
   DataGridBehavior,
   DataGridMessage as Message,
+  defaultDataGridBehaviorLabels,
+  defaultDataGridNumberErrorText,
   rowHeightIds,
   type CellAddress,
   type DataGridRow,
@@ -12,7 +14,7 @@ import {
   type RowHeightId,
 } from '../behaviors/data-grid'
 import { PopoverBehavior } from '../behaviors/popover'
-import { calendarClasses, calendarView } from './calendar'
+import { calendarClasses, calendarView, type CalendarLabels } from './calendar'
 import {
   ArrowDown,
   ArrowUp,
@@ -52,7 +54,6 @@ export type DataGridProps<Row, Msg, R = never> = Omit<
   readonly columns: readonly DataGridColumn<Row, Msg, R>[]
   readonly rowKey: (row: Row) => string
   readonly createRow?: (key: string) => Row
-  readonly label?: string
   readonly id?: string
   readonly direction?: 'ltr' | 'rtl'
   readonly height?: number
@@ -62,7 +63,190 @@ export type DataGridProps<Row, Msg, R = never> = Omit<
   readonly today?: string
   readonly locale?: string
   readonly className?: string
+} & DataGridTextOptions
+
+type DataGridTextOptions = {
+  /** Accessible name of the grid; `Data grid` by default. */
+  readonly label?: string
+  /** Accessible name of the scrolling viewport; `{label} viewport` by default. */
+  readonly viewportLabel?: (args: { readonly label: string }) => string
+  /** Accessible name of the direction button; `Toggle direction` by default. */
+  readonly toggleDirectionLabel?: string
+  /** Text of the direction button; `LTR` or `RTL` by default. */
+  readonly directionText?: (args: {
+    readonly direction: 'ltr' | 'rtl'
+  }) => string
+  /** Text of the filter button; `Filter`, or `Filter ({activeCount})` by default. */
+  readonly filterButtonLabel?: (args: {
+    readonly activeCount: number
+  }) => string
+  /** Heading of the filter panel; `Filter` by default. */
+  readonly filterHeadingText?: string
+  /** Placeholder of a column's filter field; `Filter {column}` by default. */
+  readonly filterColumnLabel?: (args: { readonly column: string }) => string
+  /** Text of the sort button; `Sort` by default. */
+  readonly sortButtonLabel?: string
+  /** Heading of the sort panel; `Sort by` by default. */
+  readonly sortHeadingText?: string
+  /** Name of a row height; `Short`, `Medium`, `Tall` or `Extra tall` by default. */
+  readonly rowHeightLabel?: (args: {
+    readonly rowHeight: RowHeightId
+  }) => string
+  /** Heading of the row height panel; `Row height` by default. */
+  readonly rowHeightHeadingText?: string
+  /** Text of the column visibility button; `View` by default. */
+  readonly viewButtonLabel?: string
+  /** Heading of the column visibility panel; `Toggle columns` by default. */
+  readonly toggleColumnsText?: string
+  /** Accessible name of the column menu without a column; `Column actions` by default. */
+  readonly columnActionsLabel?: string
+  /** Accessible name of a column's menu and its trigger; `{column} column menu` by default. */
+  readonly columnMenuLabel?: (args: { readonly column: string }) => string
+  /** Accessible name of the search field; `Search grid` by default. */
+  readonly searchLabel?: string
+  /** Placeholder of the search field; `Search grid…` by default. */
+  readonly searchPlaceholderText?: string
+  /** Search status before a query; `Type to search` by default. */
+  readonly searchHintText?: string
+  /** Search status without matches; `No matches` by default. */
+  readonly noMatchesText?: string
+  /** Search status with matches; `{match} of {count} matches` by default. */
+  readonly matchCountText?: (args: {
+    readonly match: number
+    readonly count: number
+  }) => string
+  /** Text of the previous match button; `Previous match` by default. */
+  readonly previousMatchLabel?: string
+  /** Text of the next match button; `Next match` by default. */
+  readonly nextMatchLabel?: string
+  /** Text of the close search button; `Close search` by default. */
+  readonly closeSearchLabel?: string
+  /** Accessible name of a cell editor; `Edit {column}` by default. */
+  readonly editCellLabel?: (args: { readonly column: string }) => string
+  /** Placeholder of the option filter in a multi-select editor; `Filter options…` by default. */
+  readonly filterOptionsPlaceholderText?: string
+  /** Shown when no option matches the option filter; `No matching options.` by default. */
+  readonly noMatchingOptionsText?: string
+  /** Text of the button that clears a multi-select cell; `Clear all` by default. */
+  readonly clearAllLabel?: string
+  /** Text of the button that closes a multi-select or file editor; `Done` by default. */
+  readonly doneLabel?: string
+  /** Text of the save button of an editor; `Save` by default. */
+  readonly saveLabel?: string
+  /** Text of the cancel button of an editor; `Cancel` by default. */
+  readonly cancelLabel?: string
+  /** Text of the button that removes an attached file; `Remove {name}` by default. */
+  readonly removeFileLabel?: (args: { readonly name: string }) => string
+  /**
+   * Error of a number cell outside its bounds, from the column's
+   * `numberMin` and `numberMax`; `Enter a number from {min} to {max}.` and
+   * its one-sided forms by default.
+   */
+  readonly numberErrorText?: (args: {
+    readonly min: number | undefined
+    readonly max: number | undefined
+  }) => string
+  /** Accessible name of a checkbox cell from its 1-based row; `{column}, row {row}` by default. */
+  readonly checkboxCellLabel?: (args: {
+    readonly column: string
+    readonly row: number
+  }) => string
+  /** Text of the add row button; `Add row` by default. */
+  readonly addRowLabel?: string
+  /** Accessible name of the row selection column; `Row selection` by default. */
+  readonly rowSelectionHeaderLabel?: string
+  /** Accessible name of the select all checkbox; `Select all rows` by default. */
+  readonly selectAllRowsLabel?: string
+  /** Accessible name of a row's checkbox from its 1-based row; `Select row {row}` by default. */
+  readonly selectRowLabel?: (args: { readonly row: number }) => string
+  /** Shown when no row matches; `No results.` by default. */
+  readonly noResultsText?: string
+  /** Accessible name of the cell context menu; `Cell actions` by default. */
+  readonly cellActionsLabel?: string
+  /** Status of the row selection; `{count} selected` by default. */
+  readonly selectedCountText?: (args: { readonly count: number }) => string
+  /** Text of the button that deletes the selected rows; `Delete selected rows` by default. */
+  readonly deleteSelectedRowsLabel?: string
+  /** Cell menu item that copies the selection; `Copy` by default. */
+  readonly copyLabel?: string
+  /** Cell menu item that cuts the selection; `Cut` by default. */
+  readonly cutLabel?: string
+  /** Cell menu item that pastes; `Paste` by default. */
+  readonly pasteLabel?: string
+  /** Cell menu item that clears the selected cells; `Clear cells` by default. */
+  readonly clearCellsLabel?: string
+  /** Cell menu item that deletes the row; `Delete row` by default. */
+  readonly deleteRowLabel?: string
+  /** Column menu item that sorts ascending; `Sort asc` by default. */
+  readonly sortAscendingLabel?: string
+  /** Column menu item that sorts descending; `Sort desc` by default. */
+  readonly sortDescendingLabel?: string
+  /** Column menu item that removes the column's sort; `Remove sort` by default. */
+  readonly removeSortLabel?: string
+  /** Column menu item that hides the column; `Hide column` by default. */
+  readonly hideColumnLabel?: string
+  /** Status when picked files exceed a limit; `Some files exceed the size or attachment limit.` by default. */
+  readonly filesRejectedText?: string
+  /** Texts of the calendar in a date cell's editor. */
+  readonly calendarLabels?: CalendarLabels
 }
+
+/** Every text of the Data Grid, to translate them in one place. */
+export type DataGridLabels = DataGridTextOptions
+
+const rowHeightNames = {
+  short: 'Short',
+  medium: 'Medium',
+  tall: 'Tall',
+  'extra-tall': 'Extra tall',
+} satisfies Readonly<Record<RowHeightId, string>>
+
+/** The English texts the Data Grid uses when you pass none. */
+export const defaultDataGridLabels = {
+  ...defaultDataGridBehaviorLabels,
+  label: 'Data grid',
+  viewportLabel: ({ label }) => `${label} viewport`,
+  toggleDirectionLabel: 'Toggle direction',
+  directionText: ({ direction }) => (direction === 'ltr' ? 'LTR' : 'RTL'),
+  filterButtonLabel: ({ activeCount }) =>
+    activeCount === 0 ? 'Filter' : `Filter (${activeCount})`,
+  filterHeadingText: 'Filter',
+  filterColumnLabel: ({ column }) => `Filter ${column}`,
+  sortButtonLabel: 'Sort',
+  sortHeadingText: 'Sort by',
+  rowHeightLabel: ({ rowHeight }) => rowHeightNames[rowHeight],
+  rowHeightHeadingText: 'Row height',
+  viewButtonLabel: 'View',
+  toggleColumnsText: 'Toggle columns',
+  columnActionsLabel: 'Column actions',
+  columnMenuLabel: ({ column }) => `${column} column menu`,
+  searchLabel: 'Search grid',
+  searchPlaceholderText: 'Search grid…',
+  searchHintText: 'Type to search',
+  noMatchesText: 'No matches',
+  matchCountText: ({ match, count }) => `${match} of ${count} matches`,
+  previousMatchLabel: 'Previous match',
+  nextMatchLabel: 'Next match',
+  closeSearchLabel: 'Close search',
+  editCellLabel: ({ column }) => `Edit ${column}`,
+  filterOptionsPlaceholderText: 'Filter options…',
+  noMatchingOptionsText: 'No matching options.',
+  clearAllLabel: 'Clear all',
+  doneLabel: 'Done',
+  saveLabel: 'Save',
+  cancelLabel: 'Cancel',
+  removeFileLabel: ({ name }) => `Remove ${name}`,
+  numberErrorText: defaultDataGridNumberErrorText,
+  checkboxCellLabel: ({ column, row }) => `${column}, row ${row}`,
+  addRowLabel: 'Add row',
+  rowSelectionHeaderLabel: 'Row selection',
+  selectAllRowsLabel: 'Select all rows',
+  selectRowLabel: ({ row }) => `Select row ${row}`,
+  noResultsText: 'No results.',
+  cellActionsLabel: 'Cell actions',
+  selectedCountText: ({ count }) => `${count} selected`,
+  deleteSelectedRowsLabel: 'Delete selected rows',
+} satisfies Required<Omit<DataGridLabels, 'calendarLabels'>>
 
 const serializeRow = <Row, Msg, R>(
   row: Row,
@@ -200,7 +384,7 @@ export const DataGrid = <Row, Msg, R = never>(
     columns,
     rowKey,
     createRow,
-    label = 'Data grid',
+    label = defaultDataGridLabels.label,
     id = 'data-grid',
     direction,
     height = 420,
@@ -210,6 +394,57 @@ export const DataGrid = <Row, Msg, R = never>(
     today,
     locale,
     className,
+    toggleDirectionLabel = defaultDataGridLabels.toggleDirectionLabel,
+    filterHeadingText = defaultDataGridLabels.filterHeadingText,
+    sortButtonLabel = defaultDataGridLabels.sortButtonLabel,
+    sortHeadingText = defaultDataGridLabels.sortHeadingText,
+    rowHeightHeadingText = defaultDataGridLabels.rowHeightHeadingText,
+    viewButtonLabel = defaultDataGridLabels.viewButtonLabel,
+    toggleColumnsText = defaultDataGridLabels.toggleColumnsText,
+    columnActionsLabel = defaultDataGridLabels.columnActionsLabel,
+    searchLabel = defaultDataGridLabels.searchLabel,
+    searchPlaceholderText = defaultDataGridLabels.searchPlaceholderText,
+    searchHintText = defaultDataGridLabels.searchHintText,
+    noMatchesText = defaultDataGridLabels.noMatchesText,
+    previousMatchLabel = defaultDataGridLabels.previousMatchLabel,
+    nextMatchLabel = defaultDataGridLabels.nextMatchLabel,
+    closeSearchLabel = defaultDataGridLabels.closeSearchLabel,
+    filterOptionsPlaceholderText = defaultDataGridLabels.filterOptionsPlaceholderText,
+    noMatchingOptionsText = defaultDataGridLabels.noMatchingOptionsText,
+    clearAllLabel = defaultDataGridLabels.clearAllLabel,
+    doneLabel = defaultDataGridLabels.doneLabel,
+    saveLabel = defaultDataGridLabels.saveLabel,
+    cancelLabel = defaultDataGridLabels.cancelLabel,
+    addRowLabel = defaultDataGridLabels.addRowLabel,
+    rowSelectionHeaderLabel = defaultDataGridLabels.rowSelectionHeaderLabel,
+    selectAllRowsLabel = defaultDataGridLabels.selectAllRowsLabel,
+    noResultsText = defaultDataGridLabels.noResultsText,
+    cellActionsLabel = defaultDataGridLabels.cellActionsLabel,
+    deleteSelectedRowsLabel = defaultDataGridLabels.deleteSelectedRowsLabel,
+    viewportLabel = defaultDataGridLabels.viewportLabel,
+    directionText = defaultDataGridLabels.directionText,
+    filterButtonLabel = defaultDataGridLabels.filterButtonLabel,
+    filterColumnLabel = defaultDataGridLabels.filterColumnLabel,
+    rowHeightLabel = defaultDataGridLabels.rowHeightLabel,
+    columnMenuLabel = defaultDataGridLabels.columnMenuLabel,
+    matchCountText = defaultDataGridLabels.matchCountText,
+    editCellLabel = defaultDataGridLabels.editCellLabel,
+    removeFileLabel = defaultDataGridLabels.removeFileLabel,
+    numberErrorText = defaultDataGridLabels.numberErrorText,
+    checkboxCellLabel = defaultDataGridLabels.checkboxCellLabel,
+    selectRowLabel = defaultDataGridLabels.selectRowLabel,
+    selectedCountText = defaultDataGridLabels.selectedCountText,
+    copyLabel,
+    cutLabel,
+    pasteLabel,
+    clearCellsLabel,
+    deleteRowLabel,
+    sortAscendingLabel,
+    sortDescendingLabel,
+    removeSortLabel,
+    hideColumnLabel,
+    filesRejectedText,
+    calendarLabels,
     ...options
   }: DataGridProps<Row, NoInfer<Msg>, R>,
   styles: DataGridClasses = dataGridClasses,
@@ -284,6 +519,16 @@ export const DataGrid = <Row, Msg, R = never>(
       disableEditing,
       today,
       locale,
+      copyLabel,
+      cutLabel,
+      pasteLabel,
+      clearCellsLabel,
+      deleteRowLabel,
+      sortAscendingLabel,
+      sortDescendingLabel,
+      removeSortLabel,
+      hideColumnLabel,
+      filesRejectedText,
     },
     view: parts => {
       const { state, virtual, context } = parts
@@ -333,12 +578,6 @@ export const DataGrid = <Row, Msg, R = never>(
           ? { key, values: {}, files: {} }
           : serializeRow(original, key, columns)
       }
-      const labels = {
-        short: 'Short',
-        medium: 'Medium',
-        tall: 'Tall',
-        'extra-tall': 'Extra tall',
-      } as const
       const activeFilters = Object.values(state.filters).filter(Boolean).length
       const selectedRows = new Set(state.selectedRows)
       const selectedVisible = parts.rows.filter(row =>
@@ -358,8 +597,8 @@ export const DataGrid = <Row, Msg, R = never>(
         {
           label:
             parts.currentColumn === undefined
-              ? 'Column actions'
-              : `${parts.currentColumn.header} column menu`,
+              ? columnActionsLabel
+              : columnMenuLabel({ column: parts.currentColumn.header }),
           className: styles.columnMenu,
           decorateItem: ({ value }) => {
             const icon = IconSvg(h, {
@@ -383,7 +622,11 @@ export const DataGrid = <Row, Msg, R = never>(
                   inset: true,
                   closeOnClick: false,
                 }
-              : { icon, separatorBefore: value === 'hide', closeOnClick: false }
+              : {
+                  icon,
+                  separatorBefore: value === 'hide',
+                  closeOnClick: false,
+                }
           },
         },
         {
@@ -401,15 +644,19 @@ export const DataGrid = <Row, Msg, R = never>(
             .button(
               h.button
                 .class(styles.button)
-                .attr('aria-label', 'Toggle direction'),
+                .attr('aria-label', toggleDirectionLabel),
               Message.DirectionToggled(),
             )
-            .children(effectiveDirection === 'ltr' ? 'LTR' : 'RTL'),
+            .children(
+              directionText({
+                direction: effectiveDirection === 'ltr' ? 'ltr' : 'rtl',
+              }),
+            ),
           popover(
             'filters',
-            activeFilters === 0 ? 'Filter' : `Filter (${activeFilters})`,
+            filterButtonLabel({ activeCount: activeFilters }),
             [
-              h.span.class(styles.panelLabel).children('Filter'),
+              h.span.class(styles.panelLabel).children(filterHeadingText),
               ...columns.map(column =>
                 h.label
                   .key(column.id)
@@ -423,7 +670,9 @@ export const DataGrid = <Row, Msg, R = never>(
                         .class(styles.input)
                         .attrs({
                           type: 'search',
-                          placeholder: `Filter ${column.header}`,
+                          placeholder: filterColumnLabel({
+                            column: column.header,
+                          }),
                         })
                         .value(state.filters[column.id] ?? ''),
                       column.id,
@@ -432,8 +681,8 @@ export const DataGrid = <Row, Msg, R = never>(
               ),
             ],
           ),
-          popover('sort', 'Sort', [
-            h.span.class(styles.panelLabel).children('Sort by'),
+          popover('sort', sortButtonLabel, [
+            h.span.class(styles.panelLabel).children(sortHeadingText),
             ...columns.map(column => {
               const entry = state.sorting.find(sort => sort.id === column.id)
               return parts
@@ -458,8 +707,8 @@ export const DataGrid = <Row, Msg, R = never>(
                 )
             }),
           ]),
-          popover('height', labels[state.rowHeight], [
-            h.span.class(styles.panelLabel).children('Row height'),
+          popover('height', rowHeightLabel({ rowHeight: state.rowHeight }), [
+            h.span.class(styles.panelLabel).children(rowHeightHeadingText),
             ...rowHeightIds.map(value =>
               parts
                 .button(
@@ -474,12 +723,12 @@ export const DataGrid = <Row, Msg, R = never>(
                 )
                 .children(
                   state.rowHeight === value ? '✓ ' : undefined,
-                  labels[value],
+                  rowHeightLabel({ rowHeight: value }),
                 ),
             ),
           ]),
-          popover('columns', 'View', [
-            h.span.class(styles.panelLabel).children('Toggle columns'),
+          popover('columns', viewButtonLabel, [
+            h.span.class(styles.panelLabel).children(toggleColumnsText),
             ...columns.map(column => {
               const visible = !state.hidden.includes(column.id)
               return parts
@@ -510,8 +759,8 @@ export const DataGrid = <Row, Msg, R = never>(
                   .attrs({
                     type: 'search',
                     'data-grid-search': '',
-                    'aria-label': 'Search grid',
-                    placeholder: 'Search grid…',
+                    'aria-label': searchLabel,
+                    placeholder: searchPlaceholderText,
                   })
                   .value(state.query),
               ),
@@ -521,28 +770,31 @@ export const DataGrid = <Row, Msg, R = never>(
                 .children(
                   parts.found.length === 0
                     ? state.query === ''
-                      ? 'Type to search'
-                      : 'No matches'
-                    : `${(state.match % parts.found.length) + 1} of ${parts.found.length} matches`,
+                      ? searchHintText
+                      : noMatchesText
+                    : matchCountText({
+                        match: (state.match % parts.found.length) + 1,
+                        count: parts.found.length,
+                      }),
                 ),
               button(
-                'Previous match',
+                previousMatchLabel,
                 Message.MatchMoved({ delta: -1 }),
                 parts.found.length === 0,
               ),
               button(
-                'Next match',
+                nextMatchLabel,
                 Message.MatchMoved({ delta: 1 }),
                 parts.found.length === 0,
               ),
-              button('Close search', Message.SearchToggled()),
+              button(closeSearchLabel, Message.SearchToggled()),
             )
       const editorFor = (row: DataGridRow, column: GridColumn) => {
         const value = state.editing?.value ?? ''
         const error = state.editing?.error
         const errorId = `${id}-editor-error`
         const file = column.variant === 'file'
-        const label = `Edit ${column.header}`
+        const label = editCellLabel({ column: column.header })
         if (column.variant === 'date')
           return parts
             .fitEditor(
@@ -558,7 +810,7 @@ export const DataGrid = <Row, Msg, R = never>(
               calendarView(
                 h,
                 parts.dateCalendar,
-                { direction },
+                { ...calendarLabels, direction },
                 calendarStyles,
                 { locale },
               ),
@@ -598,7 +850,7 @@ export const DataGrid = <Row, Msg, R = never>(
                       .attrs({
                         ...attrs,
                         type: 'search',
-                        placeholder: 'Filter options…',
+                        placeholder: filterOptionsPlaceholderText,
                       })
                       .value(query),
                   )
@@ -642,7 +894,7 @@ export const DataGrid = <Row, Msg, R = never>(
                   choices.length === 0
                     ? h.span
                         .class(styles.panelLabel)
-                        .children('No matching options.')
+                        .children(noMatchingOptionsText)
                     : undefined,
                 ),
               multiple
@@ -651,11 +903,11 @@ export const DataGrid = <Row, Msg, R = never>(
                     .children(
                       selected.length > 0
                         ? button(
-                            'Clear all',
+                            clearAllLabel,
                             Message.OptionToggled({ value: null }),
                           )
                         : undefined,
-                      button('Done', Message.Saved({ move: 'none' })),
+                      button(doneLabel, Message.Saved({ move: 'none' })),
                     )
                 : undefined,
             )
@@ -683,7 +935,7 @@ export const DataGrid = <Row, Msg, R = never>(
                       .children(
                         h.span.class(styles.text).children(attachment.name),
                         button(
-                          `Remove ${attachment.name}`,
+                          removeFileLabel({ name: attachment.name }),
                           Message.FileRemoved({ id: attachment.id }),
                         ),
                       ),
@@ -738,7 +990,12 @@ export const DataGrid = <Row, Msg, R = never>(
                   .class('text-sm')
                   .attrs({ id: errorId, role: 'alert' })
                   .style({ color: 'var(--destructive)' })
-                  .children(error),
+                  .children(
+                    numberErrorText({
+                      min: column.numberMin,
+                      max: column.numberMax,
+                    }),
+                  ),
             h.div
               .class(styles.toolbarGroup)
               .children(
@@ -746,12 +1003,12 @@ export const DataGrid = <Row, Msg, R = never>(
                   ? h.button
                       .class(styles.button)
                       .attrs({ type: 'button', 'data-grid-number-save': '' })
-                      .children('Save')
+                      .children(saveLabel)
                   : button(
-                      file ? 'Done' : 'Save',
+                      file ? doneLabel : saveLabel,
                       Message.Saved({ move: 'none' }),
                     ),
-                file ? undefined : button('Cancel', Message.Canceled()),
+                file ? undefined : button(cancelLabel, Message.Canceled()),
               ),
           )
       }
@@ -766,7 +1023,10 @@ export const DataGrid = <Row, Msg, R = never>(
           return parts.button(
             check(
               value === 'true',
-              `${column.header}, row ${parts.rows.indexOf(row) + 1}`,
+              checkboxCellLabel({
+                column: column.header,
+                row: parts.rows.indexOf(row) + 1,
+              }),
             )
               .disabled(column.readOnly === true || disableEditing === true)
               .attr('tabindex', '-1'),
@@ -833,7 +1093,7 @@ export const DataGrid = <Row, Msg, R = never>(
                 size: 'sm',
                 className: 'me-2 size-3.5',
               }),
-              'Add row',
+              addRowLabel,
             )
       const frame = h.div.class(styles.frame).children(
         virtual
@@ -842,7 +1102,7 @@ export const DataGrid = <Row, Msg, R = never>(
               .class(styles.viewport)
               .attrs({
                 'data-slot': 'data-grid-viewport',
-                'aria-label': `${label} viewport`,
+                'aria-label': viewportLabel({ label }),
               })
               .style({ height: `${displayHeight}px` }),
           )
@@ -876,7 +1136,10 @@ export const DataGrid = <Row, Msg, R = never>(
                   h.tr.attrs({ 'aria-rowindex': '1' }).children(
                     h.th
                       .class(cn(styles.head, styles.selectHead))
-                      .attrs({ scope: 'col', 'aria-label': 'Row selection' })
+                      .attrs({
+                        scope: 'col',
+                        'aria-label': rowSelectionHeaderLabel,
+                      })
                       .children(
                         centerSelection(
                           parts.button(
@@ -886,7 +1149,7 @@ export const DataGrid = <Row, Msg, R = never>(
                                 : selectedVisible > 0
                                   ? 'mixed'
                                   : false,
-                              'Select all rows',
+                              selectAllRowsLabel,
                             ),
                             Message.RowsToggled(),
                           ),
@@ -925,7 +1188,9 @@ export const DataGrid = <Row, Msg, R = never>(
                                 })
                                 .attrs({
                                   id: parts.columnTriggerId(column.id),
-                                  'aria-label': `${column.header} column menu`,
+                                  'aria-label': columnMenuLabel({
+                                    column: column.header,
+                                  }),
                                   title: column.header,
                                 }),
                             })
@@ -955,7 +1220,7 @@ export const DataGrid = <Row, Msg, R = never>(
                         h.td
                           .class(styles.empty)
                           .attr('colspan', String(parts.columns.length + 1))
-                          .children('No results.'),
+                          .children(noResultsText),
                       )
                     : virtual.items.map(index => {
                         const row = parts.rows[index]
@@ -980,7 +1245,7 @@ export const DataGrid = <Row, Msg, R = never>(
                                   parts.toggleRow(
                                     check(
                                       rowSelected,
-                                      `Select row ${index + 1}`,
+                                      selectRowLabel({ row: index + 1 }),
                                       index + 1,
                                     ),
                                     row.key,
@@ -1081,7 +1346,7 @@ export const DataGrid = <Row, Msg, R = never>(
             context,
             parts.menuItems,
             {
-              label: 'Cell actions',
+              label: cellActionsLabel,
               decorateItem: item =>
                 item.value === 'delete'
                   ? { tone: 'destructive', separatorBefore: true }
@@ -1098,10 +1363,12 @@ export const DataGrid = <Row, Msg, R = never>(
                   h.span
                     .class(styles.status)
                     .attr('role', 'status')
-                    .children(`${state.selectedRows.length} selected`),
+                    .children(
+                      selectedCountText({ count: state.selectedRows.length }),
+                    ),
                   disableEditing
                     ? undefined
-                    : button('Delete selected rows', Message.Deleted()),
+                    : button(deleteSelectedRowsLabel, Message.Deleted()),
                 ),
         )
     },

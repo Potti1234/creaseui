@@ -91,6 +91,15 @@ Wrap notification senders in Toast and use `$.send(ToastBehavior, message)` from
 
 The ten map registry items use the existing MapLibre styles, localization, layers, and overlays. The map mounts its worker and stylesheet on demand. It emits viewport, feature, and marker events through `toMessage` and releases the MapLibre instance when removed. The worker URL import uses Vite's `?worker&url` convention.
 
+## Localizing texts
+
+The components write their visible and screen reader texts in English unless you pass your own. Each text is a flat option ending in `Label` or `Text`. A text that contains a value is a function of a named argument, such as `selectRowLabel: ({ row }) => …` or `selectedCountText: ({ count }) => …`, so your application chooses the plural form. A component exports a `<Component>Labels` type with all of its texts and the English defaults as `default<Component>Labels`; translate them once and spread the object into every instance.
+
+- Data Grid (`DataGridLabels`, `defaultDataGridLabels`) covers the toolbar and its panels, search and its match count, the cell editors with `numberErrorText({ min, max })`, row selection, the cell and column menus, the status after rejected files, and the date editor's calendar through `calendarLabels`. The behavior takes the menu texts and `filesRejectedText` in `props`.
+- Data Table (`DataTableLabels`, `defaultDataTableLabels`) covers search, the faceted filters, the sort panel, column visibility, row selection and row actions, the footer with `selectedRowsText({ selected, total })` and `pageText({ page, pageCount })`, the delete confirmation with `deleteTitleText({ count })`, and the date filter's calendar through `calendarLabels`. `rowSelectionLabel(row)` still names a row from its data.
+- Command (`CommandLabels`, `defaultCommandLabels`) takes `moreResultsText({ visible, total })` and the announced `resultCountText({ count })` next to `label`, `emptyContent` and `loadingContent`.
+- EChart (`ChartLabels`, `defaultChartLabels`) takes `loadingText`, `emptyText` and `errorText`; `statusText` still replaces all three. Donut Chart takes `valueLabel({ percent, max })` for its name without `label`.
+
 ## Overriding classes
 
 The Tailwind views combine their built-in classes with your `className`, and

@@ -15,14 +15,31 @@ export type CommandProps<Msg, R = never> = Omit<
   Options<Msg>,
   'view' | 'fallback'
 > & {
+  /** Accessible name of the input and the list; `Search commands` by default. */
   readonly label?: string
   readonly placeholder?: string
+  /** Shown when nothing matches; `No results found.` by default. */
   readonly emptyContent?: View.Input<Msg, R>
+  /** Shown while `status` is `loading`; `Loading…` by default. */
   readonly loadingContent?: View.Input<Msg, R>
+  /** Shown when `maxVisibleItems` hides matches; `moreResultsText` by default. */
   readonly moreResultsContent?: (
     visible: number,
     total: number,
   ) => View.Input<Msg, R>
+  /**
+   * Text when `maxVisibleItems` hides matches; `Showing {visible} of
+   * {total} results` by default.
+   */
+  readonly moreResultsText?: (args: {
+    readonly visible: number
+    readonly total: number
+  }) => string
+  /**
+   * Announcement of the match count while there is a query; `{count}
+   * result` or `{count} results` by default.
+   */
+  readonly resultCountText?: (args: { readonly count: number }) => string
   readonly groupHeading?: (group: string) => View.Input<Msg, R>
   readonly decorateItem?: (item: CommandItem) => {
     readonly leadingContent?: View.Input<Msg, R>
@@ -33,6 +50,27 @@ export type CommandProps<Msg, R = never> = Omit<
   }
   readonly className?: string
 }
+
+/** Every text of the Command, to translate them in one place. */
+export type CommandLabels = Pick<
+  CommandProps<never>,
+  | 'label'
+  | 'emptyContent'
+  | 'loadingContent'
+  | 'moreResultsText'
+  | 'resultCountText'
+>
+
+/** The English texts the Command uses when you pass none. */
+export const defaultCommandLabels = {
+  label: 'Search commands',
+  emptyContent: 'No results found.',
+  loadingContent: 'Loading…',
+  moreResultsText: ({ visible, total }) =>
+    `Showing ${visible} of ${total} results`,
+  resultCountText: ({ count }) =>
+    `${count} ${count === 1 ? 'result' : 'results'}`,
+} satisfies Required<CommandLabels>
 
 const tailwind = {
   root: 'flex h-full w-full min-w-0 flex-col overflow-hidden rounded-md bg-popover leading-6 text-popover-foreground',
@@ -56,11 +94,13 @@ const tailwind = {
 export const Command = <Msg, R = never>(
   h: Html.H<Msg>,
   {
-    label = 'Search commands',
+    label = defaultCommandLabels.label,
     placeholder,
-    emptyContent = 'No results found.',
-    loadingContent = 'Loading…',
+    emptyContent = defaultCommandLabels.emptyContent,
+    loadingContent = defaultCommandLabels.loadingContent,
     moreResultsContent,
+    moreResultsText = defaultCommandLabels.moreResultsText,
+    resultCountText = defaultCommandLabels.resultCountText,
     groupHeading,
     decorateItem,
     className,
@@ -194,7 +234,7 @@ export const Command = <Msg, R = never>(
                 .attr('data-slot', 'command-more')
                 .children(
                   moreResultsContent?.(visible, total) ??
-                    `Showing ${visible} of ${total} results`,
+                    moreResultsText({ visible, total }),
                 )
             : undefined,
           h.span
@@ -202,7 +242,7 @@ export const Command = <Msg, R = never>(
             .attrs({ 'aria-live': 'polite', 'aria-atomic': 'true' })
             .children(
               query.trim() && visible > 0
-                ? `${total} ${total === 1 ? 'result' : 'results'}`
+                ? resultCountText({ count: total })
                 : '',
             ),
         ),

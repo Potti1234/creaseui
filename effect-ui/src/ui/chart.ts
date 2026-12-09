@@ -70,17 +70,30 @@ export type ChartProps<Msg, R = never> = {
   readonly toMessage: (message: ChartMessage) => Msg
   readonly variant?: string
   readonly state?: 'ready' | 'loading' | 'empty' | 'error'
+  /** Replaces the text of every state but `ready`. */
   readonly statusText?: string
+  /** Text while `state` is `loading`; `Loading chart…` by default. */
+  readonly loadingText?: string
+  /** Text while `state` is `empty`; `No chart data available.` by default. */
+  readonly emptyText?: string
+  /** Text while `state` is `error`; `Chart could not be loaded.` by default. */
+  readonly errorText?: string
   readonly className?: string
   readonly dataSize?: string
 }
 
-const statuses = {
-  ready: '',
-  loading: 'Loading chart…',
-  empty: 'No chart data available.',
-  error: 'Chart could not be loaded.',
-} as const
+/** Every text of the EChart, to translate them in one place. */
+export type ChartLabels = Pick<
+  ChartProps<never>,
+  'loadingText' | 'emptyText' | 'errorText'
+>
+
+/** The English texts the EChart uses when you pass none. */
+export const defaultChartLabels = {
+  loadingText: 'Loading chart…',
+  emptyText: 'No chart data available.',
+  errorText: 'Chart could not be loaded.',
+} satisfies Required<ChartLabels>
 
 export const EChart = <Msg, R = never>(
   h: Html.H<Msg>,
@@ -91,7 +104,15 @@ export const EChart = <Msg, R = never>(
     toMessage,
     variant = '',
     state = 'ready',
-    statusText = statuses[state],
+    loadingText = defaultChartLabels.loadingText,
+    emptyText = defaultChartLabels.emptyText,
+    errorText = defaultChartLabels.errorText,
+    statusText = {
+      ready: '',
+      loading: loadingText,
+      empty: emptyText,
+      error: errorText,
+    }[state],
     className,
     dataSize,
   }: ChartProps<NoInfer<Msg>, R>,
@@ -483,10 +504,34 @@ export type DonutChartProps = Styled & {
   readonly max: number
   readonly label?: string
   readonly sublabel?: string
+  /**
+   * Accessible name without `label`, from the rounded share in percent and
+   * the maximum; `{percent}% of {max}` by default.
+   */
+  readonly valueLabel?: (args: {
+    readonly percent: number
+    readonly max: number
+  }) => string
 }
+
+/** Every text of the Donut Chart, to translate them in one place. */
+export type DonutChartLabels = Pick<DonutChartProps, 'valueLabel'>
+
+/** The English texts the Donut Chart uses when you pass none. */
+export const defaultDonutChartLabels = {
+  valueLabel: ({ percent, max }) => `${percent}% of ${max}`,
+} satisfies Required<DonutChartLabels>
+
 export const DonutChart = <Msg>(
   h: Html.H<Msg>,
-  { value, max, label, sublabel, className }: DonutChartProps,
+  {
+    value,
+    max,
+    label,
+    sublabel,
+    className,
+    valueLabel = defaultDonutChartLabels.valueLabel,
+  }: DonutChartProps,
   styles: ChartClasses = chartClasses,
 ) => {
   const maximum = Math.max(0, finite(max))
@@ -509,7 +554,7 @@ export const DonutChart = <Msg>(
   return svg(
     h,
     '0 0 120 120',
-    label ?? `${Math.round(ratio * 100)}% of ${maximum}`,
+    label ?? valueLabel({ percent: Math.round(ratio * 100), max: maximum }),
     cn(styles.donut, className),
   ).children(
     h.circle.attrs({ ...circle, stroke: 'var(--chart-1)' }),

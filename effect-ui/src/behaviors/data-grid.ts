@@ -124,8 +124,49 @@ const Props = Schema.Struct({
   disableEditing: Schema.optional(Schema.Boolean),
   today: Schema.optional(CalendarDate),
   locale: Schema.optional(Schema.String),
+  copyLabel: Schema.optional(Schema.String),
+  cutLabel: Schema.optional(Schema.String),
+  pasteLabel: Schema.optional(Schema.String),
+  clearCellsLabel: Schema.optional(Schema.String),
+  deleteRowLabel: Schema.optional(Schema.String),
+  sortAscendingLabel: Schema.optional(Schema.String),
+  sortDescendingLabel: Schema.optional(Schema.String),
+  removeSortLabel: Schema.optional(Schema.String),
+  hideColumnLabel: Schema.optional(Schema.String),
+  filesRejectedText: Schema.optional(Schema.String),
 })
 type Props = typeof Props.Type
+
+/**
+ * The English texts the behavior puts in its cell and column menus and in
+ * `state.status`; pass your own in `props`.
+ */
+export const defaultDataGridBehaviorLabels = {
+  copyLabel: 'Copy',
+  cutLabel: 'Cut',
+  pasteLabel: 'Paste',
+  clearCellsLabel: 'Clear cells',
+  deleteRowLabel: 'Delete row',
+  sortAscendingLabel: 'Sort asc',
+  sortDescendingLabel: 'Sort desc',
+  removeSortLabel: 'Remove sort',
+  hideColumnLabel: 'Hide column',
+  filesRejectedText: 'Some files exceed the size or attachment limit.',
+} satisfies Required<
+  Pick<
+    Props,
+    | 'copyLabel'
+    | 'cutLabel'
+    | 'pasteLabel'
+    | 'clearCellsLabel'
+    | 'deleteRowLabel'
+    | 'sortAscendingLabel'
+    | 'sortDescendingLabel'
+    | 'removeSortLabel'
+    | 'hideColumnLabel'
+    | 'filesRejectedText'
+  >
+>
 
 const Motion = Schema.Literals(['none', 'left', 'right', 'down', 'up'])
 type Motion = typeof Motion.Type
@@ -465,14 +506,29 @@ const acceptedValue = (
   return value
 }
 
-const numberError = (column: GridColumn) => {
-  const { numberMin: min, numberMax: max } = column
+/**
+ * The English error for a number cell outside its bounds, which the behavior
+ * keeps in `state.editing.error`. A view that shows its own text can treat
+ * that field as a flag and read the bounds from the column.
+ */
+export const defaultDataGridNumberErrorText = ({
+  min,
+  max,
+}: {
+  readonly min: number | undefined
+  readonly max: number | undefined
+}) => {
   if (min !== undefined && max !== undefined)
     return `Enter a number from ${min} to ${max}.`
   if (min !== undefined) return `Enter a number of at least ${min}.`
   if (max !== undefined) return `Enter a number of at most ${max}.`
   return 'Enter a number.'
 }
+const numberError = (column: GridColumn) =>
+  defaultDataGridNumberErrorText({
+    min: column.numberMin,
+    max: column.numberMax,
+  })
 
 const withSorting = (state: State, sorting: State['sorting']): State => ({
   ...state,
@@ -1043,7 +1099,9 @@ const step = (
     case 'FilesRejected':
       return {
         ...state,
-        status: 'Some files exceed the size or attachment limit.',
+        status:
+          props.filesRejectedText ??
+          defaultDataGridBehaviorLabels.filesRejectedText,
       }
     case 'ClipboardSettled':
       return state
@@ -1099,13 +1157,31 @@ const ReadClipboard = Command.make(
     ),
 )
 
-const contextActions = [
-  { value: 'copy', label: 'Copy' },
-  { value: 'cut', label: 'Cut' },
-  { value: 'paste', label: 'Paste' },
-  { value: 'clear', label: 'Clear cells' },
-  { value: 'delete', label: 'Delete row' },
-] as const
+const contextActions = (props: Props) =>
+  [
+    {
+      value: 'copy',
+      label: props.copyLabel ?? defaultDataGridBehaviorLabels.copyLabel,
+    },
+    {
+      value: 'cut',
+      label: props.cutLabel ?? defaultDataGridBehaviorLabels.cutLabel,
+    },
+    {
+      value: 'paste',
+      label: props.pasteLabel ?? defaultDataGridBehaviorLabels.pasteLabel,
+    },
+    {
+      value: 'clear',
+      label:
+        props.clearCellsLabel ?? defaultDataGridBehaviorLabels.clearCellsLabel,
+    },
+    {
+      value: 'delete',
+      label:
+        props.deleteRowLabel ?? defaultDataGridBehaviorLabels.deleteRowLabel,
+    },
+  ] as const
 const pointerCell = (root: HTMLElement, target: EventTarget | null) => {
   const element =
     target instanceof Element
@@ -1752,7 +1828,7 @@ export const DataGridBehavior = Html.component({
               align: 'nearest' as const,
               id: scrollId,
             }
-    const menuItems = contextActions.map(item => ({
+    const menuItems = contextActions(p.props).map(item => ({
       ...item,
       disabled: p.props.disableEditing === true && item.value !== 'copy',
     }))
@@ -1775,12 +1851,35 @@ export const DataGridBehavior = Html.component({
       entry => entry.id === currentColumn?.id,
     )
     const columnMenuItems = [
-      { value: 'asc', label: 'Sort asc' },
-      { value: 'desc', label: 'Sort desc' },
+      {
+        value: 'asc',
+        label:
+          p.props.sortAscendingLabel ??
+          defaultDataGridBehaviorLabels.sortAscendingLabel,
+      },
+      {
+        value: 'desc',
+        label:
+          p.props.sortDescendingLabel ??
+          defaultDataGridBehaviorLabels.sortDescendingLabel,
+      },
       ...(columnSort === undefined
         ? []
-        : [{ value: 'reset', label: 'Remove sort' }]),
-      { value: 'hide', label: 'Hide column', disabled: columns.length <= 1 },
+        : [
+            {
+              value: 'reset',
+              label:
+                p.props.removeSortLabel ??
+                defaultDataGridBehaviorLabels.removeSortLabel,
+            },
+          ]),
+      {
+        value: 'hide',
+        label:
+          p.props.hideColumnLabel ??
+          defaultDataGridBehaviorLabels.hideColumnLabel,
+        disabled: columns.length <= 1,
+      },
     ]
     return p.child(VirtualList, {
       props: {

@@ -18,7 +18,7 @@ import { PopoverBehavior } from '../behaviors/popover'
 import { ChevronDown, ChevronUp, ChevronsUpDown } from '../behaviors/icon-nodes'
 import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { TableBehavior } from '../behaviors/table'
-import { calendarClasses, calendarView } from './calendar'
+import { calendarClasses, calendarView, type CalendarLabels } from './calendar'
 import { cn } from '../lib/cn'
 import { definedProps } from '../lib/defined'
 export * from '../behaviors/data-table'
@@ -53,15 +53,12 @@ export type DataTableProps<Row, Msg, R = never> = Omit<
     readonly mode?: DataTableMode
     readonly rowCount?: number
     readonly id?: string
-    readonly ariaLabel?: string
-    readonly emptyText?: string
     readonly variant?: 'faceted'
     readonly enableRowSelection?: boolean
     readonly enableColumnVisibility?: boolean
+    /** Accessible name of a row's checkbox; `selectRowLabel` by default. */
     readonly rowSelectionLabel?: (row: Row) => string
-    readonly filterPlaceholder?: string
     readonly searchPlaceholder?: string
-    readonly searchAriaLabel?: string
     readonly pageSizeOptions?: readonly number[]
     readonly toolbarContent?: View.Input<Msg, R>
     readonly actionBar?: (selection: readonly string[]) => View.Input<Msg, R>
@@ -72,10 +69,193 @@ export type DataTableProps<Row, Msg, R = never> = Omit<
       options: readonly Choice[]
       get: (row: Row) => string
     }>
-    readonly deleteItemLabel?: string
     readonly direction?: 'ltr' | 'rtl'
     readonly className?: string
-  }
+  } & DataTableTextOptions
+
+type DataTableTextOptions = {
+  /** Accessible name of the table; `Data table` by default. */
+  readonly ariaLabel?: string
+  /** Shown when no row matches; `No results.` by default. */
+  readonly emptyText?: string
+  /** Placeholder of the search field; `Filter rows…` by default. */
+  readonly filterPlaceholder?: string
+  /** Accessible name of the search field; `Filter rows` by default. */
+  readonly searchAriaLabel?: string
+  /** Noun for one row in the delete confirmation; `row` by default. */
+  readonly deleteItemLabel?: string
+  /** Accessible name of a column's filter; `Filter {column}` by default. */
+  readonly filterColumnLabel?: (args: { readonly column: string }) => string
+  /** Summary of a date filter with only a start; `After {date}` by default. */
+  readonly dateAfterText?: (args: { readonly date: string }) => string
+  /** Summary of a date filter with only an end; `Before {date}` by default. */
+  readonly dateBeforeText?: (args: { readonly date: string }) => string
+  /** Label of the lower bound of a range filter; `Minimum` by default. */
+  readonly minimumLabel?: string
+  /** Label of the upper bound of a range filter; `Maximum` by default. */
+  readonly maximumLabel?: string
+  /**
+   * Accessible name of a range slider thumb; `{minimumLabel} {column}` or
+   * `{maximumLabel} {column}` by default.
+   */
+  readonly rangeThumbLabel?: (args: {
+    readonly endpoint: 'min' | 'max'
+    readonly column: string
+  }) => string
+  /** Label of the start of a date filter; `From` by default. */
+  readonly fromLabel?: string
+  /** Label of the end of a date filter; `To` by default. */
+  readonly toLabel?: string
+  /** Text of the button that clears one filter; `Clear` by default. */
+  readonly clearLabel?: string
+  /** Text of the button that clears all filters; `Clear filters` by default. */
+  readonly clearFiltersLabel?: string
+  /** Text of the sort button; `Sort` by default. */
+  readonly sortLabel?: string
+  /** Accessible name and heading of the sort panel; `Sort columns` by default. */
+  readonly sortColumnsLabel?: string
+  /** Accessible name of a sort level's column, from its 1-based position; `Sort column {position}` by default. */
+  readonly sortColumnLabel?: (args: { readonly position: number }) => string
+  /** Accessible name of a sort level's direction; `Sort direction {position}` by default. */
+  readonly sortDirectionLabel?: (args: { readonly position: number }) => string
+  /** Option for ascending order; `Ascending` by default. */
+  readonly ascendingLabel?: string
+  /** Option for descending order; `Descending` by default. */
+  readonly descendingLabel?: string
+  /** Text of the button that moves a sort level up; `Move up` by default. */
+  readonly moveUpLabel?: string
+  /** Text of the button that moves a sort level down; `Move down` by default. */
+  readonly moveDownLabel?: string
+  /** Text of the button that removes a sort level; `Remove sort` by default. */
+  readonly removeSortLabel?: string
+  /** Accessible name and first option of the add sort field; `Add sort column` by default. */
+  readonly addSortColumnLabel?: string
+  /** Text of the button that removes all sort levels; `Reset sort` by default. */
+  readonly resetSortLabel?: string
+  /** Accessible name of the column visibility button and panel; `Show and hide columns` by default. */
+  readonly columnVisibilityLabel?: string
+  /** Text of the column visibility button in the faceted variant; `View` by default. */
+  readonly viewLabel?: string
+  /** Text of the column visibility button and heading of its panel; `Columns` by default. */
+  readonly columnsLabel?: string
+  /** Accessible name of the row selection column; `Select rows` by default. */
+  readonly selectRowsLabel?: string
+  /** Accessible name of the select all checkbox; `Select all rows` by default. */
+  readonly selectAllRowsLabel?: string
+  /** Accessible name of a row's checkbox from its 1-based row; `Select row {row}` by default. */
+  readonly selectRowLabel?: (args: { readonly row: number }) => string
+  /** Accessible name of a column's sort button; `Sort by {column}` by default. */
+  readonly sortByLabel?: (args: { readonly column: string }) => string
+  /** Accessible name of the row actions column; `Actions` by default. */
+  readonly actionsLabel?: string
+  /** Accessible name of a row's actions menu from its 1-based row; `Actions for row {row}` by default. */
+  readonly rowActionsLabel?: (args: { readonly row: number }) => string
+  /** Row action that edits the row; `Edit` by default. */
+  readonly editLabel?: string
+  /** Text of the delete actions and the confirm button; `Delete` by default. */
+  readonly deleteLabel?: string
+  /** Status of the row selection in the faceted variant; `{count} selected` by default. */
+  readonly selectedCountText?: (args: { readonly count: number }) => string
+  /** Text of the export button; `Export CSV` by default. */
+  readonly exportCsvLabel?: string
+  /** Text of the button that clears the selection; `Clear selection` by default. */
+  readonly clearSelectionLabel?: string
+  /** Footer status with row selection; `{selected} of {total} rows selected.` by default. */
+  readonly selectedRowsText?: (args: {
+    readonly selected: number
+    readonly total: number
+  }) => string
+  /** Footer status without row selection; `{count} rows` by default. */
+  readonly rowCountText?: (args: { readonly count: number }) => string
+  /** Label of the page size field; `Rows per page` by default. */
+  readonly rowsPerPageLabel?: string
+  /** Position in the pages, 1-based; `Page {page} of {pageCount}` by default. */
+  readonly pageText?: (args: {
+    readonly page: number
+    readonly pageCount: number
+  }) => string
+  /** Text of the first page button; `First page` by default. */
+  readonly firstPageLabel?: string
+  /** Text of the previous page button; `Previous` by default. */
+  readonly previousPageLabel?: string
+  /** Text of the next page button; `Next` by default. */
+  readonly nextPageLabel?: string
+  /** Text of the last page button; `Last page` by default. */
+  readonly lastPageLabel?: string
+  /**
+   * Title of the delete confirmation for `count` rows; `Delete this
+   * {deleteItemLabel}?` for one row and `Delete {count} selected rows?` for
+   * more by default.
+   */
+  readonly deleteTitleText?: (args: { readonly count: number }) => string
+  /** Description of the delete confirmation; `This action cannot be undone.` by default. */
+  readonly deleteDescriptionText?: string
+  /** Text of the button that keeps the rows; `Cancel` by default. */
+  readonly cancelLabel?: string
+  /** Texts of the calendar in a date filter. */
+  readonly calendarLabels?: CalendarLabels
+}
+
+/** Every text of the Data Table, to translate them in one place. */
+export type DataTableLabels = DataTableTextOptions
+
+/** The English texts the Data Table uses when you pass none. */
+export const defaultDataTableLabels = {
+  ariaLabel: 'Data table',
+  emptyText: 'No results.',
+  filterPlaceholder: 'Filter rows…',
+  searchAriaLabel: 'Filter rows',
+  deleteItemLabel: 'row',
+  filterColumnLabel: ({ column }) => `Filter ${column}`,
+  dateAfterText: ({ date }) => `After ${date}`,
+  dateBeforeText: ({ date }) => `Before ${date}`,
+  minimumLabel: 'Minimum',
+  maximumLabel: 'Maximum',
+  rangeThumbLabel: ({ endpoint, column }) =>
+    `${endpoint === 'min' ? 'Minimum' : 'Maximum'} ${column}`,
+  fromLabel: 'From',
+  toLabel: 'To',
+  clearLabel: 'Clear',
+  clearFiltersLabel: 'Clear filters',
+  sortLabel: 'Sort',
+  sortColumnsLabel: 'Sort columns',
+  sortColumnLabel: ({ position }) => `Sort column ${position}`,
+  sortDirectionLabel: ({ position }) => `Sort direction ${position}`,
+  ascendingLabel: 'Ascending',
+  descendingLabel: 'Descending',
+  moveUpLabel: 'Move up',
+  moveDownLabel: 'Move down',
+  removeSortLabel: 'Remove sort',
+  addSortColumnLabel: 'Add sort column',
+  resetSortLabel: 'Reset sort',
+  columnVisibilityLabel: 'Show and hide columns',
+  viewLabel: 'View',
+  columnsLabel: 'Columns',
+  selectRowsLabel: 'Select rows',
+  selectAllRowsLabel: 'Select all rows',
+  selectRowLabel: ({ row }) => `Select row ${row}`,
+  sortByLabel: ({ column }) => `Sort by ${column}`,
+  actionsLabel: 'Actions',
+  rowActionsLabel: ({ row }) => `Actions for row ${row}`,
+  editLabel: 'Edit',
+  deleteLabel: 'Delete',
+  selectedCountText: ({ count }) => `${count} selected`,
+  exportCsvLabel: 'Export CSV',
+  clearSelectionLabel: 'Clear selection',
+  selectedRowsText: ({ selected, total }) =>
+    `${selected} of ${total} rows selected.`,
+  rowCountText: ({ count }) => `${count} rows`,
+  rowsPerPageLabel: 'Rows per page',
+  pageText: ({ page, pageCount }) => `Page ${page} of ${pageCount}`,
+  firstPageLabel: 'First page',
+  previousPageLabel: 'Previous',
+  nextPageLabel: 'Next',
+  lastPageLabel: 'Last page',
+  deleteTitleText: ({ count }) =>
+    count === 1 ? 'Delete this row?' : `Delete ${count} selected rows?`,
+  deleteDescriptionText: 'This action cannot be undone.',
+  cancelLabel: 'Cancel',
+} satisfies Required<Omit<DataTableLabels, 'calendarLabels'>>
 
 export const dataTableClasses = {
   root: 'grid min-w-0 gap-4 text-sm',
@@ -173,23 +353,74 @@ export const DataTable = <Row, Msg, R = never>(
     mode = 'client',
     rowCount,
     id = 'data-table',
-    ariaLabel = 'Data table',
-    emptyText = 'No results.',
     variant,
     enableRowSelection = false,
     enableColumnVisibility = false,
     rowSelectionLabel,
-    filterPlaceholder = 'Filter rows…',
-    searchPlaceholder = filterPlaceholder,
-    searchAriaLabel = 'Filter rows',
     pageSizeOptions = [10, 20, 30, 40, 50],
     toolbarContent,
     actionBar,
     rowMenu = variant === 'faceted',
     valueMenu,
-    deleteItemLabel = 'row',
     direction,
     className,
+    ariaLabel = defaultDataTableLabels.ariaLabel,
+    emptyText = defaultDataTableLabels.emptyText,
+    filterPlaceholder = defaultDataTableLabels.filterPlaceholder,
+    searchAriaLabel = defaultDataTableLabels.searchAriaLabel,
+    deleteItemLabel = defaultDataTableLabels.deleteItemLabel,
+    filterColumnLabel = defaultDataTableLabels.filterColumnLabel,
+    dateAfterText = defaultDataTableLabels.dateAfterText,
+    dateBeforeText = defaultDataTableLabels.dateBeforeText,
+    minimumLabel = defaultDataTableLabels.minimumLabel,
+    maximumLabel = defaultDataTableLabels.maximumLabel,
+    fromLabel = defaultDataTableLabels.fromLabel,
+    toLabel = defaultDataTableLabels.toLabel,
+    clearLabel = defaultDataTableLabels.clearLabel,
+    clearFiltersLabel = defaultDataTableLabels.clearFiltersLabel,
+    sortLabel = defaultDataTableLabels.sortLabel,
+    sortColumnsLabel = defaultDataTableLabels.sortColumnsLabel,
+    sortColumnLabel = defaultDataTableLabels.sortColumnLabel,
+    sortDirectionLabel = defaultDataTableLabels.sortDirectionLabel,
+    ascendingLabel = defaultDataTableLabels.ascendingLabel,
+    descendingLabel = defaultDataTableLabels.descendingLabel,
+    moveUpLabel = defaultDataTableLabels.moveUpLabel,
+    moveDownLabel = defaultDataTableLabels.moveDownLabel,
+    removeSortLabel = defaultDataTableLabels.removeSortLabel,
+    addSortColumnLabel = defaultDataTableLabels.addSortColumnLabel,
+    resetSortLabel = defaultDataTableLabels.resetSortLabel,
+    columnVisibilityLabel = defaultDataTableLabels.columnVisibilityLabel,
+    viewLabel = defaultDataTableLabels.viewLabel,
+    columnsLabel = defaultDataTableLabels.columnsLabel,
+    selectRowsLabel = defaultDataTableLabels.selectRowsLabel,
+    selectAllRowsLabel = defaultDataTableLabels.selectAllRowsLabel,
+    selectRowLabel = defaultDataTableLabels.selectRowLabel,
+    sortByLabel = defaultDataTableLabels.sortByLabel,
+    actionsLabel = defaultDataTableLabels.actionsLabel,
+    rowActionsLabel = defaultDataTableLabels.rowActionsLabel,
+    editLabel = defaultDataTableLabels.editLabel,
+    deleteLabel = defaultDataTableLabels.deleteLabel,
+    selectedCountText = defaultDataTableLabels.selectedCountText,
+    exportCsvLabel = defaultDataTableLabels.exportCsvLabel,
+    clearSelectionLabel = defaultDataTableLabels.clearSelectionLabel,
+    selectedRowsText = defaultDataTableLabels.selectedRowsText,
+    rowCountText = defaultDataTableLabels.rowCountText,
+    rowsPerPageLabel = defaultDataTableLabels.rowsPerPageLabel,
+    pageText = defaultDataTableLabels.pageText,
+    firstPageLabel = defaultDataTableLabels.firstPageLabel,
+    previousPageLabel = defaultDataTableLabels.previousPageLabel,
+    nextPageLabel = defaultDataTableLabels.nextPageLabel,
+    lastPageLabel = defaultDataTableLabels.lastPageLabel,
+    deleteDescriptionText = defaultDataTableLabels.deleteDescriptionText,
+    cancelLabel = defaultDataTableLabels.cancelLabel,
+    searchPlaceholder = filterPlaceholder,
+    rangeThumbLabel = ({ endpoint, column }) =>
+      `${endpoint === 'min' ? minimumLabel : maximumLabel} ${column}`,
+    deleteTitleText = ({ count }) =>
+      count === 1
+        ? `Delete this ${deleteItemLabel}?`
+        : `Delete ${count} selected rows?`,
+    calendarLabels,
     ...options
   }: DataTableProps<Row, NoInfer<Msg>, R>,
   styles: DataTableClasses = dataTableClasses,
@@ -369,14 +600,14 @@ export const DataTable = <Row, Msg, R = never>(
               return [
                 popover(
                   `filter-${key}`,
-                  `Filter ${header}`,
+                  filterColumnLabel({ column: header }),
                   selected.length === 0
                     ? `+ ${header}`
                     : `${header} (${selected.length})`,
                   [
                     h.span
                       .class(styles.panelLabel)
-                      .children(`Filter ${header}`),
+                      .children(filterColumnLabel({ column: header })),
                     (column.options ?? []).map(option =>
                       parts
                         .button(
@@ -416,9 +647,9 @@ export const DataTable = <Row, Msg, R = never>(
                 : dates?.from && dates.to
                   ? `${dates.from} – ${dates.to}`
                   : dates?.from
-                    ? `After ${dates.from}`
+                    ? dateAfterText({ date: dates.from })
                     : dates?.to
-                      ? `Before ${dates.to}`
+                      ? dateBeforeText({ date: dates.to })
                       : undefined
             return [
               parts.facetPopover.trigger({
@@ -427,7 +658,7 @@ export const DataTable = <Row, Msg, R = never>(
                   .class(styles.button)
                   .attrs({
                     id: facetTrigger(key),
-                    'aria-label': `Filter ${header}`,
+                    'aria-label': filterColumnLabel({ column: header }),
                   })
                   .children(
                     summary === undefined
@@ -443,7 +674,9 @@ export const DataTable = <Row, Msg, R = never>(
         facet === undefined
           ? undefined
           : columns.find(column => column.key === facet.column)
-      const facetLabel = `Filter ${facetColumn?.header ?? 'column'}`
+      const facetLabel = filterColumnLabel({
+        column: facetColumn?.header ?? facet?.column ?? '',
+      })
       const facetPanel =
         facet === undefined
           ? undefined
@@ -481,8 +714,8 @@ export const DataTable = <Row, Msg, R = never>(
                                     .class(styles.filterField)
                                     .children(
                                       endpoint === 'min'
-                                        ? 'Minimum'
-                                        : 'Maximum',
+                                        ? minimumLabel
+                                        : maximumLabel,
                                       parts.range(
                                         h.input
                                           .class(styles.input)
@@ -569,7 +802,13 @@ export const DataTable = <Row, Msg, R = never>(
                                           }),
                                         input: h.input.attr(
                                           'aria-label',
-                                          `${index === 0 ? 'Minimum' : 'Maximum'} ${facetColumn?.header ?? 'value'}`,
+                                          rangeThumbLabel({
+                                            endpoint:
+                                              index === 0 ? 'min' : 'max',
+                                            column:
+                                              facetColumn?.header ??
+                                              facet.column,
+                                          }),
                                         ),
                                       }),
                                     ),
@@ -577,7 +816,7 @@ export const DataTable = <Row, Msg, R = never>(
                               ),
                             range?.min != null || range?.max != null
                               ? button(
-                                  'Clear',
+                                  clearLabel,
                                   DataTableAction.RangeSet({
                                     column: facet.column,
                                     min: null,
@@ -593,7 +832,7 @@ export const DataTable = <Row, Msg, R = never>(
                             calendarView(
                               h,
                               parts.facetCalendar,
-                              { direction },
+                              { ...calendarLabels, direction },
                               calendarStyles,
                               { locale: options.props?.locale },
                             ),
@@ -602,7 +841,7 @@ export const DataTable = <Row, Msg, R = never>(
                                 .key(endpoint)
                                 .class(styles.filterField)
                                 .children(
-                                  endpoint === 'from' ? 'From' : 'To',
+                                  endpoint === 'from' ? fromLabel : toLabel,
                                   parts.date(
                                     h.input
                                       .class(styles.input)
@@ -615,7 +854,7 @@ export const DataTable = <Row, Msg, R = never>(
                             ),
                             dates?.from || dates?.to
                               ? button(
-                                  'Clear',
+                                  clearLabel,
                                   DataTableAction.DateSet({
                                     column: facet.column,
                                     from: '',
@@ -652,12 +891,14 @@ export const DataTable = <Row, Msg, R = never>(
                 facets,
                 facetPanel,
                 projection.filterCount > 0
-                  ? button('Clear filters', DataTableAction.ClearedFilters())
+                  ? button(clearFiltersLabel, DataTableAction.ClearedFilters())
                   : undefined,
                 toolbarContent,
                 faceted
-                  ? popover('sort', 'Sort columns', 'Sort', [
-                      h.span.class(styles.panelLabel).children('Sort columns'),
+                  ? popover('sort', sortColumnsLabel, sortLabel, [
+                      h.span
+                        .class(styles.panelLabel)
+                        .children(sortColumnsLabel),
                       ...state.sorting.map((entry, index) =>
                         h.div
                           .key(entry.id)
@@ -669,7 +910,7 @@ export const DataTable = <Row, Msg, R = never>(
                                   .class(styles.input)
                                   .attr(
                                     'aria-label',
-                                    `Sort column ${index + 1}`,
+                                    sortColumnLabel({ position: index + 1 }),
                                   ),
                                 value =>
                                   value === ''
@@ -706,7 +947,7 @@ export const DataTable = <Row, Msg, R = never>(
                                   .class(styles.input)
                                   .attr(
                                     'aria-label',
-                                    `Sort direction ${index + 1}`,
+                                    sortDirectionLabel({ position: index + 1 }),
                                   ),
                                 value =>
                                   DataTableAction.SortingSet({
@@ -718,17 +959,21 @@ export const DataTable = <Row, Msg, R = never>(
                               )
                               .value(entry.desc ? 'desc' : 'asc')
                               .children(
-                                choice('asc', 'Ascending'),
-                                choice('desc', 'Descending'),
+                                choice('asc', ascendingLabel),
+                                choice('desc', descendingLabel),
                               ),
-                            button('Move up', sortMove(index, -1), index === 0),
                             button(
-                              'Move down',
+                              moveUpLabel,
+                              sortMove(index, -1),
+                              index === 0,
+                            ),
+                            button(
+                              moveDownLabel,
                               sortMove(index, 1),
                               index === state.sorting.length - 1,
                             ),
                             button(
-                              'Remove sort',
+                              removeSortLabel,
                               DataTableAction.SortingSet({
                                 value: state.sorting.filter(
                                   sort => sort.id !== entry.id,
@@ -741,7 +986,7 @@ export const DataTable = <Row, Msg, R = never>(
                         .choose(
                           h.select
                             .class(styles.input)
-                            .attr('aria-label', 'Add sort column'),
+                            .attr('aria-label', addSortColumnLabel),
                           value =>
                             value === ''
                               ? undefined
@@ -754,7 +999,7 @@ export const DataTable = <Row, Msg, R = never>(
                         )
                         .value('')
                         .children(
-                          choice('', 'Add sort column', true),
+                          choice('', addSortColumnLabel, true),
                           columns
                             .filter(
                               column =>
@@ -767,7 +1012,7 @@ export const DataTable = <Row, Msg, R = never>(
                         ),
                       state.sorting.length > 0
                         ? button(
-                            'Reset sort',
+                            resetSortLabel,
                             DataTableAction.SortingSet({ value: [] }),
                           )
                         : undefined,
@@ -776,10 +1021,10 @@ export const DataTable = <Row, Msg, R = never>(
                 enableColumnVisibility
                   ? popover(
                       'columns',
-                      'Show and hide columns',
-                      faceted ? 'View' : 'Columns',
+                      columnVisibilityLabel,
+                      faceted ? viewLabel : columnsLabel,
                       [
-                        h.span.class(styles.panelLabel).children('Columns'),
+                        h.span.class(styles.panelLabel).children(columnsLabel),
                         ...columns
                           .filter(column => column.isHideable !== false)
                           .map(column =>
@@ -824,7 +1069,7 @@ export const DataTable = <Row, Msg, R = never>(
                   enableRowSelection
                     ? h.th
                         .class(styles.head)
-                        .attrs({ scope: 'col', 'aria-label': 'Select rows' })
+                        .attrs({ scope: 'col', 'aria-label': selectRowsLabel })
                         .children(
                           parts.button(
                             check(
@@ -833,7 +1078,7 @@ export const DataTable = <Row, Msg, R = never>(
                                 : projection.selectedVisibleCount > 0
                                   ? 'mixed'
                                   : false,
-                              'Select all rows',
+                              selectAllRowsLabel,
                               projection.selectableRowKeys.length === 0,
                             ),
                             DataTableAction.SelectedPage({
@@ -868,7 +1113,7 @@ export const DataTable = <Row, Msg, R = never>(
                                   .class(styles.quietButton)
                                   .attr(
                                     'aria-label',
-                                    `Sort by ${column.header}`,
+                                    sortByLabel({ column: column.header }),
                                   ),
                                 column.key,
                                 faceted,
@@ -891,7 +1136,7 @@ export const DataTable = <Row, Msg, R = never>(
                   rowMenu
                     ? h.th
                         .class(styles.head)
-                        .attrs({ scope: 'col', 'aria-label': 'Actions' })
+                        .attrs({ scope: 'col', 'aria-label': actionsLabel })
                     : undefined,
                 ),
               ),
@@ -908,7 +1153,10 @@ export const DataTable = <Row, Msg, R = never>(
                       const checked = selected.has(key)
                       const label =
                         rowSelectionLabel?.(row) ??
-                        `Select row ${projection.page * projection.pageSize + index + 1}`
+                        selectRowLabel({
+                          row:
+                            projection.page * projection.pageSize + index + 1,
+                        })
                       return h.tr
                         .key(key)
                         .class(styles.row)
@@ -949,7 +1197,12 @@ export const DataTable = <Row, Msg, R = never>(
                                 .children(
                                   popover(
                                     `row-${key}`,
-                                    `Actions for row ${projection.page * projection.pageSize + index + 1}`,
+                                    rowActionsLabel({
+                                      row:
+                                        projection.page * projection.pageSize +
+                                        index +
+                                        1,
+                                    }),
                                     '⋯',
                                     [
                                       parts
@@ -957,7 +1210,7 @@ export const DataTable = <Row, Msg, R = never>(
                                           h.button.class(styles.option),
                                           key,
                                         )
-                                        .children('Edit'),
+                                        .children(editLabel),
                                       valueChoice([key], valueMenu?.get(row)),
                                       h.div.class(styles.divider),
                                       parts
@@ -967,7 +1220,7 @@ export const DataTable = <Row, Msg, R = never>(
                                           ),
                                           [key],
                                         )
-                                        .children('Delete'),
+                                        .children(deleteLabel),
                                     ],
                                   ),
                                 )
@@ -984,10 +1237,7 @@ export const DataTable = <Row, Msg, R = never>(
       const page = (target: number) =>
         DataTableAction.PageChanged({ page: target })
       const deleteCount = parts.deleteKeys.length
-      const deleteTitle =
-        deleteCount === 1
-          ? `Delete this ${deleteItemLabel}?`
-          : `Delete ${deleteCount} selected rows?`
+      const deleteTitle = deleteTitleText({ count: deleteCount })
       const alert = parts.alert
       return h.div
         .class(cn(styles.root, className))
@@ -1005,22 +1255,26 @@ export const DataTable = <Row, Msg, R = never>(
                         h.span
                           .class(styles.count)
                           .attr('role', 'status')
-                          .children(`${state.selectedRowKeys.length} selected`),
+                          .children(
+                            selectedCountText({
+                              count: state.selectedRowKeys.length,
+                            }),
+                          ),
                         valueChoice(state.selectedRowKeys),
                         parts
                           .requestExport(
                             h.button.class(styles.button),
                             state.selectedRowKeys,
                           )
-                          .children('Export CSV'),
+                          .children(exportCsvLabel),
                         parts
                           .requestDelete(
                             h.button.class(cn(styles.button, styles.danger)),
                             state.selectedRowKeys,
                           )
-                          .children('Delete'),
+                          .children(deleteLabel),
                         button(
-                          'Clear selection',
+                          clearSelectionLabel,
                           DataTableAction.SelectionSet({ keys: [] }),
                         ),
                       )
@@ -1035,17 +1289,20 @@ export const DataTable = <Row, Msg, R = never>(
                 .attr('role', 'status')
                 .children(
                   enableRowSelection
-                    ? `${projection.selectedVisibleCount} of ${projection.filteredRowCount} rows selected.`
-                    : `${projection.filteredRowCount} rows`,
+                    ? selectedRowsText({
+                        selected: projection.selectedVisibleCount,
+                        total: projection.filteredRowCount,
+                      })
+                    : rowCountText({ count: projection.filteredRowCount }),
                 ),
               h.div.class(styles.controls).children(
                 h.label.class(styles.controls).children(
-                  'Rows per page',
+                  rowsPerPageLabel,
                   parts
                     .choose(
                       h.select
                         .class(styles.input)
-                        .attr('aria-label', 'Rows per page'),
+                        .attr('aria-label', rowsPerPageLabel),
                       value =>
                         DataTableAction.PageSizeChanged({
                           pageSize: Number(value),
@@ -1065,16 +1322,17 @@ export const DataTable = <Row, Msg, R = never>(
                         ),
                     ),
                 ),
-                h.span
-                  .class(styles.count)
-                  .children(
-                    `Page ${projection.page + 1} of ${projection.pageCount}`,
-                  ),
+                h.span.class(styles.count).children(
+                  pageText({
+                    page: projection.page + 1,
+                    pageCount: projection.pageCount,
+                  }),
+                ),
                 faceted
-                  ? button('First page', page(0), projection.page === 0)
+                  ? button(firstPageLabel, page(0), projection.page === 0)
                   : undefined,
                 pageButton(
-                  'Previous',
+                  previousPageLabel,
                   page(projection.page - 1),
                   projection.page === 0,
                 ),
@@ -1102,13 +1360,13 @@ export const DataTable = <Row, Msg, R = never>(
                     .children(String(index + 1)),
                 ),
                 pageButton(
-                  'Next',
+                  nextPageLabel,
                   page(projection.page + 1),
                   projection.page >= projection.pageCount - 1,
                 ),
                 faceted
                   ? pageButton(
-                      'Last page',
+                      lastPageLabel,
                       page(projection.pageCount - 1),
                       projection.page >= projection.pageCount - 1,
                     )
@@ -1127,7 +1385,7 @@ export const DataTable = <Row, Msg, R = never>(
                     .children(deleteTitle),
                   alert
                     .description(h.p.class(styles.muted))
-                    .children('This action cannot be undone.'),
+                    .children(deleteDescriptionText),
                   h.div
                     .class(styles.alertActions)
                     .children(
@@ -1135,12 +1393,12 @@ export const DataTable = <Row, Msg, R = never>(
                         .initialFocus(
                           alert.close(h.button.class(styles.button)),
                         )
-                        .children('Cancel'),
+                        .children(cancelLabel),
                       parts
                         .confirmDelete(
                           h.button.class(cn(styles.button, styles.danger)),
                         )
-                        .children('Delete'),
+                        .children(deleteLabel),
                     ),
                 ),
             ),
