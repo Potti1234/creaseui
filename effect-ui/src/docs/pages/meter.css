@@ -1,0 +1,11 @@
+.meter-docs-wide {
+  width: 100%;
+  max-width: 24rem;
+}
+.meter-docs-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 24rem;
+}

@@ -31,6 +31,14 @@ export {
   type ChartTheme,
   type OptionBuilder,
 } from '../behaviors/chart'
+export {
+  BarChart,
+  BarChartTable,
+  barChartClasses,
+  type BarChartClasses,
+  type BarChartDatum,
+  type BarChartProps,
+} from './bar-chart'
 
 export const chartClasses = {
   region: 'w-full',
@@ -322,65 +330,6 @@ const curve = <Msg>(h: Html.H<Msg>, d: string, color: string, width: string) =>
     'stroke-linejoin': 'round',
     'vector-effect': 'non-scaling-stroke',
   })
-
-export type BarChartDatum = Readonly<{ label: string; value: number }>
-export type BarChartProps = Styled & {
-  readonly data: readonly BarChartDatum[]
-  readonly ariaLabel?: string
-  readonly showXAxisLabels?: boolean
-  readonly isCompact?: boolean
-}
-
-export const BarChart = <Msg>(
-  h: Html.H<Msg>,
-  {
-    data,
-    className,
-    ariaLabel = 'Bar chart',
-    showXAxisLabels = true,
-    isCompact = false,
-  }: BarChartProps,
-  styles: ChartClasses = chartClasses,
-) => {
-  const width = isCompact ? 320 : 100
-  const height = isCompact ? 80 : 60
-  const bottom = isCompact ? 58 : showXAxisLabels ? 48 : 56
-  const plotHeight = isCompact ? 48 : bottom - 4
-  const slot = width / Math.max(1, data.length)
-  const barWidth = Math.max(0.5, Math.min(isCompact ? 16 : 10, slot * 0.64))
-  const max = data.reduce((max, item) => Math.max(max, finite(item.value)), 0)
-  return svg(
-    h,
-    `0 0 ${width} ${height}`,
-    ariaLabel,
-    cn(styles.chart, className),
-  ).children(
-    data.map(({ value }, index) => {
-      const bar =
-        max === 0 ? 0 : (Math.max(0, finite(value)) / max) * plotHeight
-      const x = index * slot + (slot - barWidth) / 2
-      return h.rect.attrs({
-        x: String(x),
-        y: String(bottom - bar),
-        width: String(barWidth),
-        height: String(bar),
-        rx: '2',
-        fill: 'var(--chart-2)',
-      })
-    }),
-    showXAxisLabels
-      ? data.map(({ label }, index) =>
-          caption(
-            h,
-            label,
-            (index + 0.5) * slot,
-            isCompact ? 76 : 57,
-            isCompact ? 10 : 4,
-          ),
-        )
-      : undefined,
-  )
-}
 
 type AreaChartOptions = Styled & {
   readonly id?: string

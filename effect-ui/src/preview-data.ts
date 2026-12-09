@@ -2,7 +2,15 @@ import { UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Schema } from 'effect'
 
-import { AreaChart, Button, DataGrid, DataTable, EChart } from '#components'
+import {
+  AreaChart,
+  BarChart,
+  BarChartTable,
+  Button,
+  DataGrid,
+  DataTable,
+  EChart,
+} from '#components'
 import { categoryAxis, compactGrid, registerChart, valueAxis } from './ui/chart'
 import { initDataTable } from './behaviors/data-table'
 
@@ -20,6 +28,13 @@ registerChart(chartId, (theme, series) => ({
     },
   ],
 }))
+
+const reviewBars = [
+  { label: 'Jun', name: 'June', value: 14 },
+  { label: 'Jul', name: 'July', value: 21 },
+  { label: 'Aug', name: 'August', value: 25 },
+  { label: 'Sep', name: 'September', value: 0 },
+]
 
 const reports = [
   { id: 'catalog', name: 'Catalog', state: 'Open' },
@@ -132,5 +147,19 @@ export const DataExamples = Html.component({
         }),
         h.output.attr('aria-label', 'Chart status').children(model.chartState),
         AreaChart(h, { data: [1, 2, 4, 3, 6], ariaLabel: 'Review trend' }),
+        BarChart(h, {
+          id: 'review-bars',
+          ariaLabel: 'Reviews per month',
+          interactive: true,
+          showScale: true,
+          data: reviewBars,
+          formatValue: value => `${value} reviews`,
+          accessibleAlternative: BarChartTable(h, {
+            data: reviewBars,
+            labelHeader: 'Month',
+            valueHeader: 'Reviews',
+            formatValue: value => `${value} reviews`,
+          }),
+        }),
       ),
 })

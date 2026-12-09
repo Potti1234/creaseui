@@ -26,12 +26,18 @@ export const docsRoute = (pathname: string): DocsRoute => {
     : { tag: 'component', slug, title: entry.title }
 }
 
-const fieldset = { title: 'Fieldset', slug: 'fieldset' }
+/* Effect UI components without a Foldkit page, placed after their closest
+   catalog entry. */
+const effectOnly = new Map([
+  ['Field Status', { title: 'Fieldset', slug: 'fieldset' }],
+  ['Progress', { title: 'Meter', slug: 'meter' }],
+])
 export const catalogGroups = COMPONENT_GROUPS.map(({ label, components }) => ({
   label,
   entries: components.flatMap(title => {
     const entry = { title, slug: toSlug(title) }
-    return title === 'Field Status' ? [entry, fieldset] : [entry]
+    const extra = effectOnly.get(title)
+    return extra === undefined ? [entry] : [entry, extra]
   }),
 }))
 export const catalogOrder = catalogGroups.flatMap(group => group.entries)

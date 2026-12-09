@@ -1,11 +1,14 @@
 import { Record as Rec } from 'effect'
 import type { Html } from 'effect/ui/html'
-import { chart, dataTable, dataGrid } from './data-styles'
+import { barChart, chart, dataTable, dataGrid } from './data-styles'
 import { EChart as RenderEChart } from '../ui/chart'
 import { ChartContainer as RenderChartContainer } from '../ui/chart'
 import { ChartLegend as RenderChartLegend } from '../ui/chart'
 import { ChartTooltipContent as RenderChartTooltipContent } from '../ui/chart'
-import { BarChart as RenderBarChart } from '../ui/chart'
+import {
+  BarChart as RenderBarChart,
+  BarChartTable as RenderBarChartTable,
+} from '../ui/bar-chart'
 import { AreaChart as RenderAreaChart } from '../ui/chart'
 import { InteractiveAreaChart as RenderInteractiveAreaChart } from '../ui/chart'
 import { DonutChart as RenderDonutChart } from '../ui/chart'
@@ -152,6 +155,7 @@ import { Tabs as RenderTabs } from '../ui/tabs'
 import { Tooltip as RenderTooltip } from '../ui/tooltip'
 import { Collapsible as RenderCollapsible } from '../ui/collapsible'
 import { Progress as RenderProgress } from '../ui/progress'
+import { Meter as RenderMeter } from '../ui/meter'
 import { Separator as RenderSeparator } from '../ui/separator'
 import { Toggle as RenderToggle } from '../ui/toggle'
 import {
@@ -248,6 +252,7 @@ import {
   tooltip,
   collapsible,
   progress,
+  meter,
   separator,
   toggle,
 } from './styles'
@@ -347,6 +352,11 @@ export const Progress = <Msg>(
   h: Html.H<Msg>,
   options: Parameters<typeof RenderProgress<Msg>>[1],
 ) => RenderProgress(h, options, partClasses(progress))
+
+export const Meter = <Msg, R = never>(
+  h: Html.H<Msg>,
+  options: Parameters<typeof RenderMeter<Msg, R>>[1],
+) => RenderMeter(h, options, partClasses(meter))
 
 export const Separator = <Msg>(
   h: Html.H<Msg>,
@@ -729,10 +739,15 @@ export const ChartTooltipContent = <Msg, R = never>(
   options: Parameters<typeof RenderChartTooltipContent<Msg, R>>[1],
 ) => RenderChartTooltipContent<Msg, R>(h, options, partClasses(chart))
 
-export const BarChart = <Msg>(
+export const BarChart = <Msg, R = never>(
   h: Html.H<Msg>,
-  options: Parameters<typeof RenderBarChart<Msg>>[1],
-) => RenderBarChart<Msg>(h, options, partClasses(chart))
+  options: Parameters<typeof RenderBarChart<Msg, R>>[1],
+) => RenderBarChart<Msg, R>(h, options, partClasses(barChart))
+
+export const BarChartTable = <Msg>(
+  h: Html.H<Msg>,
+  options: Parameters<typeof RenderBarChartTable<Msg>>[1],
+) => RenderBarChartTable<Msg>(h, options, partClasses(barChart))
 
 export const AreaChart = <Msg>(
   h: Html.H<Msg>,

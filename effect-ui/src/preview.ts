@@ -119,6 +119,7 @@ import {
   Field,
   Fieldset,
   Input,
+  Meter,
   Popover,
   Progress,
   RadioGroup,
@@ -1935,6 +1936,22 @@ const Preview = Html.component({
             key: 'preparing-report',
             props: { value: null },
             label: 'Preparing report',
+          }),
+        ),
+        h.section.class('example').children(
+          h.h2.children('Meter'),
+          Meter(h, {
+            id: 'storage-used',
+            props: { value: 12, max: 16, valueText: '12 of 16 GB' },
+            label: 'Storage used',
+            showValue: true,
+          }),
+          Meter(h, {
+            id: 'team-utilization',
+            props: { value: 96 },
+            label: 'Team utilization',
+            showValue: true,
+            thresholds: { low: 40, high: 90, optimum: 70 },
           }),
         ),
         h.section.class('example').children(

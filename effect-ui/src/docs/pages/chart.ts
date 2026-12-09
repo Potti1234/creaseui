@@ -1,15 +1,19 @@
+import { UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
+import { Schema } from 'effect'
 
 import {
   AreaChart,
   Card,
   BarChart,
+  BarChartTable,
   ChartContainer,
   ChartLegend,
   ChartTooltipContent,
   DonutChart,
   EChart,
   InteractiveAreaChart,
+  Switch,
 } from '#components'
 import {
   defineComponentDocs,
@@ -308,6 +312,102 @@ const source = exampleApplicationSource({
   children: [BarChart(h, { data, ariaLabel: 'Monthly revenue' })],
 })`,
 })
+const visits = [
+  { label: 'Mon', name: 'Monday', value: 1240 },
+  { label: 'Tue', name: 'Tuesday', value: 980 },
+  { label: 'Wed', name: 'Wednesday', value: 0 },
+  { label: 'Thu', name: 'Thursday', value: 1615 },
+  { label: 'Fri', name: 'Friday', value: 2030 },
+  { label: 'Sat', name: 'Saturday', value: 760 },
+  { label: 'Sun', name: 'Sunday', value: 45 },
+]
+const visitCount = new Intl.NumberFormat('en-US')
+const formatVisits = (value: number) => `${visitCount.format(value)} visits`
+
+const AccessibleBarChartMessage = UiSchema.TaggedEnum({
+  ToggledTable: { checked: Schema.Boolean },
+})
+const AccessibleBarChartDemo = Html.component({
+  name: 'DocsAccessibleBarChartDemo',
+  props: Schema.Struct({ idPrefix: Schema.String }),
+  model: Schema.Struct({ table: Schema.Boolean }),
+  message: AccessibleBarChartMessage,
+}).make({
+  init: () => ({ table: false }),
+  update: {
+    ToggledTable: ($, { checked }) => $.evolve({ table: checked }),
+  },
+  view: (h, model) =>
+    h.div.class('grid w-full max-w-xl gap-4').children(
+      Switch(h, {
+        id: `${h.props.idPrefix}-show-table`,
+        label: 'Show as table',
+        props: { checked: model.table },
+        onToggle: ({ checked }) =>
+          AccessibleBarChartMessage.ToggledTable({ checked }),
+      }),
+      BarChart(h, {
+        id: `${h.props.idPrefix}-visits`,
+        ariaLabel: 'Visits per day',
+        data: visits,
+        interactive: true,
+        showScale: true,
+        max: 2500,
+        formatValue: formatVisits,
+        display: model.table ? 'alternative' : 'chart',
+        accessibleAlternative: BarChartTable(h, {
+          data: visits,
+          labelHeader: 'Day',
+          valueHeader: 'Visits',
+          formatValue: formatVisits,
+        }),
+      }),
+    ),
+})
+const accessibleSource = exampleApplicationSource({
+  imports: `import { BarChart, BarChartTable, Switch } from '@/ui/effect/ui'`,
+  state: {
+    declarations: `const visits = [
+  { label: 'Mon', name: 'Monday', value: 1240 },
+  { label: 'Tue', name: 'Tuesday', value: 980 },
+  // …
+]
+const formatVisits = (value: number) =>
+  \`\${new Intl.NumberFormat('en-US').format(value)} visits\`
+const Message = UiSchema.TaggedEnum({
+  ToggledTable: { checked: Schema.Boolean },
+})`,
+    model: 'Schema.Struct({ table: Schema.Boolean })',
+    message: 'Message',
+    init: '() => ({ table: false })',
+    update: `{
+    ToggledTable: ($, { checked }) => $.evolve({ table: checked }),
+  }`,
+  },
+  body: `Switch(h, {
+        id: 'show-table',
+        label: 'Show as table',
+        props: { checked: model.table },
+        onToggle: ({ checked }) => Message.ToggledTable({ checked }),
+      }),
+      BarChart(h, {
+        id: 'visits',
+        ariaLabel: 'Visits per day',
+        data: visits,
+        interactive: true,
+        showScale: true,
+        max: 2500,
+        formatValue: formatVisits,
+        display: model.table ? 'alternative' : 'chart',
+        accessibleAlternative: BarChartTable(h, {
+          data: visits,
+          labelHeader: 'Day',
+          valueHeader: 'Visits',
+          formatValue: formatVisits,
+        }),
+      })`,
+})
+
 export const componentDocs = defineComponentDocs({
   usage: `import { BarChart, ChartContainer } from '@/ui/effect/ui'\n\nChartContainer(h, { config, children })`,
   examples: [
@@ -329,5 +429,14 @@ export const componentDocs = defineComponentDocs({
     { title: 'Pie chart', view: view('pie'), source },
     { title: 'Radar chart', view: view('radar'), source },
     { title: 'Radial chart', view: view('radial'), source },
+    {
+      title: 'Accessible bar chart',
+      view: (h, context) =>
+        AccessibleBarChartDemo(h, {
+          key: `${context.idPrefix}-accessible-bar`,
+          props: { idPrefix: context.idPrefix },
+        }),
+      source: accessibleSource,
+    },
   ],
 })

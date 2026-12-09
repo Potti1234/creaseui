@@ -37,6 +37,57 @@ export const pageMetadata = {
       },
     ],
   },
+  chart: {
+    ...foldkitPages.chart,
+    examples: [
+      ...foldkitPages.chart.examples,
+      {
+        title: 'Accessible bar chart',
+        description:
+          'Each bar is a list item named with its day and formatted value. With interactive, the bars take one tab stop: the arrow keys, Home and End move between them, and hover or focus shows the value in a tooltip that Escape hides. BarChartTable gives the same data as a table, visually hidden beside the chart or shown in its place.',
+        previewClass: 'justify-stretch',
+      },
+    ],
+  },
+  meter: {
+    slug: 'meter',
+    title: 'Meter',
+    kind: 'helper',
+    description:
+      'Shows a measurement within a known range, such as storage or utilization, as a labeled horizontal bar.',
+    architecture:
+      'Meter is a stateless projection of a value in the parent Model. It renders Effect UI\'s kit Meter, which supplies role="meter" and its values; meterLevel rates the value against optional thresholds.',
+    styling:
+      'The indicator uses the primary color. With thresholds, a level that is not the optimum uses the warning or destructive color, and the width transition is turned off for reduced motion.',
+    accessibility:
+      'The root has role="meter" with aria-valuemin, aria-valuemax, aria-valuenow and aria-valuetext and is named by its label or ariaLabel. A level that is not the optimum is shown as text next to the value and added to aria-valuetext, so the color is never the only cue. Use Progress for a task that moves toward done.',
+    examples: [
+      {
+        title: 'Basic',
+        heroOnly: true,
+      },
+      {
+        title: 'Label and value',
+        description:
+          'A label names the meter, and the value shows as text beside it.',
+      },
+      {
+        title: 'Thresholds',
+        description:
+          'low, high and optimum rate the value as the native meter element does. Here the optimum utilization is 70%, so a fully booked day reads High.',
+      },
+      {
+        title: 'Custom range',
+        description:
+          'min, max and valueText describe a measurement in its own unit.',
+      },
+      {
+        title: 'RTL',
+        description:
+          'The fill starts at the inline start in right-to-left contexts.',
+      },
+    ],
+  },
   fieldset: {
     slug: 'fieldset',
     title: 'Fieldset',

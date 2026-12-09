@@ -763,6 +763,59 @@ export const progress = stylex.create({
   },
 })
 
+export const meter = stylex.create({
+  root: { display: 'grid', gap: 6 },
+  caption: {
+    display: 'flex',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 8,
+    fontSize: '0.875rem',
+  },
+  label: { minWidth: 0 },
+  values: {
+    display: 'flex',
+    flexShrink: 0,
+    alignItems: 'baseline',
+    gap: 8,
+  },
+  value: {
+    color: 'var(--muted-foreground)',
+    fontVariantNumeric: 'tabular-nums',
+  },
+  level: {
+    fontSize: '0.75rem',
+    lineHeight: '1rem',
+    fontWeight: 500,
+    color: {
+      default: 'var(--muted-foreground)',
+      ':is([data-state=suboptimum])': 'var(--foreground)',
+      ':is([data-state=even-less-good])': 'var(--destructive)',
+    },
+  },
+  track: {
+    width: '100%',
+    height: 8,
+    overflow: 'hidden',
+    borderRadius: 999,
+    backgroundColor: 'color-mix(in oklab, var(--primary) 20%, transparent)',
+  },
+  indicator: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: {
+      default: 'var(--primary)',
+      ':is([data-state=suboptimum])': 'var(--warning)',
+      ':is([data-state=even-less-good])': 'var(--destructive)',
+    },
+    transitionProperty: 'width',
+    transitionDuration: {
+      default: '150ms',
+      '@media (prefers-reduced-motion: reduce)': '0ms',
+    },
+  },
+})
+
 export const separator = stylex.create({
   line: {
     flexShrink: 0,

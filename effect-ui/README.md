@@ -45,7 +45,7 @@ npx shadcn@latest add @crease-effect/effect-button @crease-effect/effect-dialog 
   @crease-effect/effect-select @crease-effect/effect-popover \
   @crease-effect/effect-checkbox @crease-effect/effect-switch \
   @crease-effect/effect-tooltip @crease-effect/effect-tabs @crease-effect/effect-accordion \
-  @crease-effect/effect-collapsible @crease-effect/effect-progress \
+  @crease-effect/effect-collapsible @crease-effect/effect-progress @crease-effect/effect-meter \
   @crease-effect/effect-separator @crease-effect/effect-toggle \
   @crease-effect/effect-input @crease-effect/effect-radio-group @crease-effect/effect-slider \
   @crease-effect/effect-field @crease-effect/effect-fieldset
@@ -66,6 +66,10 @@ Tooltip accepts a button or a native link with an `href` as its trigger. The beh
 Tabs takes the active `value` from the parent and emits `Selected`. The styled view activates on focus by default. Set `activateOnFocus: false` for manual activation. Effect UI keeps disabled tabs in the arrow-key focus order and prevents them from activating. Accordion can own its open values through `defaultValue` or accept `value` and emit `Toggled` to its parent. Its kit behavior also supports multiple open items and searchable closed panels via `hiddenUntilFound`.
 
 Collapsible accepts `defaultOpen` for local state or `open` with a `Toggled` handler for controlled state. Progress accepts a numeric value or `null` for indeterminate progress. Supply a distinct `key` or `id` when rendering multiple progress bars in one parent. Toggle takes `pressed` and emits the next value through `onToggle`. Separator is decorative by default and exposes separator semantics with `decorative: false`.
+
+Meter shows a measurement within a known range, such as storage or utilization, with the kit's `role="meter"` and its values. Use Progress for a task that moves toward done. Pass `thresholds` with `low`, `high` and `optimum` to rate the value as the native `<meter>` does: a level that is not the optimum gets the warning or destructive color, shows its text from `levelLabels` next to the value, and adds it to `aria-valuetext`, so color is never the only cue.
+
+Bar Chart draws one series as SVG and needs no ECharts: install `effect-bar-chart`, or `effect-chart`, which re-exports it. Each bar is a list item named with its `name` (or `label`) and its value from `formatValue` or `valueText`. Set `interactive` and an `id` for one tab stop: the arrow keys, Home and End move between the bars, hover or focus shows the value in a tooltip, and Escape hides it. Pass `BarChartTable` as `accessibleAlternative` to add the data as a table, visually hidden beside the chart or shown in its place with `display: 'alternative'`. `max` sets the scale, `showScale` shows its upper end, and `height` gives the plot a fixed height.
 
 Input binds `props.value` and sends edits through `onUpdate`. Supply a native `element` for attributes such as `type`, `name`, and `autocomplete`. Radio Group takes labeled items, emits `Picked`, and supports the kit's disabled and read-only states. Slider emits `Moved` and `Committed` for a number or an array of numbers. Give each range thumb a label with `thumbLabels`. The styled slider's `readOnly` mode keeps the value focusable and includes it in form submission.
 

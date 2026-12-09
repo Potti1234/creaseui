@@ -475,6 +475,37 @@
       ]
     },
     {
+      "name": "effect-meter-behavior",
+      "type": "registry:lib",
+      "dependencies": [
+        "effect@^4.2.0"
+      ],
+      "files": [
+        {
+          "path": "src/behaviors/meter.ts",
+          "type": "registry:lib",
+          "target": "@ui/effect/behaviors/meter.ts"
+        }
+      ]
+    },
+    {
+      "name": "effect-meter",
+      "type": "registry:ui",
+      "registryDependencies": [
+        "@crease-effect/effect-defined",
+        "@crease-effect/effect-cn",
+        "@crease-effect/crease-theme",
+        "@crease-effect/effect-meter-behavior"
+      ],
+      "files": [
+        {
+          "path": "src/ui/meter.ts",
+          "type": "registry:ui",
+          "target": "@ui/effect/ui/meter.ts"
+        }
+      ]
+    },
+    {
       "name": "effect-separator-behavior",
       "type": "registry:lib",
       "dependencies": [
@@ -4029,6 +4060,37 @@
       ]
     },
     {
+      "name": "effect-bar-chart-behavior",
+      "type": "registry:lib",
+      "dependencies": [
+        "effect@^4.2.0"
+      ],
+      "files": [
+        {
+          "path": "src/behaviors/bar-chart.ts",
+          "type": "registry:lib",
+          "target": "@ui/effect/behaviors/bar-chart.ts"
+        }
+      ]
+    },
+    {
+      "name": "effect-bar-chart",
+      "type": "registry:ui",
+      "registryDependencies": [
+        "@crease-effect/effect-defined",
+        "@crease-effect/effect-cn",
+        "@crease-effect/crease-theme",
+        "@crease-effect/effect-bar-chart-behavior"
+      ],
+      "files": [
+        {
+          "path": "src/ui/bar-chart.ts",
+          "type": "registry:ui",
+          "target": "@ui/effect/ui/bar-chart.ts"
+        }
+      ]
+    },
+    {
       "name": "effect-chart-behavior",
       "type": "registry:lib",
       "dependencies": [
@@ -4050,6 +4112,7 @@
         "@crease-effect/effect-defined",
         "@crease-effect/effect-cn",
         "@crease-effect/crease-theme",
+        "@crease-effect/effect-bar-chart",
         "@crease-effect/effect-chart-behavior"
       ],
       "files": [
@@ -4155,6 +4218,7 @@
         "@crease-effect/effect-accordion",
         "@crease-effect/effect-collapsible",
         "@crease-effect/effect-progress",
+        "@crease-effect/effect-meter",
         "@crease-effect/effect-separator",
         "@crease-effect/effect-toggle",
         "@crease-effect/effect-input",
@@ -4266,6 +4330,7 @@
         "@crease-effect/effect-transfer-list",
         "@crease-effect/effect-tree-list",
         "@crease-effect/effect-chart",
+        "@crease-effect/effect-bar-chart",
         "@crease-effect/effect-data-table",
         "@crease-effect/effect-data-grid"
       ],
@@ -4295,6 +4360,7 @@
         "@crease-effect/effect-accordion",
         "@crease-effect/effect-collapsible",
         "@crease-effect/effect-progress",
+        "@crease-effect/effect-meter",
         "@crease-effect/effect-separator",
         "@crease-effect/effect-toggle",
         "@crease-effect/effect-input",
@@ -4406,6 +4472,7 @@
         "@crease-effect/effect-transfer-list",
         "@crease-effect/effect-tree-list",
         "@crease-effect/effect-chart",
+        "@crease-effect/effect-bar-chart",
         "@crease-effect/effect-data-table",
         "@crease-effect/effect-data-grid"
       ],

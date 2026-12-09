@@ -745,6 +745,63 @@ export const progress = {
   ),
 }
 
+export const meter = {
+  root: Style.make({ display: 'grid', gap: 6 }),
+  caption: Style.make({
+    display: 'flex',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 8,
+    fontSize: '0.875rem',
+  }),
+  label: Style.make({ minWidth: 0 }),
+  values: Style.make({
+    display: 'flex',
+    flexShrink: 0,
+    alignItems: 'baseline',
+    gap: 8,
+  }),
+  value: Style.make({
+    color: 'var(--muted-foreground)',
+    fontVariantNumeric: 'tabular-nums',
+  }),
+  level: Style.make({
+    fontSize: '0.75rem',
+    lineHeight: '1rem',
+    fontWeight: 500,
+    color: 'var(--muted-foreground)',
+  }).pipe(
+    Style.when(When.data('state', 'suboptimum'), {
+      color: 'var(--foreground)',
+    }),
+    Style.when(When.data('state', 'even-less-good'), {
+      color: 'var(--destructive)',
+    }),
+  ),
+  track: Style.make({
+    width: '100%',
+    height: 8,
+    overflow: 'hidden',
+    borderRadius: 999,
+    backgroundColor: 'color-mix(in oklab, var(--primary) 20%, transparent)',
+  }),
+  indicator: Style.make({
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: 'var(--primary)',
+    transitionProperty: 'width',
+    transitionDuration: '150ms',
+  }).pipe(
+    Style.when(When.data('state', 'suboptimum'), {
+      backgroundColor: 'var(--warning)',
+    }),
+    Style.when(When.data('state', 'even-less-good'), {
+      backgroundColor: 'var(--destructive)',
+    }),
+    Style.when(reducedMotion, { transitionDuration: '0ms' }),
+  ),
+}
+
 export const separator = {
   line: Style.make({
     flexShrink: 0,

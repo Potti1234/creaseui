@@ -10,6 +10,7 @@ export { Fieldset } from './fieldset'
 export { Input } from './input'
 export { Popover } from './popover'
 export { Progress } from './progress'
+export { Meter } from './meter'
 export { RadioGroup } from './radio-group'
 export { Select } from './select'
 export { Separator } from './separator'
@@ -106,6 +107,7 @@ export {
   ChartLegend,
   ChartTooltipContent,
   BarChart,
+  BarChartTable,
   AreaChart,
   InteractiveAreaChart,
   DonutChart,
