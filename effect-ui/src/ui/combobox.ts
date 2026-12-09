@@ -3,6 +3,8 @@ import type { Html } from 'effect/ui/html'
 import type { ComboboxItem } from 'effect/ui/kit'
 
 import { ComboboxBehavior } from '../behaviors/combobox'
+import { Check } from '../behaviors/icon-nodes'
+import { IconSvg } from './icon'
 
 type ComboboxOptions<Msg> = Parameters<typeof ComboboxBehavior<Msg>>[1]
 const tailwind = {
@@ -73,7 +75,9 @@ export const Combobox = <Msg, R = never>(
                 element: h.span.attr('aria-hidden', 'true'),
                 value: entry.value,
               })
-              ?.children('✓'),
+              ?.children(
+                IconSvg(h, { icon: Check, size: 'sm', className: 'size-4' }),
+              ),
           )
       // In an InputGroup the field is the group's control; the wrapper only
       // holds it and the popup and stays out of the group's flex layout.

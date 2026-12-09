@@ -2,7 +2,9 @@ import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 import type { SelectItem } from 'effect/ui/kit'
 
+import { Check } from '../behaviors/icon-nodes'
 import { SelectBehavior } from '../behaviors/select'
+import { IconSvg } from './icon'
 import { cn } from '../lib/cn'
 
 type SelectOptions<Msg> = Parameters<typeof SelectBehavior<Msg>>[1]
@@ -84,7 +86,9 @@ export const Select = <Msg, R = never>(
             select.itemText(h.div).children(renderItem?.(item) ?? item.label),
             select
               .itemIndicator({ element: h.span, value: item.value })
-              ?.children('✓'),
+              ?.children(
+                IconSvg(h, { icon: Check, size: 'sm', className: 'size-4' }),
+              ),
           )
 
       const groups = new Map<string, SelectItem[]>()
