@@ -4,9 +4,9 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-/* Guards two patterns that strict consumer lint setups (such as the
-   anti-slop rules no-conditional-empty-object-spread and
-   no-known-value-widening) reject in installed registry files. The checks
+/* Guards patterns that strict consumer lint setups (such as the anti-slop
+   rules no-conditional-empty-object-spread, no-known-value-widening and
+   no-manual-tagged-type) reject in installed registry files. The checks
    are textual on purpose, so they stay cheap and need no compiler API. */
 
 const root = fileURLToPath(new URL('../src/', import.meta.url))
@@ -45,6 +45,15 @@ test('no open dictionary annotations on object literals', () => {
     matches(
       /\b(?:const|let)\s+\w+\s*:\s*(?:Readonly<\s*)?(?:Partial<\s*)?(?:Record<\s*string\s*,|\{\s*(?:readonly\s+)?\[\w+\s*:\s*string\])[^=]*=\s*\{/gu,
     ),
+    [],
+  )
+})
+
+test('no hand-written _tag in type filters', () => {
+  // `Extract<typeof Message.Type, { _tag: 'A' | 'B' }>`: name the members
+  // through their constructors, `ReturnType<typeof Message.A>`, instead.
+  assert.deepEqual(
+    matches(/\b(?:Extract|Exclude)<[^>]*\{\s*(?:readonly\s+)?_tag\s*:/gu),
     [],
   )
 })

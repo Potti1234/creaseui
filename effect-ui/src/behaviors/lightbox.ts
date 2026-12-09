@@ -63,10 +63,10 @@ const Message = UiSchema.TaggedEnum({
   },
   GestureChanged: { index: Schema.Number, active: Schema.Boolean },
 })
-type FrameMessage = Extract<
-  typeof Message.Type,
-  { _tag: 'Measured' | 'Dragged' | 'GestureChanged' }
->
+type FrameMessage =
+  | ReturnType<typeof Message.Measured>
+  | ReturnType<typeof Message.Dragged>
+  | ReturnType<typeof Message.GestureChanged>
 
 const WatchVisibility = Mount.makeStream(
   'WatchCreaseLightboxVisibility',
