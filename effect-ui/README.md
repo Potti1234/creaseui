@@ -85,6 +85,8 @@ Input Group decorates native builders in its `control` callback. Give a decorati
 
 Hover Card uses the kit's Preview Card for links and a hover-enabled Popover for buttons. Give each Hover Card or Info Tip a stable `key` when rendering several in the same parent. File Input uses File Drop for the native picker and drag-and-drop, with optional size and count validation. Process the accepted File values at the application boundary.
 
+Thumbnail and Lightbox name their controls in English unless you pass your own texts. Thumbnail takes `openLabel` and `removeLabel` as functions of the thumbnail's name, and `fallbackLabel` for a thumbnail without `label` or `alt`. Lightbox takes `closeLabel`, `previousLabel`, `nextLabel`, `zoomInLabel` and `zoomOutLabel`, `fallbackLabel` for the title of an item without `alt`, and `counterText(position, count)` for the counter that screen readers announce. The standalone Lightbox behavior takes the two zoom texts in `props`.
+
 Wrap notification senders in Toast and use `$.send(ToastBehavior, message)` from their Effect UI updates. The kit owns dismissal, timeouts, focus, and live announcements. The provider supports six viewport positions.
 
 The ten map registry items use the existing MapLibre styles, localization, layers, and overlays. The map mounts its worker and stylesheet on demand. It emits viewport, feature, and marker events through `toMessage` and releases the MapLibre instance when removed. The worker URL import uses Vite's `?worker&url` convention.

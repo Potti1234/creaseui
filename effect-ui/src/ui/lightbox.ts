@@ -18,7 +18,10 @@ export type LightboxProps<Msg, R = never> = Omit<
   Options<Msg>,
   'props' | 'view' | 'fallback'
 > & {
-  readonly props?: Omit<Options<Msg>['props'], 'itemCount' | 'zoomableIndices'>
+  readonly props?: Omit<
+    Options<Msg>['props'],
+    'itemCount' | 'zoomableIndices' | 'zoomInLabel' | 'zoomOutLabel'
+  >
   readonly trigger?: Html.Element<
     Msg,
     R,
@@ -30,8 +33,33 @@ export type LightboxProps<Msg, R = never> = Omit<
   readonly hasZoom?: boolean
   readonly hasAutoPlay?: boolean
   readonly className?: string
-  /** Accessible name of the close button. */
+  /** Accessible name of the close button; `Close` by default. */
   readonly closeLabel?: string
+  /** Accessible name of the previous button; `Previous image` by default. */
+  readonly previousLabel?: string
+  /** Accessible name of the next button; `Next image` by default. */
+  readonly nextLabel?: string
+  /**
+   * Dialog title, and so the viewer's accessible name, when the current item
+   * has no `alt`; `Media viewer` by default.
+   */
+  readonly fallbackLabel?: string
+  /**
+   * Text of the position counter, which is also announced when it changes,
+   * from the 1-based position and the item count; `{position} / {count}` by
+   * default.
+   */
+  readonly counterText?: (position: number, count: number) => string
+  /**
+   * Accessible name of a zoomable image that is not zoomed; `Zoom in.
+   * Double-click or press Enter to zoom.` by default.
+   */
+  readonly zoomInLabel?: string
+  /**
+   * Accessible name of a zoomed image; `Zoom out. Use arrow keys or drag to
+   * pan.` by default.
+   */
+  readonly zoomOutLabel?: string
 }
 
 const tailwind = {
@@ -68,6 +96,12 @@ export const Lightbox = <Msg, R = never>(
     hasAutoPlay = false,
     className,
     closeLabel = 'Close',
+    previousLabel = 'Previous image',
+    nextLabel = 'Next image',
+    fallbackLabel = 'Media viewer',
+    counterText = (position, count) => `${position} / ${count}`,
+    zoomInLabel,
+    zoomOutLabel,
     ...options
   }: LightboxProps<NoInfer<Msg>, R>,
   styles: typeof tailwind = tailwind,
@@ -78,6 +112,8 @@ export const Lightbox = <Msg, R = never>(
     props: {
       ...props,
       itemCount: items.length,
+      zoomInLabel,
+      zoomOutLabel,
       zoomableIndices: hasZoom
         ? items.flatMap((item, index) => (item.type === 'video' ? [] : [index]))
         : [],
@@ -125,7 +161,7 @@ export const Lightbox = <Msg, R = never>(
         navigate(
           h.button.class(cn(styles.control, styles[side])).attrs({
             'data-slot': `lightbox-${side}`,
-            'aria-label': side === 'previous' ? 'Previous image' : 'Next image',
+            'aria-label': side === 'previous' ? previousLabel : nextLabel,
           }),
           offset,
         ).children(
@@ -162,7 +198,7 @@ export const Lightbox = <Msg, R = never>(
                     .children(
                       dialog
                         .title(h.h2.class(styles.title))
-                        .children(item.alt || 'Media viewer'),
+                        .children(item.alt || fallbackLabel),
                       h.div
                         .class(styles.group)
                         .attr('data-slot', 'lightbox-media-group')
@@ -186,7 +222,7 @@ export const Lightbox = <Msg, R = never>(
                               'data-slot': 'lightbox-counter',
                               'aria-live': 'polite',
                             })
-                            .children(`${index + 1} / ${items.length}`),
+                            .children(counterText(index + 1, items.length)),
                       items.length <= 1
                         ? undefined
                         : navigation(-1, 'previous'),

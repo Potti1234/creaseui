@@ -181,6 +181,10 @@ const Props = Schema.Struct({
   index: Schema.optional(Schema.Number),
   defaultIndex: Schema.optional(Schema.Number),
   zoomableIndices: Schema.optional(Schema.Array(Schema.Number)),
+  /** Accessible name of a zoomable image that is not zoomed. */
+  zoomInLabel: Schema.optional(Schema.String),
+  /** Accessible name of a zoomed image. */
+  zoomOutLabel: Schema.optional(Schema.String),
 })
 const Model = Schema.Struct({
   open: Schema.Boolean,
@@ -306,6 +310,8 @@ export const LightboxBehavior = Html.component({
       index: _index,
       itemCount,
       zoomableIndices,
+      zoomInLabel = 'Zoom in. Double-click or press Enter to zoom.',
+      zoomOutLabel = 'Zoom out. Use arrow keys or drag to pan.',
       ...options
     } = p.props
     const index = indexOf(p.props, model)
@@ -358,9 +364,7 @@ export const LightboxBehavior = Html.component({
               role: 'button',
               tabindex: '0',
               'aria-pressed': zoomed ? 'true' : 'false',
-              'aria-label': zoomed
-                ? 'Zoom out. Use arrow keys or drag to pan.'
-                : 'Zoom in. Double-click or press Enter to zoom.',
+              'aria-label': zoomed ? zoomOutLabel : zoomInLabel,
               'data-zoomable': '',
               'data-zoomed': zoomed ? '' : undefined,
               'data-panning': dragging ? '' : undefined,

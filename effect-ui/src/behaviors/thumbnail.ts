@@ -17,6 +17,12 @@ export type ThumbnailProps<Msg> = {
   readonly onLoad?: Msg
   readonly showRemoveOn?: 'always' | 'hover'
   readonly className?: string
+  /** Accessible name when neither `label` nor `alt` is set; `Thumbnail` by default. */
+  readonly fallbackLabel?: string
+  /** Accessible name of the open button from the thumbnail's name; `Open {name}` by default. */
+  readonly openLabel?: (name: string) => string
+  /** Accessible name of the remove button from the thumbnail's name; `Remove {name}` by default. */
+  readonly removeLabel?: (name: string) => string
 }
 type Classes = Partial<
   Record<
@@ -47,12 +53,15 @@ export const ThumbnailBehavior = <Msg>(
     onLoad,
     showRemoveOn = 'hover',
     className,
+    fallbackLabel = 'Thumbnail',
+    openLabel = name => `Open ${name}`,
+    removeLabel = name => `Remove ${name}`,
   }: ThumbnailProps<NoInfer<Msg>>,
   styles: Classes = {},
 ) => {
   const name =
     label === undefined
-      ? alt || 'Thumbnail'
+      ? alt || fallbackLabel
       : alt === ''
         ? label
         : `${label} — ${alt}`
@@ -93,7 +102,7 @@ export const ThumbnailBehavior = <Msg>(
             ? content
             : h.button
                 .class(styles.open)
-                .attrs({ type: 'button', 'aria-label': `Open ${name}` })
+                .attrs({ type: 'button', 'aria-label': openLabel(name) })
                 .on('click', onClick)
                 .children(content),
           loading && hasSrc
@@ -118,7 +127,7 @@ export const ThumbnailBehavior = <Msg>(
             .class(styles.remove)
             .attrs({
               type: 'button',
-              'aria-label': `Remove ${name}`,
+              'aria-label': removeLabel(name),
               'data-slot': 'thumbnail-remove',
             })
             .on('click', onRemove)
