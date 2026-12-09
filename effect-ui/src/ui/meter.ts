@@ -32,11 +32,11 @@ const tailwind = {
 
 export type MeterClasses = typeof tailwind
 
-const defaultLevelLabels: Readonly<Record<MeterLevel, string>> = {
+const defaultLevelLabels = {
   low: 'Low',
   medium: 'Medium',
   high: 'High',
-}
+} satisfies Readonly<Record<MeterLevel, string>>
 
 /**
  * A measurement within a known range, such as storage or utilization, with
