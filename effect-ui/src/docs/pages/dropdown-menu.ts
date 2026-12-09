@@ -235,7 +235,7 @@ const fixtures: ReadonlyArray<Fixture> = [
   {
     title: 'Checkboxes',
     description:
-      "kind: 'checkbox' items carry checked state; isInset leaves room for the check indicator. keepOpenOnCheckableSelect keeps the menu open between picks.",
+      "kind: 'checkbox' items carry checked state and always leave room for their indicator; plain items in the same menu line up with them unless they have an icon, and inset overrides that. keepOpenOnCheckableSelect keeps the menu open between picks.",
     keepOpenOnCheckableSelect: true,
     trigger: {
       kind: 'button',

@@ -35,6 +35,12 @@ export type MenuAppearance<Msg, R = never> = {
   readonly shortcut?: string
   readonly keys?: string
   readonly tone?: 'default' | 'destructive'
+  /**
+   * Leaves room at the start of the item for a check indicator, so labels
+   * line up. Checkbox and radio items always have it. A plain item has it by
+   * default when its menu holds a checkbox or radio item and the item has no
+   * `icon`; set `inset` to `true` or `false` to choose yourself.
+   */
   readonly inset?: boolean
   readonly separatorBefore?: boolean
   readonly closeOnClick?: boolean
@@ -110,12 +116,19 @@ export const MenuPopup = <Msg, R = never>(
     item,
     visual: decorateItem?.(item) ?? {},
   }))
+  const checkable = (visual: MenuAppearance<Msg, R>) =>
+    visual.kind === 'checkbox' || visual.kind === 'radio'
+  const hasIndicators = decorated.some(({ visual }) => checkable(visual))
+  // An indicator sits in the inset, so a checkable item can't go without it.
+  const isInset = (visual: MenuAppearance<Msg, R>) =>
+    checkable(visual) ||
+    (visual.inset ?? (hasIndicators && visual.icon === undefined))
   const renderItem = ({ item, visual }: (typeof decorated)[number]) => {
     const { value, label } = item
     const attrs = {
       'data-slot': 'menu-item',
       'data-tone': visual.tone,
-      'data-inset': visual.inset ? '' : undefined,
+      'data-inset': isInset(visual) ? '' : undefined,
       'aria-keyshortcuts': visual.keys,
     }
     const content = [
