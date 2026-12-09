@@ -33,7 +33,41 @@ export type CodeBlockProps<Msg> = Omit<Options<Msg>, 'view' | 'fallback'> & {
     language: string,
   ) => ReadonlyArray<SyntaxToken>
   readonly className?: string
+  /** Accessible name of the copy button; `Copy code` by default. */
+  readonly copyLabel?: string
+  /** Accessible name of the copy button after copying, also announced; `Copied` by default. */
+  readonly copiedLabel?: string
+  /** Announcement when the clipboard refuses the code; `Copy unavailable` by default. */
+  readonly copyFailedLabel?: string
+  /** Text of the footer toggle while the code is collapsed; `Show code` by default. */
+  readonly showCodeLabel?: string
+  /** Text of the footer toggle while the code is expanded; `Hide code` by default. */
+  readonly hideCodeLabel?: string
+  /** Accessible name of the code region when no language is shown; `Code` by default. */
+  readonly codeLabel?: string
 }
+
+/** The texts Code Block shows and announces, to translate them in one place. */
+export type CodeBlockLabels = Pick<
+  CodeBlockProps<never>,
+  | 'copyLabel'
+  | 'copiedLabel'
+  | 'copyFailedLabel'
+  | 'showCodeLabel'
+  | 'hideCodeLabel'
+  | 'codeLabel'
+>
+
+/** The English texts Code Block uses when no others are given. */
+export const defaultCodeBlockLabels = {
+  copyLabel: 'Copy code',
+  copiedLabel: 'Copied',
+  copyFailedLabel: 'Copy unavailable',
+  showCodeLabel: 'Show code',
+  hideCodeLabel: 'Hide code',
+  codeLabel: 'Code',
+} satisfies Required<CodeBlockLabels>
+
 const tokenColors = new Map<string, string>(
   Object.entries({
     keyword: 'var(--chart-3)',
@@ -93,6 +127,12 @@ export const CodeBlock = <Msg>(
     container = 'card',
     tokenizer,
     className,
+    copyLabel = defaultCodeBlockLabels.copyLabel,
+    copiedLabel = defaultCodeBlockLabels.copiedLabel,
+    copyFailedLabel = defaultCodeBlockLabels.copyFailedLabel,
+    showCodeLabel = defaultCodeBlockLabels.showCodeLabel,
+    hideCodeLabel = defaultCodeBlockLabels.hideCodeLabel,
+    codeLabel = defaultCodeBlockLabels.codeLabel,
     ...options
   }: CodeBlockProps<NoInfer<Msg>>,
   styles: typeof tailwind = tailwind,
@@ -145,7 +185,7 @@ export const CodeBlock = <Msg>(
               h.button.class(styles.control).attrs({
                 'data-slot': 'code-block-copy',
                 'data-overlay': headerText === undefined ? '' : undefined,
-                'aria-label': block.copied ? 'Copied' : 'Copy code',
+                'aria-label': block.copied ? copiedLabel : copyLabel,
               }),
             )
             .children(
@@ -160,8 +200,8 @@ export const CodeBlock = <Msg>(
                   block.copied === null
                     ? undefined
                     : block.copied
-                      ? 'Copied'
-                      : 'Copy unavailable',
+                      ? copiedLabel
+                      : copyFailedLabel,
                 ),
             )
         : undefined
@@ -182,7 +222,7 @@ export const CodeBlock = <Msg>(
           'data-slot': 'code-block-scroll-container',
           'data-overlay':
             headerText === undefined && copyButton ? '' : undefined,
-          'aria-label': shownLanguage ?? 'Code',
+          'aria-label': shownLanguage ?? codeLabel,
           role: 'group',
           tabindex: '0',
         })
@@ -294,7 +334,7 @@ export const CodeBlock = <Msg>(
                 .class(styles.footer)
                 .children(
                   toggle(styles.control).children(
-                    block.collapsed ? 'Show code' : 'Hide code',
+                    block.collapsed ? showCodeLabel : hideCodeLabel,
                   ),
                 )
             : undefined,

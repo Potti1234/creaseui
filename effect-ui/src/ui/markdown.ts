@@ -13,7 +13,7 @@ import { HeadingBehavior, type HeadingLevel } from '../behaviors/heading'
 import { Check } from '../behaviors/icon-nodes'
 import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { linkTarget } from '../behaviors/link'
-import { CodeBlock } from './code-block'
+import { CodeBlock, type CodeBlockLabels } from './code-block'
 import { cn } from '../lib/cn'
 
 export type MarkdownProps = {
@@ -27,7 +27,28 @@ export type MarkdownProps = {
   readonly contentWidth?: number | string
   readonly contentAlign?: 'start' | 'center'
   readonly className?: string
+  /**
+   * Accessible name of a citation from its number and the source's title;
+   * `Citation {number}: {title}` by default.
+   */
+  readonly citationLabel?: (args: {
+    readonly number: number
+    readonly title: string
+  }) => string
+  /** Texts of the code blocks. */
+  readonly codeBlockLabels?: CodeBlockLabels
 }
+
+/** The texts Markdown announces, to translate them in one place. */
+export type MarkdownLabels = Pick<
+  MarkdownProps,
+  'citationLabel' | 'codeBlockLabels'
+>
+
+/** The English texts Markdown uses when no others are given; code blocks keep their own defaults. */
+export const defaultMarkdownLabels = {
+  citationLabel: ({ number, title }) => `Citation ${number}: ${title}`,
+} satisfies Required<Omit<MarkdownLabels, 'codeBlockLabels'>>
 
 const headingLevels: ReadonlyArray<HeadingLevel> = [1, 2, 3, 4, 5, 6]
 
@@ -103,6 +124,8 @@ export const Markdown = <Msg>(
     contentWidth,
     contentAlign = 'start',
     className,
+    citationLabel = defaultMarkdownLabels.citationLabel,
+    codeBlockLabels,
   }: MarkdownProps,
   styles: typeof tailwind = tailwind,
   renderCodeBlock: typeof CodeBlock = CodeBlock,
@@ -177,7 +200,7 @@ export const Markdown = <Msg>(
           const attrs = {
             'data-slot': 'markdown-citation',
             'data-numbered': numbered ? '' : undefined,
-            'aria-label': `Citation ${number}: ${item.title}`,
+            'aria-label': citationLabel({ number, title: item.title }),
             title: item.title,
           }
           return href === null
@@ -309,6 +332,7 @@ export const Markdown = <Msg>(
         case 'code':
           return block('markdown-codeblock').children(
             renderCodeBlock(h, {
+              ...codeBlockLabels,
               id: `${id}-code-${key}`,
               props: { code: node.value },
               ...(node.lang === null

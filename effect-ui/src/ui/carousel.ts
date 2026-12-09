@@ -22,15 +22,62 @@ export type CarouselProps<Msg, R = never> = Omit<
     readonly key: string
     readonly content: View.Input<Msg, R>
   }[]
+  /** Accessible name of the carousel; `Carousel` by default. */
   readonly label?: string
   readonly orientation?: 'horizontal' | 'vertical'
   readonly direction?: 'ltr' | 'rtl'
   readonly itemSize?: number | ((index: number) => number)
+  /** Accessible name of the previous button; `Previous slide` by default. */
   readonly previousLabel?: string
+  /** Accessible name of the next button; `Next slide` by default. */
   readonly nextLabel?: string
+  /** `aria-roledescription` of the carousel; `carousel` by default. */
+  readonly roleDescriptionLabel?: string
+  /** `aria-roledescription` of each slide; `slide` by default. */
+  readonly slideRoleDescriptionLabel?: string
+  /**
+   * Accessible name of a slide from its 1-based position and the slide
+   * count; `{position} of {count}` by default.
+   */
+  readonly slideLabel?: (args: {
+    readonly position: number
+    readonly count: number
+  }) => string
+  /**
+   * Status that screen readers announce when the current slide changes, from
+   * its 1-based position and the slide count; `Position {position} of
+   * {count}` by default.
+   */
+  readonly statusText?: (args: {
+    readonly position: number
+    readonly count: number
+  }) => string
   readonly className?: string
   readonly behavior?: typeof CarouselBehavior
 }
+
+/** The texts Carousel shows and announces, to translate them in one place. */
+export type CarouselLabels = Pick<
+  CarouselProps<never>,
+  | 'label'
+  | 'previousLabel'
+  | 'nextLabel'
+  | 'roleDescriptionLabel'
+  | 'slideRoleDescriptionLabel'
+  | 'slideLabel'
+  | 'statusText'
+>
+
+/** The English texts Carousel uses when no others are given. */
+export const defaultCarouselLabels = {
+  label: 'Carousel',
+  previousLabel: 'Previous slide',
+  nextLabel: 'Next slide',
+  roleDescriptionLabel: 'carousel',
+  slideRoleDescriptionLabel: 'slide',
+  slideLabel: ({ position, count }) => `${position} of ${count}`,
+  statusText: ({ position, count }) => `Position ${position} of ${count}`,
+} satisfies Required<CarouselLabels>
 
 const tailwind = {
   root: 'relative min-h-0 min-w-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
@@ -50,13 +97,17 @@ export const Carousel = <Msg, R = never>(
   {
     id,
     items,
-    label = 'Carousel',
+    label = defaultCarouselLabels.label,
     props,
     orientation = props?.orientation ?? 'horizontal',
     direction,
     itemSize = 100,
-    previousLabel = 'Previous slide',
-    nextLabel = 'Next slide',
+    previousLabel = defaultCarouselLabels.previousLabel,
+    nextLabel = defaultCarouselLabels.nextLabel,
+    roleDescriptionLabel = defaultCarouselLabels.roleDescriptionLabel,
+    slideRoleDescriptionLabel = defaultCarouselLabels.slideRoleDescriptionLabel,
+    slideLabel = defaultCarouselLabels.slideLabel,
+    statusText = defaultCarouselLabels.statusText,
     className,
     behavior = CarouselBehavior,
     ...options
@@ -76,7 +127,7 @@ export const Carousel = <Msg, R = never>(
           'data-orientation': orientation,
           dir: direction,
           role: 'region',
-          'aria-roledescription': 'carousel',
+          'aria-roledescription': roleDescriptionLabel,
           'aria-label': label,
         })
         .children(
@@ -111,8 +162,11 @@ export const Carousel = <Msg, R = never>(
                         'data-slot': 'carousel-item',
                         'data-orientation': orientation,
                         role: 'group',
-                        'aria-roledescription': 'slide',
-                        'aria-label': `${index + 1} of ${items.length}`,
+                        'aria-roledescription': slideRoleDescriptionLabel,
+                        'aria-label': slideLabel({
+                          position: index + 1,
+                          count: items.length,
+                        }),
                       })
                       .style({ flexBasis: `${size}%` })
                       .children(content)
@@ -180,7 +234,10 @@ export const Carousel = <Msg, R = never>(
             .attr('role', 'status')
             .children(
               carousel.count > 0
-                ? `Position ${carousel.index + 1} of ${carousel.count}`
+                ? statusText({
+                    position: carousel.index + 1,
+                    count: carousel.count,
+                  })
                 : undefined,
             ),
         ),

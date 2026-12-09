@@ -19,7 +19,32 @@ export type TimestampProps<Msg> = Omit<Options<Msg>, 'view' | 'fallback'> &
     readonly id: string
     readonly tooltip?: boolean
     readonly tooltipEntries?: readonly TimestampTooltipEntry[]
+    /**
+     * Accessible name of a tooltip line's copy button, from the line's label
+     * (`undefined` for a line without one); `Copy {label}` or `Copy
+     * timestamp` by default.
+     */
+    readonly copyLabel?: (args: {
+      readonly label: string | undefined
+    }) => string
+    /** Status after a line was copied; `Copied` by default. */
+    readonly copiedLabel?: string
+    /** Status when the clipboard refuses a line; `Copy unavailable` by default. */
+    readonly copyFailedLabel?: string
   }
+
+/** The texts Timestamp shows and announces, to translate them in one place. */
+export type TimestampLabels = Pick<
+  TimestampProps<never>,
+  'copyLabel' | 'copiedLabel' | 'copyFailedLabel'
+>
+
+/** The English texts Timestamp uses when no others are given. */
+export const defaultTimestampLabels = {
+  copyLabel: ({ label }) => `Copy ${label ?? 'timestamp'}`,
+  copiedLabel: 'Copied',
+  copyFailedLabel: 'Copy unavailable',
+} satisfies Required<TimestampLabels>
 const tailwind = {
   root: 'inline-flex shrink-0',
   trigger:
@@ -42,6 +67,9 @@ export const Timestamp = <Msg>(
     color = 'secondary',
     weight,
     className,
+    copyLabel = defaultTimestampLabels.copyLabel,
+    copiedLabel = defaultTimestampLabels.copiedLabel,
+    copyFailedLabel = defaultTimestampLabels.copyFailedLabel,
     ...options
   }: TimestampProps<NoInfer<Msg>>,
   styles: typeof tailwind = tailwind,
@@ -77,7 +105,11 @@ export const Timestamp = <Msg>(
       const entries = tooltipEntries?.length
         ? tooltipEntries
         : [{ isCopyable: true }]
-      const lines = formatTooltipLines(timestamp.date, entries)
+      const lines = formatTooltipLines(
+        timestamp.date,
+        entries,
+        options.props.locale,
+      )
       return timestamp
         .root(
           h.div
@@ -112,7 +144,7 @@ export const Timestamp = <Msg>(
                               .class(styles.copy)
                               .attr(
                                 'aria-label',
-                                `Copy ${line.label ?? 'timestamp'}`,
+                                copyLabel({ label: line.label }),
                               ),
                             index,
                             line.value,
@@ -137,8 +169,8 @@ export const Timestamp = <Msg>(
                     .attr('role', 'status')
                     .children(
                       timestamp.copyState.copied
-                        ? 'Copied'
-                        : 'Copy unavailable',
+                        ? copiedLabel
+                        : copyFailedLabel,
                     ),
             ),
           }),

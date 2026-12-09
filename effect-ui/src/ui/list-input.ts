@@ -5,11 +5,16 @@ import { GripVertical, Plus, X } from '../behaviors/icon-nodes'
 import { IconSvgBehavior } from '../behaviors/icon-svg'
 import {
   ListInputBehavior,
+  defaultListInputBehaviorLabels,
   moveListInputItem,
   resolveColumnTrack,
   type ListInputColumnWidth,
+  type ListInputEdgeArgs,
+  type ListInputItemArgs,
+  type ListInputPositionArgs,
 } from '../behaviors/list-input'
 import { cn } from '../lib/cn'
+import { definedProps } from '../lib/defined'
 
 export type ListInputStatus = {
   readonly type: 'error' | 'warning' | 'success'
@@ -57,6 +62,7 @@ export type ListInputProps<T, Msg, R = never> = {
     value: readonly T[],
     change: ListInputChange,
   ) => Msg | undefined
+  /** Name of one item in the texts below; `item` by default. */
   readonly itemName?: string
   readonly status?: ListInputStatus
   readonly getItemStatus?: (
@@ -77,7 +83,65 @@ export type ListInputProps<T, Msg, R = never> = {
   readonly optional?: boolean
   readonly required?: boolean
   readonly className?: string
+  /** Marker after the label of an optional list; `(optional)` by default. */
+  readonly optionalLabel?: string
+  /** Marker after the label of a required list; `(required)` by default. */
+  readonly requiredLabel?: string
+  /** Accessible name of a row; `{item} {position}` by default. */
+  readonly itemLabel?: (args: ListInputItemArgs) => string
+  /** Accessible name of a row's reorder button; `Reorder {item} {position}` by default. */
+  readonly reorderLabel?: (args: ListInputItemArgs) => string
+  /** Accessible name of a row's remove button; `Remove {item} {position}` by default. */
+  readonly removeLabel?: (args: ListInputItemArgs) => string
+  /** Text of the add button from the item name; `Add {item}` by default. */
+  readonly addLabel?: (args: { readonly item: string }) => string
+  /** Keyboard reordering instructions for screen readers. */
+  readonly instructionsText?: string
+  /** Announced after adding an item; `Added {item} {position}.` by default. */
+  readonly addedText?: (args: ListInputItemArgs) => string
+  /** Announced after removing an item; `Removed {item} {position}.` by default. */
+  readonly removedText?: (args: ListInputItemArgs) => string
+  /** Announced when an item is grabbed for keyboard reordering. */
+  readonly grabbedText?: (args: ListInputItemArgs) => string
+  /** Announced when a grabbed item moves; `Moved {item} to position {position} of {count}.` by default. */
+  readonly movedText?: (
+    args: ListInputItemArgs & ListInputPositionArgs,
+  ) => string
+  /** Announced when an item is already first or last; `This {item} is already {edge}.` by default. */
+  readonly blockedText?: (args: ListInputEdgeArgs) => string
+  /** Announced when an item is dropped; `Dropped at position {position} of {count}.` by default. */
+  readonly droppedText?: (args: ListInputPositionArgs) => string
+  /** Announced when keyboard reordering is cancelled; `Reordering cancelled.` by default. */
+  readonly cancelledText?: string
 }
+
+/** The texts List Input shows and announces, to translate them in one place. */
+export type ListInputLabels = Pick<
+  ListInputProps<never, never>,
+  | 'itemName'
+  | 'optionalLabel'
+  | 'requiredLabel'
+  | 'itemLabel'
+  | 'reorderLabel'
+  | 'removeLabel'
+  | 'addLabel'
+  | 'instructionsText'
+  | keyof typeof defaultListInputBehaviorLabels
+>
+
+/** The English texts List Input uses when no others are given. */
+export const defaultListInputLabels = {
+  ...defaultListInputBehaviorLabels,
+  itemName: 'item',
+  optionalLabel: '(optional)',
+  requiredLabel: '(required)',
+  itemLabel: ({ item, position }) => `${item} ${position}`,
+  reorderLabel: ({ item, position }) => `Reorder ${item} ${position}`,
+  removeLabel: ({ item, position }) => `Remove ${item} ${position}`,
+  addLabel: ({ item }) => `Add ${item}`,
+  instructionsText:
+    'Use arrow keys to move. Press Space or Enter to grab or drop. Press Escape to cancel.',
+} satisfies Required<ListInputLabels>
 
 const tailwind = {
   root: '@container/list-input grid min-w-0 w-full gap-2',
@@ -109,7 +173,7 @@ export const ListInput = <T, Msg, R = never>(
     createItem,
     columns,
     onChange,
-    itemName = 'item',
+    itemName = defaultListInputLabels.itemName,
     status,
     getItemStatus,
     getFieldStatus,
@@ -122,6 +186,20 @@ export const ListInput = <T, Msg, R = never>(
     optional,
     required,
     className,
+    optionalLabel = defaultListInputLabels.optionalLabel,
+    requiredLabel = defaultListInputLabels.requiredLabel,
+    itemLabel = defaultListInputLabels.itemLabel,
+    reorderLabel = defaultListInputLabels.reorderLabel,
+    removeLabel = defaultListInputLabels.removeLabel,
+    addLabel = defaultListInputLabels.addLabel,
+    instructionsText = defaultListInputLabels.instructionsText,
+    addedText,
+    removedText,
+    grabbedText,
+    movedText,
+    blockedText,
+    droppedText,
+    cancelledText,
   }: ListInputProps<T, NoInfer<Msg>, R>,
   styles: typeof tailwind = tailwind,
 ) => {
@@ -149,7 +227,22 @@ export const ListInput = <T, Msg, R = never>(
           .children(status.message)
   return ListInputBehavior(h, {
     key: id,
-    props: { keys, canAdd, disabled: unavailable, reorderable, itemName },
+    props: {
+      keys,
+      canAdd,
+      disabled: unavailable,
+      reorderable,
+      itemName,
+      ...definedProps({
+        addedText,
+        removedText,
+        grabbedText,
+        movedText,
+        blockedText,
+        droppedText,
+        cancelledText,
+      }),
+    },
     onEmit: {
       Added: () =>
         onChange([...value, createItem()], {
@@ -196,7 +289,11 @@ export const ListInput = <T, Msg, R = never>(
             .attr('id', `${id}-label`)
             .children(
               label,
-              optional ? ' (optional)' : required ? ' (required)' : undefined,
+              optional
+                ? ` ${optionalLabel}`
+                : required
+                  ? ` ${requiredLabel}`
+                  : undefined,
             ),
           description === undefined
             ? undefined
@@ -233,7 +330,10 @@ export const ListInput = <T, Msg, R = never>(
                   .attrs({
                     'data-slot': 'list-input-row',
                     'data-grabbed': grabbed ? '' : undefined,
-                    'aria-label': `${itemName} ${position + 1}`,
+                    'aria-label': itemLabel({
+                      item: itemName,
+                      position: position + 1,
+                    }),
                     'aria-describedby':
                       status?.message === undefined
                         ? undefined
@@ -257,7 +357,10 @@ export const ListInput = <T, Msg, R = never>(
                             item,
                             index,
                             columnKey: column.key,
-                            label: `${column.header}, ${itemName} ${position + 1}`,
+                            label: `${column.header}, ${itemLabel({
+                              item: itemName,
+                              position: position + 1,
+                            })}`,
                             isLabelHidden: true,
                             status: getFieldStatus?.(item, column.key, index),
                             statusVariant: 'tooltip',
@@ -282,7 +385,10 @@ export const ListInput = <T, Msg, R = never>(
                                 .attrs({
                                   type: 'button',
                                   'data-slot': 'list-input-reorder',
-                                  'aria-label': `Reorder ${itemName} ${position + 1}`,
+                                  'aria-label': reorderLabel({
+                                    item: itemName,
+                                    position: position + 1,
+                                  }),
                                   'aria-pressed': grabbed ? 'true' : 'false',
                                   'aria-describedby': `${id}-reorder-instructions`,
                                 })
@@ -303,7 +409,10 @@ export const ListInput = <T, Msg, R = never>(
                             .attrs({
                               type: 'button',
                               'data-slot': 'list-input-remove',
-                              'aria-label': `Remove ${itemName} ${position + 1}`,
+                              'aria-label': removeLabel({
+                                item: itemName,
+                                position: position + 1,
+                              }),
                             })
                             .disabled(unavailable),
                           key,
@@ -325,16 +434,14 @@ export const ListInput = <T, Msg, R = never>(
             )
             .children(
               IconSvgBehavior(h, { icon: Plus, size: 'sm' }),
-              `Add ${itemName}`,
+              addLabel({ item: itemName }),
             ),
           renderStatus(status, `${id}-status`),
           reorderable
             ? h.p
                 .class(styles.hidden)
                 .attr('id', `${id}-reorder-instructions`)
-                .children(
-                  'Use arrow keys to move. Press Space or Enter to grab or drop. Press Escape to cancel.',
-                )
+                .children(instructionsText)
             : undefined,
           h.span
             .class(styles.hidden)

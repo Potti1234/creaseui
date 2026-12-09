@@ -60,6 +60,59 @@ const matching = (
     part => part !== undefined && filter.contains(part, query.trim()),
   )
 }
+/** An option moved between the lists, by its label, and the selected count after. */
+export type TransferListItemArgs = {
+  readonly item: string
+  readonly count: number
+}
+/** A 1-based position in the selected list of `count` options. */
+export type TransferListPositionArgs = {
+  readonly position: number
+  readonly count: number
+}
+const text = <Args>() =>
+  Schema.declare(
+    (value: unknown): value is (args: Args) => string =>
+      typeof value === 'function',
+  )
+
+/** The English announcements of moving and reordering options. */
+export const defaultTransferListBehaviorLabels = {
+  addedText: ({ item, count }: TransferListItemArgs) =>
+    `Added ${item}. ${count} selected.`,
+  removedText: ({ item, count }: TransferListItemArgs) =>
+    `Removed ${item}. ${count} selected.`,
+  addedAllText: ({ count }: { readonly count: number }) =>
+    `Added ${count} options.`,
+  clearedText: ({ count }: { readonly count: number }) =>
+    `Removed ${count} options.`,
+  grabbedText:
+    'Item grabbed. Use the arrow keys to move it, Space or Enter to drop, or Escape to cancel.',
+  movedText: ({ position, count }: TransferListPositionArgs) =>
+    `Moved to position ${position} of ${count}.`,
+  blockedText: 'Cannot move past this position.',
+  droppedText: ({ position, count }: TransferListPositionArgs) =>
+    `Dropped at position ${position} of ${count}.`,
+  cancelledText: 'Reordering cancelled.',
+}
+type BehaviorLabels = typeof defaultTransferListBehaviorLabels
+const labelsOf = (props: {
+  readonly [K in keyof BehaviorLabels]?: BehaviorLabels[K] | undefined
+}): BehaviorLabels => {
+  const fallback = defaultTransferListBehaviorLabels
+  return {
+    addedText: props.addedText ?? fallback.addedText,
+    removedText: props.removedText ?? fallback.removedText,
+    addedAllText: props.addedAllText ?? fallback.addedAllText,
+    clearedText: props.clearedText ?? fallback.clearedText,
+    grabbedText: props.grabbedText ?? fallback.grabbedText,
+    movedText: props.movedText ?? fallback.movedText,
+    blockedText: props.blockedText ?? fallback.blockedText,
+    droppedText: props.droppedText ?? fallback.droppedText,
+    cancelledText: props.cancelledText ?? fallback.cancelledText,
+  }
+}
+
 const Side = Schema.Literals(['selected', 'available'])
 const Props = Schema.Struct({
   id: Schema.String,
@@ -68,6 +121,24 @@ const Props = Schema.Struct({
   reorderable: Schema.optional(Schema.Boolean),
   locale: Schema.optional(Schema.String),
   hasSearch: Schema.optional(Schema.Boolean),
+  /** Announced after adding an option, from its label and the selected count. */
+  addedText: Schema.optional(text<TransferListItemArgs>()),
+  /** Announced after removing an option, from its label and the selected count. */
+  removedText: Schema.optional(text<TransferListItemArgs>()),
+  /** Announced after adding all options, from the number added. */
+  addedAllText: Schema.optional(text<{ readonly count: number }>()),
+  /** Announced after clearing the selection, from the number removed. */
+  clearedText: Schema.optional(text<{ readonly count: number }>()),
+  /** Announced when an option is grabbed for keyboard reordering. */
+  grabbedText: Schema.optional(Schema.String),
+  /** Announced when a grabbed option moves, from its 1-based position and the count. */
+  movedText: Schema.optional(text<TransferListPositionArgs>()),
+  /** Announced when an option cannot move farther. */
+  blockedText: Schema.optional(Schema.String),
+  /** Announced when an option is dropped, from its 1-based position and the count. */
+  droppedText: Schema.optional(text<TransferListPositionArgs>()),
+  /** Announced when keyboard reordering is cancelled. */
+  cancelledText: Schema.optional(Schema.String),
 })
 const Events = UiSchema.TaggedEnum({
   Changed: { value: Schema.Array(Schema.String) },
@@ -142,7 +213,12 @@ export const TransferListBehavior = Html.component({
           : Action.at(`${side}:${neighbor}`)
       return $.evolve({
         draft: null,
-        announcement: `${side === 'selected' ? 'Removed' : 'Added'} ${item.label}. ${next.length} selected.`,
+        announcement: (side === 'selected'
+          ? labelsOf($.props).removedText
+          : labelsOf($.props).addedText)({
+          item: item.label,
+          count: next.length,
+        }),
       })
         .emit(Events.Changed({ value: next }))
         .run(HtmlCommand.Focus.make({ ref }).pipe(Command.asNoop))
@@ -158,7 +234,9 @@ export const TransferListBehavior = Html.component({
         ? $.model
         : $.evolve({
             draft: null,
-            announcement: `Added ${additions.length} options.`,
+            announcement: labelsOf($.props).addedAllText({
+              count: additions.length,
+            }),
           }).emit(Events.Changed({ value: [...$.props.value, ...additions] }))
     },
     Clear: $ => {
@@ -171,7 +249,7 @@ export const TransferListBehavior = Html.component({
         ? $.model
         : $.evolve({
             draft: null,
-            announcement: `Removed ${removed} options.`,
+            announcement: labelsOf($.props).clearedText({ count: removed }),
           }).emit(Events.Changed({ value: next }))
     },
     Grab: ($, { key }) => {
@@ -189,13 +267,15 @@ export const TransferListBehavior = Html.component({
       if ($.model.draft?.key !== key)
         return $.evolve({
           draft: { key, index: range.index },
-          announcement:
-            'Item grabbed. Use the arrow keys to move it, Space or Enter to drop, or Escape to cancel.',
+          announcement: labelsOf($.props).grabbedText,
         })
       const to = $.model.draft.index
       const next = $.evolve({
         draft: null,
-        announcement: `Dropped at position ${to + 1} of ${$.props.value.length}.`,
+        announcement: labelsOf($.props).droppedText({
+          position: to + 1,
+          count: $.props.value.length,
+        }),
       })
       return to === range.index
         ? next
@@ -221,8 +301,11 @@ export const TransferListBehavior = Html.component({
       const draft = $.model.draft?.key === key ? $.model.draft : null
       const to = (draft?.index ?? range.index) + direction
       if (to < range.start || to > range.end)
-        return $.evolve({ announcement: 'Cannot move past this position.' })
-      const announcement = `Moved to position ${to + 1} of ${$.props.value.length}.`
+        return $.evolve({ announcement: labelsOf($.props).blockedText })
+      const announcement = labelsOf($.props).movedText({
+        position: to + 1,
+        count: $.props.value.length,
+      })
       return draft !== null
         ? $.evolve({ draft: { key, index: to }, announcement })
         : $.evolve({ announcement })
@@ -240,7 +323,10 @@ export const TransferListBehavior = Html.component({
     Cancel: ($, { key }) =>
       $.model.draft?.key !== key
         ? $.model
-        : $.evolve({ draft: null, announcement: 'Reordering cancelled.' }),
+        : $.evolve({
+            draft: null,
+            announcement: labelsOf($.props).cancelledText,
+          }),
     DraggedOver: ($, { target, after }) =>
       $.model.dropMark?.target === target && $.model.dropMark.after === after
         ? $.model
@@ -266,7 +352,10 @@ export const TransferListBehavior = Html.component({
         : $.evolve({
             draft: null,
             dropMark: null,
-            announcement: `Dropped at position ${to + 1} of ${$.props.value.length}.`,
+            announcement: labelsOf($.props).droppedText({
+              position: to + 1,
+              count: $.props.value.length,
+            }),
           }).emit(
             Events.Changed({ value: moveItem($.props.value, range.index, to) }),
           )

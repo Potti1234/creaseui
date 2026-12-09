@@ -33,7 +33,12 @@ export type BannerProps<Msg, R = never> = Omit<
   readonly status: Status
   readonly icon?: View.Input<Msg, R>
   readonly dismissible?: boolean
+  /** Accessible name of the dismiss button; `Dismiss banner` by default. */
   readonly dismissLabel?: string
+  /** Accessible name of the toggle while the content is hidden; `Show more` by default. */
+  readonly moreLabel?: string
+  /** Accessible name of the toggle while the content shows; `Show less` by default. */
+  readonly lessLabel?: string
   readonly collapsible?: boolean
   readonly endContent?: View.Input<Msg, R>
   readonly children?: View.Input<Msg, R>
@@ -41,6 +46,20 @@ export type BannerProps<Msg, R = never> = Omit<
   readonly elevation?: 'none' | 'low' | 'med' | 'high'
   readonly className?: string
 }
+
+/** The texts Banner announces, to translate them in one place. */
+export type BannerLabels = Pick<
+  BannerProps<never>,
+  'dismissLabel' | 'moreLabel' | 'lessLabel'
+>
+
+/** The English texts Banner uses when no others are given. */
+export const defaultBannerLabels = {
+  dismissLabel: 'Dismiss banner',
+  moreLabel: 'Show more',
+  lessLabel: 'Show less',
+} satisfies Required<BannerLabels>
+
 const tailwind = {
   root: 'grid min-w-0 overflow-hidden rounded-md bg-card text-sm text-card-foreground data-[container=section]:rounded-none data-[container=section]:border-x-0 data-[elevation=low]:shadow-sm data-[elevation=med]:shadow-md data-[elevation=high]:shadow-lg',
   header:
@@ -64,7 +83,9 @@ export const Banner = <Msg, R = never>(
     status,
     icon,
     dismissible,
-    dismissLabel = 'Dismiss banner',
+    dismissLabel = defaultBannerLabels.dismissLabel,
+    moreLabel = defaultBannerLabels.moreLabel,
+    lessLabel = defaultBannerLabels.lessLabel,
     collapsible = true,
     endContent,
     children,
@@ -115,7 +136,7 @@ export const Banner = <Msg, R = never>(
                   .trigger(
                     h.button.class(styles.action).attrs({
                       'data-slot': 'banner-toggle',
-                      'aria-label': disclosure.open ? 'Show less' : 'Show more',
+                      'aria-label': disclosure.open ? lessLabel : moreLabel,
                     }),
                   )
                   .children(

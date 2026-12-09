@@ -3,8 +3,13 @@ import type { Html } from 'effect/ui/html'
 
 import { ChevronRight, GripVertical } from '../behaviors/icon-nodes'
 import { IconSvgBehavior } from '../behaviors/icon-svg'
-import { TreeListBehavior, type TreeListNode } from '../behaviors/tree-list'
+import {
+  TreeListBehavior,
+  defaultTreeListBehaviorLabels,
+  type TreeListNode,
+} from '../behaviors/tree-list'
 import { cn } from '../lib/cn'
+import { definedProps } from '../lib/defined'
 
 type Options<Msg> = Parameters<typeof TreeListBehavior<Msg>>[1]
 export type TreeListItem<Msg, R = never> = {
@@ -26,7 +31,7 @@ export type TreeListProps<Msg, R = never> = Omit<
   Options<Msg>,
   'view' | 'fallback' | 'props'
 > & {
-  readonly props: Omit<Options<Msg>['props'], 'items'> & {
+  readonly props: Omit<Options<Msg>['props'], 'items' | AnnouncementKey> & {
     readonly items: readonly TreeListItem<Msg, R>[]
   }
   readonly header?: View.Input<Msg, R>
@@ -34,7 +39,46 @@ export type TreeListProps<Msg, R = never> = Omit<
   readonly density?: 'compact' | 'balanced' | 'spacious'
   readonly variant?: 'lineGuides' | 'noGuides'
   readonly className?: string
+  /** Accessible name of a collapsed branch's toggle; `Expand` by default. */
+  readonly expandLabel?: string
+  /** Accessible name of an expanded branch's toggle; `Collapse` by default. */
+  readonly collapseLabel?: string
+  /** Tooltip of a reorderable item's drag handle; `Drag to reorder` by default. */
+  readonly dragLabel?: string
+  /** Keyboard reordering instructions for screen readers. */
+  readonly instructionsText?: string
+  /** Announced when an item is grabbed for keyboard reordering. */
+  readonly grabbedText?: string
+  /** Announced when a grabbed item moves; `Item moved.` by default. */
+  readonly movedText?: string
+  /** Announced when a grabbed item cannot move farther. */
+  readonly blockedText?: string
+  /** Announced when an item is dropped; `Item dropped.` by default. */
+  readonly droppedText?: string
+  /** Announced when keyboard reordering is cancelled; `Reordering cancelled.` by default. */
+  readonly cancelledText?: string
 }
+type AnnouncementKey = keyof typeof defaultTreeListBehaviorLabels
+
+/** The texts Tree List shows and announces, to translate them in one place. */
+export type TreeListLabels = Pick<
+  TreeListProps<never>,
+  | 'expandLabel'
+  | 'collapseLabel'
+  | 'dragLabel'
+  | 'instructionsText'
+  | AnnouncementKey
+>
+
+/** The English texts Tree List uses when no others are given. */
+export const defaultTreeListLabels = {
+  ...defaultTreeListBehaviorLabels,
+  expandLabel: 'Expand',
+  collapseLabel: 'Collapse',
+  dragLabel: 'Drag to reorder',
+  instructionsText:
+    'Press Shift and Space to grab an item, arrow keys to move it, and Enter to drop. Press Escape to cancel.',
+} satisfies Required<TreeListLabels>
 
 const tailwind = {
   shell: 'grid min-w-0 gap-2',
@@ -66,6 +110,15 @@ export const TreeList = <Msg, R = never>(
     density = 'balanced',
     variant = 'lineGuides',
     className,
+    expandLabel = defaultTreeListLabels.expandLabel,
+    collapseLabel = defaultTreeListLabels.collapseLabel,
+    dragLabel = defaultTreeListLabels.dragLabel,
+    instructionsText = defaultTreeListLabels.instructionsText,
+    grabbedText,
+    movedText,
+    blockedText,
+    droppedText,
+    cancelledText,
     ...options
   }: TreeListProps<NoInfer<Msg>, R>,
   styles: typeof tailwind = tailwind,
@@ -96,7 +149,17 @@ export const TreeList = <Msg, R = never>(
   return TreeListBehavior(h, {
     ...options,
     key: options.key ?? id,
-    props: { ...options.props, items: nodes },
+    props: {
+      ...options.props,
+      items: nodes,
+      ...definedProps({
+        grabbedText,
+        movedText,
+        blockedText,
+        droppedText,
+        cancelledText,
+      }),
+    },
     view: tree => {
       const byId = new Map(tree.rows.map(row => [row.node.id, row]))
       const render = (node: TreeListNode): View.Content<Msg, R> | undefined => {
@@ -211,7 +274,9 @@ export const TreeList = <Msg, R = never>(
                           .attrs({
                             type: 'button',
                             tabindex: '-1',
-                            'aria-label': row.expanded ? 'Collapse' : 'Expand',
+                            'aria-label': row.expanded
+                              ? collapseLabel
+                              : expandLabel,
                             'data-slot': 'tree-list-toggle',
                           })
                           .disabled(disabled),
@@ -235,7 +300,7 @@ export const TreeList = <Msg, R = never>(
                         h.span.class(styles.grip).attrs({
                           'aria-hidden': 'true',
                           'data-slot': 'tree-list-grip',
-                          title: 'Drag to reorder',
+                          title: dragLabel,
                         }),
                         node.id,
                       )
@@ -284,9 +349,7 @@ export const TreeList = <Msg, R = never>(
             ? h.span
                 .class(styles.hidden)
                 .attr('id', `${id}-instructions`)
-                .children(
-                  'Press Shift and Space to grab an item, arrow keys to move it, and Enter to drop. Press Escape to cancel.',
-                )
+                .children(instructionsText)
             : undefined,
           h.span
             .class(styles.hidden)

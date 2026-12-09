@@ -87,6 +87,24 @@ Hover Card uses the kit's Preview Card for links and a hover-enabled Popover for
 
 Thumbnail and Lightbox name their controls in English unless you pass your own texts. Thumbnail takes `openLabel` and `removeLabel` as functions of the thumbnail's name, and `fallbackLabel` for a thumbnail without `label` or `alt`. Lightbox takes `closeLabel`, `previousLabel`, `nextLabel`, `zoomInLabel` and `zoomOutLabel`, `fallbackLabel` for the title of an item without `alt`, and `counterText(position, count)` for the counter that screen readers announce. The standalone Lightbox behavior takes the two zoom texts in `props`.
 
+Input, picker and list building blocks show and announce English texts unless you pass your own. Each takes them as flat options ending in `Label` or `Text`; a text built from values is a function of one named object, so the application can pluralize, for example `slideLabel: ({ position, count }) => …`. Each file exports a `<Name>Labels` type that picks these options and `default<Name>Labels` with the English texts, so an application can translate them in one place. Texts made from the field's own label, such as `Clear {label}`, keep that default and take a plain string.
+
+- Banner: `moreLabel`, `lessLabel`, `dismissLabel`.
+- Carousel: `label`, `previousLabel`, `nextLabel`, `roleDescriptionLabel`, `slideRoleDescriptionLabel`, `slideLabel({ position, count })`, `statusText({ position, count })`.
+- Code Block: `copyLabel`, `copiedLabel`, `copyFailedLabel`, `showCodeLabel`, `hideCodeLabel`, `codeLabel`.
+- Color Picker: `triggerText`, `areaLabel`, `areaValueText({ saturation, brightness })` (also in the behavior's `props`), `eyeDropperLabel`, `hueLabel`, `alphaLabel`, `formatLabel`, `valueLabel`, `invalidText`, `presetsLabel`.
+- Date Range Input: `clearLabel` and `calendarLabels`, as Date Input has them.
+- List Input: `optionalLabel`, `requiredLabel`, `itemLabel`, `reorderLabel` and `removeLabel` (each `({ item, position })`), `addLabel({ item })`, `instructionsText`, and the announcements `addedText`, `removedText`, `grabbedText`, `movedText`, `blockedText({ item, edge })`, `droppedText({ position, count })`, `cancelledText`.
+- Markdown: `citationLabel({ number, title })`, `codeBlockLabels`.
+- Multi Selector: `optionalLabel`, `requiredLabel`, `clearLabel`, `searchLabel`, `selectedText({ count })`.
+- Stepper: `previousStepLabel`, `nextStepLabel`, `optionalLabel`.
+- Timestamp: `copyLabel({ label })`, `copiedLabel`, `copyFailedLabel`, and `props.locale` for the formatted date and time.
+- Token and Tokenizer: `removeLabel({ item })`; Tokenizer also `clearLabel`, `createLabel({ item })`, `optionalLabel`, `requiredLabel`.
+- Transfer List: `clearLabel`, `addAllLabel`, `addLabel`, `removeLabel` and `reorderLabel` (each `({ item })`), `instructionsText`, and the announcements `addedText` and `removedText` (`({ item, count })`), `addedAllText` and `clearedText` (`({ count })`), `grabbedText`, `movedText` and `droppedText` (`({ position, count })`), `blockedText`, `cancelledText`.
+- Tree List: `expandLabel`, `collapseLabel`, `dragLabel`, `instructionsText`, and the announcements `grabbedText`, `movedText`, `blockedText`, `droppedText`, `cancelledText`.
+
+The behaviors of Color Picker, List Input, Transfer List and Tree List take the texts they announce in `props`; the `ui` building blocks pass the flat options through.
+
 Wrap notification senders in Toast and use `$.send(ToastBehavior, message)` from their Effect UI updates. The kit owns dismissal, timeouts, focus, and live announcements. The provider supports six viewport positions.
 
 The ten map registry items use the existing MapLibre styles, localization, layers, and overlays. The map mounts its worker and stylesheet on demand. It emits viewport, feature, and marker events through `toMessage` and releases the MapLibre instance when removed. The worker URL import uses Vite's `?worker&url` convention.

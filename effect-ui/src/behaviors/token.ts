@@ -71,7 +71,17 @@ export type TokenProps<Msg, R = never> = {
   readonly disabled?: boolean
   readonly description?: string
   readonly className?: string
+  /** Accessible name of the remove button from the label; `Remove {item}` by default. */
+  readonly removeLabel?: (args: { readonly item: string }) => string
 }
+
+/** The texts Token announces, to translate them in one place. */
+export type TokenLabels = Pick<TokenProps<never>, 'removeLabel'>
+
+/** The English texts Token uses when no others are given. */
+export const defaultTokenLabels = {
+  removeLabel: ({ item }) => `Remove ${item}`,
+} satisfies Required<TokenLabels>
 
 export const TokenBehavior = <Msg, R = never>(
   h: Html.H<Msg>,
@@ -88,6 +98,7 @@ export const TokenBehavior = <Msg, R = never>(
     disabled,
     description,
     className,
+    removeLabel = defaultTokenLabels.removeLabel,
   }: TokenProps<NoInfer<Msg>, R>,
   styles: Classes = {},
 ) => {
@@ -147,7 +158,7 @@ export const TokenBehavior = <Msg, R = never>(
             .attrs({
               type: 'button',
               'data-slot': 'token-remove',
-              'aria-label': `Remove ${label}`,
+              'aria-label': removeLabel({ item: label }),
             })
             .on('click', onRemove)
             .children('×'),

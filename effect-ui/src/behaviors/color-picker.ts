@@ -157,12 +157,34 @@ const Sample = Command.make(
     ),
 )
 
+/** The rounded percentages the area's value text is made from. */
+export type ColorPickerAreaValue = {
+  readonly saturation: number
+  readonly brightness: number
+}
+const AreaValueText = Schema.declare(
+  (value: unknown): value is (args: ColorPickerAreaValue) => string =>
+    typeof value === 'function',
+)
+/** The English value text of the saturation and brightness area. */
+export const defaultColorPickerAreaValueText = ({
+  saturation,
+  brightness,
+}: ColorPickerAreaValue) =>
+  `Saturation ${saturation}%, brightness ${brightness}%`
+
 const Props = Schema.Struct({
   value: Schema.optional(Schema.String),
   defaultValue: Schema.optional(Schema.String),
   defaultFormat: Schema.optional(Format),
   open: Schema.optional(Schema.Boolean),
   disabled: Schema.optional(Schema.Boolean),
+  /**
+   * Value text of the saturation and brightness area, from both rounded
+   * percentages; `Saturation {saturation}%, brightness {brightness}%` by
+   * default.
+   */
+  areaValueText: Schema.optional(AreaValueText),
 })
 const Model = Schema.Struct({
   color: Hsv,
@@ -241,7 +263,10 @@ export const ColorPickerBehavior = Html.component({
     },
     ChangedHue: ($, { hue }) => {
       if ($.props.disabled) return $.model
-      const color = { ...effective($.props, $.model), h: hue === 360 ? 0 : hue }
+      const color = {
+        ...effective($.props, $.model),
+        h: hue === 360 ? 0 : hue,
+      }
       return $.evolve({ color, draft: null, error: false }).emit(
         Events.Picked({ color: hex(color) }),
       )
@@ -277,7 +302,12 @@ export const ColorPickerBehavior = Html.component({
         'aria-valuemin': '0',
         'aria-valuemax': '100',
         'aria-valuenow': String(Math.round(color.s)),
-        'aria-valuetext': `Saturation ${Math.round(color.s)}%, brightness ${Math.round(color.v)}%`,
+        'aria-valuetext': (
+          p.props.areaValueText ?? defaultColorPickerAreaValueText
+        )({
+          saturation: Math.round(color.s),
+          brightness: Math.round(color.v),
+        }),
         'aria-disabled': disabled ? 'true' : undefined,
         'data-saturation': String(color.s),
         'data-value': String(color.v),

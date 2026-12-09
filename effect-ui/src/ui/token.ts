@@ -1,5 +1,6 @@
 import type { Html } from 'effect/ui/html'
 import { TokenBehavior, type TokenProps } from '../behaviors/token'
+export { defaultTokenLabels, type TokenLabels } from '../behaviors/token'
 
 const tailwind = {
   root: 'inline-flex max-w-full items-center gap-1 rounded-[4px] px-2 py-0 text-xs leading-5 font-medium whitespace-nowrap data-disabled:opacity-50',

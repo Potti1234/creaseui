@@ -37,7 +37,47 @@ export type MultiSelectorProps<Msg> = Omit<
   readonly variant?: 'input' | 'ghost'
   readonly doneLabel?: string
   readonly className?: string
+  /** Marker after an optional field's label; `(optional)` by default. */
+  readonly optionalLabel?: string
+  /** Marker after a required field's label; `(required)` by default. */
+  readonly requiredLabel?: string
+  /** Accessible name of the clear button; `Clear {label}` by default. */
+  readonly clearLabel?: string
+  /** Accessible name of the search field; `Search {label}` by default. */
+  readonly searchLabel?: string
+  /** Trigger text for the `count` display; `{count} selected` by default. */
+  readonly selectedText?: (args: { readonly count: number }) => string
 }
+
+/** The texts Multi Selector shows and announces, to translate them in one place. */
+export type MultiSelectorLabels = Pick<
+  MultiSelectorProps<never>,
+  | 'placeholder'
+  | 'searchPlaceholder'
+  | 'emptyText'
+  | 'doneLabel'
+  | 'optionalLabel'
+  | 'requiredLabel'
+  | 'clearLabel'
+  | 'searchLabel'
+  | 'selectedText'
+>
+
+/**
+ * The English texts Multi Selector uses when no others are given. The names
+ * of the clear button and search field, `Clear {label}` and `Search
+ * {label}`, depend on the field's label; the select-all option takes
+ * `props.selectAllLabel`.
+ */
+export const defaultMultiSelectorLabels = {
+  placeholder: 'Select options',
+  searchPlaceholder: 'Search…',
+  emptyText: 'No options found.',
+  doneLabel: 'Done',
+  optionalLabel: '(optional)',
+  requiredLabel: '(required)',
+  selectedText: ({ count }) => `${count} selected`,
+} satisfies Required<Omit<MultiSelectorLabels, 'clearLabel' | 'searchLabel'>>
 
 const tailwind = {
   root: 'grid min-w-0 gap-1.5 text-sm',
@@ -86,9 +126,9 @@ export const MultiSelector = <Msg>(
     description,
     optional,
     disabledMessage,
-    placeholder = 'Select options',
-    searchPlaceholder = 'Search…',
-    emptyText = 'No options found.',
+    placeholder = defaultMultiSelectorLabels.placeholder,
+    searchPlaceholder = defaultMultiSelectorLabels.searchPlaceholder,
+    emptyText = defaultMultiSelectorLabels.emptyText,
     showClear,
     showSearchIcon,
     triggerDisplay = 'count',
@@ -97,8 +137,13 @@ export const MultiSelector = <Msg>(
     status,
     statusVariant = 'attached',
     variant = 'input',
-    doneLabel = 'Done',
+    doneLabel = defaultMultiSelectorLabels.doneLabel,
     className,
+    optionalLabel = defaultMultiSelectorLabels.optionalLabel,
+    requiredLabel = defaultMultiSelectorLabels.requiredLabel,
+    clearLabel = `Clear ${label}`,
+    searchLabel = `Search ${label}`,
+    selectedText = defaultMultiSelectorLabels.selectedText,
     ...options
   }: MultiSelectorProps<NoInfer<Msg>>,
   styles: typeof tailwind = tailwind,
@@ -143,7 +188,7 @@ export const MultiSelector = <Msg>(
           .children(
             selected.length === 0 || triggerDisplay === 'labels'
               ? summary
-              : `${selected.length} selected`,
+              : selectedText({ count: selected.length }),
           )
       : h.span.class(styles.triggerContent).children(
           selected
@@ -199,7 +244,7 @@ export const MultiSelector = <Msg>(
       const input = combobox.input(
         h.input.class(hasSearch ? styles.input : styles.hiddenLabel).attrs({
           'data-slot': 'multi-selector-search',
-          'aria-label': hasSearch ? `Search ${label}` : label,
+          'aria-label': hasSearch ? searchLabel : label,
           placeholder: hasSearch ? searchPlaceholder : undefined,
           'aria-describedby': describedBy,
         }),
@@ -284,7 +329,11 @@ export const MultiSelector = <Msg>(
             .attrs({ id: labelId, for: id })
             .children(
               label,
-              optional ? ' (optional)' : required ? ' (required)' : undefined,
+              optional
+                ? ` ${optionalLabel}`
+                : required
+                  ? ` ${requiredLabel}`
+                  : undefined,
             ),
           description === undefined
             ? undefined
@@ -302,7 +351,7 @@ export const MultiSelector = <Msg>(
                     .class(styles.clear)
                     .attrs({
                       type: 'button',
-                      'aria-label': `Clear ${label}`,
+                      'aria-label': clearLabel,
                       'data-slot': 'multi-selector-clear',
                     })
                     .disabled(disabled === true || readOnly === true),

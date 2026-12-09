@@ -172,6 +172,16 @@ const findRow = (items: readonly TreeListNode[], id: string) =>
 const focus = (id: string) =>
   HtmlCommand.Focus.make({ ref: RowRef.at(id) }).pipe(Command.asNoop)
 
+/** The English announcements of keyboard reordering. */
+export const defaultTreeListBehaviorLabels = {
+  grabbedText:
+    'Item grabbed. Use arrow keys to move it, Space or Enter to drop, or Escape to cancel.',
+  movedText: 'Item moved.',
+  blockedText: 'Cannot move farther in that direction.',
+  droppedText: 'Item dropped.',
+  cancelledText: 'Reordering cancelled.',
+}
+
 export const TreeListBehavior = Html.component({
   name: 'CreaseTreeList',
   props: Schema.Struct({
@@ -181,6 +191,16 @@ export const TreeListBehavior = Html.component({
     reorderable: Schema.optional(Schema.Boolean),
     dir: Schema.optional(Schema.Literals(['ltr', 'rtl'])),
     locale: Schema.optional(Schema.String),
+    /** Announced when an item is grabbed for keyboard reordering. */
+    grabbedText: Schema.optional(Schema.String),
+    /** Announced when a grabbed item moves. */
+    movedText: Schema.optional(Schema.String),
+    /** Announced when a grabbed item cannot move farther. */
+    blockedText: Schema.optional(Schema.String),
+    /** Announced when an item is dropped. */
+    droppedText: Schema.optional(Schema.String),
+    /** Announced when keyboard reordering is cancelled. */
+    cancelledText: Schema.optional(Schema.String),
   }),
   model: Model,
   events: Events,
@@ -241,7 +261,7 @@ export const TreeListBehavior = Html.component({
         : $.evolve({
             draft: { id, changes: [] },
             announcement:
-              'Item grabbed. Use arrow keys to move it, Space or Enter to drop, or Escape to cancel.',
+              $.props.grabbedText ?? defaultTreeListBehaviorLabels.grabbedText,
           })
     },
     DraftMoved: ($, { direction }) => {
@@ -253,10 +273,14 @@ export const TreeListBehavior = Html.component({
         direction,
       )
       return placement === undefined
-        ? $.evolve({ announcement: 'Cannot move farther in that direction.' })
+        ? $.evolve({
+            announcement:
+              $.props.blockedText ?? defaultTreeListBehaviorLabels.blockedText,
+          })
         : $.evolve({
             draft: { ...draft, changes: [...draft.changes, placement] },
-            announcement: 'Item moved.',
+            announcement:
+              $.props.movedText ?? defaultTreeListBehaviorLabels.movedText,
           }).run(focus(draft.id))
     },
     Accepted: $ => {
@@ -269,7 +293,8 @@ export const TreeListBehavior = Html.component({
         draft: null,
         expanded,
         placed: [...$.model.placed, ...draft.changes],
-        announcement: 'Item dropped.',
+        announcement:
+          $.props.droppedText ?? defaultTreeListBehaviorLabels.droppedText,
       })
       return draft.changes.length === 0
         ? next
@@ -280,9 +305,12 @@ export const TreeListBehavior = Html.component({
     Cancelled: $ =>
       $.model.draft === null
         ? $.model
-        : $.evolve({ draft: null, announcement: 'Reordering cancelled.' }).run(
-            focus($.model.draft.id),
-          ),
+        : $.evolve({
+            draft: null,
+            announcement:
+              $.props.cancelledText ??
+              defaultTreeListBehaviorLabels.cancelledText,
+          }).run(focus($.model.draft.id)),
     Dropped: ($, { placement }) => {
       if (!$.props.reorderable) return $.model
       const tree = applyChanges($.props.items, $.model)
@@ -298,7 +326,8 @@ export const TreeListBehavior = Html.component({
         draft: null,
         dropMark: null,
         focused: placement.id,
-        announcement: 'Item dropped.',
+        announcement:
+          $.props.droppedText ?? defaultTreeListBehaviorLabels.droppedText,
       })
         .emit(Events.Reordered({ placements: [placement] }))
         .run(focus(placement.id))

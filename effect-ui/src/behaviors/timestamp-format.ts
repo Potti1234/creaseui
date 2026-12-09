@@ -144,51 +144,54 @@ export const formatInstant = (
     readonly timeZone?: string
     readonly isTimezoneShown?: boolean
     readonly timeZoneNameStyle?: 'short' | 'long'
+    /** BCP 47 locale of the date and time words; `en` by default. */
+    readonly locale?: string
   },
 ): string => {
   const {
     timeZone,
     isTimezoneShown = false,
     timeZoneNameStyle = 'short',
+    locale = 'en',
   } = options ?? {}
   const zone = timeZone === undefined ? {} : { timeZone }
   const zoneName = isTimezoneShown ? { timeZoneName: 'short' as const } : {}
 
   switch (format) {
     case 'full':
-      return new Intl.DateTimeFormat('en', {
+      return new Intl.DateTimeFormat(locale, {
         ...FULL_OPTIONS,
         timeZoneName: timeZoneNameStyle,
         ...zone,
         calendar: 'gregory',
       }).format(date)
     case 'date':
-      return new Intl.DateTimeFormat('en', {
+      return new Intl.DateTimeFormat(locale, {
         ...DATE_OPTIONS,
         ...zone,
         calendar: 'gregory',
       }).format(date)
     case 'date_long':
-      return new Intl.DateTimeFormat('en', {
+      return new Intl.DateTimeFormat(locale, {
         ...DATE_LONG_OPTIONS,
         ...zone,
         calendar: 'gregory',
       }).format(date)
     case 'date_weekday':
-      return new Intl.DateTimeFormat('en', {
+      return new Intl.DateTimeFormat(locale, {
         ...DATE_WEEKDAY_OPTIONS,
         ...zone,
         calendar: 'gregory',
       }).format(date)
     case 'date_time':
-      return new Intl.DateTimeFormat('en', {
+      return new Intl.DateTimeFormat(locale, {
         ...DATE_TIME_OPTIONS,
         ...zoneName,
         ...zone,
         calendar: 'gregory',
       }).format(date)
     case 'time':
-      return new Intl.DateTimeFormat('en', {
+      return new Intl.DateTimeFormat(locale, {
         ...TIME_OPTIONS,
         ...zoneName,
         ...zone,
@@ -229,11 +232,12 @@ const formatters = new Map<string, Intl.RelativeTimeFormat>()
 const getRelativeFormatter = (
   style: RelativeTimeStyle,
   numeric: Intl.RelativeTimeFormatNumeric,
+  locale: string,
 ): Intl.RelativeTimeFormat => {
-  const key = `${style}:${numeric}`
+  const key = `${locale}:${style}:${numeric}`
   let formatter = formatters.get(key)
   if (formatter == null) {
-    formatter = new Intl.RelativeTimeFormat('en', { numeric, style })
+    formatter = new Intl.RelativeTimeFormat(locale, { numeric, style })
     formatters.set(key, formatter)
   }
   return formatter
@@ -243,12 +247,13 @@ export const formatRelativeTime = (
   date: Date,
   now: Date,
   style: RelativeTimeStyle,
+  locale = 'en',
 ): string => {
   const diffSeconds = Math.round((now.getTime() - date.getTime()) / 1000)
   const absDiff = Math.abs(diffSeconds)
 
   if (absDiff < 10 || (diffSeconds < 0 && absDiff <= FUTURE_SKEW_TOLERANCE)) {
-    return getRelativeFormatter(style, 'auto').format(0, 'second')
+    return getRelativeFormatter(style, 'auto', locale).format(0, 'second')
   }
 
   let count: number
@@ -276,7 +281,7 @@ export const formatRelativeTime = (
   const value = diffSeconds < 0 ? count : -count
   const numeric =
     style === 'long' && unit === 'day' && value === -1 ? 'auto' : 'always'
-  return getRelativeFormatter(style, numeric).format(value, unit)
+  return getRelativeFormatter(style, numeric, locale).format(value, unit)
 }
 
 // =============================================================================
@@ -329,6 +334,7 @@ const shouldShowZoneName = (
 export const formatTooltipLines = (
   date: Date,
   entries: ReadonlyArray<TimestampTooltipEntry>,
+  locale = 'en',
 ): ReadonlyArray<TimestampTooltipLine> => {
   const resolved = entries.map(entry => resolveTimezoneID(entry.timezoneID))
   const hasMultipleZones = new Set(resolved.map(zoneKey)).size > 1
@@ -342,6 +348,7 @@ export const formatTooltipLines = (
       isCopyable: entry.isCopyable ?? false,
       value: formatInstant(date, format, {
         ...definedProps({ timeZone }),
+        locale,
         isTimezoneShown: shouldShowZoneName(
           format,
           hasMultipleZones,

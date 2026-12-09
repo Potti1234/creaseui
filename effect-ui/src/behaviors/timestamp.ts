@@ -94,6 +94,8 @@ export const TimestampBehavior = Html.component({
     autoThreshold: Schema.optional(Schema.Number),
     timeZone: Schema.optional(Schema.String),
     showTimeZone: Schema.optional(Schema.Boolean),
+    /** BCP 47 locale of the formatted date and time; `en` by default. */
+    locale: Schema.optional(Schema.String),
   }),
   model: Schema.Struct({
     observed: Schema.NullOr(Schema.Number),
@@ -117,6 +119,7 @@ export const TimestampBehavior = Html.component({
       autoThreshold = 604_800,
       timeZone,
       showTimeZone,
+      locale,
     } = p.props
     const date = parseTimestamp(value)
     const valid = Number.isFinite(date.getTime())
@@ -134,9 +137,14 @@ export const TimestampBehavior = Html.component({
             date,
             current,
             mode === 'relative' ? 'long' : 'narrow',
+            locale,
           )
         : formatInstant(date, mode, {
-            ...definedProps({ timeZone, isTimezoneShown: showTimeZone }),
+            ...definedProps({
+              timeZone,
+              isTimezoneShown: showTimeZone,
+              locale,
+            }),
           })
     return {
       date,

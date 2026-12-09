@@ -3,19 +3,23 @@ import { Option } from 'effect'
 
 import {
   ColorPickerBehavior,
+  defaultColorPickerAreaValueText,
   colorFormats,
   colorToString,
   hsvToRgb,
   parseColorString,
+  type ColorPickerAreaValue,
 } from '../behaviors/color-picker'
 import { Pipette } from '../behaviors/icon-nodes'
 import { IconSvgBehavior } from '../behaviors/icon-svg'
 import { cn } from '../lib/cn'
+import { definedProps } from '../lib/defined'
 
 type Options<Msg> = Parameters<typeof ColorPickerBehavior<Msg>>[1]
 type Parts = Parameters<NonNullable<Options<never>['view']>>[0]
 export type ColorPickerProps<Msg> = Omit<Options<Msg>, 'view' | 'fallback'> & {
   readonly id: string
+  /** Accessible name of the picker and its trigger; `Color` by default. */
   readonly label?: string
   readonly inline?: boolean
   readonly name?: string
@@ -28,7 +32,62 @@ export type ColorPickerProps<Msg> = Omit<Options<Msg>, 'view' | 'fallback'> & {
   readonly showEyeDropper?: boolean
   readonly triggerVariant?: 'swatch' | 'button' | 'input'
   readonly className?: string
+  /** Text of the `button` trigger; `Pick a color` by default. */
+  readonly triggerText?: string
+  /** Accessible name of the saturation and brightness area; `Saturation and brightness` by default. */
+  readonly areaLabel?: string
+  /**
+   * Value text of the saturation and brightness area, from both rounded
+   * percentages; `Saturation {saturation}%, brightness {brightness}%` by
+   * default.
+   */
+  readonly areaValueText?: (args: ColorPickerAreaValue) => string
+  /** Accessible name of the eye dropper button; `Pick color from screen` by default. */
+  readonly eyeDropperLabel?: string
+  /** Accessible name of the hue slider; `Hue` by default. */
+  readonly hueLabel?: string
+  /** Accessible name of the opacity slider; `Opacity` by default. */
+  readonly alphaLabel?: string
+  /** Accessible name of the format select; `Color format` by default. */
+  readonly formatLabel?: string
+  /** Accessible name of the text field; `Color value` by default. */
+  readonly valueLabel?: string
+  /** Message for a value that is not a color; `Enter a valid color.` by default. */
+  readonly invalidText?: string
+  /** Accessible name of the preset group; `Color presets` by default. */
+  readonly presetsLabel?: string
 }
+
+/** The texts Color Picker shows and announces, to translate them in one place. */
+export type ColorPickerLabels = Pick<
+  ColorPickerProps<never>,
+  | 'label'
+  | 'triggerText'
+  | 'areaLabel'
+  | 'areaValueText'
+  | 'eyeDropperLabel'
+  | 'hueLabel'
+  | 'alphaLabel'
+  | 'formatLabel'
+  | 'valueLabel'
+  | 'invalidText'
+  | 'presetsLabel'
+>
+
+/** The English texts Color Picker uses when no others are given. */
+export const defaultColorPickerLabels = {
+  label: 'Color',
+  triggerText: 'Pick a color',
+  areaLabel: 'Saturation and brightness',
+  areaValueText: defaultColorPickerAreaValueText,
+  eyeDropperLabel: 'Pick color from screen',
+  hueLabel: 'Hue',
+  alphaLabel: 'Opacity',
+  formatLabel: 'Color format',
+  valueLabel: 'Color value',
+  invalidText: 'Enter a valid color.',
+  presetsLabel: 'Color presets',
+} satisfies Required<ColorPickerLabels>
 
 const checker =
   'repeating-conic-gradient(#e2e8f0 0% 25%, #fff 0% 50%) 0 0 / 8px 8px'
@@ -73,7 +132,7 @@ export const ColorPicker = <Msg>(
   h: Html.H<Msg>,
   {
     id,
-    label = 'Color',
+    label = defaultColorPickerLabels.label,
     inline,
     name,
     form,
@@ -82,13 +141,26 @@ export const ColorPicker = <Msg>(
     showEyeDropper = true,
     triggerVariant = 'swatch',
     className,
+    triggerText = defaultColorPickerLabels.triggerText,
+    areaLabel = defaultColorPickerLabels.areaLabel,
+    areaValueText,
+    eyeDropperLabel = defaultColorPickerLabels.eyeDropperLabel,
+    hueLabel = defaultColorPickerLabels.hueLabel,
+    alphaLabel = defaultColorPickerLabels.alphaLabel,
+    formatLabel = defaultColorPickerLabels.formatLabel,
+    valueLabel = defaultColorPickerLabels.valueLabel,
+    invalidText = defaultColorPickerLabels.invalidText,
+    presetsLabel = defaultColorPickerLabels.presetsLabel,
     ...options
   }: ColorPickerProps<NoInfer<Msg>>,
   styles: ColorPickerStyles = tailwind,
 ) =>
   ColorPickerBehavior(h, {
     ...options,
-    props: options.props ?? {},
+    props: {
+      ...options.props,
+      ...definedProps({ areaValueText }),
+    },
     key: options.key ?? id,
     view: picker => {
       const swatch = (color: string) =>
@@ -96,15 +168,17 @@ export const ColorPicker = <Msg>(
       const tint = `hsl(${picker.color.h} 100% 50%)`
       const rgb = hsvToRgb(picker.color)
       const opaque = colorToString({ ...rgb, a: 1 }, 'rgb')
-      const ramp = (channel: Parts['hue'], label: string, background: string) =>
+      const ramp = (
+        channel: Parts['hue'],
+        slot: 'hue' | 'alpha',
+        label: string,
+        background: string,
+      ) =>
         channel
           .root(
             h.div
               .class(styles.slider)
-              .attr(
-                'data-slot',
-                `color-picker-${label === 'Hue' ? 'hue' : 'alpha'}`,
-              ),
+              .attr('data-slot', `color-picker-${slot}`),
           )
           .children(
             h.span.class(styles.sliderLabel).children(label),
@@ -131,7 +205,7 @@ export const ColorPicker = <Msg>(
             h.div
               .class(styles.area)
               .attrs({
-                'aria-label': 'Saturation and brightness',
+                'aria-label': areaLabel,
                 'data-slot': 'color-picker-area',
               })
               .style({
@@ -154,7 +228,7 @@ export const ColorPicker = <Msg>(
             : picker
                 .sample(
                   h.button.class(styles.sample).attrs({
-                    'aria-label': 'Pick color from screen',
+                    'aria-label': eyeDropperLabel,
                     'data-slot': 'color-picker-eye-dropper',
                   }),
                 )
@@ -163,11 +237,12 @@ export const ColorPicker = <Msg>(
             .class('flex min-w-0 flex-1 flex-col gap-2')
             .style({ paddingInline: '0.5rem' })
             .children(
-              ramp(picker.hue, 'Hue', hueGradient),
+              ramp(picker.hue, 'hue', hueLabel, hueGradient),
               showAlpha
                 ? ramp(
                     picker.alpha,
-                    'Opacity',
+                    'alpha',
+                    alphaLabel,
                     `linear-gradient(90deg, transparent, ${opaque}), ${checker}`,
                   )
                 : undefined,
@@ -177,7 +252,7 @@ export const ColorPicker = <Msg>(
           picker
             .format(
               h.select.class(styles.format).attrs({
-                'aria-label': 'Color format',
+                'aria-label': formatLabel,
                 'data-slot': 'color-picker-format',
               }),
             )
@@ -195,7 +270,7 @@ export const ColorPicker = <Msg>(
           picker.text(
             h.input.class(styles.input).attrs({
               id: `${id}-value`,
-              'aria-label': 'Color value',
+              'aria-label': valueLabel,
               'data-slot': 'color-picker-value',
               'aria-describedby': picker.error ? `${id}-error` : undefined,
             }),
@@ -208,13 +283,13 @@ export const ColorPicker = <Msg>(
                 id: `${id}-error`,
                 role: 'status',
               })
-              .children('Enter a valid color.')
+              .children(invalidText)
           : undefined,
         presets.length === 0
           ? undefined
           : h.div
               .class(styles.presets)
-              .attrs({ role: 'group', 'aria-label': 'Color presets' })
+              .attrs({ role: 'group', 'aria-label': presetsLabel })
               .children(
                 presets.map(({ label, value }, index) => {
                   const color = Option.getOrUndefined(parseColorString(value))
@@ -273,7 +348,7 @@ export const ColorPicker = <Msg>(
                     triggerVariant === 'swatch'
                       ? undefined
                       : triggerVariant === 'button'
-                        ? 'Pick a color'
+                        ? triggerText
                         : h.span
                             .class('font-mono text-xs')
                             .children(picker.hex),

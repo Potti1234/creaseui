@@ -17,6 +17,7 @@ export type TokenizerProps<Msg, R = never> = Omit<
   readonly description?: string
   readonly optional?: boolean
   readonly placeholder?: string
+  /** Text when no option matches; `No options found.` by default. */
   readonly emptyText?: string
   readonly showSearchIcon?: boolean
   readonly showClear?: boolean
@@ -31,7 +32,40 @@ export type TokenizerProps<Msg, R = never> = Omit<
   }
   readonly statusVariant?: 'attached' | 'detached' | 'tooltip'
   readonly className?: string
+  /** Marker after an optional field's label; `(optional)` by default. */
+  readonly optionalLabel?: string
+  /** Marker after a required field's label; `(required)` by default. */
+  readonly requiredLabel?: string
+  /** Accessible name of a token's remove button; `Remove {item}` by default. */
+  readonly removeLabel?: (args: { readonly item: string }) => string
+  /** Accessible name of the clear button; `Clear {label}` by default. */
+  readonly clearLabel?: string
+  /** Text of the option that creates a token; `Create “{item}”` by default. */
+  readonly createLabel?: (args: { readonly item: string }) => string
 }
+
+/** The texts Tokenizer shows and announces, to translate them in one place. */
+export type TokenizerLabels = Pick<
+  TokenizerProps<never>,
+  | 'emptyText'
+  | 'optionalLabel'
+  | 'requiredLabel'
+  | 'removeLabel'
+  | 'clearLabel'
+  | 'createLabel'
+>
+
+/**
+ * The English texts Tokenizer uses when no others are given. The clear
+ * button's name, `Clear {label}`, depends on the field's label.
+ */
+export const defaultTokenizerLabels = {
+  emptyText: 'No options found.',
+  optionalLabel: '(optional)',
+  requiredLabel: '(required)',
+  removeLabel: ({ item }) => `Remove ${item}`,
+  createLabel: ({ item }) => `Create “${item}”`,
+} satisfies Required<Omit<TokenizerLabels, 'clearLabel'>>
 
 const tailwind = {
   root: 'grid min-w-0 gap-1.5 text-sm',
@@ -72,7 +106,7 @@ export const Tokenizer = <Msg, R = never>(
     description,
     optional,
     placeholder,
-    emptyText = 'No options found.',
+    emptyText = defaultTokenizerLabels.emptyText,
     showSearchIcon,
     showClear,
     tokenOverflowBehavior = 'none',
@@ -83,6 +117,11 @@ export const Tokenizer = <Msg, R = never>(
     status,
     statusVariant = 'attached',
     className,
+    optionalLabel = defaultTokenizerLabels.optionalLabel,
+    requiredLabel = defaultTokenizerLabels.requiredLabel,
+    removeLabel = defaultTokenizerLabels.removeLabel,
+    clearLabel = `Clear ${label}`,
+    createLabel = defaultTokenizerLabels.createLabel,
     ...options
   }: TokenizerProps<NoInfer<Msg>, R>,
   styles: typeof tailwind = tailwind,
@@ -115,7 +154,11 @@ export const Tokenizer = <Msg, R = never>(
             .attr('for', id)
             .children(
               label,
-              optional ? ' (optional)' : required ? ' (required)' : undefined,
+              optional
+                ? ` ${optionalLabel}`
+                : required
+                  ? ` ${requiredLabel}`
+                  : undefined,
             ),
           description === undefined
             ? undefined
@@ -170,7 +213,7 @@ export const Tokenizer = <Msg, R = never>(
                                   .class(styles.chipRemove)
                                   .attrs({
                                     'data-slot': 'tokenizer-token-remove',
-                                    'aria-label': `Remove ${label}`,
+                                    'aria-label': removeLabel({ item: label }),
                                   }),
                               })
                               .children(
@@ -201,7 +244,7 @@ export const Tokenizer = <Msg, R = never>(
                       .class(styles.clear)
                       .attrs({
                         type: 'button',
-                        'aria-label': `Clear ${label}`,
+                        'aria-label': clearLabel,
                         'data-slot': 'tokenizer-clear',
                       })
                       .disabled(disabled === true || readOnly === true),
@@ -247,7 +290,7 @@ export const Tokenizer = <Msg, R = never>(
                             })
                             .children(
                               item.value === created
-                                ? `Create “${item.label}”`
+                                ? createLabel({ item: item.label })
                                 : item.label,
                             ),
                         ),

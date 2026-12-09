@@ -39,6 +39,7 @@ export type StepperProps<Msg, R = never> = Omit<
   readonly indicatorPosition?: 'separated' | 'on-track'
   readonly density?: 'compact' | 'balanced' | 'spacious'
   readonly buttons?: boolean
+  /** Accessible name of the step list; `Progress` by default. */
   readonly label?: string
   readonly minimumStepWidth?: number
   readonly collapsedVariant?:
@@ -46,7 +47,27 @@ export type StepperProps<Msg, R = never> = Omit<
     | 'withLabel'
     | 'hiddenLabel'
   readonly className?: string
+  /** Accessible name of the compact previous button; `Previous step` by default. */
+  readonly previousStepLabel?: string
+  /** Accessible name of the compact next button; `Next step` by default. */
+  readonly nextStepLabel?: string
+  /** Marker after the label of an optional step; `(optional)` by default. */
+  readonly optionalLabel?: string
 }
+
+/** The texts Stepper shows and announces, to translate them in one place. */
+export type StepperLabels = Pick<
+  StepperProps<never>,
+  'label' | 'previousStepLabel' | 'nextStepLabel' | 'optionalLabel'
+>
+
+/** The English texts Stepper uses when no others are given. */
+export const defaultStepperLabels = {
+  label: 'Progress',
+  previousStepLabel: 'Previous step',
+  nextStepLabel: 'Next step',
+  optionalLabel: '(optional)',
+} satisfies Required<StepperLabels>
 
 const glyphs = {
   accent: undefined,
@@ -90,10 +111,13 @@ export const Stepper = <Msg, R = never>(
     indicatorPosition = 'separated',
     density = 'balanced',
     buttons,
-    label = 'Progress',
+    label = defaultStepperLabels.label,
     minimumStepWidth,
     collapsedVariant = 'withLabelAndControls',
     className,
+    previousStepLabel = defaultStepperLabels.previousStepLabel,
+    nextStepLabel = defaultStepperLabels.nextStepLabel,
+    optionalLabel = defaultStepperLabels.optionalLabel,
     ...options
   }: StepperProps<NoInfer<Msg>, R>,
   styles: typeof tailwind = tailwind,
@@ -123,7 +147,7 @@ export const Stepper = <Msg, R = never>(
             h.button
               .class(styles.control)
               .attrs({
-                'aria-label': delta < 0 ? 'Previous step' : 'Next step',
+                'aria-label': delta < 0 ? previousStepLabel : nextStepLabel,
               })
               .disabled(disabled),
             target,
@@ -198,7 +222,7 @@ export const Stepper = <Msg, R = never>(
                         .class(styles.title)
                         .children(
                           step.label,
-                          step.optional ? ' (optional)' : undefined,
+                          step.optional ? ` ${optionalLabel}` : undefined,
                         ),
                       step.description === undefined
                         ? undefined

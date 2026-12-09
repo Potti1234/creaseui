@@ -5,17 +5,23 @@ import { GripVertical, Plus, Search, X } from '../behaviors/icon-nodes'
 import { IconSvgBehavior } from '../behaviors/icon-svg'
 import {
   TransferListBehavior,
+  defaultTransferListBehaviorLabels,
   transferListMovableRange,
+  type TransferListItemArgs,
   type TransferListOption,
+  type TransferListPositionArgs,
 } from '../behaviors/transfer-list'
 import { cn } from '../lib/cn'
+import { definedProps } from '../lib/defined'
 export type { TransferListOption } from '../behaviors/transfer-list'
 
 type Options<Msg> = Parameters<typeof TransferListBehavior<Msg>>[1]
+type AnnouncementKey = keyof typeof defaultTransferListBehaviorLabels
 export type TransferListProps<Msg, R = never> = Omit<
   Options<Msg>,
-  'view' | 'fallback'
+  'view' | 'fallback' | 'props'
 > & {
+  readonly props: Omit<Options<Msg>['props'], AnnouncementKey>
   readonly label: string
   readonly labelHidden?: boolean
   readonly description?: string
@@ -31,7 +37,79 @@ export type TransferListProps<Msg, R = never> = Omit<
   readonly noResultsText?: string
   readonly renderOption?: (option: TransferListOption) => View.Input<Msg, R>
   readonly className?: string
+  /** Text of the button that clears the selection; `Clear` by default. */
+  readonly clearLabel?: string
+  /** Text of the button that adds all options; `Add all` by default. */
+  readonly addAllLabel?: string
+  /** Accessible name of an available option's add button; `Add {item}` by default. */
+  readonly addLabel?: (args: { readonly item: string }) => string
+  /** Accessible name of a selected option's remove button; `Remove {item}` by default. */
+  readonly removeLabel?: (args: { readonly item: string }) => string
+  /** Accessible name of a selected option's reorder button; `Reorder {item}` by default. */
+  readonly reorderLabel?: (args: { readonly item: string }) => string
+  /** Keyboard reordering instructions for screen readers. */
+  readonly instructionsText?: string
+  /** Announced after adding an option; `Added {item}. {count} selected.` by default. */
+  readonly addedText?: (args: TransferListItemArgs) => string
+  /** Announced after removing an option; `Removed {item}. {count} selected.` by default. */
+  readonly removedText?: (args: TransferListItemArgs) => string
+  /** Announced after adding all options; `Added {count} options.` by default. */
+  readonly addedAllText?: (args: { readonly count: number }) => string
+  /** Announced after clearing the selection; `Removed {count} options.` by default. */
+  readonly clearedText?: (args: { readonly count: number }) => string
+  /** Announced when an option is grabbed for keyboard reordering. */
+  readonly grabbedText?: string
+  /** Announced when a grabbed option moves; `Moved to position {position} of {count}.` by default. */
+  readonly movedText?: (args: TransferListPositionArgs) => string
+  /** Announced when an option cannot move farther; `Cannot move past this position.` by default. */
+  readonly blockedText?: string
+  /** Announced when an option is dropped; `Dropped at position {position} of {count}.` by default. */
+  readonly droppedText?: (args: TransferListPositionArgs) => string
+  /** Announced when keyboard reordering is cancelled; `Reordering cancelled.` by default. */
+  readonly cancelledText?: string
 }
+
+/** The texts Transfer List shows and announces, to translate them in one place. */
+export type TransferListLabels = Pick<
+  TransferListProps<never>,
+  | 'selectedLabel'
+  | 'availableLabel'
+  | 'searchLabel'
+  | 'clearSearchLabel'
+  | 'searchPlaceholder'
+  | 'selectedEmptyText'
+  | 'availableEmptyText'
+  | 'noResultsText'
+  | 'clearLabel'
+  | 'addAllLabel'
+  | 'addLabel'
+  | 'removeLabel'
+  | 'reorderLabel'
+  | 'instructionsText'
+  | AnnouncementKey
+>
+
+/**
+ * The English texts Transfer List uses when no others are given. The search
+ * field's name, `Search {label}`, depends on the field's label.
+ */
+export const defaultTransferListLabels = {
+  ...defaultTransferListBehaviorLabels,
+  selectedLabel: 'Selected',
+  availableLabel: 'Available',
+  clearSearchLabel: 'Clear search',
+  searchPlaceholder: 'Search…',
+  selectedEmptyText: 'No selected items.',
+  availableEmptyText: 'No available items.',
+  noResultsText: 'No matching items.',
+  clearLabel: 'Clear',
+  addAllLabel: 'Add all',
+  addLabel: ({ item }) => `Add ${item}`,
+  removeLabel: ({ item }) => `Remove ${item}`,
+  reorderLabel: ({ item }) => `Reorder ${item}`,
+  instructionsText:
+    'Press Space or Enter to grab, arrow keys to move, and Space or Enter to drop. Press Escape to cancel.',
+} satisfies Required<Omit<TransferListLabels, 'searchLabel'>>
 
 const tailwind = {
   root: '@container/transfer flex w-full min-w-0 flex-col gap-0 text-sm',
@@ -69,18 +147,33 @@ export const TransferList = <Msg, R = never>(
     label,
     labelHidden,
     description,
-    selectedLabel = 'Selected',
-    availableLabel = 'Available',
+    selectedLabel = defaultTransferListLabels.selectedLabel,
+    availableLabel = defaultTransferListLabels.availableLabel,
     searchLabel = `Search ${label}`,
-    clearSearchLabel = 'Clear search',
-    searchPlaceholder = 'Search…',
+    clearSearchLabel = defaultTransferListLabels.clearSearchLabel,
+    searchPlaceholder = defaultTransferListLabels.searchPlaceholder,
     showSelectAll,
     showClear,
-    selectedEmptyText = 'No selected items.',
-    availableEmptyText = 'No available items.',
-    noResultsText = 'No matching items.',
+    selectedEmptyText = defaultTransferListLabels.selectedEmptyText,
+    availableEmptyText = defaultTransferListLabels.availableEmptyText,
+    noResultsText = defaultTransferListLabels.noResultsText,
     renderOption,
     className,
+    clearLabel = defaultTransferListLabels.clearLabel,
+    addAllLabel = defaultTransferListLabels.addAllLabel,
+    addLabel = defaultTransferListLabels.addLabel,
+    removeLabel = defaultTransferListLabels.removeLabel,
+    reorderLabel = defaultTransferListLabels.reorderLabel,
+    instructionsText = defaultTransferListLabels.instructionsText,
+    addedText,
+    removedText,
+    addedAllText,
+    clearedText,
+    grabbedText,
+    movedText,
+    blockedText,
+    droppedText,
+    cancelledText,
     ...options
   }: TransferListProps<NoInfer<Msg>, R>,
   styles: typeof tailwind = tailwind,
@@ -95,6 +188,20 @@ export const TransferList = <Msg, R = never>(
   const instructions = `${id}-reorder-instructions`
   return TransferListBehavior(h, {
     ...options,
+    props: {
+      ...options.props,
+      ...definedProps({
+        addedText,
+        removedText,
+        addedAllText,
+        clearedText,
+        grabbedText,
+        movedText,
+        blockedText,
+        droppedText,
+        cancelledText,
+      }),
+    },
     key: options.key ?? id,
     view: list => {
       const panel = (
@@ -144,7 +251,7 @@ export const TransferList = <Msg, R = never>(
                             .attr('type', 'button')
                             .disabled(!list.canClear),
                         )
-                        .children('Clear')
+                        .children(clearLabel)
                   : !showSelectAll
                     ? undefined
                     : list
@@ -154,7 +261,7 @@ export const TransferList = <Msg, R = never>(
                             .attr('type', 'button')
                             .disabled(!list.canSelectAll),
                         )
-                        .children('Add all'),
+                        .children(addAllLabel),
               ),
             items.length === 0
               ? h.p
@@ -217,7 +324,9 @@ export const TransferList = <Msg, R = never>(
                                     .attrs({
                                       type: 'button',
                                       'data-slot': 'transfer-list-reorder',
-                                      'aria-label': `Reorder ${item.label}`,
+                                      'aria-label': reorderLabel({
+                                        item: item.label,
+                                      }),
                                       'aria-pressed': grabbed
                                         ? 'true'
                                         : 'false',
@@ -248,7 +357,9 @@ export const TransferList = <Msg, R = never>(
                                   'data-slot': selected
                                     ? 'transfer-list-remove'
                                     : 'transfer-list-add',
-                                  'aria-label': `${selected ? 'Remove' : 'Add'} ${item.label}`,
+                                  'aria-label': (selected
+                                    ? removeLabel
+                                    : addLabel)({ item: item.label }),
                                   title: item.isTransferDisabled
                                     ? item.disabledMessage
                                     : undefined,
@@ -325,9 +436,7 @@ export const TransferList = <Msg, R = never>(
             ? h.p
                 .class(styles.hidden)
                 .attr('id', instructions)
-                .children(
-                  'Press Space or Enter to grab, arrow keys to move, and Space or Enter to drop. Press Escape to cancel.',
-                )
+                .children(instructionsText)
             : undefined,
           h.div
             .class(styles.panels)

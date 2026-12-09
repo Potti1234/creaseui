@@ -3687,6 +3687,7 @@
       "type": "registry:ui",
       "registryDependencies": [
         "@crease-effect/effect-cn",
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-color-picker-behavior"
@@ -3949,6 +3950,7 @@
       "type": "registry:ui",
       "registryDependencies": [
         "@crease-effect/effect-cn",
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-list-input-behavior"
@@ -4011,6 +4013,7 @@
       "type": "registry:ui",
       "registryDependencies": [
         "@crease-effect/effect-cn",
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-transfer-list-behavior"
@@ -4047,6 +4050,7 @@
       "type": "registry:ui",
       "registryDependencies": [
         "@crease-effect/effect-cn",
+        "@crease-effect/effect-defined",
         "@crease-effect/effect-icon-behavior",
         "@crease-effect/crease-theme",
         "@crease-effect/effect-tree-list-behavior"

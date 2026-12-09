@@ -30,6 +30,49 @@ export const moveListInputItem = <T>(
   return next
 }
 
+/** An item by its name and 1-based position. */
+export type ListInputItemArgs = {
+  readonly item: string
+  readonly position: number
+}
+/** A 1-based position in a list of `count` items. */
+export type ListInputPositionArgs = {
+  readonly position: number
+  readonly count: number
+}
+/** An item by its name that is already at the start or end of the list. */
+export type ListInputEdgeArgs = {
+  readonly item: string
+  readonly edge: 'first' | 'last'
+}
+const text = <Args>() =>
+  Schema.declare(
+    (value: unknown): value is (args: Args) => string =>
+      typeof value === 'function',
+  )
+
+/** The English announcements of adding, removing and reordering items. */
+export const defaultListInputBehaviorLabels = {
+  addedText: ({ item, position }: ListInputItemArgs) =>
+    `Added ${item} ${position}.`,
+  removedText: ({ item, position }: ListInputItemArgs) =>
+    `Removed ${item} ${position}.`,
+  grabbedText: ({ item, position }: ListInputItemArgs) =>
+    `Grabbed ${item} ${position}. Use the arrow keys to move, Space or Enter to drop, or Escape to cancel.`,
+  movedText: ({
+    item,
+    position,
+    count,
+  }: ListInputItemArgs & ListInputPositionArgs) =>
+    `Moved ${item} to position ${position} of ${count}.`,
+  blockedText: ({ item, edge }: ListInputEdgeArgs) =>
+    `This ${item} is already ${edge}.`,
+  droppedText: ({ position, count }: ListInputPositionArgs) =>
+    `Dropped at position ${position} of ${count}.`,
+  cancelledText: 'Reordering cancelled.',
+}
+type BehaviorLabels = typeof defaultListInputBehaviorLabels
+
 const Add = Html.ref('CreaseListInputAdd', 'button')
 const Remove = Html.ref('CreaseListInputRemove', 'button')
 const Reorder = Html.ref('CreaseListInputReorder', 'button')
@@ -48,6 +91,21 @@ const Message = UiSchema.TaggedEnum({
   Cancel: { key: Schema.String },
 })
 
+const labelsOf = (props: {
+  readonly [K in keyof BehaviorLabels]?: BehaviorLabels[K] | undefined
+}): BehaviorLabels => {
+  const fallback = defaultListInputBehaviorLabels
+  return {
+    addedText: props.addedText ?? fallback.addedText,
+    removedText: props.removedText ?? fallback.removedText,
+    grabbedText: props.grabbedText ?? fallback.grabbedText,
+    movedText: props.movedText ?? fallback.movedText,
+    blockedText: props.blockedText ?? fallback.blockedText,
+    droppedText: props.droppedText ?? fallback.droppedText,
+    cancelledText: props.cancelledText ?? fallback.cancelledText,
+  }
+}
+
 export const ListInputBehavior = Html.component({
   name: 'CreaseListInput',
   props: Schema.Struct({
@@ -56,6 +114,21 @@ export const ListInputBehavior = Html.component({
     disabled: Schema.optional(Schema.Boolean),
     reorderable: Schema.optional(Schema.Boolean),
     canAdd: Schema.optional(Schema.Boolean),
+    /** Announced after adding an item, from its name and 1-based position. */
+    addedText: Schema.optional(text<ListInputItemArgs>()),
+    /** Announced after removing an item, from its name and 1-based position. */
+    removedText: Schema.optional(text<ListInputItemArgs>()),
+    /** Announced when an item is grabbed, from its name and 1-based position. */
+    grabbedText: Schema.optional(text<ListInputItemArgs>()),
+    /** Announced when an item moves, from its name, new 1-based position and the count. */
+    movedText:
+      Schema.optional(text<ListInputItemArgs & ListInputPositionArgs>()),
+    /** Announced when an item is already first or last. */
+    blockedText: Schema.optional(text<ListInputEdgeArgs>()),
+    /** Announced when a grabbed item is dropped, from its 1-based position and the count. */
+    droppedText: Schema.optional(text<ListInputPositionArgs>()),
+    /** Announced when keyboard reordering is cancelled. */
+    cancelledText: Schema.optional(Schema.String),
   }),
   model: Schema.Struct({
     draft: Schema.NullOr(
@@ -72,7 +145,10 @@ export const ListInputBehavior = Html.component({
       $.props.disabled || $.props.canAdd === false
         ? $.model
         : $.evolve({
-            announcement: `Added ${$.props.itemName ?? 'item'} ${$.props.keys.length + 1}.`,
+            announcement: labelsOf($.props).addedText({
+              item: $.props.itemName ?? 'item',
+              position: $.props.keys.length + 1,
+            }),
           }).emit(Events.Added()),
     Remove: ($, { key }) => {
       const index = $.props.keys.indexOf(key)
@@ -80,7 +156,10 @@ export const ListInputBehavior = Html.component({
       const neighbor = $.props.keys[index + 1] ?? $.props.keys[index - 1]
       return $.evolve({
         draft: null,
-        announcement: `Removed ${$.props.itemName ?? 'item'} ${index + 1}.`,
+        announcement: labelsOf($.props).removedText({
+          item: $.props.itemName ?? 'item',
+          position: index + 1,
+        }),
       })
         .emit(Events.Removed({ key }))
         .run(
@@ -96,13 +175,19 @@ export const ListInputBehavior = Html.component({
       if (draft?.key !== key) {
         return $.evolve({
           draft: { key, index: from },
-          announcement: `Grabbed ${$.props.itemName ?? 'item'} ${from + 1}. Use the arrow keys to move, Space or Enter to drop, or Escape to cancel.`,
+          announcement: labelsOf($.props).grabbedText({
+            item: $.props.itemName ?? 'item',
+            position: from + 1,
+          }),
         })
       }
       const to = draft.index
       const next = $.evolve({
         draft: null,
-        announcement: `Dropped at position ${to + 1} of ${$.props.keys.length}.`,
+        announcement: labelsOf($.props).droppedText({
+          position: to + 1,
+          count: $.props.keys.length,
+        }),
       })
       return from === to
         ? next
@@ -121,9 +206,16 @@ export const ListInputBehavior = Html.component({
       const to = (draft?.index ?? from) + direction
       if (to < 0 || to >= $.props.keys.length)
         return $.evolve({
-          announcement: `This ${$.props.itemName ?? 'item'} is already ${direction < 0 ? 'first' : 'last'}.`,
+          announcement: labelsOf($.props).blockedText({
+            item: $.props.itemName ?? 'item',
+            edge: direction < 0 ? 'first' : 'last',
+          }),
         })
-      const announcement = `Moved ${$.props.itemName ?? 'item'} to position ${to + 1} of ${$.props.keys.length}.`
+      const announcement = labelsOf($.props).movedText({
+        item: $.props.itemName ?? 'item',
+        position: to + 1,
+        count: $.props.keys.length,
+      })
       return draft !== null
         ? $.evolve({ draft: { key, index: to }, announcement })
         : $.evolve({ announcement })
@@ -137,7 +229,10 @@ export const ListInputBehavior = Html.component({
     Cancel: ($, { key }) =>
       $.model.draft?.key !== key
         ? $.model
-        : $.evolve({ draft: null, announcement: 'Reordering cancelled.' }),
+        : $.evolve({
+            draft: null,
+            announcement: labelsOf($.props).cancelledText,
+          }),
   },
   parts: (p, model) => {
     const draft = model.draft

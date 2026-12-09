@@ -13,7 +13,7 @@ import {
   TriangleAlert,
 } from '../behaviors/icon-nodes'
 import { IconSvgBehavior, type IconNode } from '../behaviors/icon-svg'
-import { calendarClasses, calendarView } from './calendar'
+import { calendarClasses, calendarView, type CalendarLabels } from './calendar'
 import { FieldStatus } from './field-status'
 import { cn } from '../lib/cn'
 
@@ -64,18 +64,73 @@ export type DateRangePreset = {
   readonly value: typeof CalendarRange.Type
 }
 
+export type DateRangeInputProps<Msg, R = never> = Omit<
+  Options<Msg>,
+  'view' | 'fallback'
+> & {
+  readonly id: string
+  readonly label: string
+  readonly placeholder?: string
+  readonly description?: string
+  /** Validation status, rendered through `FieldStatus` below the wrapper
+   *  with its icon inside the wrapper. An `error` sets `aria-invalid`. */
+  readonly status?: DateRangeInputStatus<NoInfer<Msg>, R> | undefined
+  readonly clearable?: boolean
+  /** Accessible name of the clear button; `Clear <label>` by default. */
+  readonly clearLabel?: string
+  /** Texts of the calendar in the panel. */
+  readonly calendarLabels?: CalendarLabels
+  /** Marks the field invalid; `true` for an `error` status by default. */
+  readonly invalid?: boolean
+  /** Accessible name of the calendar button while the panel is closed. */
+  readonly openCalendarLabel?: string
+  /** Accessible name of the calendar button while the panel is open. */
+  readonly closeCalendarLabel?: string
+  readonly className?: string
+  readonly direction?: 'ltr' | 'rtl' | undefined
+  readonly presets?: readonly DateRangePreset[]
+  readonly startName?: string
+  readonly endName?: string
+  readonly form?: string
+}
+
+/** The texts Date Range Input shows and announces, to translate them in one place. */
+export type DateRangeInputLabels = Pick<
+  DateRangeInputProps<never>,
+  | 'placeholder'
+  | 'clearLabel'
+  | 'openCalendarLabel'
+  | 'closeCalendarLabel'
+  | 'calendarLabels'
+>
+
+/**
+ * The English texts Date Range Input uses when no others are given. The
+ * clear button's name, `Clear <label>`, depends on the field's label; the
+ * calendar keeps its own English defaults.
+ */
+export const defaultDateRangeInputLabels = {
+  placeholder: 'Select date range',
+  openCalendarLabel: 'Open calendar',
+  closeCalendarLabel: 'Close calendar',
+} satisfies Required<
+  Omit<DateRangeInputLabels, 'clearLabel' | 'calendarLabels'>
+>
+
 export const DateRangeInput = <Msg, R = never>(
   h: Html.H<Msg>,
   {
     id,
     label,
-    placeholder = 'Select date range',
+    placeholder = defaultDateRangeInputLabels.placeholder,
     description,
     status,
     clearable,
+    clearLabel = `Clear ${label}`,
     invalid = status?.type === 'error',
-    openCalendarLabel = 'Open calendar',
-    closeCalendarLabel = 'Close calendar',
+    openCalendarLabel = defaultDateRangeInputLabels.openCalendarLabel,
+    closeCalendarLabel = defaultDateRangeInputLabels.closeCalendarLabel,
+    calendarLabels,
     className,
     direction,
     startName,
@@ -83,28 +138,7 @@ export const DateRangeInput = <Msg, R = never>(
     form,
     presets = [],
     ...options
-  }: Omit<Options<Msg>, 'view' | 'fallback'> & {
-    readonly id: string
-    readonly label: string
-    readonly placeholder?: string
-    readonly description?: string
-    /** Validation status, rendered through `FieldStatus` below the wrapper
-     *  with its icon inside the wrapper. An `error` sets `aria-invalid`. */
-    readonly status?: DateRangeInputStatus<NoInfer<Msg>, R> | undefined
-    readonly clearable?: boolean
-    /** Marks the field invalid; `true` for an `error` status by default. */
-    readonly invalid?: boolean
-    /** Accessible name of the calendar button while the panel is closed. */
-    readonly openCalendarLabel?: string
-    /** Accessible name of the calendar button while the panel is open. */
-    readonly closeCalendarLabel?: string
-    readonly className?: string
-    readonly direction?: 'ltr' | 'rtl' | undefined
-    readonly presets?: readonly DateRangePreset[]
-    readonly startName?: string
-    readonly endName?: string
-    readonly form?: string
-  },
+  }: DateRangeInputProps<Msg, R>,
   styles: Styles = tailwind,
   calendarStyles: typeof calendarClasses = calendarClasses,
   renderStatus: typeof FieldStatus = FieldStatus,
@@ -185,9 +219,7 @@ export const DateRangeInput = <Msg, R = never>(
               }),
               clearable && value !== null && !disabled && !readOnly
                 ? preset(
-                    h.button
-                      .class(styles.clear)
-                      .attr('aria-label', `Clear ${label}`),
+                    h.button.class(styles.clear).attr('aria-label', clearLabel),
                     null,
                   ).children('×')
                 : undefined,
@@ -248,7 +280,7 @@ export const DateRangeInput = <Msg, R = never>(
                       calendarView(
                         h,
                         calendar,
-                        { direction },
+                        { ...calendarLabels, direction },
                         calendarStyles,
                         options.props.calendar,
                       ),
