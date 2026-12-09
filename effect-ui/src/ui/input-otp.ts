@@ -12,10 +12,50 @@ const tailwind = {
   slot: 'size-9 rounded-md border border-input bg-background text-center text-sm tabular-nums shadow-xs outline-none focus:border-ring focus:ring-3 focus:ring-ring/50 disabled:opacity-50 aria-invalid:border-destructive',
 }
 
+export type InputOtpProps<Msg, R = never> = Omit<
+  Options<Msg>,
+  'view' | 'fallback'
+> & {
+  /** Accessible name of the group; `One-time password` by default. */
+  readonly ariaLabel?: string
+  /**
+   * Accessible name of one character field, from the group's name, the
+   * field's 1-based position and the field count; `{label}, character
+   * {position} of {count}` by default.
+   */
+  readonly characterLabel?: (args: {
+    readonly label: string
+    readonly position: number
+    readonly count: number
+  }) => string
+  readonly invalid?: boolean
+  readonly className?: string
+  readonly groupClassName?: string
+  readonly slotClassName?: string
+  readonly pattern?: RegExp
+  readonly separator?: (
+    index: number,
+  ) => View.Content<NoInfer<Msg>, R> | undefined
+}
+
+/** The texts Input OTP announces, to translate them in one place. */
+export type InputOtpLabels = Pick<
+  InputOtpProps<never>,
+  'ariaLabel' | 'characterLabel'
+>
+
+/** The English texts Input OTP uses when no others are given. */
+export const defaultInputOtpLabels = {
+  ariaLabel: 'One-time password',
+  characterLabel: ({ label, position, count }) =>
+    `${label}, character ${position} of ${count}`,
+} satisfies Required<InputOtpLabels>
+
 export const InputOtp = <Msg, R = never>(
   h: Html.H<Msg>,
   {
-    ariaLabel = 'One-time password',
+    ariaLabel = defaultInputOtpLabels.ariaLabel,
+    characterLabel = defaultInputOtpLabels.characterLabel,
     invalid = false,
     className,
     groupClassName,
@@ -23,17 +63,7 @@ export const InputOtp = <Msg, R = never>(
     separator,
     pattern,
     ...options
-  }: Omit<Options<Msg>, 'view' | 'fallback'> & {
-    readonly ariaLabel?: string
-    readonly invalid?: boolean
-    readonly className?: string
-    readonly groupClassName?: string
-    readonly slotClassName?: string
-    readonly pattern?: RegExp
-    readonly separator?: (
-      index: number,
-    ) => View.Content<NoInfer<Msg>, R> | undefined
-  },
+  }: InputOtpProps<Msg, R>,
   styles: typeof tailwind = tailwind,
 ) =>
   InputOtpBehavior(h, {
@@ -65,7 +95,11 @@ export const InputOtp = <Msg, R = never>(
                   .class(cn(styles.slot, slotClassName))
                   .attrs({
                     'data-slot': 'input-otp-slot',
-                    'aria-label': `${ariaLabel}, character ${index + 1} of ${otp.length}`,
+                    'aria-label': characterLabel({
+                      label: ariaLabel,
+                      position: index + 1,
+                      count: otp.length,
+                    }),
                     'aria-invalid': invalid ? 'true' : undefined,
                   }),
               }),

@@ -30,30 +30,63 @@ export const formatFileSize = (bytes: number): string => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+/** A file over the size limit: its name, the limit in bytes and the limit as `formatFileSize` writes it. */
+export type FileTooLargeArgs = {
+  readonly name: string
+  readonly maxSize: number
+  readonly limit: string
+}
+/** The texts of the errors that `maxSize` and `maxFiles` report. */
+export type FileLimitTexts = {
+  /** Error for a file over `maxSize`; `"{name}" exceeds the {limit} size limit` by default. */
+  readonly tooLargeText?: ((args: FileTooLargeArgs) => string) | undefined
+  /** Error for more files than `maxFiles`; `You can upload up to {count} files` by default. */
+  readonly tooManyText?:
+    | ((args: { readonly count: number }) => string)
+    | undefined
+}
+/** The English errors of the file limits. */
+export const defaultFileLimitTexts = {
+  tooLargeText: ({ name, limit }: FileTooLargeArgs) =>
+    `"${name}" exceeds the ${limit} size limit`,
+  tooManyText: ({ count }: { readonly count: number }) =>
+    `You can upload up to ${count} files`,
+}
+
 export const limitSelectedFiles = (
   files: readonly File[],
   {
     maxSize,
     maxFiles,
+    tooLargeText = defaultFileLimitTexts.tooLargeText,
+    tooManyText = defaultFileLimitTexts.tooManyText,
   }: {
     readonly maxSize?: number | undefined
     readonly maxFiles?: number | undefined
-  },
+  } & FileLimitTexts,
 ) => {
   const errors: string[] = []
   const accepted = files.filter(file => {
     if (maxSize === undefined || file.size <= maxSize) return true
     errors.push(
-      `"${file.name}" exceeds the ${formatFileSize(maxSize)} size limit`,
+      tooLargeText({
+        name: file.name,
+        maxSize,
+        limit: formatFileSize(maxSize),
+      }),
     )
     return false
   })
   const capacity =
     maxFiles === undefined ? accepted.length : Math.max(0, Math.trunc(maxFiles))
-  if (accepted.length > capacity)
-    errors.push(`You can upload up to ${capacity} files`)
+  if (accepted.length > capacity) errors.push(tooManyText({ count: capacity }))
   return { files: accepted.slice(0, capacity), errors }
 }
+const text = <Args>() =>
+  Schema.declare(
+    (value: unknown): value is (args: Args) => string =>
+      typeof value === 'function',
+  )
 
 const Copy = Command.make(
   'CopyCreaseFilesToNativeForm',
@@ -78,6 +111,10 @@ export const FileInputFormBehavior = Html.component({
     inputId: Schema.optional(Schema.String),
     maxSize: Schema.optional(Schema.Number),
     maxFiles: Schema.optional(Schema.Number),
+    /** Error for a file over `maxSize`. */
+    tooLargeText: Schema.optional(text<FileTooLargeArgs>()),
+    /** Error for more files than `maxFiles`. */
+    tooManyText: Schema.optional(text<{ readonly count: number }>()),
   }),
   model: Schema.Null,
   message: Message,
@@ -99,6 +136,8 @@ export const FileInputFormBehavior = Html.component({
       inputId: _inputId,
       maxSize: _maxSize,
       maxFiles: _maxFiles,
+      tooLargeText: _tooLargeText,
+      tooManyText: _tooManyText,
       ...props
     } = p.props
     return p.child(FileDrop, {

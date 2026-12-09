@@ -8,9 +8,13 @@ export type BreadcrumbTrailItem =
   | { readonly kind: 'page'; readonly label: string }
   | { readonly kind: 'ellipsis'; readonly label?: string }
 
+const omittedText = ({ count }: { readonly count: number }) =>
+  `${count} omitted levels`
+
 export const collapseBreadcrumbItems = (
   items: readonly BreadcrumbTrailItem[],
   maxItems = 4,
+  omittedLabel: (args: { readonly count: number }) => string = omittedText,
 ): readonly BreadcrumbTrailItem[] => {
   const limit = Math.max(
     3,
@@ -25,7 +29,10 @@ export const collapseBreadcrumbItems = (
     return items
   return [
     first,
-    { kind: 'ellipsis', label: `${items.length - limit + 1} omitted levels` },
+    {
+      kind: 'ellipsis',
+      label: omittedLabel({ count: items.length - limit + 1 }),
+    },
     ...items.slice(-(limit - 2)),
   ]
 }
@@ -39,26 +46,49 @@ type Classes = Partial<
 
 export type BreadcrumbProps<Msg, R = never> = {
   readonly items: readonly BreadcrumbTrailItem[]
+  /** Accessible name of the navigation; `Breadcrumb` by default. */
   readonly ariaLabel?: string
   readonly maxItems?: number
   readonly direction?: 'ltr' | 'rtl'
   readonly separator?: View.Input<Msg, R>
   readonly className?: string
+  /**
+   * Accessible name of the ellipsis that `maxItems` puts in place of hidden
+   * levels, from their count; `{count} omitted levels` by default.
+   */
+  readonly omittedLabel?: (args: { readonly count: number }) => string
+  /** Accessible name of an ellipsis item without a label; `More levels` by default. */
+  readonly moreLabel?: string
 }
+
+/** The texts Breadcrumb announces, to translate them in one place. */
+export type BreadcrumbLabels = Pick<
+  BreadcrumbProps<never>,
+  'ariaLabel' | 'omittedLabel' | 'moreLabel'
+>
+
+/** The English texts Breadcrumb uses when no others are given. */
+export const defaultBreadcrumbLabels = {
+  ariaLabel: 'Breadcrumb',
+  omittedLabel: omittedText,
+  moreLabel: 'More levels',
+} satisfies Required<BreadcrumbLabels>
 
 export const BreadcrumbBehavior = <Msg, R = never>(
   h: Html.H<Msg>,
   {
     items,
-    ariaLabel = 'Breadcrumb',
+    ariaLabel = defaultBreadcrumbLabels.ariaLabel,
     maxItems,
     direction,
     separator,
     className,
+    omittedLabel = defaultBreadcrumbLabels.omittedLabel,
+    moreLabel = defaultBreadcrumbLabels.moreLabel,
   }: BreadcrumbProps<NoInfer<Msg>, R>,
   styles: Classes = {},
 ) => {
-  const trail = collapseBreadcrumbItems(items, maxItems)
+  const trail = collapseBreadcrumbItems(items, maxItems, omittedLabel)
   return h.nav
     .class(cn(styles.root, className))
     .attrs({
@@ -107,7 +137,7 @@ export const BreadcrumbBehavior = <Msg, R = never>(
                         .attrs({
                           'data-slot': 'breadcrumb-ellipsis',
                           role: 'img',
-                          'aria-label': item.label ?? 'More levels',
+                          'aria-label': item.label ?? moreLabel,
                         })
                         .children('…'),
               ),

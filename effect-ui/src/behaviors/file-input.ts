@@ -1,22 +1,30 @@
 import type { View } from 'effect/ui'
 import type { Html } from 'effect/ui/html'
 import type { FileDrop, FileDropRejectReason } from 'effect/ui/kit'
-import { FileInputFormBehavior, limitSelectedFiles } from './file-input-form'
+import {
+  FileInputFormBehavior,
+  defaultFileLimitTexts,
+  limitSelectedFiles,
+  type FileLimitTexts,
+  type FileTooLargeArgs,
+} from './file-input-form'
 import { cn } from '../lib/cn'
+import { definedProps } from '../lib/defined'
 
-export { formatFileSize } from './file-input-form'
+export {
+  formatFileSize,
+  type FileLimitTexts,
+  type FileTooLargeArgs,
+} from './file-input-form'
 
 export const validateFileLimits = (
   files: readonly File[],
-  {
-    maxSize,
-    maxFiles,
-  }: {
+  limits: {
     readonly maxSize?: number | undefined
     readonly maxFiles?: number | undefined
-  },
+  } & FileLimitTexts,
 ) => {
-  const selection = limitSelectedFiles(files, { maxSize, maxFiles })
+  const selection = limitSelectedFiles(files, limits)
   return { accepted: selection.files, errors: selection.errors }
 }
 
@@ -51,7 +59,9 @@ export type FileInputProps<Msg, R = never> = Pick<
   readonly required?: boolean
   readonly optional?: boolean
   readonly busy?: boolean
+  /** Text of the picker button; `Choose files` by default. */
   readonly placeholder?: string
+  /** Hint of the drop zone; `Or drag and drop files here` by default. */
   readonly dropHint?: string
   readonly status?: {
     readonly type: 'error' | 'success' | 'warning'
@@ -60,6 +70,14 @@ export type FileInputProps<Msg, R = never> = Pick<
   readonly maxSize?: number
   readonly maxFiles?: number
   readonly className?: string
+  /** Marker after an optional field's label; `(optional)` by default. */
+  readonly optionalLabel?: string
+  /** Marker after a required field's label; `(required)` by default. */
+  readonly requiredLabel?: string
+  /** Error for a file over `maxSize`; `"{name}" exceeds the {limit} size limit` by default. */
+  readonly tooLargeText?: (args: FileTooLargeArgs) => string
+  /** Error for more files than `maxFiles`; `You can upload up to {count} files` by default. */
+  readonly tooManyText?: (args: { readonly count: number }) => string
   readonly onFiles?: (selection: {
     readonly accepted: readonly File[]
     readonly errors: readonly string[]
@@ -69,6 +87,26 @@ export type FileInputProps<Msg, R = never> = Pick<
     readonly reason: FileDropRejectReason
   }) => Msg | undefined
 }
+
+/** The texts File Input shows and reports, to translate them in one place. */
+export type FileInputLabels = Pick<
+  FileInputProps<never>,
+  | 'placeholder'
+  | 'dropHint'
+  | 'optionalLabel'
+  | 'requiredLabel'
+  | 'tooLargeText'
+  | 'tooManyText'
+>
+
+/** The English texts File Input uses when no others are given. */
+export const defaultFileInputLabels = {
+  ...defaultFileLimitTexts,
+  placeholder: 'Choose files',
+  dropHint: 'Or drag and drop files here',
+  optionalLabel: '(optional)',
+  requiredLabel: '(required)',
+} satisfies Required<FileInputLabels>
 
 export const FileInputBehavior = <Msg, R = never>(
   h: Html.H<Msg>,
@@ -85,12 +123,16 @@ export const FileInputBehavior = <Msg, R = never>(
     required,
     optional,
     busy,
-    placeholder = 'Choose files',
-    dropHint = 'Or drag and drop files here',
+    placeholder = defaultFileInputLabels.placeholder,
+    dropHint = defaultFileInputLabels.dropHint,
     status,
     maxSize,
     maxFiles,
     className,
+    optionalLabel = defaultFileInputLabels.optionalLabel,
+    requiredLabel = defaultFileInputLabels.requiredLabel,
+    tooLargeText,
+    tooManyText,
     onFiles,
     onRejected,
     key = id,
@@ -106,7 +148,14 @@ export const FileInputBehavior = <Msg, R = never>(
   const inputId = name === undefined ? undefined : `${id}-form-files`
   const disabled = busy || props?.disabled
   return FileInputFormBehavior(h, {
-    props: { ...props, disabled, inputId, maxSize, maxFiles },
+    props: {
+      ...props,
+      disabled,
+      inputId,
+      maxSize,
+      maxFiles,
+      ...definedProps({ tooLargeText, tooManyText }),
+    },
     key,
     onEmit: {
       Accepted: ({ files, errors }) => onFiles?.({ accepted: files, errors }),
@@ -137,7 +186,11 @@ export const FileInputBehavior = <Msg, R = never>(
             .attrs({ id: labelId, for: id })
             .children(
               label,
-              optional ? ' (optional)' : required ? ' (required)' : undefined,
+              optional
+                ? ` ${optionalLabel}`
+                : required
+                  ? ` ${requiredLabel}`
+                  : undefined,
             ),
           description === undefined
             ? undefined

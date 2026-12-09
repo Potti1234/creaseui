@@ -15,11 +15,7 @@ type Classes = Partial<
   >
 >
 const sentimentOf = { up: 'positive', down: 'negative', flat: 'neutral' }
-const trendOf = {
-  up: ['↗', 'Increase'],
-  down: ['↘', 'Decrease'],
-  flat: ['→', 'No change'],
-}
+const glyphOf = { up: '↗', down: '↘', flat: '→' }
 
 export type StatProps<Msg, R = never> = {
   readonly label: string
@@ -29,7 +25,26 @@ export type StatProps<Msg, R = never> = {
   readonly description?: string
   readonly media?: View.Input<Msg, R>
   readonly className?: string
+  /** Accessible name of the rising trend arrow; `Increase` by default. */
+  readonly increaseLabel?: string
+  /** Accessible name of the falling trend arrow; `Decrease` by default. */
+  readonly decreaseLabel?: string
+  /** Accessible name of the flat trend arrow; `No change` by default. */
+  readonly noChangeLabel?: string
 }
+
+/** The texts Stat announces, to translate them in one place. */
+export type StatLabels = Pick<
+  StatProps<never>,
+  'increaseLabel' | 'decreaseLabel' | 'noChangeLabel'
+>
+
+/** The English texts Stat uses when no others are given. */
+export const defaultStatLabels = {
+  increaseLabel: 'Increase',
+  decreaseLabel: 'Decrease',
+  noChangeLabel: 'No change',
+} satisfies Required<StatLabels>
 
 export const StatBehavior = <Msg, R = never>(
   h: Html.H<Msg>,
@@ -41,10 +56,18 @@ export const StatBehavior = <Msg, R = never>(
     description,
     media,
     className,
+    increaseLabel = defaultStatLabels.increaseLabel,
+    decreaseLabel = defaultStatLabels.decreaseLabel,
+    noChangeLabel = defaultStatLabels.noChangeLabel,
   }: StatProps<NoInfer<Msg>, R>,
   styles: Classes = {},
-) =>
-  h.div
+) => {
+  const trendLabel = {
+    up: increaseLabel,
+    down: decreaseLabel,
+    flat: noChangeLabel,
+  }
+  return h.div
     .class(cn(styles.root, className))
     .attrs({ 'data-slot': 'stat', 'data-size': size })
     .children(
@@ -71,9 +94,9 @@ export const StatBehavior = <Msg, R = never>(
                   .attrs({
                     'data-slot': 'stat-delta-glyph',
                     role: 'img',
-                    'aria-label': trendOf[delta.direction][1],
+                    'aria-label': trendLabel[delta.direction],
                   })
-                  .children(trendOf[delta.direction][0]),
+                  .children(glyphOf[delta.direction]),
                 delta.value,
               ),
       ),
@@ -90,3 +113,4 @@ export const StatBehavior = <Msg, R = never>(
             .attr('data-slot', 'stat-media')
             .children(media),
     )
+}

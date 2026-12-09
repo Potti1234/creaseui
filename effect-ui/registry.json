@@ -2981,7 +2981,10 @@
     {
       "name": "effect-file-input-behavior",
       "type": "registry:lib",
-      "registryDependencies": ["@crease-effect/effect-cn"],
+      "registryDependencies": [
+        "@crease-effect/effect-cn",
+        "@crease-effect/effect-defined"
+      ],
       "dependencies": [
         "effect@^4.2.0"
       ],

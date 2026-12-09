@@ -5,17 +5,24 @@ import { UiSchema, type View } from 'effect/ui'
 import { Html, HtmlServer } from 'effect/ui/html'
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing'
 import { Locator, TestHost } from 'effect/ui/testing'
-import { Effect, Schema, type Scope } from 'effect'
+import { Effect, Redacted, Schema, type Scope } from 'effect'
 
+import { BreadcrumbBehavior as Breadcrumb } from '../src/behaviors/breadcrumb'
+import { FileInputBehavior as FileInput } from '../src/behaviors/file-input'
+import { validateFileLimits } from '../src/behaviors/file-input'
+import { StatBehavior as Stat } from '../src/behaviors/stat'
 import { TokenBehavior as Token } from '../src/behaviors/token'
 import { Banner, defaultBannerLabels } from '../src/ui/banner'
 import { Carousel, defaultCarouselLabels } from '../src/ui/carousel'
 import { CodeBlock, defaultCodeBlockLabels } from '../src/ui/code-block'
 import { ColorPicker, defaultColorPickerLabels } from '../src/ui/color-picker'
 import { DateRangeInput } from '../src/ui/date-range-input'
+import { InputOtp } from '../src/ui/input-otp'
 import { ListInput, defaultListInputLabels } from '../src/ui/list-input'
+import { LogStream, defaultLogStreamLabels } from '../src/ui/log-stream'
 import { Markdown } from '../src/ui/markdown'
 import { MultiSelector } from '../src/ui/multi-selector'
+import { ResizableGroup } from '../src/ui/resizable'
 import { Stepper } from '../src/ui/stepper'
 import { Timestamp } from '../src/ui/timestamp'
 import { Tokenizer } from '../src/ui/tokenizer'
@@ -1011,4 +1018,198 @@ test('Markdown names citations and code blocks in English unless it gets its own
   assert.match(html, /aria-label="Quelle 1: RFC 9110"/)
   assert.match(html, /aria-label="Code kopieren"/)
   assert.deepEqual(citation.calls, [{ number: 1, title: 'RFC 9110' }])
+})
+
+// Further building blocks -----------------------------------------------
+
+test('Resizable names its handles in English unless it gets its own names', async () => {
+  const panels = [
+    { key: 'nav', label: 'Navigation', content: 'a' },
+    { key: 'main', content: 'b' },
+    { key: 'aside', content: 'c' },
+  ]
+  const resize = recorder(
+    ({ position, label }: { position: number; label: string | undefined }) =>
+      `${label ?? `Bereich ${position}`} anpassen`,
+  )
+  const html = await render(h =>
+    h.div.children(
+      ResizableGroup(h, { id: 'english', panels }),
+      ResizableGroup(h, {
+        id: 'german',
+        panels,
+        label: 'Bereiche',
+        resizeLabel: resize.text,
+      }),
+    ),
+  )
+  assert.match(html, /aria-label="Resize Navigation"/)
+  assert.match(html, /aria-label="Resize panel 2"/)
+  assert.match(html, /aria-label="Navigation anpassen"/)
+  assert.match(html, /aria-label="Bereich 2 anpassen"/)
+  assert.match(html, /aria-label="Bereiche"/)
+  assert.deepEqual(resize.calls, [
+    { position: 1, label: 'Navigation' },
+    { position: 2, label: undefined },
+  ])
+})
+
+test('Input OTP names its character fields in English unless it gets its own names', async () => {
+  const character = recorder(
+    ({
+      label,
+      position,
+      count,
+    }: {
+      label: string
+      position: number
+      count: number
+    }) => `${label}, Zeichen ${position} von ${count}`,
+  )
+  const html = await render(h =>
+    h.div.children(
+      InputOtp(h, {
+        key: 'english',
+        props: { length: 2, value: Redacted.make('') },
+      }),
+      InputOtp(h, {
+        key: 'german',
+        ariaLabel: 'Einmalcode',
+        characterLabel: character.text,
+        props: { length: 2, value: Redacted.make('') },
+      }),
+    ),
+  )
+  assert.match(html, /aria-label="One-time password, character 2 of 2"/)
+  assert.match(html, /aria-label="Einmalcode, Zeichen 2 von 2"/)
+  assert.deepEqual(character.calls, [
+    { label: 'Einmalcode', position: 1, count: 2 },
+    { label: 'Einmalcode', position: 2, count: 2 },
+  ])
+})
+
+test('Breadcrumb names collapsed levels in English unless it gets its own names', async () => {
+  const items = ['A', 'B', 'C', 'D', 'E', 'F'].map(label => ({
+    kind: 'link' as const,
+    label,
+    href: `/${label}`,
+  }))
+  const omitted = recorder(
+    ({ count }: { count: number }) => `${count} Ebenen ausgeblendet`,
+  )
+  const html = await render(h =>
+    h.div.children(
+      Breadcrumb(h, { items }),
+      Breadcrumb(h, {
+        items,
+        ariaLabel: 'Pfad',
+        omittedLabel: omitted.text,
+      }),
+      Breadcrumb(h, {
+        items: [{ kind: 'ellipsis' }],
+        moreLabel: 'Weitere Ebenen',
+      }),
+    ),
+  )
+  assert.match(html, /aria-label="3 omitted levels"/)
+  assert.match(html, /aria-label="Pfad"/)
+  assert.match(html, /aria-label="3 Ebenen ausgeblendet"/)
+  assert.match(html, /aria-label="Weitere Ebenen"/)
+  assert.deepEqual(omitted.calls, [{ count: 3 }])
+})
+
+test('File Input reports its limits in English unless it gets its own texts', async () => {
+  const file = new File(['x'.repeat(2048)], 'bericht.pdf')
+  assert.deepEqual(validateFileLimits([file, file], { maxSize: 1024 }).errors, [
+    '"bericht.pdf" exceeds the 1.0 KB size limit',
+    '"bericht.pdf" exceeds the 1.0 KB size limit',
+  ])
+  const small = new File(['x'], 'notiz.txt')
+  assert.deepEqual(validateFileLimits([small, small], { maxFiles: 1 }).errors, [
+    'You can upload up to 1 files',
+  ])
+  const tooLarge = recorder(
+    ({
+      name,
+      maxSize,
+      limit,
+    }: {
+      name: string
+      maxSize: number
+      limit: string
+    }) => `${name} ist größer als ${limit} (${maxSize} Bytes)`,
+  )
+  assert.deepEqual(
+    validateFileLimits([file, small, small], {
+      maxSize: 1024,
+      maxFiles: 1,
+      tooLargeText: tooLarge.text,
+      tooManyText: ({ count }) => `Höchstens ${count} Datei`,
+    }).errors,
+    ['bericht.pdf ist größer als 1.0 KB (1024 Bytes)', 'Höchstens 1 Datei'],
+  )
+  assert.deepEqual(tooLarge.calls, [
+    { name: 'bericht.pdf', maxSize: 1024, limit: '1.0 KB' },
+  ])
+  const html = await render(h =>
+    h.div.children(
+      FileInput(h, { id: 'english', label: 'Anhang', optional: true }),
+      FileInput(h, {
+        id: 'german',
+        label: 'Anhang',
+        required: true,
+        requiredLabel: '(Pflicht)',
+        placeholder: 'Dateien wählen',
+      }),
+    ),
+  )
+  assert.match(html, /Anhang<!--[^>]*--> \(optional\)|Anhang \(optional\)/)
+  assert.match(html, /\(Pflicht\)/)
+  assert.match(html, /Dateien wählen/)
+})
+
+test('Stat names its trend arrows in English unless it gets its own names', async () => {
+  const html = await render(h =>
+    h.div.children(
+      Stat(h, {
+        label: 'Umsatz',
+        value: '10',
+        delta: { direction: 'up', value: '+2' },
+      }),
+      Stat(h, {
+        label: 'Umsatz',
+        value: '10',
+        delta: { direction: 'down', value: '-2' },
+        decreaseLabel: 'Rückgang',
+      }),
+      Stat(h, {
+        label: 'Umsatz',
+        value: '10',
+        delta: { direction: 'flat', value: '0' },
+        noChangeLabel: 'Unverändert',
+      }),
+    ),
+  )
+  assert.match(html, /role="img" aria-label="Increase"/)
+  assert.match(html, /role="img" aria-label="Rückgang"/)
+  assert.match(html, /role="img" aria-label="Unverändert"/)
+})
+
+test('Log Stream takes its own name and keeps its English jump texts', async () => {
+  const stream = (h: Html.H<'Noop'>, id: string, labels: object) =>
+    LogStream(h, { ...labels, id, entries: [] })
+  const html = await render(h =>
+    h.div.children(
+      stream(h, 'english', {}),
+      stream(h, 'german', {
+        label: 'Protokoll',
+        endLabel: 'Zum neuesten Eintrag',
+        startLabel: 'Zum Anfang',
+      }),
+    ),
+  )
+  assert.match(html, /aria-label="Log stream"/)
+  assert.match(html, /aria-label="Protokoll"/)
+  assert.equal(defaultLogStreamLabels.endLabel, 'Jump to latest log entry')
+  assert.equal(defaultLogStreamLabels.newContentLabel, 'New log entries')
 })

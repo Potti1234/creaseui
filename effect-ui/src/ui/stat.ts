@@ -1,5 +1,6 @@
 import type { Html } from 'effect/ui/html'
 import { StatBehavior, type StatProps } from '../behaviors/stat'
+export { defaultStatLabels, type StatLabels } from '../behaviors/stat'
 
 const tailwind = {
   root: 'flex min-w-0 flex-col items-start gap-1',

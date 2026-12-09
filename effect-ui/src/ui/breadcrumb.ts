@@ -4,6 +4,10 @@ import {
   BreadcrumbBehavior,
   type BreadcrumbProps,
 } from '../behaviors/breadcrumb'
+export {
+  defaultBreadcrumbLabels,
+  type BreadcrumbLabels,
+} from '../behaviors/breadcrumb'
 
 const tailwind = {
   root: 'min-w-0',

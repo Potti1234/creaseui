@@ -1,5 +1,9 @@
 import type { Html } from 'effect/ui/html'
 import { FileInputBehavior, type FileInputProps } from '../behaviors/file-input'
+export {
+  defaultFileInputLabels,
+  type FileInputLabels,
+} from '../behaviors/file-input'
 
 const tailwind = {
   root: 'grid min-w-0 gap-1.5 text-sm',

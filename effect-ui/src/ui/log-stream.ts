@@ -8,7 +8,7 @@ import { cn } from '../lib/cn'
 
 export type LogStreamProps<Msg, R = never> = Omit<
   MessageScrollerProps<Msg, R>,
-  'children' | 'live' | 'height' | 'maxHeight' | 'newContentLabel' | 'endLabel'
+  'children' | 'live' | 'height' | 'maxHeight'
 > & {
   readonly entries: readonly LogEntry[]
   readonly variant?: 'default' | 'terminal'
@@ -16,6 +16,20 @@ export type LogStreamProps<Msg, R = never> = Omit<
   readonly timestamps?: boolean
   readonly renderEntry?: (entry: LogEntry) => View.Input<Msg, R>
 }
+
+/** The texts Log Stream shows and announces, to translate them in one place. */
+export type LogStreamLabels = Pick<
+  LogStreamProps<never>,
+  'label' | 'startLabel' | 'endLabel' | 'newContentLabel'
+>
+
+/** The English texts Log Stream uses when no others are given. */
+export const defaultLogStreamLabels = {
+  label: 'Log stream',
+  startLabel: 'Jump to start',
+  endLabel: 'Jump to latest log entry',
+  newContentLabel: 'New log entries',
+} satisfies Required<LogStreamLabels>
 
 const tailwind = {
   root: 'overflow-hidden rounded-lg border bg-card font-mono text-sm text-card-foreground data-[variant=terminal]:border-[#26262a] data-[variant=terminal]:bg-[#0a0a0a]',
@@ -49,7 +63,9 @@ const levelTones = {
 export const LogStream = <Msg, R = never>(
   h: Html.H<Msg>,
   {
-    label = 'Log stream',
+    label = defaultLogStreamLabels.label,
+    endLabel = defaultLogStreamLabels.endLabel,
+    newContentLabel = defaultLogStreamLabels.newContentLabel,
     maxHeight = 320,
     entries,
     variant = 'default',
@@ -116,8 +132,8 @@ export const LogStream = <Msg, R = never>(
         label,
         maxHeight: typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight,
         dense: true,
-        newContentLabel: 'New log entries',
-        endLabel: 'Jump to latest log entry',
+        newContentLabel,
+        endLabel,
         live: 'polite',
         children: entries.map(entry =>
           renderEntry !== undefined

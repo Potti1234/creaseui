@@ -23,10 +23,33 @@ export type ResizableProps<Msg, R = never> = Omit<
   readonly panels: readonly Pane<Msg, R>[]
   readonly orientation?: ResizeOrientation
   readonly direction?: 'ltr' | 'rtl'
+  /** Accessible name of the group; `Resizable panels` by default. */
   readonly label?: string
   readonly withHandle?: boolean
   readonly className?: string
+  /**
+   * Accessible name of the handle after a panel, from the panel's 1-based
+   * position and its label (`undefined` for a panel without one); `Resize
+   * {label}` or `Resize panel {position}` by default.
+   */
+  readonly resizeLabel?: (args: {
+    readonly position: number
+    readonly label: string | undefined
+  }) => string
 }
+
+/** The texts Resizable announces, to translate them in one place. */
+export type ResizableLabels = Pick<
+  ResizableProps<never>,
+  'label' | 'resizeLabel'
+>
+
+/** The English texts Resizable uses when no others are given. */
+export const defaultResizableLabels = {
+  label: 'Resizable panels',
+  resizeLabel: ({ position, label }) =>
+    label === undefined ? `Resize panel ${position}` : `Resize ${label}`,
+} satisfies Required<ResizableLabels>
 
 const tailwind = {
   root: 'grid h-full min-h-0 w-full min-w-0 overflow-hidden rounded-md border data-dragging:select-none',
@@ -43,9 +66,10 @@ export const ResizableGroup = <Msg, R = never>(
     props,
     orientation = props?.orientation ?? 'horizontal',
     direction,
-    label = 'Resizable panels',
+    label = defaultResizableLabels.label,
     withHandle,
     className,
+    resizeLabel = defaultResizableLabels.resizeLabel,
     ...options
   }: ResizableProps<NoInfer<Msg>, R>,
   styles: typeof tailwind = tailwind,
@@ -105,10 +129,10 @@ export const ResizableGroup = <Msg, R = never>(
                         role: 'separator',
                         tabindex: resizeAfter ? '0' : '-1',
                         'aria-disabled': resizeAfter ? undefined : 'true',
-                        'aria-label':
-                          label === undefined
-                            ? `Resize panel ${index + 1}`
-                            : `Resize ${label}`,
+                        'aria-label': resizeLabel({
+                          position: index + 1,
+                          label,
+                        }),
                         'aria-controls': panelId,
                         'aria-orientation': vertical
                           ? 'horizontal'
