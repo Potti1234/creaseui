@@ -85,16 +85,24 @@ Input Group decorates native builders in its `control` callback. Give a decorati
 
 Hover Card uses the kit's Preview Card for links and a hover-enabled Popover for buttons. Give each Hover Card or Info Tip a stable `key` when rendering several in the same parent. File Input uses File Drop for the native picker and drag-and-drop, with optional size and count validation. Process the accepted File values at the application boundary.
 
-Thumbnail and Lightbox name their controls in English unless you pass your own texts. Thumbnail takes `openLabel` and `removeLabel` as functions of the thumbnail's name, and `fallbackLabel` for a thumbnail without `label` or `alt`. Lightbox takes `closeLabel`, `previousLabel`, `nextLabel`, `zoomInLabel` and `zoomOutLabel`, `fallbackLabel` for the title of an item without `alt`, and `counterText(position, count)` for the counter that screen readers announce. The standalone Lightbox behavior takes the two zoom texts in `props`.
+Wrap notification senders in Toast and use `$.send(ToastBehavior, message)` from their Effect UI updates. The kit owns dismissal, timeouts, focus, and live announcements. The provider supports six viewport positions.
 
-Input, picker and list building blocks show and announce English texts unless you pass your own. Each takes them as flat options ending in `Label` or `Text`; a text built from values is a function of one named object, so the application can pluralize, for example `slideLabel: ({ position, count }) => …`. Each file exports a `<Name>Labels` type that picks these options and `default<Name>Labels` with the English texts, so an application can translate them in one place. Texts made from the field's own label, such as `Clear {label}`, keep that default and take a plain string.
+The ten map registry items use the existing MapLibre styles, localization, layers, and overlays. The map mounts its worker and stylesheet on demand. It emits viewport, feature, and marker events through `toMessage` and releases the MapLibre instance when removed. The worker URL import uses Vite's `?worker&url` convention.
+
+## Localizing texts
+
+The components write their visible and screen reader texts in English unless you pass your own. Each text is a flat option ending in `Label` or `Text`. A text that contains a value is a function of a named argument, such as `selectRowLabel: ({ row }) => …` or `selectedCountText: ({ count }) => …`, so your application chooses the plural form. A component exports a `<Component>Labels` type with all of its texts and the English defaults as `default<Component>Labels`; translate them once and spread the object into every instance.
 
 - Banner: `moreLabel`, `lessLabel`, `dismissLabel`.
 - Breadcrumb: `ariaLabel`, `omittedLabel({ count })`, `moreLabel`.
 - Carousel: `label`, `previousLabel`, `nextLabel`, `roleDescriptionLabel`, `slideRoleDescriptionLabel`, `slideLabel({ position, count })`, `statusText({ position, count })`.
 - Code Block: `copyLabel`, `copiedLabel`, `copyFailedLabel`, `showCodeLabel`, `hideCodeLabel`, `codeLabel`.
 - Color Picker: `triggerText`, `areaLabel`, `areaValueText({ saturation, brightness })` (also in the behavior's `props`), `eyeDropperLabel`, `hueLabel`, `alphaLabel`, `formatLabel`, `valueLabel`, `invalidText`, `presetsLabel`.
+- Command (`CommandLabels`, `defaultCommandLabels`) takes `moreResultsText({ visible, total })` and the announced `resultCountText({ count })` next to `label`, `emptyContent` and `loadingContent`.
+- Data Grid (`DataGridLabels`, `defaultDataGridLabels`) covers the toolbar and its panels, search and its match count, the cell editors with `numberErrorText({ min, max })`, row selection, the cell and column menus, the status after rejected files, and the date editor's calendar through `calendarLabels`. The behavior takes the menu texts and `filesRejectedText` in `props`.
+- Data Table (`DataTableLabels`, `defaultDataTableLabels`) covers search, the faceted filters, the sort panel, column visibility, row selection and row actions, the footer with `selectedRowsText({ selected, total })` and `pageText({ page, pageCount })`, the delete confirmation with `deleteTitleText({ count })`, and the date filter's calendar through `calendarLabels`. `rowSelectionLabel(row)` still names a row from its data.
 - Date Range Input: `clearLabel` and `calendarLabels`, as Date Input has them.
+- EChart (`ChartLabels`, `defaultChartLabels`) takes `loadingText`, `emptyText` and `errorText`; `statusText` still replaces all three. Donut Chart takes `valueLabel({ percent, max })` for its name without `label`.
 - File Input: `optionalLabel`, `requiredLabel`, `tooLargeText({ name, maxSize, limit })`, `tooManyText({ count })`; `validateFileLimits` takes the two error texts too.
 - Input OTP: `characterLabel({ label, position, count })`.
 - List Input: `optionalLabel`, `requiredLabel`, `itemLabel`, `reorderLabel` and `removeLabel` (each `({ item, position })`), `addLabel({ item })`, `instructionsText`, and the announcements `addedText`, `removedText`, `grabbedText`, `movedText`, `blockedText({ item, edge })`, `droppedText({ position, count })`, `cancelledText`.
@@ -109,20 +117,9 @@ Input, picker and list building blocks show and announce English texts unless yo
 - Transfer List: `clearLabel`, `addAllLabel`, `addLabel`, `removeLabel` and `reorderLabel` (each `({ item })`), `instructionsText`, and the announcements `addedText` and `removedText` (`({ item, count })`), `addedAllText` and `clearedText` (`({ count })`), `grabbedText`, `movedText` and `droppedText` (`({ position, count })`), `blockedText`, `cancelledText`.
 - Tree List: `expandLabel`, `collapseLabel`, `dragLabel`, `instructionsText`, and the announcements `grabbedText`, `movedText`, `blockedText`, `droppedText`, `cancelledText`.
 
+Thumbnail and Lightbox name their controls in English unless you pass your own texts. Thumbnail takes `openLabel` and `removeLabel` as functions of the thumbnail's name, and `fallbackLabel` for a thumbnail without `label` or `alt`. Lightbox takes `closeLabel`, `previousLabel`, `nextLabel`, `zoomInLabel` and `zoomOutLabel`, `fallbackLabel` for the title of an item without `alt`, and `counterText(position, count)` for the counter that screen readers announce. The standalone Lightbox behavior takes the two zoom texts in `props`.
+
 The behaviors of Color Picker, List Input, Transfer List, Tree List and File Input take the texts they announce in `props`; the `ui` building blocks pass the flat options through.
-
-Wrap notification senders in Toast and use `$.send(ToastBehavior, message)` from their Effect UI updates. The kit owns dismissal, timeouts, focus, and live announcements. The provider supports six viewport positions.
-
-The ten map registry items use the existing MapLibre styles, localization, layers, and overlays. The map mounts its worker and stylesheet on demand. It emits viewport, feature, and marker events through `toMessage` and releases the MapLibre instance when removed. The worker URL import uses Vite's `?worker&url` convention.
-
-## Localizing texts
-
-The components write their visible and screen reader texts in English unless you pass your own. Each text is a flat option ending in `Label` or `Text`. A text that contains a value is a function of a named argument, such as `selectRowLabel: ({ row }) => …` or `selectedCountText: ({ count }) => …`, so your application chooses the plural form. A component exports a `<Component>Labels` type with all of its texts and the English defaults as `default<Component>Labels`; translate them once and spread the object into every instance.
-
-- Data Grid (`DataGridLabels`, `defaultDataGridLabels`) covers the toolbar and its panels, search and its match count, the cell editors with `numberErrorText({ min, max })`, row selection, the cell and column menus, the status after rejected files, and the date editor's calendar through `calendarLabels`. The behavior takes the menu texts and `filesRejectedText` in `props`.
-- Data Table (`DataTableLabels`, `defaultDataTableLabels`) covers search, the faceted filters, the sort panel, column visibility, row selection and row actions, the footer with `selectedRowsText({ selected, total })` and `pageText({ page, pageCount })`, the delete confirmation with `deleteTitleText({ count })`, and the date filter's calendar through `calendarLabels`. `rowSelectionLabel(row)` still names a row from its data.
-- Command (`CommandLabels`, `defaultCommandLabels`) takes `moreResultsText({ visible, total })` and the announced `resultCountText({ count })` next to `label`, `emptyContent` and `loadingContent`.
-- EChart (`ChartLabels`, `defaultChartLabels`) takes `loadingText`, `emptyText` and `errorText`; `statusText` still replaces all three. Donut Chart takes `valueLabel({ percent, max })` for its name without `label`.
 
 ## Overriding classes
 
